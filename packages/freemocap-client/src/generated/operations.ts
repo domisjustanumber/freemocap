@@ -349,5 +349,25 @@ export const operationDefinitions = {
     "method": "POST",
     "path": "/freemocap/realtime/startup/stop",
     "asset": false
+  },
+  "tracker_list_node_types": {
+    "method": "GET",
+    "path": "/freemocap/tracker/nodes",
+    "asset": false
+  },
+  "tracker_list_pipelines": {
+    "method": "GET",
+    "path": "/freemocap/tracker/pipelines",
+    "asset": false
+  },
+  "tracker_get_pipeline_config": {
+    "method": "GET",
+    "path": "/freemocap/tracker/pipelines/{key}",
+    "asset": false
+  },
+  "tracker_list_detectors": {
+    "method": "GET",
+    "path": "/freemocap/tracker/detectors",
+    "asset": false
   }
 } as const;

@@ -44,6 +44,7 @@ const MENU_LABEL_KEYS = [
     'menuCheckForUpdates',
     'menuPlayback',
     'menuShowPipelineProgress',
+    'menuPipelineEditor',
     'home',
     'cameras',
     'settings',

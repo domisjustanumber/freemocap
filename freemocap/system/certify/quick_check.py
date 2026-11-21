@@ -381,6 +381,7 @@ class QuickCheckManager:
     read_start_needed: object = None  # tests: a stand-in for `start_check.start_check_needed`
     read_full_needed: object = None  # tests: a stand-in for it with `crash_skips=False`; else `read_start_needed`'s answer
     _start_needed: bool | None = None  # None until the first status read: the gated starts are refused until then
+    _required_run: bool = False  # the running start check started while required: the lock holds until its end or cancel
     _full_needed: bool | None = None  # the same, but a crash marker is no pass: the full benchmark's gate (owner, Q79)
     _parts: tuple | None = None
     _parts_read_at: float = 0.0
@@ -409,6 +410,11 @@ class QuickCheckManager:
 
     @property
     def start_required(self) -> bool:
+        # freemocap's pass or marker is written mid-run (record_pass, record_crash), so the store alone would release
+        # the lock while skellytracker's part still runs
+        run = self.run
+        if self._required_run and run is not None and run.state != "cancelling":
+            return True
         return self._start_needed is not False and not self.start_released
 
     def refuse_pipeline_start(self, kind: str) -> None:
@@ -508,6 +514,7 @@ class QuickCheckManager:
                         "message": f"The {what} cannot start while other work runs: {self.held_text(held)}. Stop it "
                                    "first.",
                         "gpu_held_by": [{"kind": hold.kind, "id": hold.id} for hold in held]})
+                self._required_run = pair is None and level == "quick" and self.start_required
                 self.run = CertificationRun(level=level, items=(pair,) if pair else (), seconds_estimate=seconds_estimate)
                 if level == "full":
                     self.full_rows = ()

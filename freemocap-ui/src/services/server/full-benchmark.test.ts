@@ -61,6 +61,16 @@ test('a running full benchmark locks the app until a cancel is asked; how it end
     ['skellytracker: finished', 'skellytracker: cancelled', 'skellytracker: stopped unexpectedly', 'Full benchmark: stopped unexpectedly']);
 });
 
+test('the required start check locks the app through skellytracker\'s part by the server\'s start_required alone', () => {
+    // freemocap's part has passed and its record is written; skellytracker's part runs (ADR-YZC3, decision 5).
+    const base = {host: {name: 'h', os: 'o'}, items: [], gpu_held_by: [], pending_reports: []} as Certification;
+    const run = {level: 'quick', items: [], state: 'running', done: 2, total: 11, package: 'skellytracker'};
+    assert.equal(appLocked({...base, run, start_required: true}), true);
+    // After a cancel the server reports start_required false at once; the client keeps no lock of its own.
+    assert.equal(appLocked({...base, run: {...run, state: 'cancelling'}, start_required: false}), false);
+    assert.equal(appLocked({...base, run, start_required: false}), false, 'a quick run alone is not the lock');
+});
+
 test('failed checks that the server lists as reported only follow a finished package\'s line, in words (owner, Q62)', () => {
     const items = [{execution_provider: 'dml', label: 'DirectML', device_key: 'gpu:1:2:0', device_name: 'GPU A', certified: false, usable: true}];
     const rows = [{name: 'dml@1-2-0', package: 'skellytracker', execution_provider: 'dml', device_key: 'gpu:1:2:0', state: 'done', result: 'pass'},

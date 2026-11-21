@@ -348,6 +348,73 @@ def test_the_start_check_runs_both_packages_records_freemocaps_pass_and_releases
         manager.shutdown()
 
 
+def tracker_until_released(level, progress, cancel, **options):
+    """skellytracker's part, running until the test writes `release` in the base folder (the spawn child inherits it)."""
+    import os
+    from pathlib import Path
+    release = Path(os.environ["FREEMOCAP_BASE_FOLDER"]) / "release"
+    while not release.exists() and not cancel.is_set():
+        progress({"package": "skellytracker", "kind": level, "state": "running", "step": None, "checks": [], "done": 2,
+                  "total": 11, "seconds_left": None})
+        time.sleep(0.1)
+    return {"checks": [{"name": "cpu:video", "result": "pass", "reason": None}], "evidence": {"reasons": []}}
+
+
+@pytest.mark.parametrize("own", [own_pass, own_fail])
+def test_the_lock_and_the_refusal_hold_until_the_last_package_of_the_required_start_check_ends(base, own):
+    """freemocap's pass (or its marker) is written when its own part ends; that must not release a running check."""
+    record = base / "certify" / "start-check.json"
+    manager = _manager(own)
+    manager.read_start_needed = lambda: not record.exists()  # the store, as `start_check_needed` reads it
+    manager.certify = tracker_until_released
+    try:
+        manager.refresh()
+        manager.start(pair=None, detector_type="rtmpose", rtmpose_model_name=None, seconds_estimate=60, holds=lambda: ())
+        deadline = time.monotonic() + 60
+        while not (record.exists() and manager.run and manager.run.package == "skellytracker"):
+            assert time.monotonic() < deadline and manager.running
+            time.sleep(0.1)
+            manager.refresh()
+        manager.status_changed()
+        manager.refresh()  # the store now says "not needed"
+        assert manager.running and not manager._start_needed
+        assert manager.snapshot(()).start_required, "skellytracker's part still runs"
+        for kind in ("cameras", "realtime", "posthoc"):
+            with pytest.raises(StartRefused) as refused:
+                manager.claim(kind)
+            assert refused.value.detail["code"] == "start-check-required"
+        (base / "release").touch()
+        while manager.running:
+            assert time.monotonic() < deadline
+            time.sleep(0.1)
+            manager.refresh()
+        assert not manager.snapshot(()).start_required, "the whole start check ended"
+        manager.release(manager.claim("cameras"))
+    finally:
+        manager.shutdown()
+
+
+def test_a_cancel_of_the_required_start_check_releases_the_lock_at_once_when_freemocaps_part_passed(base):
+    record = base / "certify" / "start-check.json"
+    manager = _manager(own_pass)
+    manager.read_start_needed = lambda: not record.exists()
+    manager.certify = tracker_until_released
+    try:
+        manager.refresh()
+        manager.start(pair=None, detector_type="rtmpose", rtmpose_model_name=None, seconds_estimate=60, holds=lambda: ())
+        deadline = time.monotonic() + 60
+        while not record.exists():
+            assert time.monotonic() < deadline
+            time.sleep(0.1)
+        manager.status_changed()
+        manager.refresh()
+        assert manager.snapshot(()).start_required
+        manager.cancel()
+        assert manager.running and not manager.snapshot(()).start_required, "the cancel unlocks before the reap"
+    finally:
+        manager.shutdown()
+
+
 def test_a_failed_freemocap_check_releases_the_ui_and_skips_the_start_check_for_this_version_set(base):
     manager = _manager(own_fail)
     try:

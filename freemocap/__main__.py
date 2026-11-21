@@ -9,6 +9,9 @@ from threading import Event
 
 def force_utf8_output() -> None:
     # A piped stdout on Windows defaults to cp1252, which cannot encode skellylogs' "└>>" prefix; frozen apps ignore PYTHON* variables [@pyinstallerInterpreterOptions].
+    # Children inherit the variable: `-m freemocap` spawn children never re-run this module, and the `_spawn` and
+    # `--certify-realtime` copies are fresh interpreters. A frozen child re-runs this module instead.
+    os.environ["PYTHONIOENCODING"] = "utf-8:replace"
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8", errors="replace")

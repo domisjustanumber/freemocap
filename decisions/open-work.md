@@ -104,6 +104,13 @@ records.
 
 ### Not built
 
+- **Zero-copy frames (after the 2.0.0 release; owner, 2026-12-02: freemocap must not copy frames at all).** Today
+  each processed group frame costs 3 payload copies for each camera: the camera node, the skeleton inference node
+  and the preview each call `read()` of `FrameRingReader`, which copies the payload. The aggregator makes 1 or 2
+  more copies that it does not use, because the public probe gives the newest frame number only with a frame
+  (`read_after` in `freemocap/core/pipeline/realtime/frame_rings.py`). Measured on a 352 kB JPEG of 1080p: 96 µs
+  for one copy with its CRC. The work needs a read of skellycam that gives a view and not a copy, and a call that
+  gives the newest frame number from the ring header only.
 - **Migration to the new skellycam.** freemocap installs the new skellycam
   ([ADR-7QDQ](entries/7QDQ-skellycam-from-the-integration-checkout.md)) and reads its frame rings. The fast suite passes. Not done:
   - a run with real cameras, which is also the condition to drop `../skellycam-sfn26-pins`;

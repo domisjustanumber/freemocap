@@ -107,11 +107,21 @@ records.
 ### Not built
 
 - **Migration to the new skellycam.** freemocap installs the new skellycam
-  ([ADR-7QDQ](entries/7QDQ-skellycam-from-the-integration-checkout.md)) but does not import it: the app does not
-  start, and 55 test files of the fast suite do not load. The work: remove each import that the new skellycam does
-  not have (the Rust backend, the shared-memory buffers, `PyavVideoWriter`, the path members of `RecordingInfo`,
-  pause), read the frames from the frame ring, build the preview image from the ring JPEG, read the new take with the
-  reader that skellycam will give, and play a new take with the player engine of skellycam.
+  ([ADR-7QDQ](entries/7QDQ-skellycam-from-the-integration-checkout.md)) and reads its frame rings. The fast suite passes. Not done:
+  - a run with real cameras, which is also the condition to drop `../skellycam-sfn26-pins`;
+  - the reader of the new take for the posthoc pipelines and the playback bundle, which skellycam will give;
+  - the play of a new take in the UI with the player engine of skellycam, as a shared package;
+  - pause: the new skellycam has no pause route, and the UI control and
+    `freemocap/tools/hardware_validation/suite_runner.py` still call it (the owner decides, see "Pause" above);
+  - the preview image is at capture size, because the server no longer scales it to the display size (the owner
+    decides);
+  - a camera restart ends realtime processing until the user starts it again (the owner decides);
+  - the UI does not show the failures and the warnings of a camera start or a recording start;
+  - `frame_rings.py` reads the private `_view` of `FrameRingReader` for `head` and `closed`, until skellycam gives
+    public members;
+  - `stop_recording_all` gives the `RecordingInfo` of the start, until skellycam gives a typed stop result;
+  - the python/rust dimension of `freemocap/tools/hardware_validation` and `machine_benchmarks.py`;
+  - the generated `schema.ts` and `contracts/openapi.json` still hold the `backend` field and the pause route.
 - **skellycam's part**: its quick and full checks, the camera check for each model and the check at the first open
   of an unchecked camera ([ADR-WKC0](entries/WKC0-quick-level-budget-and-session-checks.md) item 8). It waits for a
   green skellycam commit with `skellycam.certify`.

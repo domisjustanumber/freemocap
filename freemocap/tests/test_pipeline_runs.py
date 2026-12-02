@@ -240,7 +240,8 @@ def test_a_timing_sink_turns_every_span_on_and_the_record_keeps_the_config_witho
     assert timed_kwargs["timing_sink"] is sink
     spans = {info.type: info.timing_spans for info in pipelines.list_node_types()}
     assert timed_config.instrumentation.timing_spans == [
-        f"{node.id}.{span}" for node in timed_config.nodes for span in spans[node.type]] + ["pipeline.run"]
+        f"{node.id}.{span}" for node in timed_config.nodes for span in spans[node.type]] + [
+            "pipeline.run", "frame.decode", "frame.upload"]
     assert "wholebody.inference" in timed_config.instrumentation.timing_spans
     config = pipeline_runs.load_detector_pipeline("rtmpose")
     assert timed["pipeline"] == plain["pipeline"] == pipelines.export_pipeline(config, resolved=True)
@@ -260,7 +261,7 @@ def test_a_real_timed_run_sends_its_header_and_span_events_to_the_sink():
         run.process_batch({camera: Frame(np.zeros((48, 64, 3), np.uint8), frame_index=5, timestamp_ms=1.0) for camera in ("0", "1")})
     converter = SkellytrackerTimingEvents(pipeline_id="live")
     events = {event.stage: event for event in converter.convert(records)}
-    assert converter.header is not None and converter.header["spans_on"][-1] == "pipeline.run"
+    assert converter.header is not None and converter.header["spans_on"][-3:] == ["pipeline.run", "frame.decode", "frame.upload"]
     assert {"pipeline.run", "person.preprocess", "person.inference", "person.postprocess"} <= set(events)
     run_event = events["pipeline.run"]
     assert (run_event.frame_number, run_event.batch_size) == (5, 2)

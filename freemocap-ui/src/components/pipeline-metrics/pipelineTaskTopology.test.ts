@@ -61,3 +61,10 @@ test('legacy spans are tagged legacy, nest inside predict_batch, and the compara
     const ordered = orderTasksParentsBeforeChildren(linkParents(events));
     assert.deepEqual(ordered.map(e => e.stage).slice(1), ['frame_read', 'predict_batch', 'object_detection_infer', 'crop']);
 });
+
+test('the frame spans of the run have labels and nest in pipeline.run', () => {
+    const [template] = realtimeFrame(7).filter(e => e.stage === 'crop.run');
+    const [decode, upload] = ['frame.decode', 'frame.upload'].map(stage => toStoredEvent({...template, stage, task_id: `p1:7:batch:skeleton_inference:${stage}`}));
+    assert.deepEqual([decode, upload].map(e => [timingEngine(e), timelineIndent(e)]), [['2.0', 2], ['2.0', 2]]);
+    assert.deepEqual([decode, upload].map(taskLabel), ['F7 · JPEG decode (frame.decode)', 'F7 · Frame upload to GPU (frame.upload)']);
+});

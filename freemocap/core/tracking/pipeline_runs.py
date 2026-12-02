@@ -65,11 +65,15 @@ def run_ep_choice(requested: str | None, device: str | None = None) -> tuple[str
     return chosen.ep_key, dict(recommendation.options) or None, chosen.device_key
 
 
+FRAME_TIMING_SPANS = ["pipeline.run", "frame.decode", "frame.upload"]
+"""`frame.decode` (JPEG decode) and `frame.upload` (host frame to the GPU) are skellytracker's spans of the frame, before the first node."""
+
+
 def _with_every_timing_span(config):
-    """A copy of the pipeline config with each timing span of its nodes on, and `pipeline.run`."""
+    """A copy of the pipeline config with each timing span of its nodes on, `pipeline.run`, and the frame spans."""
     from skellytracker.core.pipelines import list_node_types
     spans = {info.type: info.timing_spans for info in list_node_types()}
-    timing_spans = [f"{node.id}.{span}" for node in config.nodes for span in spans[node.type]] + ["pipeline.run"]
+    timing_spans = [f"{node.id}.{span}" for node in config.nodes for span in spans[node.type]] + FRAME_TIMING_SPANS
     return config.model_copy(update={"instrumentation": config.instrumentation.model_copy(update={"timing_spans": timing_spans})})
 
 

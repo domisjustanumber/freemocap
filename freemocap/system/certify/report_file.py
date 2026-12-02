@@ -1,11 +1,11 @@
-"""The certify report file: one Markdown file that merges module reports (skellycertify report format 1.6.0, section 4).
+"""The certify report file: one Markdown file that merges module reports (skellycertify report format 1.10.0, section 4).
 
 `build_report_file()` is pure: the same module reports, note and app block give the same bytes, so the file the
 person views is the file that is sent. It refuses a file that breaks privacy rules 1 to 11 of section 6, the rules
 the relay checks; `scrub_note()` applies rules 12 and 13 to the person's note before the file is built, and
 `clean_note()` (rules 18 and 20) cleans whatever note reaches `build_report_file()`.
 
-The file declares 1.6.0, the format of its layout. Each module report keeps its own schema id: a module of an older
+The file declares 1.10.0, the format of its layout. Each module report keeps its own schema id: a module of an older
 1.x report (one kept from an earlier version of a package) is a module the reader of major version 1 accepts (spec 8),
 and the JSON block holds each report as its package wrote it.
 """
@@ -23,7 +23,7 @@ from pathlib import Path
 import freemocap
 from freemocap.build_info import BUILD_GIT_SHA
 
-SCHEMA = "skellycertify.report/1.6.0"  # the file declares the format of its Markdown layout (spec 4.1, 4.2)
+SCHEMA = "skellycertify.report/1.10.0"  # the file declares the format of its Markdown layout (spec 4.1, 4.2)
 NOTE_MAX_CHARS = 2000
 COMMIT = re.compile(r"^[0-9a-f]{40}$")
 CREATED_UTC = re.compile(r"^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})Z$")
@@ -107,7 +107,9 @@ def clean_note(note: str | None) -> str | None:
     return _no_ipv4(note)
 
 
-def _string_rule(text: str) -> int:
+def _string_rule(text: str, media_name: bool = False) -> int:
+    """The lowest rule that one string breaks, or 0. `media_name`: the `name` of a `test_media` item, exempt from rule 7
+    (format 1.7.0, 3.9)."""
     if PATH_RE.search(text):
         return 1
     if PCI_RE.search(text):
@@ -118,7 +120,7 @@ def _string_rule(text: str) -> int:
         return 5
     if len(text) > NOTE_MAX_CHARS:
         return 6
-    if text.lower().endswith(MEDIA_EXTENSIONS):
+    if not media_name and text.lower().endswith(MEDIA_EXTENSIONS):
         return 7
     if TRACEBACK in text:
         return 10
@@ -128,6 +130,9 @@ def _string_rule(text: str) -> int:
 def privacy_rule(markdown_lines: list[str], data: dict) -> int:
     """The lowest privacy rule (1 to 11) that the file breaks, or 0, as the relay computes it."""
     found = []
+    # The items directly in the `test_media` list of a module, as the relay finds them (by identity, not by value).
+    media_items = {id(item) for module in data.get("modules") or () if isinstance(module, dict)
+                   and isinstance(module.get("test_media"), list) for item in module["test_media"]}
 
     def walk(value: object) -> None:
         if isinstance(value, str):
@@ -140,7 +145,10 @@ def privacy_rule(markdown_lines: list[str], data: dict) -> int:
                 found.append(2 if key.lower() in PRIVATE_KEYS else _string_rule(key))
                 if key == "reason" and child is not None and not (isinstance(child, str) and REASON_RE.match(child)):
                     found.append(9)
-                walk(child)
+                if key == "name" and isinstance(child, str) and id(value) in media_items:
+                    found.append(_string_rule(child, media_name=True))
+                else:
+                    walk(child)
 
     for line in markdown_lines:
         found.append(_string_rule(line))
@@ -173,7 +181,8 @@ def _row(cells: list[str]) -> str:
     return "|" + "|".join(f" {cell} " if cell else " " for cell in cells) + "|"
 
 
-SKIPPED = {"busy": "skipped (busy)", "reviewed": "skipped (already reviewed)", "not-installed": "skipped (not installed)"}
+SKIPPED = {"busy": "skipped (busy)", "reviewed": "skipped (already reviewed)", "not-installed": "skipped (not installed)",
+           "declined": "skipped (declined)"}  # `declined`: format 1.9.0
 
 
 def _result(item: dict) -> str:
@@ -282,7 +291,7 @@ def _markdown(modules: list[dict], note: str | None, app: dict | None, created: 
     benchmarks = [_row([gpu_of(index, item), _cell(item.get("name")), _cell(item.get("stage")), _figure(item.get("ms_per_frame")),
                         _figure(item.get("fps"))]) for index, item in items if item.get("group") == "benchmark"]
     if benchmarks:
-        lines += ["| GPU | Module | Stage | ms/frame | FPS |", "|---|---|---|---|---|", *benchmarks, ""]
+        lines += ["| GPU | Module | Stage | ms/frame set | Frame sets/s |", "|---|---|---|---|---|", *benchmarks, ""]
     components = [_row([_cell(item.get("name")), _result(item)]) for _, item in items if item.get("group") == "component"]
     if components:  # spec 4.2 part 6
         lines += ["| Module | Result |", "|---|---|", *components, ""]
@@ -313,6 +322,22 @@ def _markdown(modules: list[dict], note: str | None, app: dict | None, created: 
     return lines[:-1]
 
 
+def _json_text(data: dict) -> str:
+    """The data block: `json.dumps(data, indent=1)`, except that each item of the `checks` list of each module report is
+    on one line (spec 4.2, "The lines of the data block", format 1.10.0)."""
+    def dump(value: object, depth: int, key: str | None = None) -> str:
+        pad, end = " " * (depth + 1), "\n" + " " * depth
+        if isinstance(value, dict) and value:
+            return "{\n" + ",\n".join(f"{pad}{json.dumps(name, ensure_ascii=False)}: {dump(child, depth + 1, name)}"
+                                      for name, child in value.items()) + end + "}"
+        if isinstance(value, list) and value:
+            one_line = key == "checks" and depth == 3  # the report (0), `modules` (1), a module (2), its `checks` (3)
+            return "[\n" + ",\n".join(pad + (json.dumps(item, ensure_ascii=False) if one_line else dump(item, depth + 1))
+                                      for item in value) + end + "]"
+        return json.dumps(value, ensure_ascii=False)
+    return dump(data, 0)
+
+
 def build_report_file(modules: list[dict], note: str | None, app: dict | None) -> tuple[str, bytes]:
     """The file name and the UTF-8 bytes of the report file (section 4.2) that holds `modules` in their order.
 
@@ -333,7 +358,7 @@ def build_report_file(modules: list[dict], note: str | None, app: dict | None) -
     rule = privacy_rule(lines, data)
     if rule:
         raise ReportFileError("privacy-rule", str(rule))
-    text = json.dumps(data, indent=1, ensure_ascii=False)
+    text = _json_text(data)
     fence = "`" * max(3, 1 + max((len(run) for run in re.findall(r"`+", text)), default=0))
     lines += ["", "## Data", "", f"{fence}json", text, fence]
     year, month, day, hour, minute, second = CREATED_UTC.match(created).groups()

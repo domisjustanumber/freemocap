@@ -27,9 +27,9 @@ These entries are `accepted`.
 | [YZC3](entries/YZC3-start-check-required-run-and-lock.md) | Start check: reviewed OS rows, when it is required, what it runs, lock, release, crash marker | accepted |
 | [WKC0](entries/WKC0-quick-level-budget-and-session-checks.md) | Level quick: 2 minutes in all, 25 s for freemocap, session checks, realtime check in a fresh copy | accepted |
 | [5ZRX](entries/5ZRX-full-benchmark-offer-consent-lock-and-clean-up.md) | Full benchmark: offer, consent step, downloads guard, lock, cancel, clean-up | accepted |
-| [HT08](entries/HT08-full-benchmark-stages-order-measures-and-rows.md) | Full benchmark: pair order, sample recording, 300 frames, measures, Blender, reported-only failures, rows | accepted |
+| [H059](entries/H059-full-benchmark-stages-order-measures-and-row-count.md) | Full benchmark: pair order, sample recording, 300 frames, measures, Blender, reported-only failures, row count | accepted |
 | [FS03](entries/FS03-crash-record-and-incomplete-reports.md) | Crash record at both levels; no automatic re-run; incomplete reports; `abandon` | accepted |
-| [GZ9H](entries/GZ9H-report-file-and-format-1-6-0.md) | Report file: format 1.6.0, built at hand-in, components, test media, note cleaning, privacy | accepted |
+| [8BP8](entries/8BP8-report-file-and-format-1-10-0.md) | Report file: format 1.10.0, built at hand-in, components, test media, note cleaning, privacy | accepted |
 | [5XXN](entries/5XXN-hand-in-relay-and-test-mode.md) | Hand-in: report stores, send after view, outbox and retry, relay off, issue form, test mode | accepted |
 | [D2VX](entries/D2VX-skellytracker-from-the-working-checkout.md) | skellytracker comes from the working checkout `../skellytracker`; no pin clone | accepted |
 | [WP3Z](entries/WP3Z-shared-test-media-folder.md) | Shared test media folder for each user; the app passes it to each package | accepted |

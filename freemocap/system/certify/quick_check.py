@@ -160,12 +160,12 @@ def _ended(message: dict, crashed: bool, cancelled: Collection[str] = ()) -> dic
     return {**message, "state": "done", "checks": [end(row) for row in message.get("checks") or ()]}
 
 
-def _counted(message: dict, not_counted: frozenset[str] = frozenset()) -> tuple[int, int]:
-    """(done, total) of the checks that a package's `certify_plan("full")["total"]` counts: names with at most one `:`
-    (skellytracker's `<label>:jpeg:<name>` and `<check>:exit` rows are parts of one check), and none of a pair that the
-    plan lists as not running (`details.not_run`, whose checks the report still lists)."""
+def _counted(message: dict) -> tuple[int, int]:
+    """(done, total) of the rows that a package's `certify_plan("full")["total"]` counts (format 1.10.0, 2.6): each row
+    of its `checks`, also skellytracker's `<label>:jpeg:<name>` rows and the `not-run` rows of a pair that cannot run,
+    but no `<check>:exit` row, which the run writes only after an event."""
     rows = [row for row in message.get("checks") or () if isinstance(row, dict) and isinstance(row.get("name"), str)
-            and row["name"].count(":") <= 1 and row["name"].split(":")[0] not in not_counted]
+            and not row["name"].endswith(":exit")]
     return sum(row.get("result") is not None for row in rows), len(rows)
 
 
@@ -215,7 +215,6 @@ class QuickCheckJob(BaseNode):
     record: dict | None = None  # the crash record's content (crash_record.py)
     level: str = "quick"
     packages: dict = field(default_factory=dict)  # level full: each package's newest progress message
-    not_counted: frozenset[str] = frozenset()  # level full: the check labels that the plans list as not running
     cancelled: dict = field(default_factory=dict)  # level full: each package's checks that had not ended at the cancel
 
     @classmethod
@@ -488,10 +487,10 @@ class QuickCheckManager:
     def start(self, *, pair: CertificationPair | None, detector_type: str, rtmpose_model_name: str | None,
               seconds_estimate: int | None, holds: Callable[[], tuple[PipelineHold, ...]],
               ui_remote: bool | None = None, blender_exe_path: str | None = None, level: str = "quick",
-              remove_data: bool = False, not_counted: Collection[str] = ()) -> CertificationRun:
+              remove_data: bool = False) -> CertificationRun:
         """`holds` lists what runs (claims included); it is read under the admission lock and must not take it.
         `pair` None starts the start check of every package; `level` full the full benchmark (`pair` None), with
-        `remove_data` the person's clean-up choice and `not_counted` the labels its plans list as not running."""
+        `remove_data` the person's clean-up choice."""
         what = "full benchmark" if level == "full" else "quick check"
         with self.lock:
             with self.admission_lock:
@@ -530,7 +529,6 @@ class QuickCheckManager:
             job.record = {"level": level, "pair": asdict(pair) if pair else None,
                           "created_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "message": None}
             crash_record.write(job.record)
-            job.not_counted = frozenset(not_counted)
             self.job = job
             logger.info("%s started", self.describe_run(self.run))
             return self.run
@@ -559,7 +557,7 @@ class QuickCheckManager:
                     crash_record.write(job.record)
                     done, total, rows = int(message.get("done", 0)), message.get("total"), ()
                     if job.level == "full":  # every package so far, counted as their plans count
-                        counts = [_counted(package, job.not_counted) for package in job.packages.values()]
+                        counts = [_counted(package) for package in job.packages.values()]
                         done, total = sum(done for done, _ in counts), sum(total for _, total in counts)
                         rows = tuple(row for package in job.packages.values()
                                      for row in _full_rows(package, self._parts[1] if self._parts else ()))

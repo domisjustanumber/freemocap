@@ -270,9 +270,7 @@ def start_full_benchmark(body: FullBenchmarkRequest) -> QuickCheckRunState:
         run = app.quick_checks.start(pair=None, detector_type=_DEFAULTS.detector_type, rtmpose_model_name=None,
                                      seconds_estimate=sum(plan["seconds_estimate"] for plan in plans),
                                      holds=app.pipeline_holds, level="full", remove_data=body.remove_data,
-                                     blender_exe_path=body.blender_exe_path,
-                                     not_counted=[label for plan in plans
-                                                  for label in (plan.get("details") or {}).get("not_run", ())])
+                                     blender_exe_path=body.blender_exe_path)
     except StartRefused as error:
         raise HTTPException(status_code=error.status, detail=error.detail) from None
     return QuickCheckRunState.of(run)

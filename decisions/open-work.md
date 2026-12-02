@@ -24,7 +24,7 @@ task. Delete an item when its work is done. The PR that closes an item records t
     `freemocap-ui/src/services/server/certification-hand-in.test.ts:34`: a private IP address in a
     test fake. Each test needs only a host that is not local. Use a documentation address of RFC
     5737, for example `192.0.2.20`.
-  - `freemocap/tests/test_certify_report_file.py:287,325`: an invented user name in a user-folder
+  - `freemocap/tests/test_certify_report_file.py:297,335`: an invented user name in a user-folder
     path. The scrubber test and the relay rule 1 test need a path of that form, so `<you>` changes
     what they test. The tool has no allow mechanism for a test fixture. Ask the kit maintainers for
     one (they sync the tool from skellytracker), or accept these two findings.
@@ -75,8 +75,9 @@ records.
   it also run when the post-hoc check used most of the budget on a slow system (today `over-budget`)? Is
   `REALTIME_TRACKED` 3 enough "run"? Can the aggregator read the latest calibration file of the person in the
   check? Is the wording of its reason sentence right?
-- **Format 1.7.0.** It exempts a `test_media` name from privacy rule 7. It is held. freemocap stays on 1.6.0 until
-  the owner decides ([ADR-GZ9H](entries/GZ9H-report-file-and-format-1-6-0.md)).
+- **Setups.** Since format 1.8.0 the app must ask a setup question for each setup of a plan (spec 2.6). The app
+  asks none, and no package plan lists a setup today. `REASON_TEXT` has no sentence for `not-selected`. The owner
+  writes the texts when a package gets a setup ([ADR-8BP8](entries/8BP8-report-file-and-format-1-10-0.md)).
 - **Test media in a crash record.** A crash record lists no frames for a cancelled `posthoc-session`, because its
   progress cannot tell if the session had started. A cancel while the session ran lists them.
 - **Blender at level quick.** Since format 1.6.0 a missing Blender is `not-run` with `not-installed` at level quick.

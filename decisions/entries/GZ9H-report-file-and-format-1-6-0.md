@@ -1,6 +1,7 @@
 # GZ9H — The report file: format 1.6.0, its parts, the note and the test media record
 
-**Status:** accepted, 2026-11-21 (owner; migrated from the
+**Status:** superseded by [8BP8](8BP8-report-file-and-format-1-10-0.md), 2026-12-02 (owner; PR: pending).
+It was accepted on 2026-11-21 (owner; migrated from the
 [certification checkpoint](../../current-work-plans/02-pipeline/ep-certification-integration.md), decision 10, G4,
 the relay follow-up, formats 1.4.0 to 1.6.0, the note cleaning, Q69, Q71, Q77 and Q78).
 

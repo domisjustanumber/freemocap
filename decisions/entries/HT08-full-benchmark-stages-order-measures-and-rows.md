@@ -1,6 +1,7 @@
 # HT08 — The full benchmark: the stages, the order, the measures, the failures and the rows
 
-**Status:** accepted, 2026-11-21 (owner; migrated from the
+**Status:** superseded by [H059](H059-full-benchmark-stages-order-measures-and-row-count.md), 2026-12-02 (owner; PR: pending).
+It was accepted on 2026-11-21 (owner; migrated from the
 [certification checkpoint](../../current-work-plans/02-pipeline/ep-certification-integration.md), the fifth
 grilling, the recording benchmark, Q62, Q64, Q66, Q67 and Q69).
 

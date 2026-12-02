@@ -1,15 +1,17 @@
-"""The certify report file against skellycertify's contract (report format 1.6.0, section 4).
+"""The certify report file against skellycertify's contract (report format 1.10.0, section 4).
 
 `fixtures/certify/valid.md`, `valid-quick.md` and `refused-privacy.md` are copies of skellycertify `relay/samples/` at
 `9e6d575` (format 1.4.0, unchanged at `0966552`, format 1.5.0, and at `ba9a071`, format 1.6.0); `build_report_file`
-reproduces the two valid files byte for byte but for the file's schema id, which is now 1.6.0. `valid-component.md` is
-freemocap's own: the writer built it (format 1.6.0) from a freemocap module with `component` items (Blender `skipped`
-with `not-installed`) and a `test_media` list, and the first skellytracker module of `valid-quick.md`.
+reproduces the two valid files byte for byte but for the file's schema id, which is now 1.10.0, and the layout of the
+data block of 1.10.0, which puts each check on one line (`_as_built_now`). `valid-component.md` is freemocap's own: the
+writer built it (format 1.10.0) from a freemocap module with `component` items (Blender `skipped` with
+`not-installed`), `seconds` and a `test_media` list, and the first skellytracker module of `valid-quick.md`.
 When the skellycertify checkout and node are present, the relay's own validator (`relay/src/report.js`, `relay/src/privacy.js`) checks the built file.
 """
 
 import copy
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -74,9 +76,17 @@ def _module(name="skellytracker", created="2026-11-20T00:25:51Z", checks=(), sum
     return module if summary is None else {**module, "summary": summary}
 
 
-def _as_1_6_0(sample: str) -> str:
-    """A 1.4.0 sample as the writer builds it now: the file's own schema id is 1.6.0, each module keeps its own."""
-    return sample.replace('{\n "schema": "skellycertify.report/1.4.0",', '{\n "schema": "skellycertify.report/1.6.0",', 1)
+def _as_built_now(sample: str) -> str:
+    """A 1.4.0 sample as the writer builds it now: the file's own schema id is 1.10.0, each module keeps its own, the
+    benchmark table has the header of 1.10.0, and each item of the `checks` list of a module is on one line of the
+    data block (format 1.10.0, 4.2)."""
+    sample = sample.replace('{\n "schema": "skellycertify.report/1.4.0",', '{\n "schema": "skellycertify.report/1.10.0",', 1)
+    sample = sample.replace("| GPU | Module | Stage | ms/frame | FPS |", "| GPU | Module | Stage | ms/frame set | Frame sets/s |")
+
+    def one_line(checks: re.Match) -> str:  # each check of one `checks` list: its lines become one line
+        return re.sub(r"(?m)^    \{\n(?:     .*\n)*?    \}",
+                      lambda item: "    " + json.dumps(json.loads(item.group()), ensure_ascii=False), checks.group())
+    return re.sub(r'(?m)^   "checks": \[\n(?:    .*\n)*?   \]', one_line, sample)
 
 
 def _head(body: bytes) -> str:
@@ -139,7 +149,7 @@ def test_benchmark_items_give_the_benchmark_table_after_the_gpu_table():
               "fps": 80},
              {"group": "benchmark", "name": "CPU", "device": None, "stage": "blender-export", "ms_per_frame": 95, "fps": 10.55}]
     text = _head(build_report_file([_module(summary=SUMMARY + bench)], None, None)[1])
-    assert (f"{TABLE}\n| GPU | Module | Stage | ms/frame | FPS |\n|---|---|---|---|---|\n"
+    assert (f"{TABLE}\n| GPU | Module | Stage | ms/frame set | Frame sets/s |\n|---|---|---|---|---|\n"
             "| NVIDIA RTX 3070 8 GB | CUDA | pipeline-1 | 12.4 | 80.0 |\n| - | CPU | blender-export | 95.0 | 10.6 |\n\n"
             "Cameras:") in text
     assert "| Stage |" not in _head(build_report_file([_module()], None, None)[1])
@@ -235,7 +245,7 @@ def test_a_long_note_line_is_wrapped_under_the_2000_character_rule():
 
 def test_the_valid_sample_is_the_file_the_writer_builds_from_its_own_data():
     text, data = _sample("valid.md")
-    assert build_report_file(data["modules"], data["note"], data["app"])[1].decode("utf-8") == _as_1_6_0(text)
+    assert build_report_file(data["modules"], data["note"], data["app"])[1].decode("utf-8") == _as_built_now(text)
 
 
 def test_component_items_give_the_component_table_after_the_benchmark_table():
@@ -254,7 +264,7 @@ def test_component_items_give_the_component_table_after_the_benchmark_table():
 
 def test_the_component_sample_is_the_file_the_writer_builds_and_the_relay_accepts_its_mixed_versions():
     text, data = _sample("valid-component.md")
-    assert [module["schema"] for module in data["modules"]] == ["skellycertify.report/1.6.0", "skellycertify.report/1.4.0"]
+    assert [module["schema"] for module in data["modules"]] == ["skellycertify.report/1.10.0", "skellycertify.report/1.4.0"]
     _, body = build_report_file(data["modules"], data["note"], data["app"])
     assert body.decode("utf-8") == text and "| Module | Result |\n|---|---|\n| Build identity | pass |\n" in text
     assert "| Install facts | record |\n| Blender | skipped (not installed) |\n\n" in text  # format 1.6.0
@@ -325,14 +335,14 @@ def test_the_relay_validator_accepts_the_built_file():
     assert _relay_verdict(body.replace(b"Windows 11 Home 26H2", b"C:\\\\Users\\\\x"))["rule"] == 1
 
 
-def test_modules_with_ids_pass_through_unchanged_in_a_file_that_declares_1_6_0():
+def test_modules_with_ids_pass_through_unchanged_in_a_file_that_declares_1_10_0():
     sample, data = _sample("valid-quick.md")  # two quick reports of one package, each with a v4 UUID id
     modules = copy.deepcopy(data["modules"])
     _, body = build_report_file(modules, data["note"], data["app"])
     text = body.decode("utf-8")
-    assert text == _as_1_6_0(sample)  # its "Checks that did not pass:" table included
+    assert text == _as_built_now(sample)  # its "Checks that did not pass:" table included
     built = json.loads(text.split("```json\n")[1].rsplit("```", 1)[0])
-    assert built["schema"] == "skellycertify.report/1.6.0" and built["modules"] == data["modules"]
+    assert built["schema"] == "skellycertify.report/1.10.0" and built["modules"] == data["modules"]
     if RELAY_SRC.is_dir() and shutil.which("node") is not None:
         assert _relay_verdict(body) == {"rule": 0}
         bad_id = body.replace(b"3f2b8c1e-9a4d-4e7b-b6a1-0c5d2e8f7a90", b"quick-20261119T100000Z")
@@ -359,7 +369,9 @@ def test_freemocaps_own_modules_obey_the_privacy_rules_and_the_relay_validator_b
     monkeypatch.setattr(certification, "_benchmark", lambda *args: ("pass", None, {"frames": 300, "stages": {
         "graph.load_and_track": {"total_s": 24.6, "ms_per_frame": 82.0, "fps": 12.2}}}))
     monkeypatch.setattr(certification, "_blender_path", lambda path: None)
-    quick, full = certification.certify("quick", ui_remote=False), certification.certify("full")
+    quick, full = certification.certify("quick", ui_remote=False, setups=[]), certification.certify("full")
+    # format 1.8.0, 2.6: freemocap has no setup check, so each plan has an empty `setups` list whatever the option
+    assert certification.certify_plan("quick", setups=["lamp"])["setups"] == []
     assert full["summary"] == [{"group": "component", "name": "Data folder", "device": None, "result": "pass"},
                                {"group": "component", "name": "Sample recording", "device": None, "result": "pass"},
                                {"group": "component", "name": "Blender", "device": None, "result": "skipped",
@@ -370,11 +382,73 @@ def test_freemocaps_own_modules_obey_the_privacy_rules_and_the_relay_validator_b
     # build_report_file applies freemocap's Python copy of privacy rules 1 to 11 and raises on a break
     _, body = build_report_file([quick, full, *data["modules"]], "freemocap and skellytracker", report_file.app_block())
     built = json.loads(body.decode("utf-8").split("```json\n")[1].rsplit("```", 1)[0])
-    assert built["schema"] == "skellycertify.report/1.6.0" and built["modules"][:2] == [quick, full]
-    assert quick["schema"] == full["schema"] == "skellycertify.report/1.6.0"
+    assert built["schema"] == "skellycertify.report/1.10.0" and built["modules"][:2] == [quick, full]
+    assert quick["schema"] == full["schema"] == "skellycertify.report/1.10.0"
+    # format 1.10.0, 3.1: the length of each whole run, a number of 0 or more, directly after `created_utc`
+    assert all(isinstance(report["seconds"], float) and report["seconds"] >= 0 for report in (quick, full))
+    assert list(quick)[list(quick).index("created_utc") + 1] == "seconds"
     head = _head(body)
     assert "| - | CPU | tracking | 82.0 | 12.2 |\n\n| Module | Result |\n|---|---|\n| Build identity |" in head
     assert "| Blender | record |" in head and "| Blender | skipped (not installed) |" in head  # quick: found; full: not
     assert head.count("| Data folder | pass |") == 2
     if RELAY_SRC.is_dir() and shutil.which("node") is not None:
         assert _relay_verdict(body) == {"rule": 0}
+
+
+def test_the_data_block_has_each_check_on_one_line_and_the_rest_as_before():
+    """Format 1.10.0, 4.2 "The lines of the data block": each item of a module's `checks` is one whole line."""
+    checks = [{"name": "x", "result": "pass", "reason": None, "numbers": {"seconds": 1.5, "failed": ["a", "b"]}},
+              {"name": "y", "result": "fail", "reason": "crashed"}]
+    _, body = build_report_file([_module(checks=checks)], None, None)
+    text = body.decode("utf-8")
+    assert ('\n   "checks": [\n    {"name": "x", "result": "pass", "reason": null, "numbers": {"seconds": 1.5, '
+            '"failed": ["a", "b"]}},\n    {"name": "y", "result": "fail", "reason": "crashed"}\n   ],\n') in text
+    data = json.loads(text.split("```json\n")[1].rsplit("```", 1)[0])
+    assert data["modules"][0]["checks"] == checks
+    # each other part keeps the layout of `json.dumps(indent=1)`, also an empty `checks` list
+    no_checks = {**data, "modules": [{**data["modules"][0], "checks": []}]}
+    assert report_file._json_text(no_checks) == json.dumps(no_checks, indent=1, ensure_ascii=False)
+
+
+def test_a_test_media_name_may_end_in_a_media_extension_and_no_other_string():
+    """Format 1.7.0: the `name` of an item directly in a module's `test_media` is exempt from privacy rule 7 (3.9)."""
+    media = {"name": "sample.mp4", "sha256": "a" * 64, "bytes": 1, "source": "shared"}
+    _, body = build_report_file([{**_module(), "test_media": [media]}], None, None)
+    assert '"name": "sample.mp4"' in body.decode("utf-8")
+    assert privacy_rule([], {"modules": [{"test_media": [{**media, "source": "a.mp4"}]}], "note": None}) == 7
+    assert privacy_rule([], {"modules": [{"details": {"test_media": [media]}}], "note": None}) == 7
+    assert privacy_rule(["sample.mp4"], {"modules": [], "note": None}) == 7
+    if RELAY_SRC.is_dir() and shutil.which("node") is not None:
+        assert _relay_verdict(body) == {"rule": 0}
+
+
+def test_a_declined_item_reads_skipped_declined():
+    """Format 1.9.0: `skipped` with `declined` for an `ep`, `gpu-jpeg`, `camera` or `component` item (3.7, 4.2)."""
+    declined = {"result": "skipped", "reason": "declined"}
+    summary = [{"group": "ep", "name": "CUDA", "device": "10de:2484", **declined},
+               {"group": "camera", "name": "Logitech C922", "device": "046d:085c", **declined},
+               {"group": "component", "name": "Lamp check", "device": None, **declined}]
+    _, body = build_report_file([_module(summary=summary)], None, None)
+    head = _head(body)
+    assert "| NVIDIA RTX 3070 8 GB | CUDA | skipped (declined) |\n" in head
+    assert "| Lamp check | skipped (declined) |\n" in head and "| Logitech C922 | skipped (declined) |\n" in head
+    if RELAY_SRC.is_dir() and shutil.which("node") is not None:
+        assert _relay_verdict(body) == {"rule": 0}
+
+
+def test_freemocaps_host_gives_each_memory_value_rounded_down_to_a_whole_mib(monkeypatch):
+    """Format 1.10.0, 3.3: `memory_bytes`, `vram_bytes` and `shared_memory_bytes` are multiples of 1,048,576."""
+    from types import SimpleNamespace
+
+    from freemocap import certification
+
+    gpu = SimpleNamespace(vendor="nvidia", name="NVIDIA GeForce RTX 3070", pci_vendor_id=0x10de, pci_device_id=0x2484,
+                          driver_version="610.88", vram_total_bytes=8589934592 + 1048575, shared_memory_bytes=None)
+    host = SimpleNamespace(os_name="Windows", os_release="11", os_version="10.0.26300", os_build=26300,
+                           os_label="Windows 11 Home 26H2", arch="AMD64", cpu_name="AMD Ryzen 7 7700X",
+                           memory_total_bytes=68388003840, gpus=[gpu, SimpleNamespace(**{**vars(gpu), "shared_memory_bytes": 17000000000})])
+    monkeypatch.setattr("skellytracker.core.system.host.probe_host", lambda: host)
+    found = certification._host()
+    assert found["memory_bytes"] == 68387078144  # the example of the spec: 65219 MiB
+    assert [(item["vram_bytes"], item["shared_memory_bytes"]) for item in found["gpus"]] == [
+        (8589934592, None), (8589934592, 16999514112)]  # 16212 MiB

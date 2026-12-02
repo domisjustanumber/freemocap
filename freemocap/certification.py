@@ -1,4 +1,4 @@
-"""freemocap's own certify checks (skellycertify report format 1.6.0; ep-certification-integration.md, "freemocap's own
+"""freemocap's own certify checks (skellycertify report format 1.10.0; ep-certification-integration.md, "freemocap's own
 checks"): only what freemocap owns. No check uses a camera. Only `posthoc-session` and `realtime-session` load models,
 on the EP that the app selects by default, and they run on skellytracker's test frames (`certify_frames`), downloading
 none.
@@ -7,9 +7,10 @@ none.
     plan = freemocap.certify_plan("quick")          # show the plan, then get the consent of the person
     report = freemocap.certify("quick", progress=show, cancel=event)
 
-`certify(level, progress, cancel, *, ui_remote=None, blender_exe_path=None, abandon=None)` returns freemocap's module
-report; `certify_plan(level)` takes the same options but `abandon` and gives its plan. `import freemocap` does not
-import this module: the two names load it on first use. The level `quick` runs the eight checks below within
+`certify(level, progress, cancel, *, ui_remote=None, blender_exe_path=None, abandon=None, setups=None)` returns
+freemocap's module report; `certify_plan(level)` takes the same options but `abandon` and gives its plan. freemocap has
+no setup check (format 1.8.0, 2.6): its plan has an empty `setups` list, and the option `setups` changes nothing.
+`import freemocap` does not import this module: the two names load it on first use. The level `quick` runs the eight checks below within
 `QUICK_BUDGET_SECONDS`.
 
 The level `full` (fifth grilling, "Full benchmark") is the end-to-end post-hoc benchmark on the freemocap sample
@@ -94,7 +95,7 @@ import freemocap
 
 logger = logging.getLogger(__name__)
 
-SCHEMA = "skellycertify.report/1.6.0"  # `summary`: the `component` items, and at `full` the `benchmark` items
+SCHEMA = "skellycertify.report/1.10.0"  # `summary`: the `component` items, and at `full` the `benchmark` items
 SCHEMA_PREFIX = "skellycertify.report/1."
 REPORT_STATES = ("pending", "opened", "covered")  # as skellytracker's: `opened` = issue form opened, `covered` = an issue holds it
 REPORT_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$")  # a safe file name only; ids are v4 UUIDs, never parsed
@@ -149,7 +150,7 @@ def _check_level(level: str) -> None:
 
 
 def certify_plan(level: str, *, ui_remote: bool | None = None, blender_exe_path: str | None = None,
-                 test_media_dir: str | os.PathLike | None = None, remove_data: bool = False) -> dict:
+                 test_media_dir: str | os.PathLike | None = None, remove_data: bool = False, setups=None) -> dict:
     """What `certify(level)` runs: no change outside freemocap's data folder and the test media folder, no question, no
     risk to a device. `total` counts the checks that run. At `quick`: its eight checks, no download, and the budget that
     its two session checks keep to. At `full`: its checks for the pairs of this system, the sample recording in `downloads`
@@ -158,14 +159,15 @@ def certify_plan(level: str, *, ui_remote: bool | None = None, blender_exe_path:
     _check_level(level)
     if level == "quick":
         return {"package": "freemocap", "kind": level, "seconds_estimate": QUICK_BUDGET_SECONDS, "total": len(QUICK_CHECKS),
-                "risks": [], "downloads": [], "system_changes": [], "questions": [], "details": {"checks": list(QUICK_CHECKS)}}
+                "risks": [], "downloads": [], "system_changes": [], "questions": [], "setups": [],
+                "details": {"checks": list(QUICK_CHECKS)}}
     pairs = _pairs()
     names = _full_names(pairs)
     present = _archive(test_media_dir).is_file()
     seconds = (0 if present else DOWNLOAD_SECONDS) + PREPARE_SECONDS + PAIR_SECONDS * len(pairs) + \
         (BLENDER_SECONDS if _blender_path(blender_exe_path) else 0)
     return {"package": "freemocap", "kind": level, "seconds_estimate": seconds, "total": len(names), "risks": [],
-            "downloads": [] if present else [_download_item()], "system_changes": [], "questions": [],
+            "downloads": [] if present else [_download_item()], "system_changes": [], "questions": [], "setups": [],
             "details": {"checks": names}}
 
 
@@ -858,13 +860,17 @@ def _host() -> dict:
     from skellytracker.core.system.host import probe_host
     host = probe_host()
     arch = host.arch.lower()
+
+    def whole_mib(size):  # format 1.10.0, 3.3: each memory value rounded down to a whole MiB
+        return size if size is None else size // 2**20 * 2**20
+
     return {"os": {"name": "macOS" if host.os_name == "Darwin" else host.os_name, "release": host.os_release,
                    "version": host.os_version, "build": host.os_build, "label": host.os_label,
                    "arch": {"amd64": "x86_64", "x64": "x86_64", "aarch64": "arm64"}.get(arch, arch)},
-            "cpu": {"name": host.cpu_name}, "memory_bytes": host.memory_total_bytes,
+            "cpu": {"name": host.cpu_name}, "memory_bytes": whole_mib(host.memory_total_bytes),
             "gpus": [{"vendor": gpu.vendor, "name": gpu.name, "id": evidence.gpu_id(gpu), "driver_version": gpu.driver_version,
-                      "vram_bytes": gpu.vram_total_bytes,
-                      "shared_memory_bytes": gpu.shared_memory_bytes}  # format 1.6.0, 3.3: DXGI's value; None off Windows
+                      "vram_bytes": whole_mib(gpu.vram_total_bytes),
+                      "shared_memory_bytes": whole_mib(gpu.shared_memory_bytes)}  # format 1.6.0, 3.3: DXGI's value; None off Windows
                      for gpu in host.gpus]}  # as skellytracker's: the benchmark's GPU names
 
 
@@ -917,12 +923,14 @@ def _blender(cancelled, blender_exe_path: str | None = None) -> tuple[str, str |
 
 def certify(level: str, progress=None, cancel=None, *, ui_remote: bool | None = None,
             blender_exe_path: str | None = None, test_media_dir: str | os.PathLike | None = None,
-            remove_data: bool = False, abandon=None) -> dict:
+            remove_data: bool = False, abandon=None, setups=None) -> dict:
     """Run freemocap's checks of `level` and return the module report. A check never raises; a cancel makes each check
     that did not end `not-run` with `cancelled`. `abandon` (format 1.6.0, 2.4; an object with `is_set()`, as `cancel`):
     the caller is gone; the run stops as for a cancel, wins over it, and keeps no report in the hand-in list.
     `ui_remote`: whether the UI runs on another machine (None: unknown). `blender_exe_path`: the path chosen in Blender settings, if any. `test_media_dir`: the shared test media folder
-    (format 2.8). `remove_data`: at `full`, remove the benchmark data after a run with no failed check and no cancel."""
+    (format 2.8). `remove_data`: at `full`, remove the benchmark data after a run with no failed check and no cancel.
+    `setups` (format 1.8.0, 2.6): freemocap has no setup check, so it changes nothing. `seconds` (format 1.10.0, 3.1)
+    is the length of the whole run."""
     _check_level(level)
     begun = time.monotonic()
     created = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
@@ -1030,7 +1038,8 @@ def certify(level: str, progress=None, cancel=None, *, ui_remote: bool | None = 
     if level == "full" and remove_data and stopped is None and not any(row["result"] == "fail" for row in checks):
         cleanup += remove_benchmark_data(bool(numbers_of.get("recording", {}).get("downloaded")), test_media_dir)
     report = {"schema": SCHEMA, "id": str(uuid.uuid4()), "package": package, "kind": level, "created_utc": created,
-              "host": _host(), "checks": checks, "cleanup": cleanup, "test_media": media,
+              "seconds": round(time.monotonic() - begun, 1), "host": _host(), "checks": checks, "cleanup": cleanup,
+              "test_media": media,
               "evidence": {"valid": not reasons, "reasons": reasons},
               "summary": _component_items(checks) + (_benchmark_items(checks, pairs, BENCHMARK_FRAMES) if level == "full" else [])}
     if any(row["result"] in ("pass", "fail") for row in checks) and not abandoned():  # only those reach the hand-in list

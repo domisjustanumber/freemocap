@@ -28,13 +28,13 @@ Cameras: not checked on this system.
 
 Note of the person:
 
-> Example note: freemocap's own quick report of format 1.6.0 beside a skellytracker report of format 1.4.0. This file is a sample for freemocap's tests. It holds example values only.
+> Example note: freemocap's own quick report of format 1.10.0 beside a skellytracker report of format 1.4.0. This file is a sample for freemocap's tests. It holds example values only.
 
 ## Data
 
 ```json
 {
- "schema": "skellycertify.report/1.6.0",
+ "schema": "skellycertify.report/1.10.0",
  "app": {
   "name": "freemocap",
   "version": "2.0.0",
@@ -42,7 +42,7 @@ Note of the person:
  },
  "modules": [
   {
-   "schema": "skellycertify.report/1.6.0",
+   "schema": "skellycertify.report/1.10.0",
    "id": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
    "package": {
     "name": "freemocap",
@@ -52,6 +52,7 @@ Note of the person:
    },
    "kind": "quick",
    "created_utc": "2026-11-19T10:00:00Z",
+   "seconds": 21.4,
    "host": {
     "os": {
      "name": "Windows",
@@ -77,51 +78,13 @@ Note of the person:
     ]
    },
    "checks": [
-    {
-     "name": "build-identity",
-     "result": "pass",
-     "reason": null,
-     "module": "Build identity"
-    },
-    {
-     "name": "spawn-child",
-     "result": "pass",
-     "reason": null,
-     "module": "Child process"
-    },
-    {
-     "name": "bundle-imports",
-     "result": "pass",
-     "reason": null,
-     "module": "Bundle imports"
-    },
-    {
-     "name": "data-folder",
-     "result": "pass",
-     "reason": null,
-     "module": "Data folder"
-    },
-    {
-     "name": "posthoc-session",
-     "result": "pass",
-     "reason": null,
-     "module": "Post-hoc session"
-    },
-    {
-     "name": "install-facts",
-     "result": "record-only",
-     "reason": null,
-     "module": "Install facts"
-    },
-    {
-     "name": "blender",
-     "result": "not-run",
-     "reason": "not-installed",
-     "module": "Blender",
-     "numbers": {
-      "found": false
-     }
-    }
+    {"name": "build-identity", "result": "pass", "reason": null, "module": "Build identity"},
+    {"name": "spawn-child", "result": "pass", "reason": null, "module": "Child process"},
+    {"name": "bundle-imports", "result": "pass", "reason": null, "module": "Bundle imports"},
+    {"name": "data-folder", "result": "pass", "reason": null, "module": "Data folder"},
+    {"name": "posthoc-session", "result": "pass", "reason": null, "module": "Post-hoc session"},
+    {"name": "install-facts", "result": "record-only", "reason": null, "module": "Install facts"},
+    {"name": "blender", "result": "not-run", "reason": "not-installed", "module": "Blender", "numbers": {"found": false}}
    ],
    "cleanup": [],
    "evidence": {
@@ -231,31 +194,11 @@ Note of the person:
     }
    ],
    "checks": [
-    {
-     "name": "cuda@10de-2484-0",
-     "result": "pass",
-     "reason": null
-    },
-    {
-     "name": "cuda@10de-2484-0:probe",
-     "result": "pass",
-     "reason": null
-    },
-    {
-     "name": "cuda@10de-2484-0:image",
-     "result": "pass",
-     "reason": null
-    },
-    {
-     "name": "cuda@10de-2484-0:jpeg-decode",
-     "result": "pass",
-     "reason": null
-    },
-    {
-     "name": "cuda@10de-2484-0:jpeg-preprocess",
-     "result": "pass",
-     "reason": null
-    }
+    {"name": "cuda@10de-2484-0", "result": "pass", "reason": null},
+    {"name": "cuda@10de-2484-0:probe", "result": "pass", "reason": null},
+    {"name": "cuda@10de-2484-0:image", "result": "pass", "reason": null},
+    {"name": "cuda@10de-2484-0:jpeg-decode", "result": "pass", "reason": null},
+    {"name": "cuda@10de-2484-0:jpeg-preprocess", "result": "pass", "reason": null}
    ],
    "cleanup": [],
    "details": {
@@ -295,6 +238,6 @@ Note of the person:
    }
   }
  ],
- "note": "Example note: freemocap's own quick report of format 1.6.0 beside a skellytracker report of format 1.4.0. This file is a sample for freemocap's tests. It holds example values only."
+ "note": "Example note: freemocap's own quick report of format 1.10.0 beside a skellytracker report of format 1.4.0. This file is a sample for freemocap's tests. It holds example values only."
 }
 ```

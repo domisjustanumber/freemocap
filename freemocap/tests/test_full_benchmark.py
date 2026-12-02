@@ -196,16 +196,18 @@ def test_the_progress_has_one_row_per_ep_and_gpu_with_its_state_and_result():
 
 
 def test_the_count_of_checks_counts_what_the_plan_counts_and_never_passes_its_total():
-    """skellytracker's plan counts each check of a pair that runs and the CPU's; a JPEG run adds its own checks
-    `<label>:jpeg:<name>` and a child's `<check>:exit` to the report, and a pair the plan does not run is still listed."""
+    """Format 1.10.0, 2.6: skellytracker's plan `total` counts each row of its `checks`, also each `<label>:jpeg:<name>`
+    row and the `not-run` rows of a pair that cannot run (`details.not_run`), but no `<check>:exit` row, which the run
+    writes only after an event."""
     other = "fake-ep@1002-73bf-0"  # a pair the plan lists in `details.not_run`
     message = _message(None, len(CHECKS))
     jpeg = message["checks"].index({"name": f"{LABEL}:jpeg", "result": "pass"}) + 1
     message["checks"][jpeg:jpeg] = [{"name": f"{LABEL}:jpeg:{part}.{index}", "result": "pass"}
                                     for part in ("cpu_decode", "gpu_decode") for index in range(33)]
     message["checks"] += [{"name": f"{LABEL}:video:exit", "result": "record-only"},
-                          *({"name": name, "result": None} for name in (f"{other}:probe", f"{other}:video", other))]
-    assert _counted(message, frozenset({other})) == (len(CHECKS), len(CHECKS))
+                          *({"name": name, "result": "not-run"} for name in (f"{other}:probe", f"{other}:video", other))]
+    planned = len(CHECKS) + 66 + 3  # the plan's `total`: the rows, the JPEG rows and the rows of the pair that cannot run
+    assert _counted(message) == (planned, planned)
     assert _counted(_message(f"{LABEL}:video", 3)) == (3, len(CHECKS))
 
 
@@ -388,7 +390,6 @@ def test_the_full_benchmark_routes_give_the_plans_in_run_order_and_start_with_th
     assert accepted.status_code == 202 and accepted.json()["level"] == "full" and accepted.json()["rows"] == []
     assert (started[0]["level"], started[0]["remove_data"], started[0]["seconds_estimate"], started[0]["pair"]) == (
         "full", False, 333 + own["seconds_estimate"], None)  # the total of the plans' estimates
-    assert started[0]["not_counted"] == ["openvino@8086-a780-0"], "the pairs the plan does not run are not counted"
     assert started[0]["blender_exe_path"] == "C:/chosen/blender.exe" and blender_paths[0] == blender_paths[-1] ==         "C:/chosen/blender.exe", "the plan and the run use the Blender path chosen in settings"
 
 

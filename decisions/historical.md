@@ -11,5 +11,7 @@ the reason for a decision. The [index](README.md) has the Active and Proposed en
 |---|----------|--------|
 | [1S0R](entries/1S0R-quick-level-run-times-evidence.md) | Run times of level quick on the dev system: freemocap 18.8 to 20.2 s with both session checks, skellytracker 24.5 s | evidence; used by WKC0 |
 | [G28R](entries/G28R-full-benchmark-run-times-evidence.md) | Full benchmark run times: 300 frames give about 40 s for each CPU pair; freemocap part about 146 s | evidence; used by HT08 |
+| [HT08](entries/HT08-full-benchmark-stages-order-measures-and-rows.md) | Full benchmark: pair order, sample recording, 300 frames, measures, Blender, reported-only failures, rows | superseded by H059 |
+| [GZ9H](entries/GZ9H-report-file-and-format-1-6-0.md) | Report file: format 1.6.0, built at hand-in, components, test media, note cleaning, privacy | superseded by 8BP8 |
 | [X2KK](entries/X2KK-skellytracker-pin-in-a-separate-clone.md) | skellytracker pin: the clone `../skellytracker-pin`; when and how to move it | superseded by D2VX |
 | [44ZC](entries/44ZC-stop-and-cancel-times-evidence.md) | Shutdown, cancel and stop times; a kill left unclean-exit markers, a 1.5 s stop grace leaves none | evidence; used by FS1H |

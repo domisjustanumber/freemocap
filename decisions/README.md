@@ -25,7 +25,7 @@ These entries are `accepted`.
 | [FG8V](entries/FG8V-busy-rule-and-admission-lock.md) | Busy rule: no work during a check, no check during work; refusals answer one request; one lock | accepted |
 | [WKE6](entries/WKE6-unchecked-pairs-in-the-ep-setting.md) | Unchecked EP and GPU pairs: shown and marked, two-choice prompt, one-pair quick check, states, texts | accepted |
 | [YZC3](entries/YZC3-start-check-required-run-and-lock.md) | Start check: reviewed OS rows, when it is required, what it runs, lock, release, crash marker | accepted |
-| [WKC0](entries/WKC0-quick-level-budget-and-session-checks.md) | Level quick: 2 minutes in all, 25 s for freemocap, session checks, realtime check in a fresh copy | accepted |
+| [6YY0](entries/6YY0-quick-level-budget-session-checks-and-preview-payload.md) | Level quick: 2 minutes in all, 25 s for freemocap, nine checks, session checks, realtime check in a fresh copy, `preview-payload` | accepted |
 | [5ZRX](entries/5ZRX-full-benchmark-offer-consent-lock-and-clean-up.md) | Full benchmark: offer, consent step, downloads guard, lock, cancel, clean-up | accepted |
 | [H059](entries/H059-full-benchmark-stages-order-measures-and-row-count.md) | Full benchmark: pair order, sample recording, 300 frames, measures, Blender, reported-only failures, row count | accepted |
 | [FS03](entries/FS03-crash-record-and-incomplete-reports.md) | Crash record at both levels; no automatic re-run; incomplete reports; `abandon` | accepted |

@@ -182,6 +182,7 @@ skellycam's. So freemocap's checks never use a GPU, and an OS row is independent
 | quick | `spawn-child` | a spawn child starts, answers and exits; if it fails, the rest is `not-run` (`spawn-failed`) |
 | quick | `bundle-imports` | numpy, cv2, pyarrow, av, scipy, numba (if shipped), skellyforge native parts and onnxruntime import in that child; `from_bundle` when frozen |
 | quick | `data-folder` | a file can be created, read and deleted under the base data folder; records `free_bytes` |
+| quick | `preview-payload` | record-only: ms and bytes of the preview payload of one frame set, upright and rotated; `over-frame-period` above 33.33 ms ([ADR-6YY0](../../decisions/entries/6YY0-quick-level-budget-session-checks-and-preview-payload.md)) |
 | quick | `install-facts` | record-only: install dir writable, per-user install, spaces or non-ASCII in paths, `ui_remote` |
 | quick | `blender` | record-only: Blender found and its version |
 | full | `reference-posthoc` | test_data, 3 cameras, cpu numerical profile, against 97,425 kept, 0.314339 px and foot_support within a shipped tolerance |

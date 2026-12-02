@@ -10,7 +10,7 @@ none.
 `certify(level, progress, cancel, *, ui_remote=None, blender_exe_path=None, abandon=None, setups=None)` returns
 freemocap's module report; `certify_plan(level)` takes the same options but `abandon` and gives its plan. freemocap has
 no setup check (format 1.8.0, 2.6): its plan has an empty `setups` list, and the option `setups` changes nothing.
-`import freemocap` does not import this module: the two names load it on first use. The level `quick` runs the eight checks below within
+`import freemocap` does not import this module: the two names load it on first use. The level `quick` runs the nine checks below within
 `QUICK_BUDGET_SECONDS`.
 
 The level `full` (fifth grilling, "Full benchmark") is the end-to-end post-hoc benchmark on the freemocap sample
@@ -43,6 +43,16 @@ with no camera, into which it writes the test frames one at a time. It passes on
 frames, and names the EP each model ran on. It ends its session itself when its stdin closes (a cancel, or its parent
 is gone). The two session checks run one after the other.
 
+`preview-payload` is `record-only`. It runs the app's preview payload builder
+(`encode_group_payload`) on `PREVIEW_FRAMES` frame sets of the stand-in camera group, with skellytracker's test frames.
+The group has one camera, so a frame set is one frame. The check runs two cases: `upright` (the JPEG goes through) and
+`rotated` (90 degrees: the builder decodes, turns and encodes the JPEG again). Its numbers are `frame_sets`, `limit_ms`
+and, for each case, `<case>_median_ms`, `<case>_max_ms`, `<case>_median_bytes` and `<case>_max_bytes`: the build time and
+the payload bytes of one frame set. It answers this question: does the preview payload of one frame set build in one
+frame period at 30 fps on this system? A median above `PREVIEW_LIMIT_MS` (33.33 ms) gives the reason
+`over-frame-period`. The check never fails the system. It starts only when `PREVIEW_SECONDS` fits in what is left of the
+budget. When the owner sets a pass rule for the preview payload, the check becomes a judged check.
+
 Each check of freemocap's own module has `module` set to the name of its part (`COMPONENTS`; a `posthoc:<label>` check
 has the EP's name) and, when it ran, one summary item of the group `component` with its result (format 1.5.0, 3.7). A
 check that did not run has no item, except Blender when it is not installed: its item is `skipped` with `not-installed`
@@ -50,8 +60,8 @@ check that did not run has no item, except Blender when it is not installed: its
 
 `test_media` (format 1.6.0, 3.9) names each file that a check of the run used, with the SHA-256 of the bytes it used:
 skellytracker's `quick_frames.zip` (once) when `posthoc-session` or `realtime-session` started its session on them
-(`pass`, `fail`, or cancelled while it ran), from the shared test media folder (`shared`) when it holds the file, else
-the package's own (`bundled`), the file skellytracker's run reads too (`certify_frames()` reads only a file whose
+(`pass`, `fail`, or cancelled while it ran) or `preview-payload` read them, from the shared test media folder
+(`shared`) when it holds the file, else the package's own (`bundled`), the file skellytracker's run reads too (`certify_frames()` reads only a file whose
 SHA-256 is the one of skellytracker's record), and `freemocap_sample_data.zip` (`shared`) once the `recording` check has checked the archive's SHA-256.
 
 freemocap's reason codes (report format 5.4), besides the common ones (`models-missing`, `test-media-missing`,
@@ -60,6 +70,8 @@ freemocap's reason codes (report format 5.4), besides the common ones (`models-m
 - `import-failed`: a module of the bundle did not import in the spawn child (`numbers.failed` names them).
 - `session-failed`: the post-hoc session ended without completing, or the realtime session stopped while it ran.
 - `untracked`: the realtime session tracked no frame after frame 0 of the test frames.
+- `over-frame-period`: the median build time of the preview payload of one frame set in one case of `preview-payload`
+  is above one frame period at 30 fps. The result stays `record-only`.
 - `bad-hash`: the recording archive's SHA-256 is not the expected one (format 2.6); a downloaded one is deleted.
 - `recording-missing`: the recording was not ready, so the post-hoc benchmarks and the Blender export did not run.
 - `ep-not-passed`: skellytracker's status does not call the EP on that GPU usable after its checks of this run.
@@ -100,11 +112,12 @@ SCHEMA_PREFIX = "skellycertify.report/1."
 REPORT_STATES = ("pending", "opened", "covered")  # as skellytracker's: `opened` = issue form opened, `covered` = an issue holds it
 REPORT_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$")  # a safe file name only; ids are v4 UUIDs, never parsed
 QUICK_CHECKS = ("build-identity", "spawn-child", "bundle-imports", "data-folder", "posthoc-session", "realtime-session",
-                "install-facts", "blender")
+                "preview-payload", "install-facts", "blender")
 FULL_CHECKS = ("data-folder", "recording")  # then one `posthoc:<label>` for each pair, then `blender`
 COMPONENTS = {"build-identity": "Build identity", "spawn-child": "Child process", "bundle-imports": "Bundle imports",
               "data-folder": "Data folder", "posthoc-session": "Post-hoc session", "realtime-session": "Realtime session",
-              "install-facts": "Install facts", "recording": "Sample recording", "blender": "Blender"}  # check -> `module` and `component` item name
+              "preview-payload": "Preview payload", "install-facts": "Install facts", "recording": "Sample recording",
+              "blender": "Blender"}  # check -> `module` and `component` item name
 SAMPLE_RECORDING = {"name": "freemocap_sample_data.zip", "bytes": 166958457, "sha256":
                     "c23d6a24f9ed8cca74bccf171128543d661b47e5780df5b446d60063ac4acf4f"}  # its `source`: catalog.SAMPLE_DATA
 # 300 frames (10 s of the 30 fps sample, three cameras): measured on one Windows PC (i7-14700K, RTX 3070, 2026-11-21), the CPU
@@ -140,6 +153,9 @@ REALTIME_DRIVE_SECONDS = 20  # the copy ends its session itself after this, with
 REALTIME_STOP_GRACE_SECONDS = 3
 REALTIME_FRAMES = 30  # at most each of skellytracker's test frames
 REALTIME_TRACKED = 3  # it ends once this many frames after frame 0 are tracked
+PREVIEW_FRAMES = 10  # the frame sets of each case of `preview-payload`
+PREVIEW_SECONDS = 2  # its estimate (0.8 s measured, imports included); it starts only when it fits the budget
+PREVIEW_LIMIT_MS = 33.33  # one frame period at 30 fps: a median above it gives `over-frame-period`
 SEMVER = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$")
 COMMIT = re.compile(r"^[0-9a-f]{40}$")
 
@@ -152,8 +168,8 @@ def _check_level(level: str) -> None:
 def certify_plan(level: str, *, ui_remote: bool | None = None, blender_exe_path: str | None = None,
                  test_media_dir: str | os.PathLike | None = None, remove_data: bool = False, setups=None) -> dict:
     """What `certify(level)` runs: no change outside freemocap's data folder and the test media folder, no question, no
-    risk to a device. `total` counts the checks that run. At `quick`: its eight checks, no download, and the budget that
-    its two session checks keep to. At `full`: its checks for the pairs of this system, the sample recording in `downloads`
+    risk to a device. `total` counts the checks that run. At `quick`: its nine checks, no download, and the budget that
+    its two session checks and `preview-payload` keep to. At `full`: its checks for the pairs of this system, the sample recording in `downloads`
     when it is not yet in the test media folder, and the measured estimate. It takes the options of `certify` (report
     format 2.2)."""
     _check_level(level)
@@ -416,13 +432,15 @@ def _recording_media(sha256: str, size: int) -> dict:
 
 def interrupted_media(checks: list[dict]) -> list[dict]:
     """`test_media` of an interrupted run (`crash_record`): its progress keeps results only, so a session check
-    (`posthoc-session`, `realtime-session`) that ended `pass` or `fail` (a crash included) used the frames, and a passed
+    (`posthoc-session`, `realtime-session`) that ended `pass` or `fail` (a crash included) and a `preview-payload` that
+    ended `record-only` used the frames, and a passed
     `recording` the checked archive. A cancelled session check is not listed: its progress does not tell whether its
     session had started."""
     from freemocap.system.default_paths import get_test_media_dir
     results = {row.get("name"): row.get("result") for row in checks}
     sample = _recording_media(SAMPLE_RECORDING["sha256"], SAMPLE_RECORDING["bytes"])
-    used = any(results.get(name) in ("pass", "fail") for name in ("posthoc-session", "realtime-session"))
+    used = any(results.get(name) in ("pass", "fail") for name in ("posthoc-session", "realtime-session")) \
+        or results.get("preview-payload") == "record-only"
     return [*([_frames_media(get_test_media_dir())] if used else []),
             *([sample] if results.get("recording") == "pass" else [])]
 
@@ -640,6 +658,57 @@ def _realtime(cancelled, media: list, test_media_dir=None) -> tuple[str, str | N
     if (answer is None or result != "not-run") and item not in media:
         media.append(item)
     return result, reason, numbers
+
+
+def _preview_payload(media: list, test_media_dir=None) -> tuple[str, str | None, dict | None]:
+    """Run `preview-payload`: the app's preview payload builder (`encode_group_payload`) on `PREVIEW_FRAMES` frame sets of
+    the stand-in camera group (one camera, so one test frame in each set), read from its ring as the preview reads them.
+    First upright (the JPEG goes through), then turned 90 degrees (decoded, turned and encoded again). The frames file is a
+    row of `media` (once) on the rule of `_posthoc`."""
+    import statistics
+    import cv2
+    import numpy as np
+    from skellytracker.certification import certify_frames
+    from skellytracker.core.eps.certification import FramesUnavailableError
+    from freemocap.core.pipeline.realtime.frame_rings import (attach_readers, close_readers, encode_group_payload,
+                                                              read_group_frame)
+    from freemocap.system.certify.stand_in_cameras import StandInCameraGroup
+    try:
+        item = _frames_media(test_media_dir)
+        frames = certify_frames(test_media_dir)[:PREVIEW_FRAMES]  # hash checked
+    except FramesUnavailableError:
+        return "not-run", "test-media-missing", None
+    if item not in media:
+        media.append(item)
+    try:
+        height, width = cv2.imdecode(np.frombuffer(frames[0], np.uint8), cv2.IMREAD_COLOR).shape[:2]
+        group = StandInCameraGroup(height, width)
+        try:
+            readers = attach_readers(group.ring_infos)
+            try:
+                numbers, number = {"frame_sets": len(frames), "limit_ms": PREVIEW_LIMIT_MS}, 0
+                for case, rotation in (("upright", 0), ("rotated", 90)):
+                    times, sizes = [], []
+                    for frame in frames:
+                        group.write(number, frame, rotation)
+                        reads = read_group_frame(readers, number)
+                        started = time.perf_counter()
+                        _, payload = encode_group_payload(number, reads, group.ring_infos)
+                        times.append((time.perf_counter() - started) * 1000)
+                        sizes.append(len(payload))
+                        number += 1
+                    numbers.update({f"{case}_median_ms": float(f"{statistics.median(times):.4g}"),
+                                    f"{case}_max_ms": float(f"{max(times):.4g}"),
+                                    f"{case}_median_bytes": statistics.median_low(sizes), f"{case}_max_bytes": max(sizes)})
+            finally:
+                close_readers(readers)
+        finally:
+            group.close()
+    except Exception as error:  # noqa: BLE001 - the class name only; record-only: it never fails the system
+        logger.exception("freemocap's preview payload check raised")
+        return "record-only", type(error).__name__, None
+    slow = max(numbers["upright_median_ms"], numbers["rotated_median_ms"]) > PREVIEW_LIMIT_MS
+    return "record-only", "over-frame-period" if slow else None, numbers
 
 
 # - The full benchmark on the sample recording -
@@ -1024,6 +1093,11 @@ def certify(level: str, progress=None, cancel=None, *, ui_remote: bool | None = 
                               else _realtime(cancelled, media, test_media_dir)))
                 if row["reason"] == "cancelled":
                     stopped = "cancelled"
+        elif name == "preview-payload":
+            if time.monotonic() - begun + PREVIEW_SECONDS > QUICK_BUDGET_SECONDS:
+                record(row, "not-run", "over-budget")
+            else:
+                record(row, *_preview_payload(media, test_media_dir))
         elif name == "install-facts":
             record(row, "record-only", None, _install_facts(ui_remote))
         elif name == "blender":

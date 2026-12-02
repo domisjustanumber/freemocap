@@ -1,5 +1,5 @@
-"""The stand-in camera group of the `realtime-session` check (`freemocap/certification.py`): a skellycam `CameraGroup` with
-one camera and no device. It owns one JPEG frame ring that skellycam's ring code creates (`create_session_rings`, the
+"""The stand-in camera group of the `realtime-session` and `preview-payload` checks (`freemocap/certification.py`): a
+skellycam `CameraGroup` with one camera and no device. It owns one JPEG frame ring that skellycam's ring code creates (`create_session_rings`, the
 call and layout of a camera group), and the check writes its test frames into it as a camera process writes captured
 frames. No camera, camera process or skellycam process exists.
 
@@ -30,10 +30,10 @@ class StandInCameraGroup(CameraGroup):
         self.started = True
         self._writer = FrameRingWriter.attach(self.rings["0"].name)
 
-    def write(self, frame_number: int, jpeg: bytes) -> None:
-        """Put `jpeg` in the ring as frame `frame_number`; frames go in order from 0."""
+    def write(self, frame_number: int, jpeg: bytes, rotation_cw_deg: int = 0) -> None:
+        """Put `jpeg` in the ring as frame `frame_number`, with its rotation; frames go in order from 0."""
         self._writer.write(jpeg, frame_number=frame_number, arrival_ns=time.perf_counter_ns(), sample_ns=NO_SAMPLE_NS,
-                           source_frame_number=frame_number, flags=0, rotation_cw_deg=0)
+                           source_frame_number=frame_number, flags=0, rotation_cw_deg=rotation_cw_deg)
 
     def close(self) -> None:
         self._writer.close()

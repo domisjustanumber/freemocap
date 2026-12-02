@@ -43,7 +43,7 @@ def no_sessions(monkeypatch, no_realtime):
 
 # - freemocap's own checks -
 
-def test_the_quick_level_runs_its_eight_checks_in_order_and_obeys_the_report_format(base, no_blender, no_realtime):
+def test_the_quick_level_runs_its_nine_checks_in_order_and_obeys_the_report_format(base, no_blender, no_realtime):
     """The real checks, the post-hoc session on skellytracker's bundled frames and models included (about 10 s); the
     realtime session's real run is the `slow` test of test_certification_sessions.py."""
     messages = []
@@ -63,6 +63,7 @@ def test_the_quick_level_runs_its_eight_checks_in_order_and_obeys_the_report_for
     assert [path.name for path in (base / "certify").iterdir()] == ["reports"]
     assert [path.name for path in (base / "certify" / "reports").iterdir()] == [f"{report['id']}.json"]
     assert rows["install-facts"]["result"] == "record-only" and rows["install-facts"]["numbers"]["ui_remote"] is False
+    assert rows["preview-payload"]["result"] == "record-only" and rows["preview-payload"]["numbers"]["frame_sets"] == 10
     assert rows["build-identity"]["result"] in ("pass", "record-only")
     assert report["schema"] == "skellycertify.report/1.10.0" and report["kind"] == "quick"
     # format 1.6.0, 3.3: null while skellytracker's GPU query at the pin gives no shared memory
@@ -75,7 +76,7 @@ def test_the_quick_level_runs_its_eight_checks_in_order_and_obeys_the_report_for
     assert [item["name"] for item in report["summary"]][:4] == ["Build identity", "Child process", "Bundle imports", "Data folder"]
     assert report["package"]["name"] == "freemocap" and re.fullmatch(r"[0-9a-f-]{36}", report["id"])
     assert report["evidence"]["valid"] is (not report["evidence"]["reasons"])
-    assert messages[0]["state"] == "starting" and messages[-1]["state"] == "done" and messages[-1]["done"] == 8
+    assert messages[0]["state"] == "starting" and messages[-1]["state"] == "done" and messages[-1]["done"] == 9
     assert not PATH.search(json.dumps(report)), "no path in a report (privacy rule 1)"
     assert certification.module_result(report) == ("pass", None)
 
@@ -115,15 +116,31 @@ def test_a_data_folder_that_cannot_be_written_fails_with_the_class_name(tmp_path
     assert result == "fail" and re.fullmatch(r"[A-Za-z]+Error", reason) and numbers == {}
 
 
-def test_the_quick_plan_counts_its_eight_checks_and_a_bad_level_raises(base):
+def test_the_quick_plan_counts_its_nine_checks_and_a_bad_level_raises(base):
     """The level full: test_recording_benchmark.py."""
     plan = certification.certify_plan("quick")
     assert plan["details"]["checks"] == list(certification.QUICK_CHECKS)
     # format 2.6: `total` counts the checks that run, and a quick plan has no risks and no download
-    assert (plan["total"], plan["risks"], plan["downloads"]) == (8, [], [])
+    assert (plan["total"], plan["risks"], plan["downloads"]) == (9, [], [])
     assert certification.certify_plan("quick", ui_remote=True, blender_exe_path=None) == plan
     with pytest.raises(ValueError):
         certification.certify("medium")
+
+
+def test_the_preview_payload_check_records_both_cases_and_a_slow_build_does_not_fail(monkeypatch):
+    """`preview-payload`: the real payload builder on the stand-in ring, upright and rotated, with the ms and the bytes of
+    one frame set. A time above the limit gives `over-frame-period`, and the result stays `record-only`."""
+    media = []
+    result, reason, numbers = certification._preview_payload(media)
+    assert result == "record-only" and reason in (None, "over-frame-period")
+    assert media == [certification._frames_media(None)]
+    assert numbers["frame_sets"] == certification.PREVIEW_FRAMES and numbers["limit_ms"] == certification.PREVIEW_LIMIT_MS
+    for case in ("upright", "rotated"):
+        assert 0 < numbers[f"{case}_median_ms"] <= numbers[f"{case}_max_ms"]
+        assert 0 < numbers[f"{case}_median_bytes"] <= numbers[f"{case}_max_bytes"]
+    monkeypatch.setattr(certification, "PREVIEW_LIMIT_MS", 0)
+    assert certification._preview_payload(media)[:2] == ("record-only", "over-frame-period")
+    assert len(media) == 1  # the frames file is listed once
 
 
 # - freemocap's own reports: kept with skellytracker's states (J13, J18) -
@@ -571,7 +588,7 @@ def test_the_start_check_routes_give_each_packages_plan_and_start_or_refuse(monk
     client = TestClient(app)
     plan = client.get("/certify/start_check/plan").json()
     assert [(row["package"], row["checks"], row["total"], row["risks"]) for row in plan["packages"]] == [
-        ("freemocap", list(certification.QUICK_CHECKS), 8, []), ("skellytracker", ["dml@x-0"], 6, [])]  # the plan's total, not its count of pairs
+        ("freemocap", list(certification.QUICK_CHECKS), 9, []), ("skellytracker", ["dml@x-0"], 6, [])]  # the plan's total, not its count of pairs
     application.holds = (PipelineHold("realtime", "rt1"),)
     assert client.post("/certify/start_check").status_code == 409
     application.holds = ()

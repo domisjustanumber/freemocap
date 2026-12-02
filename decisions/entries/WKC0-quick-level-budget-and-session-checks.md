@@ -1,8 +1,7 @@
 # WKC0 — Level quick: what it shows, the time budget and the session checks
 
-**Status:** accepted, 2026-11-21 (owner; migrated from the
-[certification checkpoint](../../current-work-plans/02-pipeline/ep-certification-integration.md), the fifth
-grilling, Q53 to Q58, and the realtime session quick check).
+**Status:** superseded by [6YY0](6YY0-quick-level-budget-session-checks-and-preview-payload.md), 2026-12-02 (owner;
+PR: pending).
 
 ## Decision
 

@@ -126,8 +126,6 @@ records.
     - a recording with no processing leaves a `.processing.lock` file of 0 bytes in its folder;
   - the reader of the new take for the posthoc pipelines and the playback bundle, which skellycam will give;
   - the play of a new take in the UI with the player engine of skellycam, as a shared package;
-  - the preview image stays at capture size (owner, 2026-12-02). A quick-level check `preview-payload` that
-    records the time and the size of the payload of a frame set is not built;
   - a camera restart ends realtime processing until the user starts it again (owner, 2026-12-02). An automatic
     rebuild is possible when skellycam publishes its ring generation;
   - the camera-only preview of `websocket_server.py` uses `ring_readers` of the group. The host rule of skellycam
@@ -138,9 +136,7 @@ records.
   - the charuco recorder node keeps its observations by the ring frame number. A take row does not have that
     number. It must keep them by camera and `source_frame_number`, which each ring read and each row of the timing
     file of a take have;
-  - the camera rows ([ADR-R5WP](entries/R5WP-camera-rows-follow-the-skellycam-ui.md)): a warning of a
-    recording start shows only while the recording runs, because skellycam keeps it in the status for that time
-    (the owner agreed to "until the next recording start"); the UI does not close all cameras and connect again
+  - the camera rows ([ADR-R5WP](entries/R5WP-camera-rows-follow-the-skellycam-ui.md)): the UI does not close all cameras and connect again
     when skellycam leaves cameras out (`cameras_left_out`, more than 4 new cameras), as the UI of skellycam does;
     a tick sends nothing when the auto-apply switch is off, and the UI of skellycam always sends;
   - a ring that skellycam makes again starts at frame 0, so its numbers no longer match the other cameras.

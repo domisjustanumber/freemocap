@@ -28,12 +28,13 @@ def session_child(queue, ended: str):  # a pair child: it ends its session when 
 
 @pytest.fixture
 def quick(tmp_path, monkeypatch):
-    """`certify("quick")` with the spawn child and Blender stood in; each call gives the rows by name and the report."""
+    """`certify("quick")` with the spawn child, Blender and `preview-payload` stood in; each call gives the rows by name and the report."""
     monkeypatch.setenv("FREEMOCAP_BASE_FOLDER", str(tmp_path))
     monkeypatch.setattr(certification, "_spawn_imports", lambda cancelled: ({"failed": [], "from_bundle": None}, None))
     monkeypatch.setattr(certification, "_blender", lambda cancelled, path=None: ("not-run", "not-installed", {"found": False}))
     monkeypatch.setattr(certification, "_fresh_app", lambda command, timeout, cancelled: (
         {"result": "not-run", "reason": "models-missing"}, None))
+    monkeypatch.setattr(certification, "_preview_payload", lambda media, test_media_dir: ("record-only", None, None))
 
     def run():
         report = certification.certify("quick")

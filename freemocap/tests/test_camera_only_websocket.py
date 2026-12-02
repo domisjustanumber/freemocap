@@ -449,6 +449,10 @@ async def test_a_slow_skeleton_build_does_not_stop_the_event_loop(server, monkey
         waiting = await asyncio.wait_for(server._await_next_frame(), 1)
         assert waiting.aggregator_output is None and waiting.frame_number == 4
         assert server._pipeline_frame_cursor == -1 and server._relay.composition.context.skeletons is default_set
+        for _ in range(200):  # the worker thread starts the second build
+            if len(builds) == 2:
+                break
+            await asyncio.sleep(0.01)
         assert len(builds) == 2
 
         release.set()

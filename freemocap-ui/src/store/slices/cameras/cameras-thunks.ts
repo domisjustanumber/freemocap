@@ -174,14 +174,3 @@ export const closeCameras = createAsyncThunk<void, void, { state: RootState }>(
     }
 );
 
-export const pauseUnpauseCameras = createAsyncThunk<boolean, void, { state: RootState }>(
-    'cameras/pause',
-    async (_, {getState}) => {
-        const response = await serverClient().responses.pause_camera_groups_skellycam_camera_group_all_pause_put({headers: {'Content-Type': 'application/json'}, body: {paused: !getState().cameras.isPaused}});
-
-        if (!response.ok) {
-            throw new Error(`Failed to pause/unpause cameras: ${response.statusText}`);
-        }
-        return (await response.json()).paused;
-    }
-);

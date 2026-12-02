@@ -8,7 +8,7 @@ import {
     extractConfigSettings,
     reconcileDetectedCameras,
 } from './cameras-types';
-import {camerasConnectOrUpdate, closeCameras, detectCameras, pauseUnpauseCameras, recommendExposureSent,} from './cameras-thunks';
+import {camerasConnectOrUpdate, closeCameras, detectCameras, recommendExposureSent,} from './cameras-thunks';
 import {serverStateReceived, serverDisconnected} from '../connection/connection-slice';
 import {
     buildPersistedEntry,
@@ -29,7 +29,6 @@ function persistAllCameraSettings(state: CamerasState): void {
 
 const initialState: CamerasState = {
     cameras: [],
-    isPaused: false,
     isLoading: false,
     autoApply: true,
     filterVirtualCameras: loadFromStorage('cameras.filterVirtualCameras', true),
@@ -205,16 +204,10 @@ export const cameraSlice = createSlice({
                     camera.metrics = undefined;
                     camera.hasConfigMismatch = false;
                 });
-                state.isPaused = false;
-            })
-
-            // ========== Pause / Unpause Cameras ==========
-            .addCase(pauseUnpauseCameras.fulfilled, (state, action) => {
-                state.isPaused = action.payload;
             })
 
             // ========== Server state snapshot (authoritative) ==========
-            // Reconcile observed connection + pause state from the pushed snapshot.
+            // Reconcile observed connection state from the pushed snapshot.
             .addCase(serverStateReceived, (state, action) => {
                 // A refusal for the required start check goes once the server no longer requires it; it never gates.
                 if (state.errorCode === 'start-check-required' && action.payload.state.certification?.start_required !== true) {
@@ -224,9 +217,7 @@ export const cameraSlice = createSlice({
                 const group = Object.values(action.payload.state.camera_groups)[0];
                 const groups = Object.values(action.payload.state.camera_groups);
                 const connectedIds = new Set<string>();
-                let anyPaused = false;
                 for (const group of groups) {
-                    if (group.paused) anyPaused = true;
                     if (group.alive) {
                         for (const [cameraId, receivedConfig] of Object.entries(group.configs)) {
                             connectedIds.add(cameraId);
@@ -258,7 +249,6 @@ export const cameraSlice = createSlice({
                 state.cameras.forEach(camera => {
                     camera.connectionStatus = connectedIds.has(camera.id) ? 'connected' : 'available';
                 });
-                state.isPaused = anyPaused;
             })
 
             // On websocket disconnect, reset to "not connected" so nothing goes stale.
@@ -268,7 +258,6 @@ export const cameraSlice = createSlice({
                     camera.metrics = undefined;
                     camera.hasConfigMismatch = false;
                 });
-                state.isPaused = false;
             });
     },
 });

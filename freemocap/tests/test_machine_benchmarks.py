@@ -59,7 +59,7 @@ def test_camera_identity_is_context_but_count_is_comparison_boundary(tmp_path):
     camera_report(tmp_path / 'a', 'abcd')
     camera_report(tmp_path / 'b', 'efgh')
     camera_report(tmp_path / 'c', 'ijkl', 2)
-    first, second, third = [collect_camera(tmp_path / name, 'python')[0] for name in ('a', 'b', 'c')]
+    first, second, third = [collect_camera(tmp_path / name)[0] for name in ('a', 'b', 'c')]
     assert first['workload'] == second['workload']
     assert first['metrics'] == second['metrics']
     assert first['workload'] != third['workload']
@@ -67,10 +67,10 @@ def test_camera_identity_is_context_but_count_is_comparison_boundary(tmp_path):
 
 
 def test_suite_startup_failure_is_retained(tmp_path):
-    folder = tmp_path / 'rust'
+    folder = tmp_path / 'python'
     folder.mkdir()
     (folder / 'suite-report.json').write_text(json.dumps(dict(cases=[], server_errors=['No cameras'])))
-    result = collect_camera(tmp_path, 'rust')[0]
+    result = collect_camera(tmp_path)[0]
     assert result['status'] == 'failed'
     assert result['error'] == ['No cameras']
     assert result['metrics'] == {}

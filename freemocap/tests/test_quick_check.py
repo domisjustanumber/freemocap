@@ -307,7 +307,7 @@ def test_the_routes_that_start_other_work_refuse_while_a_check_runs_and_stop_rou
     real_paths = {route.path for route in camera_router.routes}
     assert all(any(path.endswith(start) for path in real_paths) for start in _CAMERA_STARTS)
     cameras = APIRouter(prefix="/camera")
-    for path in ("/group/apply", "/group/all/record/start", "/group/close/all", "/group/all/pause"):
+    for path in ("/group/apply", "/group/all/record/start", "/group/close/all"):
         cameras.add_api_route(path, lambda: "ran", methods=["POST"])
     app = FastAPI()
     for router in (mocap_router, import_router, recording_exports_router, exports_router, blender_router):
@@ -330,8 +330,7 @@ def test_the_routes_that_start_other_work_refuse_while_a_check_runs_and_stop_rou
         assert response.status_code == 409, (path, response.text)
         detail = response.json()["detail"]
         assert detail["code"] == "quick-check-running" and kind in detail["message"], path
-    for path in ("/skellycam/camera/group/close/all", "/skellycam/camera/group/all/pause"):
-        assert client.post(path).json() == "ran"
+    assert client.post("/skellycam/camera/group/close/all").json() == "ran"
     assert client.post("/exports/jobs/nope/cancel").status_code == 404  # a cancel is never refused
     assert application.quick_checks.claims == []
 

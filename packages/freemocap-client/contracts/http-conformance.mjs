@@ -32,13 +32,11 @@ export function registerHttpConformance(createClient){
   assert.equal(url.searchParams.get('recording_parent_directory'),'C:/data/other parent');
   await call({path:{recording_id:'trial'}});assert.equal(new URL(seen[1][0]).search,'');
  });
- test('shutdown and camera stop use POST; pause uses explicit PUT false',async()=>{
+ test('shutdown and camera stop use POST',async()=>{
   const seen=[];const client=createClient({baseUrl:'http://example.invalid',fetch:async(url,init)=>{seen.push([new URL(url).pathname,init]);return json({});}});
   await client.operations[id('POST','/shutdown')]();
   await client.operations[id('POST','/skellycam/camera/group/all/record/stop')]();
-  await client.operations[id('PUT','/skellycam/camera/group/all/pause')]({body:{paused:false}});
-  assert.deepEqual(seen.map(([p,i])=>[p,i.method]),[['/shutdown','POST'],['/skellycam/camera/group/all/record/stop','POST'],['/skellycam/camera/group/all/pause','PUT']]);
-  assert.deepEqual(JSON.parse(seen[2][1].body),{paused:false});
+  assert.deepEqual(seen.map(([p,i])=>[p,i.method]),[['/shutdown','POST'],['/skellycam/camera/group/all/record/stop','POST']]);
  });
  test('export acceptance preserves typed request and task reference rather than claiming completion',async()=>{
   let request;const client=createClient({baseUrl:'http://example.invalid',fetch:async(url,init)=>{request=init;return json({task_id:'export:7',status_url:'/freemocap/tasks/export:7'},202);}});

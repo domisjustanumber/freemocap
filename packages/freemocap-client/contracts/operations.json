@@ -1019,20 +1019,6 @@
       ]
     },
     {
-      "method": "PUT",
-      "path": "/skellycam/camera/group/all/pause",
-      "operation_id": "pause_camera_groups_skellycam_camera_group_all_pause_put",
-      "handler": "pause_camera_groups",
-      "source": "skellycam/api/http/cameras/camera_router.py",
-      "owner": "SkellyCam",
-      "validation": [
-        "request path/query/body serialization matches declared aliases and optionality",
-        "response and error bodies retain contract distinctions",
-        "network failure and request abort surfaced without blind mutation retry",
-        "stateful command effect and cleanup; physical verification requires exclusive coordinator slot"
-      ]
-    },
-    {
       "method": "DELETE",
       "path": "/freemocap/streaming/outputs/{output_id}",
       "operation_id": "streaming_stop_output",

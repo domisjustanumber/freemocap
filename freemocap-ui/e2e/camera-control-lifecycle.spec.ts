@@ -26,7 +26,7 @@ test.beforeEach(async ({page}) => {
         window.setCameraConnection = (connected, pipelineAlive) => store.dispatch(serverStateReceived({
             kind: 'app_state', server_pid: 1, state: {
                 camera_groups: connected ? {current: {id: 'current', backend: 'python', alive: true,
-                    paused: false, configs: {camera: config}, cameras: {}, recording_in_progress: false}} : {},
+                    configs: {camera: config}, cameras: {}, recording_in_progress: false}} : {},
                 realtime_pipelines: pipelineAlive === undefined ? [] : [{id: 'pipeline',
                     camera_group_id: 'previous', camera_ids: ['camera'], alive: pipelineAlive}],
             },

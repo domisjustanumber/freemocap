@@ -16,8 +16,8 @@
    folder. That change needs no new entry.
 4. **Certify.** No certify run starts until skellytracker and skellycam are complete and ready (owner, 2026-12-02).
    The check rule of [ADR-D2VX](D2VX-skellytracker-from-the-working-checkout.md), item 5, applies to both packages.
-5. **Broken state.** freemocap does not import the new skellycam yet. The branch stays in this state while the
-   migration work goes on. The branch is not pushed in this state.
+5. **Push.** freemocap did not import the new skellycam on the day of the move. The branch is not pushed before one
+   run with real cameras has passed (owner, 2026-12-02).
 
 ## Reason
 
@@ -27,8 +27,8 @@
 
 ## Consequences
 
-- The app does not start, and a large part of the fast suite does not load, until the migration to the frame-ring
-  API of skellycam is complete. The work is in [open-work.md](../open-work.md).
+- The migration to the frame-ring API of skellycam followed on the same day. The work that is not done is in
+  [open-work.md](../open-work.md).
 - The metadata lines of skellycam and skellytracker under `[tool.freemocap.workspace.sources]` name the forks of
   the owner, with the branches `dom/native-jpeg` and `dom/sidecars-pipelines-jpegs` (owner, 2026-12-02). On that
   day the fork of skellycam did not have the new `dom/native-jpeg` yet.

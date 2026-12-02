@@ -58,7 +58,7 @@ def test_existing_hardware_reports_are_not_overwritten(tmp_path: Path):
     from freemocap.tools.hardware_validation.suite_runner import run_suite
     (tmp_path / 'baseline.json').write_text('original baseline', encoding='utf-8')
     (tmp_path / 'suite-report.json').write_text('original suite', encoding='utf-8')
-    assert run_baseline(tmp_path, 'python')['status'] == 'failed'
-    assert not run_suite(tmp_path, 'python', 'quick')['passed']
+    assert run_baseline(tmp_path)['status'] == 'failed'
+    assert not run_suite(tmp_path, 'quick')['passed']
     assert (tmp_path / 'baseline.json').read_text(encoding='utf-8') == 'original baseline'
     assert (tmp_path / 'suite-report.json').read_text(encoding='utf-8') == 'original suite'

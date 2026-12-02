@@ -22,14 +22,12 @@ def selected_cases(camera_ids: tuple[str, ...], suite_name: str) -> list[SuiteCa
     if len(identities) > 1:
         cases.extend((SuiteCase('add-camera', identities[:1], identities[:2]),
                       SuiteCase('remove-camera', identities[:2], identities[:1])))
-    cases.extend((SuiteCase('pause-resume', identities), SuiteCase('close-during-recording', identities),
-                  SuiteCase('repeat-apply', identities), SuiteCase('change-backend', identities),
+    cases.extend((SuiteCase('close-during-recording', identities), SuiteCase('repeat-apply', identities),
                   SuiteCase('disconnect-reconnect-stream', identities)))
     controls = ('exposure', 'rotation', 'exposure-auto', 'exposure-recommend', 'resolution')
     targets = identities if suite_name == 'extended' else identities[:1]
     cases.extend(SuiteCase(f'{control}-{target}', identities, (target,), control)
                  for target in targets for control in controls)
     if suite_name == 'extended':
-        cases.extend((SuiteCase('repeat-record-start', identities), SuiteCase('stop-without-recording', identities),
-                      SuiteCase('pause-during-recording', identities)))
+        cases.extend((SuiteCase('repeat-record-start', identities), SuiteCase('stop-without-recording', identities)))
     return cases

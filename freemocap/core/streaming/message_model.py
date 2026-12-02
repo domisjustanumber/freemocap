@@ -657,7 +657,6 @@ class CameraGroupSnapshot:
     cameras: dict[CameraIdString, Any] = field(default_factory=dict)
     alive: bool = False
     recording_in_progress: bool = False
-    paused: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -841,7 +840,6 @@ class AppStateSnapshot:
                 cameras=dict(group.get("cameras", {})),
                 alive=bool(group.get("alive", False)),
                 recording_in_progress=bool(group.get("recording_in_progress", False)),
-                paused=bool(group.get("paused", False)),
             )
             for group_id, group in state.get("camera_groups", {}).items()
         }

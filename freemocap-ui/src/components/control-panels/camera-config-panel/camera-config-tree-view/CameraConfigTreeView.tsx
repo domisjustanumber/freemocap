@@ -10,7 +10,6 @@ import {
     selectConnectedCameras,
     selectFilterVirtualCameras,
     selectIsLoading,
-    selectIsPaused,
     useAppDispatch,
     useAppSelector
 } from "@/store";
@@ -26,7 +25,6 @@ export const CameraConfigTreeView: React.FC = () => {
     const cameras = useAppSelector(selectCameras);
     const isLoading = useAppSelector(selectIsLoading);
     const connectedCameras = useAppSelector(selectConnectedCameras);
-    const isPaused = useAppSelector(selectIsPaused);
     const filterVirtualCameras = useAppSelector(selectFilterVirtualCameras);
 
     useEffect(() => {

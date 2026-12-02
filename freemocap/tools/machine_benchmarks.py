@@ -117,7 +117,9 @@ def collect_dataset(output: Path, dataset: str, profile: str, preset: str) -> di
                 blender_gui=result.get('blender_gui'))
 
 
-def collect_camera(output: Path, backend: str) -> list[dict]:
+def collect_camera(output: Path) -> list[dict]:
+    # skellycam has one capture backend now; the folder and `backend` keep 'python' so old and new records compare.
+    backend = 'python'
     report_path = output / backend / 'suite-report.json'
     if not report_path.exists():
         return [dict(workload=dict(kind='camera', backend=backend), status='failed', metrics={}, error='Suite report missing')]
@@ -258,7 +260,7 @@ def run(args):
             command += ['--blender-path', args.blender_path]
     else:
         command = [sys.executable, '-B', '-m', 'freemocap.tools.hardware_validation', 'camera-suite',
-                   '--output', str(output / 'suite'), '--backend', args.backend, '--suite', args.suite]
+                   '--output', str(output / 'suite'), '--suite', args.suite]
     record['command'] = portable(command)
     started = time.perf_counter()
     try:
@@ -271,8 +273,7 @@ def run(args):
         if args.command == 'dataset':
             record['cases'] = [collect_dataset(output, args.dataset, args.output_profile, args.tracker_preset)]
         else:
-            for backend in (('python', 'rust') if args.backend == 'both' else (args.backend,)):
-                record['cases'] += collect_camera(output / 'suite', backend)
+            record['cases'] = collect_camera(output / 'suite')
         record['status'] = 'passed' if result.returncode == 0 and record['cases'] and all(c['status'] == 'passed' for c in record['cases']) else 'failed'
     except BaseException as error:
         record.update(status='interrupted' if isinstance(error, KeyboardInterrupt) else 'failed', error=str(error))
@@ -330,7 +331,6 @@ def main():
             sub.add_argument('--blender-path')
             sub.add_argument('--timeout', type=float, default=1800)
         else:
-            sub.add_argument('--backend', choices=('python', 'rust', 'both'), default='both')
             sub.add_argument('--suite', choices=('quick', 'extended'), default='extended')
     sub = commands.add_parser('compare')
     sub.add_argument('records', nargs='+', type=Path)

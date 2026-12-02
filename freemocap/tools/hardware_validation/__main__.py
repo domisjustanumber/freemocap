@@ -6,13 +6,15 @@ from pathlib import Path
 from freemocap.tools.hardware_validation.server_session import ServerSession
 from freemocap.tools.hardware_validation.stream_client import StreamClient
 
+# skellycam has one capture backend now; results keep the old python folder so old and new reports compare.
+RESULTS_FOLDER = 'python'
+
 
 def run_main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('command', choices=['server-smoke', 'ui-idle', 'matrix-plan', 'camera-baseline', 'camera-suite', 'pipeline-benchmark'])
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--camera-ids', nargs='+')
-    parser.add_argument('--backend', choices=['python', 'rust', 'both'], default='both')
     parser.add_argument('--suite', choices=['quick', 'extended'], default='quick')
     parser.add_argument('--case', action='append', default=[])
     parser.add_argument('--calibration', type=Path)
@@ -35,32 +37,21 @@ def run_main():
         if not arguments.calibration or not arguments.recording_info:
             parser.error('pipeline-benchmark requires --calibration and --recording-info')
         from freemocap.tools.hardware_validation.pipeline_run import run_pipeline
-        results = []
-        for backend in (('python', 'rust') if arguments.backend == 'both' else (arguments.backend,)):
-            result = run_pipeline(arguments.output / backend, backend, arguments.calibration,
-                                  arguments.recording_info, arguments.with_ui, arguments.compare_compression, arguments.exposure,
-                                  execution_provider=arguments.execution_provider)
-            results.append(result)
-            print(json.dumps({'backend': backend, 'status': result['status'], 'error': result.get('error')}), flush=True)
-        raise SystemExit(0 if all(result['status'] == 'measured' for result in results) else 1)
+        result = run_pipeline(arguments.output / RESULTS_FOLDER, arguments.calibration,
+                              arguments.recording_info, arguments.with_ui, arguments.compare_compression, arguments.exposure,
+                              execution_provider=arguments.execution_provider)
+        print(json.dumps({'status': result['status'], 'error': result.get('error')}), flush=True)
+        raise SystemExit(0 if result['status'] == 'measured' else 1)
     if arguments.command == 'camera-suite':
         from freemocap.tools.hardware_validation.suite_runner import run_suite
-        results = []
-        for backend in (('python', 'rust') if arguments.backend == 'both' else (arguments.backend,)):
-            results.append(run_suite(arguments.output / backend, backend, arguments.suite, tuple(arguments.case)))
-        raise SystemExit(0 if all(result['passed'] for result in results) else 1)
+        raise SystemExit(0 if run_suite(arguments.output / RESULTS_FOLDER, arguments.suite, tuple(arguments.case))['passed'] else 1)
     if arguments.command == 'camera-baseline':
         from freemocap.tools.hardware_validation.hardware_run import run_baseline
-        backends = ('python', 'rust') if arguments.backend == 'both' else (arguments.backend,)
-        failures = []
-        for backend in backends:
-            result = run_baseline(arguments.output / backend, backend,
-                                  None if arguments.camera_ids is None else tuple(arguments.camera_ids),
-                                  arguments.exposure, arguments.recording_info)
-            print(json.dumps({'backend': backend, 'status': result['status'], 'error': result.get('error')}), flush=True)
-            if result['status'] != 'passed':
-                failures.append(backend)
-        if failures:
+        result = run_baseline(arguments.output / RESULTS_FOLDER,
+                              None if arguments.camera_ids is None else tuple(arguments.camera_ids),
+                              arguments.exposure, arguments.recording_info)
+        print(json.dumps({'status': result['status'], 'error': result.get('error')}), flush=True)
+        if result['status'] != 'passed':
             raise SystemExit(1)
         return
     if arguments.command == 'matrix-plan':

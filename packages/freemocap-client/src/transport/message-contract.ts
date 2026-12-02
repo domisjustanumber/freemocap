@@ -378,7 +378,6 @@ export const AppStateMessageSchema = z.object({
         cameras: z.record(z.string(), z.unknown()),
         alive: z.boolean(),
         recording_in_progress: z.boolean(),
-        paused: z.boolean(),
       }),
     ),
     realtime_pipelines: z.array(

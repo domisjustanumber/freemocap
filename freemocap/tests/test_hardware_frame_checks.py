@@ -52,7 +52,7 @@ def test_repeated_transport_messages_do_not_inflate_capture_fps(tmp_path):
         payload = encode_image_payload(frame_number, [PayloadImage('A', 0, 32, 24, jpeg(32, 24))])
         samples.append((ordinal / 60.0, {'image': payload, 'timestamp': frame_number * 1e9 / 30, 'sequence': frame_number}))
     config = CameraConfig(camera_id='A', camera_index=0, resolution={'width': 64, 'height': 48}, rotation=-1).model_dump(mode='json')
-    report = inspect_stream(samples, {'A': config}, tmp_path, 'python')
+    report = inspect_stream(samples, {'A': config}, tmp_path)
     assert report['delivery']['measured_fps'] == pytest.approx(60.0)
     assert report['source_frames_received']['measured_fps'] == pytest.approx(30.0)
     assert report['duplicate_source_frames'] == 3

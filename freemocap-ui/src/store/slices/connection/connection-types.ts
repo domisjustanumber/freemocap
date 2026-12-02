@@ -7,7 +7,6 @@ export interface CameraGroupSnapshot {
     cameras: Record<string, unknown>;
     alive: boolean;
     recording_in_progress: boolean;
-    paused: boolean;
 }
 
 /** One realtime pipeline in the snapshot (freemocap-only). */

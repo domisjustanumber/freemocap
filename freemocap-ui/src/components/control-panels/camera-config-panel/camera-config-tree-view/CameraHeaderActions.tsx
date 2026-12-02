@@ -5,9 +5,8 @@ import {
     camerasConnectOrUpdate,
     closeCameras,
     detectCameras,
-    pauseUnpauseCameras,
 } from "@/store/slices/cameras/cameras-thunks";
-import {recommendExposureForAll, selectConnectedCameras, selectFilterVirtualCameras, selectIsLoading, selectIsPaused} from "@/store/slices/cameras";
+import {recommendExposureForAll, selectConnectedCameras, selectFilterVirtualCameras, selectIsLoading} from "@/store/slices/cameras";
 import {selectIsAnyRecording} from "@/store/slices/recording/recording-slice";
 import {useTranslation} from 'react-i18next';
 import IconButton from "@/components/ui-components/IconButton";
@@ -19,7 +18,6 @@ export const CameraHeaderActions: React.FC = () => {
     const [isStoppingCameras, setIsStoppingCameras] = useState(false);
 
     const isLoading = useAppSelector(selectIsLoading);
-    const isPaused = useAppSelector(selectIsPaused);
     const connectedCameras = useAppSelector(selectConnectedCameras);
     const isRecording = useAppSelector(selectIsAnyRecording);
     const filterVirtualCameras = useAppSelector(selectFilterVirtualCameras);
@@ -41,10 +39,6 @@ export const CameraHeaderActions: React.FC = () => {
     const handleStop = useCallback(() => {
         setIsStoppingCameras(true);
         dispatch(closeCameras());
-    }, [dispatch]);
-
-    const handlePauseUnpause = useCallback(() => {
-        dispatch(pauseUnpauseCameras());
     }, [dispatch]);
 
     const handleRecommendExposure = useCallback(() => {
@@ -84,24 +78,14 @@ export const CameraHeaderActions: React.FC = () => {
                     tooltipPosition="pos-bottom-right"
                 />
             ) : (
-                <>
-                    <IconButton
-                        icon={isPaused ? 'play-icon' : 'pause-icon'}
-                        onClick={handlePauseUnpause}
-                        tooltip
-                        tooltipText={isRecording ? t('stopRecordingFirst') : isPaused ? t('resumeStreaming') : t('pauseStreaming')}
-                        tooltipPosition="pos-bottom-right"
-                        disabled={isRecording}
-                    />
-                    <IconButton
-                        icon={isStoppingCameras ? 'loader-icon' : 'stopstreaming-icon'}
-                        onClick={handleStop}
-                        tooltip
-                        tooltipText={isRecording ? t('stopRecordingFirst') : t('closeAllCameras')}
-                        tooltipPosition="pos-bottom-right"
-                        disabled={isRecording || isStoppingCameras}
-                    />
-                </>
+                <IconButton
+                    icon={isStoppingCameras ? 'loader-icon' : 'stopstreaming-icon'}
+                    onClick={handleStop}
+                    tooltip
+                    tooltipText={isRecording ? t('stopRecordingFirst') : t('closeAllCameras')}
+                    tooltipPosition="pos-bottom-right"
+                    disabled={isRecording || isStoppingCameras}
+                />
             )}
         </>
     );

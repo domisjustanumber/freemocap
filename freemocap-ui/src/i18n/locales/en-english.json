@@ -134,8 +134,6 @@
   "connectToCameras": "Connect Cameras",
   "documentation": "Documentation",
   "roadmap": "Roadmap",
-  "resumeStreaming": "Resume streaming",
-  "pauseStreaming": "Pause streaming",
   "closeAllCameras": "Close all cameras",
   "framerate": "Framerate",
   "exposure": "Exposure",
@@ -248,7 +246,6 @@
   "menuToggleSidebar": "Toggle Sidebar",
   "menuToggleTheme": "Toggle Theme",
   "menuToggleFullScreen": "Toggle Full Screen",
-  "menuPauseUnpause": "Pause / Unpause",
   "menuConnectApplySettings": "Connect / Apply Settings",
   "menuCloseAll": "Close All",
   "menuDocumentation": "Documentation",
@@ -298,7 +295,7 @@
     "realtimeDeep": {
       "controls": {
         "title": "Turning it on & off",
-        "text": "The lightning toggle turns the live pipeline fully on or off (it's not a pause — pausing the cameras is what pauses the pipeline, automatically). If you turn it on while your cameras are off, it connects your selected cameras first, then starts the pipeline. With it on, switch 2D skeleton tracking, 3D triangulation, and filtering on or off, and pick the tracking model — each stage adds detail (and compute), so turn off what you don't need."
+        "text": "The lightning toggle turns the live pipeline fully on or off. If you turn it on while your cameras are off, it connects your selected cameras first, then starts the pipeline. With it on, switch 2D skeleton tracking, 3D triangulation, and filtering on or off, and pick the tracking model — each stage adds detail (and compute), so turn off what you don't need."
       },
       "recording": {
         "title": "It never slows your recording",

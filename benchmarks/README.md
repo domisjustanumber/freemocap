@@ -20,7 +20,7 @@ python -B -m freemocap.tools.machine_benchmarks dataset test_data \
 python -B -m freemocap.tools.machine_benchmarks dataset sample_data \
   --machine mac-mini-m4-pro-24gb --conditions 'AC power; shared desktop; cached models' \
   --output .test-artifacts/benchmarks/sample-01
-python -B -m freemocap.tools.machine_benchmarks camera --backend both --suite extended \
+python -B -m freemocap.tools.machine_benchmarks camera --suite extended \
   --machine mac-mini-m4-pro-24gb --conditions 'AC power; shared desktop; one USB camera' \
   --output .test-artifacts/benchmarks/cameras-01
 python -B -m freemocap.tools.machine_benchmarks archive .test-artifacts/benchmarks/test-01 \

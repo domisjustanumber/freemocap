@@ -395,11 +395,6 @@ export const operationDefinitions = {
     "path": "/skellycam/camera/group/close/all",
     "asset": false
   },
-  "pause_camera_groups_skellycam_camera_group_all_pause_put": {
-    "method": "PUT",
-    "path": "/skellycam/camera/group/all/pause",
-    "asset": false
-  },
   "preview_mocap_plan_freemocap_recordings__recording_id__processing_plan_post": {
     "method": "POST",
     "path": "/freemocap/recordings/{recording_id}/processing/plan",

@@ -12,7 +12,7 @@ Object.defineProperty(globalThis, 'localStorage', {value: {
     getItem: () => null, setItem: () => {}, removeItem: () => {}, clear: () => {}, key: () => null, length: 0,
 }});
 const snapshot = serverStateReceived({server_pid:1, state:{camera_groups:{group:{id:'group', configs:{'camera-A':config},
-        cameras:{},alive:true,recording_in_progress:false,paused:false}},realtime_pipelines:[]}});
+        cameras:{},alive:true,recording_in_progress:false}},realtime_pipelines:[]}});
 const connected = cameraSlice.reducer(undefined, snapshot);
 assert.equal(connected.cameras.length, 1);
 assert.deepEqual(connected.cameras[0].desiredConfig, config);
@@ -26,7 +26,7 @@ assert.equal(refreshed.cameras[0].actualConfig.exposure, -5);
 assert.equal(refreshed.cameras[0].hasConfigMismatch, true);
 const reindexed = cameraSlice.reducer(edited, serverStateReceived({server_pid:1, state:{
     camera_groups:{group:{id:'group',configs:{'camera-A':{...config,camera_index:5}},
-        cameras:{},alive:true,recording_in_progress:false,paused:false}},realtime_pipelines:[]}}));
+        cameras:{},alive:true,recording_in_progress:false}},realtime_pipelines:[]}}));
 assert.equal(reindexed.cameras[0].actualConfig.camera_index, 5);
 assert.equal(reindexed.cameras[0].desiredConfig.camera_index, 5);
 assert.equal(reindexed.cameras[0].desiredConfig.exposure, -6);

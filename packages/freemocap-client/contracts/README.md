@@ -15,7 +15,7 @@ the source inventory. Update it deliberately when the accepted server contract c
 | Byte order and memory | cbor-codec; frame-resolution; worker transfer | literal IEEE754 little-endian bytes; retained first frame stays unchanged | public-contract.test.ts |
 | Metadata identity | connection-ownership; snapshot reconciliation | equal content reuses identity; changed content with same counters replaces it | public-contract.test.ts |
 | Unsupported versus malformed | message-contract.parseMessage | unsupported kind/version returns null, malformed known frame throws | public-contract.test.ts |
-| HTTP verbs and side effects | W3 route migration and owning handlers | explicit POST shutdown/stop, PUT pause, typed 202 exports, GET assets | SDK HTTP conformance |
+| HTTP verbs and side effects | W3 route migration and owning handlers | explicit POST shutdown/stop, typed 202 exports, GET assets | SDK HTTP conformance |
 | Recording location and content | RECORDING_CONTRACT; recording_location | alternate parents and encoded IDs retained; run differs from revision | SDK HTTP conformance |
 | Tasks and cancellation | task_interface; task_snapshot | acceptance is not terminal; request abort does not cancel task | SDK HTTP/WS conformance |
 | Assets | playback readers; read leases | byte ranges/content types preserved; no filesystem path assumed HTTP URL | SDK HTTP conformance |

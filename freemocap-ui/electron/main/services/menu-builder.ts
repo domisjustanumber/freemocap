@@ -14,7 +14,6 @@ export type MenuAction =
     | 'detect-cameras'
     | 'connect-cameras'
     | 'close-cameras'
-    | 'pause-unpause-cameras'
     | 'start-recording'
     | 'stop-recording'
     | 'open-recording-folder'
@@ -50,7 +49,6 @@ export interface MenuLabels {
     menuToggleSidebar: string;
     menuToggleTheme: string;
     menuToggleFullScreen: string;
-    menuPauseUnpause: string;
     menuConnectApplySettings: string;
     menuCloseAll: string;
     menuDocumentation: string;
@@ -87,7 +85,6 @@ const DEFAULT_LABELS: MenuLabels = {
     menuToggleSidebar: 'Toggle Sidebar',
     menuToggleTheme: 'Toggle Theme',
     menuToggleFullScreen: 'Toggle Full Screen',
-    menuPauseUnpause: 'Pause / Unpause',
     menuConnectApplySettings: 'Connect / Apply Settings',
     menuCloseAll: 'Close All',
     menuDocumentation: 'Documentation',
@@ -223,12 +220,6 @@ function buildCameraMenu(t: MenuLabels): MenuItemConstructorOptions {
                 label: t.menuCloseAll,
                 accelerator: 'CmdOrCtrl+Shift+W',
                 click: () => sendMenuAction('close-cameras'),
-            },
-            { type: 'separator' },
-            {
-                label: t.menuPauseUnpause,
-                accelerator: 'Shift+Space',
-                click: () => sendMenuAction('pause-unpause-cameras'),
             },
         ],
     };

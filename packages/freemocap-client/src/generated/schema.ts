@@ -1439,23 +1439,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/skellycam/camera/group/all/pause": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Set camera pause state */
-        put: operations["pause_camera_groups_skellycam_camera_group_all_pause_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/freemocap/recordings/{recording_id}/processing/plan": {
         parameters: {
             query?: never;
@@ -2249,11 +2232,6 @@ export interface components {
              * @default 0.4
              */
             confidence_threshold?: number;
-        };
-        /** CameraPauseState */
-        CameraPauseState: {
-            /** Paused */
-            paused: boolean;
         };
         /** CameraTaskSnapshot */
         CameraTaskSnapshot: {
@@ -7864,39 +7842,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": boolean;
-                };
-            };
-        };
-    };
-    pause_camera_groups_skellycam_camera_group_all_pause_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CameraPauseState"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CameraPauseState"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

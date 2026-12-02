@@ -102,7 +102,6 @@ export interface Camera {
 // ==================== Store State ====================
 export interface CamerasState {
     cameras: Camera[];
-    isPaused: boolean;
     isLoading: boolean;
     autoApply: boolean;
     filterVirtualCameras: boolean;

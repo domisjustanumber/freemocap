@@ -1,7 +1,7 @@
 """Compare camera identity and orientation across raw/tracked/raw WebSocket output.
 
 Run with ``python -m freemocap.tools.hardware_validation.camera_transition
---output <new-directory> --backend rust --recording-info <json> --calibration <toml>``.
+--output <new-directory> --recording-info <json> --calibration <toml>``.
 The camera scene should remain reasonably still during the comparison.
 """
 from __future__ import annotations
@@ -68,8 +68,8 @@ def compare_phases(reference_images, candidate_images):
     return results
 
 
-def run_transition(output_directory, backend, recording_info, calibration, execution_provider=None):
-    report = {'backend': backend, 'status': 'failed', 'phases': {}, 'comparisons': {}}
+def run_transition(output_directory, recording_info, calibration, execution_provider=None):
+    report = {'status': 'failed', 'phases': {}, 'comparisons': {}}
     session = ServerSession(output_directory)
     try:
         with session:
@@ -82,7 +82,7 @@ def run_transition(output_directory, backend, recording_info, calibration, execu
             calibration_directory = output_directory / 'data' / 'calibrations'
             calibration_directory.mkdir(exist_ok=True)
             shutil.copyfile(calibration, calibration_directory / 'last_successful_camera_calibration.toml')
-            api.request('POST', '/skellycam/camera/group/apply', {'camera_configs': configs, 'backend': backend})
+            api.request('POST', '/skellycam/camera/group/apply', {'camera_configs': configs})
             with StreamClient(api.server_url) as stream:
                 stream.request_image_sizes(configs)
                 original, report['phases']['raw_before'] = capture_phase(stream, output_directory, 'raw_before', False)
@@ -113,12 +113,11 @@ def run_transition(output_directory, backend, recording_info, calibration, execu
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, required=True)
-    parser.add_argument('--backend', choices=('python', 'rust'), required=True)
     parser.add_argument('--recording-info', type=Path, required=True)
     parser.add_argument('--calibration', type=Path, required=True)
     parser.add_argument('--execution-provider', help="A skellytracker EP key (skellytracker-eps status lists them); default Auto, skellytracker's recommendation")
     arguments = parser.parse_args()
-    result = run_transition(arguments.output.resolve(), arguments.backend, arguments.recording_info, arguments.calibration,
+    result = run_transition(arguments.output.resolve(), arguments.recording_info, arguments.calibration,
                             arguments.execution_provider)
     print(json.dumps(result, indent=2))
     raise SystemExit(0 if result['status'] == 'passed' else 1)

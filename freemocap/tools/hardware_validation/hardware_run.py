@@ -29,7 +29,7 @@ def make_camera_configs(camera_devices: list[dict], selected_ids: tuple[str, ...
             for device in camera_devices if device['camera_id'] in selected_ids}
 
 
-def inspect_stream(samples: list, expected_configs: dict, output_directory: Path, capture_backend: str) -> dict:
+def inspect_stream(samples: list, expected_configs: dict, output_directory: Path) -> dict:
     camera_results = {}
     arrivals = []
     source_times = []
@@ -50,7 +50,7 @@ def inspect_stream(samples: list, expected_configs: dict, output_directory: Path
             width, height = expected['resolution']['width'], expected['resolution']['height']
             if CameraConfig.model_validate(expected).rotation.value in (0, 2):
                 width, height = height, width
-            # Both camera backends send live previews at half resolution (no display size requested).
+            # Live previews come at half resolution (no display size requested).
             width, height = width // 2, height // 2
             if image.image_pixels.shape != (height, width, 3):
                 raise ValueError(f'Unexpected image shape for {image.camera_id}: {image.image_pixels.shape}')
@@ -72,9 +72,9 @@ def inspect_stream(samples: list, expected_configs: dict, output_directory: Path
             'cameras': camera_results}
 
 
-def run_baseline(output_directory: Path, capture_backend: str, selected_ids: tuple[str, ...] | None = None,
+def run_baseline(output_directory: Path, selected_ids: tuple[str, ...] | None = None,
                  exposure: int | None = None, recording_info_path: Path | None = None) -> dict:
-    report = {'capture_backend': capture_backend, 'status': 'failed'}
+    report = {'status': 'failed'}
     session = ServerSession(output_directory)
     try:
         with session:
@@ -96,7 +96,7 @@ def run_baseline(output_directory: Path, capture_backend: str, selected_ids: tup
                 for config in configs.values():
                     config['exposure'] = exposure
             report['requested_configs'] = configs
-            created = api.request('POST', '/skellycam/camera/group/apply', {'camera_configs': configs, 'backend': capture_backend})
+            created = api.request('POST', '/skellycam/camera/group/apply', {'camera_configs': configs})
             report['camera_group'] = created
             with StreamClient(api.server_url) as stream:
                 stream.wait_for_state()
@@ -109,7 +109,7 @@ def run_baseline(output_directory: Path, capture_backend: str, selected_ids: tup
                 api.request('DELETE', '/skellycam/camera/group/close/all')
                 report['recording_response'] = recordings
                 report['recordings'] = [audit_recording(Path(recording['recording_path']), selected) for recording in recordings]
-                report['stream'] = inspect_stream(samples, created['camera_configs'], output_directory, capture_backend)
+                report['stream'] = inspect_stream(samples, created['camera_configs'], output_directory)
                 report['status'] = 'passed' if report['recordings'] and all(recording['passed'] for recording in report['recordings']) else 'failed'
                 save_json(output_directory / 'baseline.json', report)
     except Exception as error:

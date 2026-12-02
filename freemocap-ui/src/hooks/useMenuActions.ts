@@ -3,7 +3,7 @@ import {useEffect} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {useTranslation} from 'react-i18next';
 import {useAppDispatch, useAppSelector} from '@/store';
-import {camerasConnectOrUpdate, closeCameras, detectCameras, pauseUnpauseCameras} from '@/store/slices/cameras';
+import {camerasConnectOrUpdate, closeCameras, detectCameras} from '@/store/slices/cameras';
 import {stopRecording} from '@/store/slices/recording';
 import {selectVideoLoadFolder} from '@/store/slices/videos';
 import {activeRecordingCleared, activeRecordingSet} from '@/store/slices/active-recording';
@@ -35,7 +35,6 @@ const MENU_LABEL_KEYS = [
     'menuToggleSidebar',
     'menuToggleTheme',
     'menuToggleFullScreen',
-    'menuPauseUnpause',
     'menuConnectApplySettings',
     'menuCloseAll',
     'menuDocumentation',
@@ -144,9 +143,6 @@ export function useMenuActions({ onToggleSidebar }: UseMenuActionsParams): void 
                     break;
                 case 'close-cameras':
                     dispatch(closeCameras());
-                    break;
-                case 'pause-unpause-cameras':
-                    dispatch(pauseUnpauseCameras());
                     break;
 
                 // Locale toggle

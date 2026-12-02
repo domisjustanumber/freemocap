@@ -3789,47 +3789,6 @@
         }
       }
     },
-    "/skellycam/camera/group/all/pause": {
-      "put": {
-        "tags": [
-          "Cameras"
-        ],
-        "summary": "Set camera pause state",
-        "operationId": "pause_camera_groups_skellycam_camera_group_all_pause_put",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CameraPauseState"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CameraPauseState"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/freemocap/recordings/{recording_id}/processing/plan": {
       "post": {
         "tags": [
@@ -5339,19 +5298,6 @@
         "additionalProperties": false,
         "type": "object",
         "title": "CameraNodeConfig"
-      },
-      "CameraPauseState": {
-        "properties": {
-          "paused": {
-            "type": "boolean",
-            "title": "Paused"
-          }
-        },
-        "type": "object",
-        "required": [
-          "paused"
-        ],
-        "title": "CameraPauseState"
       },
       "CameraTaskSnapshot": {
         "properties": {

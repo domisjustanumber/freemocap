@@ -5,7 +5,6 @@ import {
     camerasConnectOrUpdate,
     closeCameras,
     detectCameras,
-    pauseUnpauseCameras,
 } from "@/store/slices/cameras/cameras-thunks";
 import {autoApplyToggled, savedSettingsCleared} from "@/store/slices/cameras/cameras-slice";
 import {selectAutoApply, selectFilterVirtualCameras} from "@/store/slices/cameras/cameras-selectors";
@@ -15,13 +14,11 @@ import IconButton from "@/components/ui-components/IconButton";
 interface CameraConfigTreeViewHeaderProps {
     cameraCount: number;
     isLoading: boolean;
-    isPaused: boolean;
 }
 
 export const CameraConfigTreeViewHeader: React.FC<CameraConfigTreeViewHeaderProps> = ({
     cameraCount,
     isLoading,
-    isPaused,
 }) => {
     const dispatch = useAppDispatch();
     const {t} = useTranslation();
@@ -61,18 +58,6 @@ export const CameraConfigTreeViewHeader: React.FC<CameraConfigTreeViewHeaderProp
             console.log('Closed all cameras');
         } catch (error) {
             console.error('Error closing cameras:', error);
-        } finally {
-            setIsActionInProgress(false);
-        }
-    };
-
-    const handlePauseUnpause = async (e: React.MouseEvent): Promise<void> => {
-        e.stopPropagation();
-        setIsActionInProgress(true);
-        try {
-            await dispatch(pauseUnpauseCameras()).unwrap();
-        } catch (error) {
-            console.error('Error pausing/unpausing cameras:', error);
         } finally {
             setIsActionInProgress(false);
         }
@@ -122,12 +107,6 @@ export const CameraConfigTreeViewHeader: React.FC<CameraConfigTreeViewHeaderProp
                         border: '2px solid var(--color-accent)',
                     }}
                     iconStyle={{color: 'var(--color-accent)'}}
-                />
-
-                <IconButton
-                    icon={isPaused ? "play-icon" : "pause-icon"}
-                    onClick={handlePauseUnpause}
-                    title={isPaused ? t("resumeStreaming") : t("pauseStreaming")}
                 />
 
                 <IconButton

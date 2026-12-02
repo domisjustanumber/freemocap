@@ -83,7 +83,6 @@ errors, aborts, cancellation and asset ownership; compatibility records list act
 | POST | `/skellycam/camera/group/all/record/start` | `start_recording_skellycam_camera_group_all_record_start_post` | SkellyCam |
 | POST | `/skellycam/camera/group/all/record/stop` | `stop_recording_skellycam_camera_group_all_record_stop_post` | SkellyCam |
 | DELETE | `/skellycam/camera/group/close/all` | `close_all_camera_groups_skellycam_camera_group_close_all_delete` | SkellyCam |
-| PUT | `/skellycam/camera/group/all/pause` | `pause_camera_groups_skellycam_camera_group_all_pause_put` | SkellyCam |
 | DELETE | `/freemocap/streaming/outputs/{output_id}` | `streaming_stop_output` | Core integration |
 | GET | `/freemocap/streaming/outputs` | `streaming_list_outputs` | Core integration |
 | GET | `/freemocap/streaming/outputs/{output_id}` | `streaming_get_output` | Core integration |

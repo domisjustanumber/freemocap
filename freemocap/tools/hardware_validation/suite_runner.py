@@ -20,10 +20,9 @@ from freemocap.tools.hardware_validation.route_coverage import write_route_cover
 
 
 class SuiteRunner:
-    def __init__(self, session: ServerSession, backend: str, camera_devices: list):
+    def __init__(self, session: ServerSession, camera_devices: list):
         self.session = session
         self.api = session.api_client
-        self.backend = backend
         self.devices = camera_devices
         self.configs = {}
         self.stream = None
@@ -35,9 +34,8 @@ class SuiteRunner:
         self.api.request('DELETE', '/skellycam/camera/group/close/all', timeout_seconds=15.0)
         self.configs = {}
 
-    def apply_configs(self, configs: dict, backend: str | None = None) -> dict:
-        response = self.api.request('POST', '/skellycam/camera/group/apply', {
-            'backend': self.backend if backend is None else backend, 'camera_configs': configs}, timeout_seconds=45.0)
+    def apply_configs(self, configs: dict) -> dict:
+        response = self.api.request('POST', '/skellycam/camera/group/apply', {'camera_configs': configs}, timeout_seconds=45.0)
         self.configs = response['camera_configs']
         return response
 
@@ -57,7 +55,7 @@ class SuiteRunner:
         # Discard frames queued before the setting acknowledgement.
         self.stream.wait_for_frames()
         samples = self.stream.collect_frames(duration_seconds)
-        return samples, inspect_stream(samples, self.configs, case_directory, self.backend)
+        return samples, inspect_stream(samples, self.configs, case_directory)
 
     def start_recording(self, case_directory: Path):
         self.api.request('POST', '/skellycam/camera/group/all/record/start', {
@@ -71,7 +69,7 @@ class SuiteRunner:
             samples = self.stream.collect_frames(5.0)
             recordings = self.api.request('POST', '/skellycam/camera/group/all/record/stop', timeout_seconds=20.0)
             result['recordings'] = [audit_recording(Path(recording['recording_path']), case.camera_ids) for recording in recordings]
-            result['stream'] = inspect_stream(samples, self.configs, case_directory, self.backend)
+            result['stream'] = inspect_stream(samples, self.configs, case_directory)
             assert recordings and all(recording['passed'] for recording in result['recordings']), 'Recording failed capture/video checks'
         elif case.case_name in ('add-camera', 'remove-camera'):
             configs = make_camera_configs(self.devices, tuple(sorted(set(case.camera_ids) | set(case.requested_ids))))
@@ -82,24 +80,6 @@ class SuiteRunner:
             assert set(active) == set(case.requested_ids), f'Applied membership {sorted(active)} differs from {case.requested_ids}'
             self.configs = active
             _, result['stream'] = self.collect(case_directory)
-        elif case.case_name in ('pause-resume', 'pause-during-recording'):
-            recording = case.case_name == 'pause-during-recording'
-            if recording:
-                self.start_recording(case_directory)
-                self.stream.collect_frames(3.0)
-            self.api.request('PUT', '/skellycam/camera/group/all/pause', request_body={'paused': True}, timeout_seconds=10.0)
-            # A frame already in transport may arrive; verify the queue stops advancing after settling.
-            time.sleep(0.4)
-            with self.stream.condition:
-                previous = self.stream.messages[-1][1]['sequence']
-            time.sleep(0.6)
-            with self.stream.condition:
-                current = self.stream.messages[-1][1]['sequence']
-            assert current == previous, 'Frames continued while camera group was paused'
-            self.api.request('PUT', '/skellycam/camera/group/all/pause', request_body={'paused': False}, timeout_seconds=10.0)
-            _, result['stream'] = self.collect(case_directory)
-            if recording:
-                result['recording_response'] = self.api.request('POST', '/skellycam/camera/group/all/record/stop', timeout_seconds=20.0)
         elif case.case_name == 'close-during-recording':
             self.start_recording(case_directory)
             self.stream.collect_frames(4.0)
@@ -111,24 +91,6 @@ class SuiteRunner:
             after = self.apply_configs(deepcopy(self.configs))
             assert before['group_id'] == after['group_id'], 'Identical apply unexpectedly recreated the camera group'
             _, result['stream'] = self.collect(case_directory)
-        elif case.case_name == 'change-backend':
-            destination = 'rust' if self.backend == 'python' else 'python'
-            try:
-                self.apply_configs(deepcopy(self.configs), destination)
-            except ApiResponseError as error:
-                assert error.status_code == 409, f'Expected explicit busy rejection, got {error.status_code}'
-                result['busy_rejection'] = error.status_code
-            else:
-                raise AssertionError('Backend changed while cameras were active')
-            self.close_cameras()
-            previous_backend = self.backend
-            self.backend = destination
-            try:
-                self.ensure_cameras(case.camera_ids)
-                _, result['destination_stream'] = self.collect(case_directory)
-                self.close_cameras()
-            finally:
-                self.backend = previous_backend
         elif case.case_name == 'disconnect-reconnect-stream':
             self.stream.close()
             self.stream = None
@@ -186,8 +148,8 @@ class SuiteRunner:
         return result
 
 
-def run_suite(output_directory: Path, backend: str, suite_name: str, only_cases: tuple[str, ...] = ()) -> dict:
-    report = {'backend': backend, 'suite': suite_name, 'cases': [], 'server_errors': []}
+def run_suite(output_directory: Path, suite_name: str, only_cases: tuple[str, ...] = ()) -> dict:
+    report = {'suite': suite_name, 'cases': [], 'server_errors': []}
     runner = None
     session = ServerSession(output_directory)
     try:
@@ -200,7 +162,7 @@ def run_suite(output_directory: Path, backend: str, suite_name: str, only_cases:
                     raise ValueError('Requested case not present in this suite')
                 cases = [case for case in cases if case.case_name in only_cases]
             save_json(output_directory / 'suite-plan.json', [asdict(case) for case in cases])
-            runner = SuiteRunner(session, backend, devices)
+            runner = SuiteRunner(session, devices)
             for case in cases:
                 case_directory = output_directory / case.case_name
                 case_directory.mkdir()
@@ -223,7 +185,7 @@ def run_suite(output_directory: Path, backend: str, suite_name: str, only_cases:
                 save_json(case_directory / 'result.json', result)
                 report['cases'].append(result)
                 save_json(output_directory / 'suite-report.json', report)
-                print(json.dumps({'backend': backend, 'case': case.case_name, 'status': result['status'], 'error': result.get('error')}), flush=True)
+                print(json.dumps({'case': case.case_name, 'status': result['status'], 'error': result.get('error')}), flush=True)
                 if session.process.poll() is not None:
                     raise RuntimeError('Server exited during camera tests; remaining cases were not executed')
             if runner.stream is not None:

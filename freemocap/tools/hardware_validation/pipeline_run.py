@@ -32,10 +32,10 @@ def channel_observations(message: dict) -> list[dict]:
     return observations
 
 
-def run_pipeline(output_directory: Path, backend: str, calibration_path: Path, recording_info_path: Path,
+def run_pipeline(output_directory: Path, calibration_path: Path, recording_info_path: Path,
                  with_ui: bool = False, compare_compression: bool = False, exposure: int | None = None,
                  execution_provider: str | None = None) -> dict:
-    report = {'backend': backend, 'status': 'failed', 'with_ui': with_ui}
+    report = {'status': 'failed', 'with_ui': with_ui}
     session = ServerSession(output_directory)
     try:
         with session:
@@ -54,7 +54,7 @@ def run_pipeline(output_directory: Path, backend: str, calibration_path: Path, r
             report['calibration_path'] = str(calibration_path.resolve())
             report['camera_configs'] = configs
             save_json(output_directory / 'requested-camera-configs.json', configs)
-            api.request('POST', '/skellycam/camera/group/apply', {'camera_configs': configs, 'backend': backend})
+            api.request('POST', '/skellycam/camera/group/apply', {'camera_configs': configs})
             board = tomllib.loads(calibration_path.read_text(encoding='utf-8')).get('metadata', {}).get('board')
             # Construct once so Tracker's derived recipe uses the calibrated board.
             configuration = RealtimePipelineConfig(

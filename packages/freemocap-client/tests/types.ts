@@ -8,9 +8,6 @@ function check(client:ReturnType<typeof createClient>){
  // @ts-expect-error run ID is numeric, not an arbitrary string
  client.operations.list_run_channels_freemocap_recordings__recording_id__runs__run_id__channels_get({path:{recording_id:'trial',run_id:'bad'}});
  const asset:Promise<ApiResult<Response>>=client.operations.recordings_stream_video({path:{recording_id:'trial',video_id:'cam.mp4'}});
- // @ts-expect-error pause requires boolean, not a string
- client.operations.pause_camera_groups_skellycam_camera_group_all_pause_put({body:{paused:'true'}});
- client.operations.pause_camera_groups_skellycam_camera_group_all_pause_put({body:{paused:false}});
  void asset;
 }
 void check;

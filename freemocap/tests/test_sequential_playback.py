@@ -3,7 +3,7 @@
 from pathlib import Path
 from shutil import copyfile
 
-from skellycam.core.recorders.videos.pyav_video_writer import PyavVideoWriter
+from freemocap.core.pipeline.posthoc.pyav_video_writer import PyavVideoWriter
 from skellycam.core.recorders.videos.video_derivation import VideoDerivation
 import cv2
 import numpy as np

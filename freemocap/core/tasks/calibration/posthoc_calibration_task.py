@@ -20,6 +20,7 @@ from skellycam.core.types.type_overloads import CameraIdString
 from skellytracker.core.data_primitives.observation import Observation
 from skellytracker.core.detectors.calibration import CharucoBoardDefinition
 
+from freemocap.system.recording_structure.recording_structure import RecordingStructure
 from freemocap.core.pipeline.posthoc.pipeline_phases import CalibrationStage
 from freemocap.core.pipeline.posthoc.task_progress_reporter import TaskProgressReporter
 from freemocap.core.pipeline.posthoc.video_group_helper import VideoMetadata
@@ -142,7 +143,7 @@ def _save_result(
     recording_toml = save_calibration_copies(
         save_fn=result.save_toml,
         recording_name=recording_info.recording_name,
-        recording_folder_path=recording_info.full_recording_path,
+        recording_folder_path=RecordingStructure.from_recording_info(recording=recording_info).full_path,
     )
 
     return recording_toml
@@ -265,5 +266,5 @@ def run_posthoc_calibration_task(
     logger.info(f"\n{health.summary}")
 
     logger.info(
-        f"Posthoc calibration complete! Output saved to {recording_info.full_recording_path}"
+        f"Posthoc calibration complete! Output saved to {RecordingStructure.from_recording_info(recording=recording_info).full_path}"
     )

@@ -136,7 +136,7 @@ async def test_uvicorn_startup_failure_propagates(app: FastAPI, monkeypatch: pyt
 
 async def test_shutdown_request_returns_and_stops_server(app: FastAPI, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(shutdown, "logger", Mock())
-    monkeypatch.setattr(shutdown, "close_camera_groups", AsyncMock())
+    monkeypatch.setattr(shutdown, "close_camera_groups_before_exit", AsyncMock())
     monkeypatch.setattr("skellytracker.note_exit_requested", Mock())
     response = await shutdown.shutdown_server(
         request=Request(scope={"type": "http", "app": app, "path": "/shutdown", "headers": []}),

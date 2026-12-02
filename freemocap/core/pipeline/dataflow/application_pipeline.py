@@ -5,6 +5,7 @@ from dataclasses import replace
 from pathlib import Path
 from threading import Lock
 
+from freemocap.system.recording_structure.recording_structure import RecordingStructure
 from freemocap.core.pipeline.dataflow.recording_pipeline import run_recording_pipeline
 from freemocap.core.pipeline.dataflow.video_sources import RecordingVideoSources
 from freemocap.core.pipeline.posthoc.progress_messages import ItemProgressSnapshot
@@ -64,7 +65,7 @@ def run_application_graph(*, request) -> None:
     # Prevent simultaneous app attempts from allocating the same run/file paths.
     # This admission lock does not serialize nodes within the graph.
     from filelock import FileLock
-    with FileLock(Path(request.recording.full_recording_path) / '.processing-run.lock', timeout=0):
+    with FileLock(Path(RecordingStructure.from_recording_info(recording=request.recording).full_path) / '.processing-run.lock', timeout=0):
         _run_application_graph(request=request)
 
 
@@ -75,7 +76,7 @@ def _run_application_graph(*, request) -> None:
     validate_application_graph(config=request.config)
     from freemocap.core.recording.result_processing.run_save_session import RunSaveSession
     from freemocap.core.pipeline.posthoc.saved_stage_processing import recording_structure
-    session = RunSaveSession.resolve(structure=recording_structure(str(request.recording.full_recording_path)),
+    session = RunSaveSession.resolve(structure=recording_structure(str(RecordingStructure.from_recording_info(recording=request.recording).full_path)),
         source_run_id=request.config.base_run_id, mode=request.config.run_save_mode)
     request.report('setting_up', 'Checking the inputs required for the selected processing stages', 0.0)
     saved_collection = None
@@ -84,13 +85,13 @@ def _run_application_graph(*, request) -> None:
     resolved_config = request.config
     if request.config.start_stage in ('filtering', 'scale_fit', 'reconstruction'):
         from freemocap.core.pipeline.dataflow.saved_spatial_source import load_saved_spatial_source
-        saved_spatial_loader = lambda: load_saved_spatial_source(path=Path(request.recording.full_recording_path), config=request.config)
+        saved_spatial_loader = lambda: load_saved_spatial_source(path=Path(RecordingStructure.from_recording_info(recording=request.recording).full_path), config=request.config)
     elif request.config.start_stage == 'triangulation':
         from freemocap.core.pipeline.dataflow.saved_observation_source import load_saved_observation_source
         sources, saved_collection, resolved_config = load_saved_observation_source(
-            path=str(request.recording.full_recording_path), config=request.config)
+            path=str(RecordingStructure.from_recording_info(recording=request.recording).full_path), config=request.config)
     else:
-        sources = RecordingVideoSources.resolve(Path(request.recording.full_recording_path))
+        sources = RecordingVideoSources.resolve(Path(RecordingStructure.from_recording_info(recording=request.recording).full_path))
     if not request.ipc.should_continue:
         raise CancelledError('Typed data flow graph V1 cancelled during setup')
     from freemocap.core.tracking.recording_board_selection import resolve_recording_board
@@ -196,7 +197,7 @@ def _run_application_graph(*, request) -> None:
         from freemocap.core.pipeline.dataflow.recording_executor import execute_recording_graph
         graph, handlers = build_saved_spatial_pipeline(source_loader=saved_spatial_loader, config=config, run_session=session,
             cancelled=lambda: not request.ipc.should_continue, progress=progress,
-            artifacts=lambda node, result: artifacts(node, (recording_structure(str(request.recording.full_recording_path)).data_parquet_path,) if node == 'save_stage_result' else ()))
+            artifacts=lambda node, result: artifacts(node, (recording_structure(str(RecordingStructure.from_recording_info(recording=request.recording).full_path)).data_parquet_path,) if node == 'save_stage_result' else ()))
         graph_ready(graph)
         result = execute_recording_graph(graph=graph, handlers=handlers,
             cancelled=lambda: not request.ipc.should_continue)

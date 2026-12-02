@@ -7,6 +7,7 @@ from unittest.mock import Mock
 import cbor2
 import pytest
 
+from skellycam.core.recorders.videos.recording_info import RecordingInfo
 from freemocap.core.pipeline.posthoc.operation_progress import OperationProgressReporter
 from freemocap.core.pipeline.posthoc.progress_messages import AggregatorNodeProgressMessage, ItemProgressSnapshot
 from freemocap.core.pipeline.posthoc.task_snapshot import TaskRegistry, TaskRegistrySnapshot
@@ -17,7 +18,7 @@ from freemocap.system.recording_structure.recording_structure import RecordingSt
 def test_coalesced_snapshot_contains_all_concurrent_operations(tmp_path):
     reporter = OperationProgressReporter()
     request = SimpleNamespace(pipeline_id="run", progress_queue=Queue(),
-        recording=SimpleNamespace(recording_name="recording", full_recording_path=tmp_path))
+        recording=RecordingInfo(recording_directory=str(tmp_path), recording_name="recording"))
 
     def run_operation(index):
         reporter.update(request, str(index), f"Export {index}", "running", completed=1, total=2, unit="channels")
@@ -45,7 +46,7 @@ def test_coalesced_snapshot_contains_all_concurrent_operations(tmp_path):
 def test_legacy_terminal_message_retains_operations_and_cancel_marks_active(tmp_path):
     reporter = OperationProgressReporter()
     request = SimpleNamespace(pipeline_id="run", progress_queue=Queue(),
-        recording=SimpleNamespace(recording_name="recording", full_recording_path=tmp_path))
+        recording=RecordingInfo(recording_directory=str(tmp_path), recording_name="recording"))
     reporter.update(request, "csv", "Save CSV", "complete")
     reporter.update(request, "blender", "Create Blender scene", "running")
     registry = TaskRegistry()
@@ -62,7 +63,7 @@ def test_legacy_terminal_message_retains_operations_and_cancel_marks_active(tmp_
 def test_completion_sets_full_count_without_erasing_other_operation(tmp_path):
     reporter = OperationProgressReporter()
     request = SimpleNamespace(pipeline_id="run", progress_queue=Queue(),
-        recording=SimpleNamespace(recording_name="recording", full_recording_path=tmp_path))
+        recording=RecordingInfo(recording_directory=str(tmp_path), recording_name="recording"))
     reporter.update(request, "csv", "Save CSV", "running", completed=2, total=3, unit="channels")
     reporter.update(request, "blender", "Create Blender scene", "running")
     reporter.update(request, "csv", "Save CSV", "complete", "Saved and validated")
@@ -103,7 +104,7 @@ def test_server_reports_independent_durations_per_motion_frame(tmp_path, monkeyp
     performance = Mock(spec=PerformanceReport, frames=222, images=666, elapsed_seconds=62.919)
     reporter = OperationProgressReporter()
     request = SimpleNamespace(pipeline_id="run", progress_queue=Queue(), performance=performance,
-        recording=SimpleNamespace(recording_name="recording", full_recording_path=tmp_path))
+        recording=RecordingInfo(recording_directory=str(tmp_path), recording_name="recording"))
     reporter.update(request, "science", "Calculate skeleton motion", "running")
     clock[0] = 105.0
     reporter.update(request, "annotation", "Save annotated video", "running")
@@ -137,7 +138,7 @@ def test_unknown_frame_count_never_becomes_camera_image_denominator(tmp_path, mo
     monkeypatch.setattr(operation_progress, "perf_counter", lambda: clock[0])
     request = SimpleNamespace(pipeline_id="run", progress_queue=Queue(),
         performance=Mock(spec=PerformanceReport, frames=0, images=666, elapsed_seconds=5.0),
-        recording=SimpleNamespace(recording_name="recording", full_recording_path=tmp_path))
+        recording=RecordingInfo(recording_directory=str(tmp_path), recording_name="recording"))
     reporter = OperationProgressReporter()
     reporter.update(request, "export", "Save exports", "running")
     clock[0] = 5.0
@@ -153,7 +154,7 @@ def test_unknown_frame_count_never_becomes_camera_image_denominator(tmp_path, mo
 def test_per_video_items_persist_until_replaced_and_survive_the_task_snapshot(tmp_path):
     reporter = OperationProgressReporter()
     request = SimpleNamespace(pipeline_id="run", progress_queue=Queue(),
-        recording=SimpleNamespace(recording_name="recording", full_recording_path=tmp_path))
+        recording=RecordingInfo(recording_directory=str(tmp_path), recording_name="recording"))
     videos = (ItemProgressSnapshot(label="Video 1 (cam0)", completed=4, total=10, unit="frames"),
               ItemProgressSnapshot(label="Video 2 (cam1)", completed=3, total=10, unit="frames"))
     reporter.update(request, "load_and_track", "Detect poses", "running", completed=7, total=20,
@@ -174,7 +175,7 @@ def test_per_video_items_persist_until_replaced_and_survive_the_task_snapshot(tm
 def test_per_video_item_cannot_report_more_work_than_its_total(tmp_path):
     reporter = OperationProgressReporter()
     request = SimpleNamespace(pipeline_id="run", progress_queue=Queue(),
-        recording=SimpleNamespace(recording_name="recording", full_recording_path=tmp_path))
+        recording=RecordingInfo(recording_directory=str(tmp_path), recording_name="recording"))
     with pytest.raises(ValueError, match="Video 1"):
         reporter.update(request, "load_and_track", "Detect poses", "running",
             items=(ItemProgressSnapshot(label="Video 1", completed=11, total=10, unit="frames"),))

@@ -6,7 +6,7 @@ import logging
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
-from skellycam.core.camera_group.camera_group_manager import close_camera_groups
+from skellycam.core.camera_group.camera_group_manager import close_camera_groups_before_exit
 
 logger = logging.getLogger(__name__)
 
@@ -36,7 +36,7 @@ async def shutdown_server(
     await asyncio.to_thread(note_exit_requested)
 
     # The server supervisor observes this flag and runs graceful shutdown.
-    await close_camera_groups()
+    await close_camera_groups_before_exit()
     request.app.state.global_kill_flag.value = True
     logger.info("Requested server shutdown")
     return JSONResponse(

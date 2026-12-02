@@ -1,4 +1,5 @@
-from skellycam.core.camera_group.camera_errors import CameraStateConflict
+from skellycam.core.camera_group.camera_group import RequestRefused
+from freemocap.system.recording_structure.recording_structure import RecordingStructure
 from freemocap.api.http.capture.capture_models import LegacyCaptureStopped
 from freemocap.core.recording.recording_access import RecordingBusyError
 from freemocap.core.pipeline.posthoc.pipeline_phases import PosthocPipelineType
@@ -197,8 +198,8 @@ async def start_mocap_recording(
         return StartMocapRecordingResponse(success=True, message="Mocap recording started")
     except StartRefused as error:
         raise HTTPException(status_code=error.status, detail=error.detail) from None
-    except CameraStateConflict as error:
-        raise HTTPException(status_code=409, detail=str(error)) from error
+    except RequestRefused as error:
+        raise HTTPException(status_code=error.status_code, detail=error.detail) from error
     except Exception as e:
         logger.exception(f"Error starting mocap recording: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -222,8 +223,8 @@ async def stop_mocap_recording(request: StopMocapRecordingRequest) -> LegacyCapt
         raise HTTPException(status_code=error.status, detail=error.detail) from None
     except RecordingBusyError as error:
         raise HTTPException(status_code=409, detail=error.owner.model_dump(mode='json')) from error
-    except CameraStateConflict as error:
-        raise HTTPException(status_code=409, detail=str(error)) from error
+    except RequestRefused as error:
+        raise HTTPException(status_code=error.status_code, detail=error.detail) from error
     except Exception as e:
         logger.exception(f"Error stopping mocap recording: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -420,7 +421,7 @@ async def process_mocap_recording(request: ProcessMocapRecordingRequest, http_re
             recording_info=recording_info,
             mocap_config=request.mocap_config,
         )
-        logger.info(f"Processing mocap recording at: {recording_info.full_recording_path}")
+        logger.info(f"Processing mocap recording at: {RecordingStructure.from_recording_info(recording=recording_info).full_path}")
         return MocapRecordingResponse(
             success=True,
             message="Mocap processing pipeline launched",

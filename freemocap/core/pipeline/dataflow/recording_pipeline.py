@@ -83,7 +83,7 @@ def build_recording_pipeline(*, sources: RecordingVideoSources, recording: Recor
         raise ValueError("Recording graph requires multicamera calibration")
     if config.sensor_group is not None and config.sensor_group != sources.sensor_group:
         raise ValueError("Configured sensor group differs from resolved recording sources")
-    if Path(recording.full_recording_path).resolve() != sources.recording_path.resolve():
+    if Path(RecordingStructure.from_recording_info(recording=recording).full_path).resolve() != sources.recording_path.resolve():
         raise ValueError("Graph destination must own its source videos")
     calibration_path = Path(config.calibration_toml_path).resolve() if needs_geometry else None
     calibration_mtime = calibration_path.stat().st_mtime_ns / 1_000_000 if needs_geometry else None
@@ -309,7 +309,7 @@ def build_recording_pipeline(*, sources: RecordingVideoSources, recording: Recor
                 collection = inputs["observations"]
                 if not any(outcome.camera_id == source.camera_id and outcome.outcome == ProducerOutcome.SUCCEEDED for outcome in collection.outcomes):
                     raise ValueError(f"Camera did not complete: {source.camera_id}")
-                job = CameraAnnotationJob(recording_path=Path(recording.full_recording_path),
+                job = CameraAnnotationJob(recording_path=Path(RecordingStructure.from_recording_info(recording=recording).full_path),
                     execution_id=execution_id, run_id=run_session.target_run_id, camera_id=source.camera_id, video=source.video_metadata,
                     detector_type=config.detector_type, board=board, observations=(collection.frames.camera_series[source.camera_id] if isinstance(collection.frames, ObservationFrames)
                         else tuple(frame[source.camera_id] for frame in collection.frames)))

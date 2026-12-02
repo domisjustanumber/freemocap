@@ -1,4 +1,5 @@
 """Exercise the saved-result HTTP boundary and post-processing export failures."""
+from skellycam.core.recorders.videos.recording_info import RecordingInfo
 from freemocap.core.pipeline.performance_report import PerformanceReport
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -47,7 +48,7 @@ def test_completion_exports_only_when_enabled_and_preserves_processing_success(s
         return SimpleNamespace(files=(), manifest_path=saved_request.structure.exports_dir / 'metadata.json')
     monkeypatch.setattr(tall_csv, 'export_tall_csv', export)
     request = Mock(spec=MocapWorkerRequest, config=PosthocMocapPipelineConfig(exportTallCsv=enabled, exportToBlender=False, exportOptions=dict(formats=[])),
-        recording=SimpleNamespace(full_recording_path=saved_request.structure.full_path),
+        recording=RecordingInfo(recording_directory=str(saved_request.structure.base_directory), recording_name=saved_request.structure.recording_name),
         ipc=SimpleNamespace(should_continue=True), performance=PerformanceReport(), report=lambda *args: reports.append(args))
     before = saved_request.structure.data_parquet_path.read_bytes()
     if fails:

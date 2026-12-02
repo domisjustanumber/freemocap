@@ -6,11 +6,13 @@ import time
 from multiprocessing.sharedctypes import Synchronized
 from typing import Final
 
+from skellycam.core.types.type_overloads import SharedValue
+
 logger = logging.getLogger(__name__)
 HEARTBEAT_INTERVAL_SECONDS: Final[float] = 1.0
 HEARTBEAT_TIMEOUT_SECONDS: Final[float] = 300.0
 def check_main_process_heartbeat(*,
-                                 heartbeat_timestamp: Synchronized,
+                                 heartbeat_timestamp: SharedValue,
                                  global_kill_flag: Synchronized) -> bool:
     """Check if main process is still alive based on heartbeat."""
     current_time: float = time.perf_counter()

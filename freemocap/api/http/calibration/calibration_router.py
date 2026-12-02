@@ -1,4 +1,5 @@
-from skellycam.core.camera_group.camera_errors import CameraStateConflict
+from skellycam.core.camera_group.camera_group import RequestRefused
+from freemocap.system.recording_structure.recording_structure import RecordingStructure
 from freemocap.api.http.capture.capture_models import LegacyCaptureStopped
 from freemocap.core.recording.recording_access import RecordingBusyError
 from freemocap.core.pipeline.posthoc.pipeline_phases import PosthocPipelineType
@@ -262,8 +263,8 @@ async def start_calibration_recording(
         raise HTTPException(status_code=error.status, detail=error.detail) from None
     except HTTPException:
         raise
-    except CameraStateConflict as error:
-        raise HTTPException(status_code=409, detail=str(error)) from error
+    except RequestRefused as error:
+        raise HTTPException(status_code=error.status_code, detail=error.detail) from error
     except Exception as e:
         logger.exception(f"Error starting calibration recording: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -299,7 +300,7 @@ async def stop_calibration_recording(
                 # Restore skeleton inference paused at recording start.
                 pipeline.exit_calibration_charuco_only_mode()
 
-        logger.info(f"Recording stopped - saved to: {recording_info.full_recording_path}")
+        logger.info(f"Recording stopped - saved to: {RecordingStructure.from_recording_info(recording=recording_info).full_path}")
         pipeline = await app.create_posthoc_calibration_pipeline(
             recording_info=recording_info,
             calibration_config=request.calibration_config,
@@ -310,8 +311,8 @@ async def stop_calibration_recording(
         raise HTTPException(status_code=error.status, detail=error.detail) from None
     except RecordingBusyError as error:
         raise HTTPException(status_code=409, detail=error.owner.model_dump(mode='json')) from error
-    except CameraStateConflict as error:
-        raise HTTPException(status_code=409, detail=str(error)) from error
+    except RequestRefused as error:
+        raise HTTPException(status_code=error.status_code, detail=error.detail) from error
     except Exception as e:
         logger.exception(f"Error stopping calibration recording: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -328,7 +329,7 @@ async def calibrate_recording(request: CalibrateRecordingRequest) -> CalibrateRe
             recording_info=recording_info,
             calibration_config=request.calibration_config,
         )
-        logger.info(f"Calibrating recording at: {recording_info.full_recording_path} with calibration config:\n {request.calibration_config.model_dump_json(indent=2)}")
+        logger.info(f"Calibrating recording at: {RecordingStructure.from_recording_info(recording=recording_info).full_path} with calibration config:\n {request.calibration_config.model_dump_json(indent=2)}")
         return CalibrateRecordingResponse(
             success=True,
             message="Calibration pipeline launched",

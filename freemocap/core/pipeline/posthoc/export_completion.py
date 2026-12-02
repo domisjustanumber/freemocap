@@ -1,6 +1,7 @@
 """Run independent saved-recording exports concurrently, with bounded supervision."""
 from concurrent.futures import CancelledError, ThreadPoolExecutor
 
+from freemocap.system.recording_structure.recording_structure import RecordingStructure
 from freemocap.core.pipeline.posthoc.pipeline_phases import AggregatorPhase
 
 
@@ -10,7 +11,7 @@ def complete_recording_exports(request, *, worker_count=2):
 
     if worker_count not in (1, 2):
         raise ValueError('Export supervision supports one or two workers')
-    structure = recording_structure(str(request.recording.full_recording_path))
+    structure = recording_structure(str(RecordingStructure.from_recording_info(recording=request.recording).full_path))
     config = request.config
     cancelled = lambda: not request.ipc.should_continue
     revision = None
@@ -72,7 +73,7 @@ def complete_recording_exports(request, *, worker_count=2):
 
     def blender_export():
         from freemocap.core.blender.export_to_blender import export_to_blender
-        output = export_to_blender(recording_folder_path=request.recording.full_recording_path,
+        output = export_to_blender(recording_folder_path=RecordingStructure.from_recording_info(recording=request.recording).full_path,
             blender_exe_path=config.blender_exe_path, open_file_on_completion=config.auto_open_blend_file,
             route=config.blender_import_route, package=config.blender_package,
             development_build_hash=config.blender_development_build_hash, sensor_group=config.sensor_group,

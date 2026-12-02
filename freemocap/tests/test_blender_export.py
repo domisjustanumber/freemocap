@@ -1,4 +1,5 @@
 """Host boundary regression tests; no Blender installation required."""
+from skellycam.core.recorders.videos.recording_info import RecordingInfo
 import json
 from pathlib import Path
 from types import SimpleNamespace
@@ -124,7 +125,7 @@ def test_processing_completion_uses_exporter_without_losing_publication(enabled,
         blenderExportConfig=dict(rest_pose='apose', formats=['bvh']), detectorType='rtmpose')
     reports = []
     request = Mock(spec=MocapWorkerRequest, config=config, ipc=SimpleNamespace(should_continue=not cancelled),
-        recording=SimpleNamespace(full_recording_path=tmp_path), performance=PerformanceReport(), report=lambda *args: reports.append(args))
+        recording=RecordingInfo(recording_directory=str(tmp_path.parent), recording_name=tmp_path.name), performance=PerformanceReport(), report=lambda *args: reports.append(args))
     with patch('freemocap.core.blender.export_to_blender.export_to_blender',
         side_effect=RuntimeError('package unavailable') if failure else None, return_value=str(tmp_path/'output.blend')) as export:
         if failure:

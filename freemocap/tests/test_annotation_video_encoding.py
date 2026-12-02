@@ -6,7 +6,7 @@ from unittest.mock import Mock, patch
 
 import av
 import numpy as np
-from skellycam.core.recorders.videos.pyav_video_writer import PyavVideoWriter
+from freemocap.core.pipeline.posthoc.pyav_video_writer import PyavVideoWriter
 from skellycam.core.recorders.videos.video_derivation import VideoDerivation
 from freemocap.core.pipeline.posthoc.annotation_style import ObservationAnnotator
 from skellytracker.core.data_primitives.observation import Observation

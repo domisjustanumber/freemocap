@@ -77,7 +77,7 @@ def publish_posthoc_observations(
     target_run_id = session.target_run_id if session else request.base_run_id
     frame_numbers = request.group.frame_numbers
     resolved_timing = request.resolved_timing or RecordingGroupTiming.resolve(
-        recording_folder=Path(request.recording.full_recording_path),
+        recording_folder=Path(RecordingStructure.from_recording_info(recording=request.recording).full_path),
         videos=request.group.videos, frame_numbers=frame_numbers,
     )
     channels: list[Channel] = []

@@ -13,8 +13,7 @@ from multiprocessing.sharedctypes import Synchronized
 
 from fastapi import FastAPI
 from skellycam.core.camera.config.camera_config import CameraConfigs
-from skellycam.core.camera_group.camera_group_manager import get_or_create_camera_group_manager
-from skellycam.core.camera_group.camera_backend_manager import CameraBackendManager
+from skellycam.core.camera_group.camera_group_manager import CameraGroupManager, get_or_create_camera_group_manager
 from freemocap.core.pipeline.realtime.capture_group import CaptureGroup
 from skellycam.core.ipc.process_management.worker_registry import WorkerRegistry
 from skellycam.core.recorders.videos.recording_info import RecordingInfo
@@ -70,7 +69,7 @@ class FreemocapApplication:
     realtime_pipeline_manager: RealtimePipelineManager
     posthoc_pipeline_manager: PosthocPipelineManager
     sync_job_manager: SyncJobManager
-    camera_group_manager: CameraBackendManager
+    camera_group_manager: CameraGroupManager
     quick_checks: QuickCheckManager
     ep_packs: EpPackManager = field(init=False)
     streaming_outputs: StreamingOutputManager = field(init=False)
@@ -273,10 +272,11 @@ class FreemocapApplication:
 
         self._check_startup_stop()
         self.startup_status.phase("starting_cameras")
-        camera_group = await self.camera_group_manager.create_or_update_camera_group(
+        camera_group, failures, warnings = await self.camera_group_manager.create_or_update_camera_group(
             camera_configs=camera_configs,
-            backend=self.camera_group_manager.backend,
         )
+        if failures or warnings:  # shortcut: logged only; the UI does not get them yet
+            logger.warning(f"Camera group started with failures {failures} and warnings {warnings}")
         self._check_startup_stop()
         self.startup_status.phase("starting_pipeline")
         capture = await asyncio.to_thread(CaptureGroup, camera_group, self.global_kill_flag)

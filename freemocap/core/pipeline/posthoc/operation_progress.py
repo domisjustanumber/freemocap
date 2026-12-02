@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 from _thread import RLock
 from time import perf_counter
 
+from freemocap.system.recording_structure.recording_structure import RecordingStructure
 from freemocap.core.pipeline.dataflow.processing_plan import ProcessingPlan
 from freemocap.core.pipeline.posthoc.progress_messages import (
     AggregatorNodeProgressMessage,
@@ -61,7 +62,7 @@ class OperationProgressReporter:
                 pipeline_id=request.pipeline_id, pipeline_type="mocap",
                 phase=stage, detail=detail, progress_fraction=fraction,
                 recording_name=request.recording.recording_name,
-                recording_path=str(request.recording.full_recording_path),
+                recording_path=str(RecordingStructure.from_recording_info(recording=request.recording).full_path),
                 operations=tuple(self.operations.values()),
                 timing=timing, plan=self.plan,
             ))

@@ -16,6 +16,7 @@ import uuid
 from dataclasses import dataclass, field
 from multiprocessing.sharedctypes import Synchronized
 
+from skellycam.core.types.type_overloads import SharedValue
 from skellylogs import get_websocket_log_queue
 
 from freemocap.core.types.type_overloads import PipelineIdString
@@ -27,7 +28,7 @@ class PipelineIPC:
     pipeline_id: PipelineIdString
     ws_queue: multiprocessing.queues.Queue
     global_kill_flag: Synchronized
-    heartbeat_timestamp: Synchronized
+    heartbeat_timestamp: SharedValue
     pipeline_shutdown_flag: Synchronized = field(
         default_factory=lambda: multiprocessing.Value('b', False),
     )
@@ -37,7 +38,7 @@ class PipelineIPC:
         cls,
         *,
         global_kill_flag: Synchronized,
-        heartbeat_timestamp: Synchronized,
+        heartbeat_timestamp: SharedValue,
         pipeline_id: PipelineIdString | None = None,
     ) -> "PipelineIPC":
         if pipeline_id is None:

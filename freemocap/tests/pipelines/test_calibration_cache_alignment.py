@@ -22,7 +22,7 @@ from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
-from skellycam.core.recorders.videos.recording_info import RecordingInfo
+from skellycam.core.timestamps.recording_timing_reader import camera_timing_path
 from skellytracker.core.data_primitives.observation import Observation, StageObservation
 from skellytracker.core.detectors.calibration import CharucoBoardDefinition
 
@@ -64,10 +64,7 @@ def _write_cache(recording_path: Path, observations: dict, board: CharucoBoardDe
 def _write_camera_csv(recording_path: Path, camera_id: str, recording_to_connection: dict[int, int]) -> None:
     """Write a per-camera timestamps CSV in skellycam's path/format (only the two
     columns we read need real values)."""
-    recording_info = RecordingInfo(
-        recording_name=recording_path.name, recording_directory=str(recording_path.parent),
-    )
-    csv_path = Path(recording_info.camera_timestamps_file_path_from_camera_id(camera_id))
+    csv_path = camera_timing_path(recording_folder=recording_path, camera_id=camera_id)
     csv_path.parent.mkdir(parents=True, exist_ok=True)
     metadata_path = recording_path / "recording_info.json"
     metadata = json.loads(metadata_path.read_text()) if metadata_path.exists() else {}

@@ -9,7 +9,7 @@ from freemocap.core.pipeline.performance_report import PerformanceReport
 import cv2
 import numpy as np
 from numpy.typing import NDArray
-from skellycam.core.recorders.videos.pyav_video_writer import PyavVideoWriter
+from freemocap.core.pipeline.posthoc.pyav_video_writer import PyavVideoWriter
 from skellycam.core.recorders.videos.video_derivation import VideoDerivation
 from freemocap.core.pipeline.posthoc.annotation_style import ObservationAnnotator
 from skellytracker.core.data_primitives.observation import Observation

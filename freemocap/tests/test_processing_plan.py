@@ -5,6 +5,7 @@ from queue import Queue
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from skellycam.core.recorders.videos.recording_info import RecordingInfo
 from freemocap.core.pipeline.dataflow.processing_plan import build_processing_plan, preview_processing_plan, application_definition, plan_from_graph
 from freemocap.core.pipeline.posthoc.operation_progress import OperationProgressReporter
 from freemocap.core.pipeline.posthoc.task_snapshot import TaskRegistry
@@ -44,7 +45,7 @@ def test_seeded_operations_remain_ordered_self_describing_and_track_dependencies
     config = PosthocMocapPipelineConfig(export_to_blender=False,stop_stage='observations')
     plan = plan_from_graph(graph=application_definition(config=config,camera_count=2),config=config,recording_path=tmp_path)
     reporter = OperationProgressReporter()
-    request = SimpleNamespace(pipeline_id='run',progress_queue=Queue(),recording=SimpleNamespace(recording_name='sample',full_recording_path=tmp_path/'sample'))
+    request = SimpleNamespace(pipeline_id='run',progress_queue=Queue(),recording=RecordingInfo(recording_directory=str(tmp_path),recording_name='sample'))
     reporter.initialize(request,plan)
     first = request.progress_queue.get()
     assert tuple(o.operation_id for o in first.operations) == plan.topological_order
@@ -121,7 +122,7 @@ def test_invalid_launch_does_not_allocate_ipc_or_worker(tmp_path):
     with patch('freemocap.core.pipeline.posthoc.mocap_pipeline.PipelineIPC.create') as create_ipc:
         with pytest.raises(ValueError, match='Recording directory does not exist'):
             MocapPipeline.create(pipeline_id='invalid',
-                recording_info=Mock(spec=RecordingInfo,full_recording_path=tmp_path/'missing'),
+                recording_info=RecordingInfo(recording_directory=str(tmp_path),recording_name='missing'),
                 config=PosthocMocapPipelineConfig(), worker_registry=workers, global_kill_flag=Value('b',False))
     create_ipc.assert_not_called()
     workers.create_worker.assert_not_called()
@@ -146,7 +147,7 @@ def test_created_pipeline_exposes_all_waiting_operations_before_worker_start(tmp
     with patch('freemocap.core.pipeline.dataflow.processing_plan.build_processing_plan',return_value=plan), \
          patch('freemocap.core.pipeline.posthoc.mocap_pipeline.PipelineIPC.create',return_value=Mock(spec=PipelineIPC,pipeline_shutdown_flag=Value('b',False),ws_queue=Mock())):
         pipeline = MocapPipeline.create(pipeline_id='queued',
-            recording_info=Mock(spec=RecordingInfo,recording_name='sample',full_recording_path=tmp_path),
+            recording_info=RecordingInfo(recording_directory=str(tmp_path.parent),recording_name=tmp_path.name),
             config=config,worker_registry=workers,global_kill_flag=Value('b',False))
     message, = pipeline.get_progress_messages()
     assert message.plan == plan

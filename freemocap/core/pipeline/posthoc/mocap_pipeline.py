@@ -1,5 +1,6 @@
 """Managed Mocap recording task: group detection, annotation, and reconstruction."""
 
+from freemocap.system.recording_structure.recording_structure import RecordingStructure
 from freemocap.core.pipeline.performance_report import PerformanceReport
 from collections import deque
 from dataclasses import dataclass, field
@@ -111,7 +112,7 @@ class MocapPipeline(PipelineABC):
     ) -> "MocapPipeline":
         from pathlib import Path
         from freemocap.core.pipeline.dataflow.processing_plan import build_processing_plan
-        plan = build_processing_plan(recording_path=Path(recording_info.full_recording_path), config=config)
+        plan = build_processing_plan(recording_path=Path(RecordingStructure.from_recording_info(recording=recording_info).full_path), config=config)
         ipc = PipelineIPC.create(global_kill_flag=global_kill_flag,
             heartbeat_timestamp=worker_registry.heartbeat_timestamp, pipeline_id=pipeline_id)
         progress_queue: Queue[PipelineProgressMessage] = Queue()
@@ -136,7 +137,7 @@ class MocapPipeline(PipelineABC):
             phase=AggregatorPhase.SETTING_UP, detail="Mocap pipeline queued",
             plan=plan, operations=tuple(request.operation_progress.operations.values()),
             recording_name=recording_info.recording_name,
-            recording_path=str(recording_info.full_recording_path),
+            recording_path=str(RecordingStructure.from_recording_info(recording=recording_info).full_path),
         )
         return pipeline
 
@@ -168,7 +169,7 @@ class MocapPipeline(PipelineABC):
                 pipeline_id=self.id, pipeline_type=str(self.pipeline_type), phase=AggregatorPhase.FAILED,
                 detail=f"Mocap worker exited without completing the task (exit code {self.worker.exitcode})",
                 recording_name=self.recording_info.recording_name,
-                recording_path=str(self.recording_info.full_recording_path),
+                recording_path=str(RecordingStructure.from_recording_info(recording=self.recording_info).full_path),
                 operations=self._latest[self.id].operations if self.id in self._latest else None,
                 timing=self._latest[self.id].timing if self.id in self._latest else None,
                 plan=self._latest[self.id].plan if self.id in self._latest else None,

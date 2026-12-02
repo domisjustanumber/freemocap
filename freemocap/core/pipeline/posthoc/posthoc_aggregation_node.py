@@ -28,6 +28,7 @@ from skellycam.core.ipc.process_management.worker_registry import WorkerRegistry
 from skellycam.core.recorders.videos.recording_info import RecordingInfo
 from skellycam.core.types.type_overloads import CameraIdString, TopicSubscriptionQueue
 
+from freemocap.system.recording_structure.recording_structure import RecordingStructure
 from freemocap.core.pipeline.abcs.aggregator_node_abc import AggregatorNode
 from freemocap.core.pipeline.abcs.pipeline_ipc import PipelineIPC
 from freemocap.core.pipeline.posthoc.pipeline_phases import AggregatorPhase, PosthocPipelineType
@@ -128,7 +129,7 @@ class PosthocAggregationNode(AggregatorNode):
             aggregator_progress_pub: TopicPublicationQueue,
     ) -> None:
 
-        rec_path = Path(recording_info.full_recording_path)
+        rec_path = Path(RecordingStructure.from_recording_info(recording=recording_info).full_path)
         rec_name = rec_path.name
         rec_path_str = str(rec_path)
 

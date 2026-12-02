@@ -9,6 +9,7 @@ The pipeline is parameterized by:
 The pipeline self-terminates when processing is complete. All processes exit
 naturally when their work is done.
 """
+from freemocap.system.recording_structure.recording_structure import RecordingStructure
 from freemocap.core.pipeline.posthoc.annotation_input import AnnotationInput
 
 import logging
@@ -104,7 +105,7 @@ class PosthocPipeline(PipelineABC):
             save_annotated_video: Write annotated video output during detection.
                 Annotation input is selected independently by annotation_input.
         """
-        recording_path = Path(recording_info.full_recording_path)
+        recording_path = Path(RecordingStructure.from_recording_info(recording=recording_info).full_path)
 
         video_group = VideoGroupHelper.from_recording_path(
             recording_path=str(recording_path),
@@ -225,7 +226,7 @@ class PosthocPipeline(PipelineABC):
                     + [f"{worker.name} exited with code {worker.failure_exitcode}" for worker in failures]
                 ),
                 recording_name=self.recording_info.recording_name,
-                recording_path=str(self.recording_info.full_recording_path),
+                recording_path=str(RecordingStructure.from_recording_info(recording=self.recording_info).full_path),
             )
         return list(self._latest_progress_by_id.values())
 

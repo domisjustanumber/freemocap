@@ -1,3 +1,4 @@
+from skellycam.core.recorders.videos.recording_info import RecordingInfo
 from freemocap.core.pipeline.inference_service import InferenceService
 """Cancellation endpoints preserve unrelated task and mode scopes."""
 
@@ -26,7 +27,7 @@ def pipeline_fixture(*, identity: str, task: PosthocPipelineType) -> Mock:
     pipeline = Mock(spec=PosthocPipeline)
     pipeline.id = identity
     pipeline.pipeline_type = task
-    pipeline.recording_info = SimpleNamespace(recording_name="recording", full_recording_path="recording")
+    pipeline.recording_info = RecordingInfo(recording_directory=".", recording_name="recording")
     return pipeline
 
 

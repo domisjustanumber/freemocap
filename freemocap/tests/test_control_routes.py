@@ -98,7 +98,7 @@ def test_shutdown_requires_post(control, monkeypatch):
     client, _, _, app = control
     order = []
     close = AsyncMock(side_effect=lambda: order.append('close cameras'))
-    monkeypatch.setattr(shutdown_module, 'close_camera_groups', close)
+    monkeypatch.setattr(shutdown_module, 'close_camera_groups_before_exit', close)
     monkeypatch.setattr('skellytracker.note_exit_requested', lambda: order.append('exit notice'))
     assert client.get('/shutdown').status_code == 405
     assert app.state.global_kill_flag.value is False
@@ -127,10 +127,10 @@ def test_command_openapi_uses_typed_recording_request(control):
 @pytest.mark.parametrize('kind', ['mocap', 'calibration'])
 @pytest.mark.parametrize('action', ['start', 'stop'])
 def test_capture_state_conflicts_return_409(control, kind, action):
-    from skellycam.core.camera_group.camera_errors import CameraStateConflict
+    from skellycam.core.camera_group.camera_group import RequestRefused
     client, service, folder, _ = control
     operation = getattr(service, f'{action}_recording_all')
-    operation.side_effect = CameraStateConflict('Recording state conflicts with this operation')
+    operation.side_effect = RequestRefused(409, 'Recording state conflicts with this operation')
     body = {f'{kind}TaskConfig': {}}
     if action == 'start':
         body[f'{kind}RecordingDirectory'] = str(folder)

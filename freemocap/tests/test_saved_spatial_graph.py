@@ -1,4 +1,5 @@
 """Numerical graph boundaries reuse real canonical checkpoint readers/writers."""
+from skellycam.core.recorders.videos.recording_info import RecordingInfo
 from unittest.mock import patch
 import unittest
 
@@ -135,7 +136,7 @@ class SavedSpatialGraphTests(unittest.TestCase):
         from freemocap.core.pipeline.posthoc.operation_progress import OperationProgressReporter
         request = SimpleNamespace(operation_progress=OperationProgressReporter(),
             config=PosthocMocapPipelineConfig(start_stage='scale_fit', stop_stage='scale_fit', calibration_toml_path=None),
-            recording=SimpleNamespace(full_recording_path=self.root),
+            recording=RecordingInfo(recording_directory=str(self.root.parent), recording_name=self.root.name),
             ipc=SimpleNamespace(should_continue=True), report=Mock(), report_operation=Mock(), performance=Mock())
         with patch('freemocap.core.pipeline.dataflow.application_pipeline.RecordingVideoSources.resolve',
                    side_effect=AssertionError('Opened videos')), patch(

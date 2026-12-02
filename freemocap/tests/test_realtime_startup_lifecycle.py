@@ -32,7 +32,7 @@ def application():
     app.realtime_pipeline_manager = Mock(spec=RealtimePipelineManager)
     app.realtime_pipeline_manager.pipelines = {}
     app.camera_group_manager = SimpleNamespace(
-        backend="python", create_or_update_camera_group=AsyncMock(return_value=object()),
+        create_or_update_camera_group=AsyncMock(return_value=(object(), {}, [])),
     )
     return app
 
@@ -141,7 +141,7 @@ async def test_stop_during_camera_start_does_not_build_pipeline_or_claim_native_
     async def cameras(**kwargs):
         entered.set()
         await release.wait()
-        return object()
+        return object(), {}, []
 
     app.camera_group_manager.create_or_update_camera_group.side_effect = cameras
     task = asyncio.create_task(apply(app))

@@ -103,8 +103,9 @@ class CalibrationPipelineTests(unittest.TestCase):
     def test_auto_reads_encoded_video_through_recording_loader(self) -> None:
         board = CharucoBoardDefinition.create_letter_size_5x3()
         image = cv2.cvtColor(board.cv2_board.generateImage((600, 360), marginSize=30), cv2.COLOR_GRAY2BGR)
-        folder = Path(self.preparation.recording_info.full_recording_path) / "synchronized_videos"
-        folder.mkdir()
+        info = self.preparation.recording_info
+        folder = Path(info.recording_directory) / info.recording_name / "synchronized_videos"
+        folder.mkdir(parents=True)
         filename = "2026-09-06_10-51-40_GMT-4.id-0001.idx-0.avi"
         writer = cv2.VideoWriter(str(folder / filename), cv2.VideoWriter_fourcc(*"MJPG"), 30.0, (600, 360))
         self.assertTrue(writer.isOpened())

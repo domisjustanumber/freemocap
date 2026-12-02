@@ -14,6 +14,7 @@ from skellycam.core.types.type_overloads import CameraIdString
 from skellytracker.core.detectors.calibration import CharucoBoardDefinition
 from skellytracker.core.data_primitives.observation import Observation
 
+from freemocap.system.recording_structure.recording_structure import RecordingStructure
 from freemocap.core.pipeline.abcs.pipeline_ipc import PipelineIPC
 from freemocap.core.pipeline.abcs.source_node_abc import SourceNode
 from freemocap.core.types.type_overloads import TopicSubscriptionQueue
@@ -197,7 +198,7 @@ def _flush_buffer(
         logger.warning("No recording_info — cannot flush buffer")
         return
 
-    recording_path = Path(recording_info.full_recording_path)
+    recording_path = Path(RecordingStructure.from_recording_info(recording=recording_info).full_path)
     output_dir = recording_path / OUTPUT_DATA_DIR
     output_dir.mkdir(parents=True, exist_ok=True)
     cache_path = output_dir / CACHE_FILENAME

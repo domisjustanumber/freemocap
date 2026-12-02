@@ -9,6 +9,7 @@ from skellycam.core.ipc.process_management.worker_registry import WorkerRegistry
 from skellycam.core.recorders.videos.recording_info import RecordingInfo
 from skellytracker.core.detectors.calibration import CharucoBoardSelector, CharucoBoardSelectionError
 
+from freemocap.system.recording_structure.recording_structure import RecordingStructure
 from freemocap.core.pipeline.abcs.pipeline_ipc import PipelineIPC
 from freemocap.core.pipeline.posthoc.pipeline_phases import AggregatorPhase, PosthocPipelineType
 from freemocap.core.pipeline.posthoc.posthoc_pipeline import PosthocPipeline
@@ -49,7 +50,7 @@ class CalibrationPipeline:
             pipeline_id=self.id, pipeline_type=self.pipeline_type,
             phase=phase, detail=detail,
             recording_name=self.recording_info.recording_name,
-            recording_path=str(self.recording_info.full_recording_path),
+            recording_path=str(RecordingStructure.from_recording_info(recording=self.recording_info).full_path),
         )
 
     @property
@@ -68,7 +69,7 @@ class CalibrationPipeline:
             if config.board_mode == CharucoBoardMode.AUTO:
                 selector = CharucoBoardSelector()
                 group = VideoGroupHelper.from_recording_path(
-                    recording_path=str(self.recording_info.full_recording_path),
+                    recording_path=str(RecordingStructure.from_recording_info(recording=self.recording_info).full_path),
                 )
                 selected = None
                 try:

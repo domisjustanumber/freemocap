@@ -1,4 +1,5 @@
 """Independent export destinations overlap; shared-manifest writers do not."""
+from skellycam.core.recorders.videos.recording_info import RecordingInfo
 from concurrent.futures import CancelledError
 from threading import Event
 from types import SimpleNamespace
@@ -18,7 +19,7 @@ def make_request(structure):
     return SimpleNamespace(
         config=PosthocMocapPipelineConfig(exportToBlender=True, exportTallCsv=True,
             exportOptions=dict(formats=['npy'])),
-        recording=SimpleNamespace(full_recording_path=structure.full_path),
+        recording=RecordingInfo(recording_directory=str(structure.base_directory), recording_name=structure.recording_name),
         ipc=SimpleNamespace(should_continue=True), performance=PerformanceReport(),
         report=Mock(), report_export=Mock())
 

@@ -85,7 +85,7 @@ class TestCharucoRecorderFlush:
 
         _flush_buffer(buffer=buffer, recording_info=recording_info, board_config=board)
 
-        cache_path = Path(recording_info.full_recording_path) / "output_data" / CACHE_FILENAME
+        cache_path = tmp_path / "rec" / "output_data" / CACHE_FILENAME
         assert cache_path.exists()
         with open(cache_path, "rb") as f:
             data = pickle.load(f)
@@ -110,7 +110,7 @@ class TestCharucoRecorderFlush:
 
         _flush_buffer(buffer={"cam_0": {}, "cam_1": {}}, recording_info=recording_info, board_config=board)
 
-        cache_path = Path(recording_info.full_recording_path) / "output_data" / CACHE_FILENAME
+        cache_path = tmp_path / "rec" / "output_data" / CACHE_FILENAME
         assert cache_path.exists()
         with open(cache_path, "rb") as f:
             data = pickle.load(f)

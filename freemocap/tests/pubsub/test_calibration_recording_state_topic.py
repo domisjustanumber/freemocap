@@ -9,7 +9,7 @@ from freemocap.pubsub.pubsub_abcs import PubSubTopicABC
 
 def test_message_roundtrip():
     """CalibrationRecordingStateMessage survives pickle roundtrip."""
-    info = RecordingInfo.create_temp()
+    info = RecordingInfo(recording_name="recording", recording_directory="recordings")
     msg = CalibrationRecordingStateMessage(recording_info=info, is_active=True)
 
     reloaded = pickle.loads(pickle.dumps(msg))

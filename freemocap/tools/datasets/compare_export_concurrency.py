@@ -3,6 +3,7 @@
 Run with python -m freemocap.tools.datasets.compare_export_concurrency --help.
 This never installs a Blender package and never changes the source recording.
 """
+from skellycam.core.recorders.videos.recording_info import RecordingInfo
 import argparse
 import importlib
 import hashlib
@@ -59,7 +60,7 @@ def main():
             exportOptions=dict(formats=['wide_csv', 'npy', 'npz'],
                 data=['LANDMARKS_3D', 'KEYPOINTS_3D', 'RAW_KEYPOINTS_3D', 'OVERLAY_2D', 'SEGMENT_POSES']))
         assert set(config.blender_export.formats) == {'fbx', 'bvh'}
-        request = SimpleNamespace(recording=SimpleNamespace(full_recording_path=folder), config=config,
+        request = SimpleNamespace(recording=RecordingInfo(recording_directory=str(folder.parent), recording_name=folder.name), config=config,
             ipc=SimpleNamespace(should_continue=True), performance=performance,
             report=progress, report_export=progress)
         module = importlib.import_module('freemocap.core.blender.export_to_blender')

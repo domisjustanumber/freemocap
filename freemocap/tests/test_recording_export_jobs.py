@@ -1,4 +1,5 @@
 """Selection, asynchronous export, retry, cancellation and automatic-run identity."""
+from skellycam.core.recorders.videos.recording_info import RecordingInfo
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -69,7 +70,7 @@ def test_automatic_export_binds_produced_run_and_separates_failure(recording_pro
             raise OSError('Disk full')
         return SimpleNamespace(files=(), manifest_path=structure.exports_dir / 'metadata.json')
     monkeypatch.setattr(wide_csv, 'export_recording', writer)
-    request = Mock(spec=MocapWorkerRequest, config=config, recording=SimpleNamespace(full_recording_path=structure.full_path),
+    request = Mock(spec=MocapWorkerRequest, config=config, recording=RecordingInfo(recording_directory=str(structure.base_directory), recording_name=structure.recording_name),
         ipc=SimpleNamespace(should_continue=True), performance=PerformanceReport(), report=lambda *args: reports.append(args))
     before = structure.data_parquet_path.read_bytes()
     if fails:

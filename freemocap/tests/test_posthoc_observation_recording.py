@@ -33,6 +33,24 @@ from freemocap.core.recording.result_processing.observation_publication import (
 )
 from freemocap.core.recording.parquet_storage.parquet_reader import read_batches
 from freemocap.system.recording_structure.recording_structure import RecordingStructure
+from skellycam.core.timestamps.recording_timing_reader import camera_timing_path
+
+
+def _folder(info: RecordingInfo) -> Path:
+    folder = Path(info.recording_directory) / info.recording_name
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder
+
+
+def _timing_csv(info: RecordingInfo, camera_id: str) -> Path:
+    path = camera_timing_path(recording_folder=_folder(info), camera_id=camera_id)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def _info_json(info: RecordingInfo) -> Path:
+    """The capture sidecar name of the old skellycam recordings."""
+    return _folder(info) / f"{info.recording_name}_info.json"
 
 
 @pytest.mark.parametrize("recorded", [False, True])
@@ -72,13 +90,13 @@ def test_ingestion_and_overwrite(tmp_path: Path, recorded: bool) -> None:
         for frame in range(2)
     ]
     timing_references = {
-        camera: Path(info.camera_timestamps_file_path_from_camera_id(camera)).relative_to(Path(info.full_recording_path)).as_posix()
+        camera: _timing_csv(info, camera).relative_to(_folder(info)).as_posix()
         for camera in videos
     }
     if recorded:
-        Path(info.recording_info_path).write_text(json.dumps({"camera_timing": timing_references}), encoding="utf-8")
+        _info_json(info).write_text(json.dumps({"camera_timing": timing_references}), encoding="utf-8")
         for index, camera in enumerate(videos):
-            Path(info.camera_timestamps_file_path_from_camera_id(camera)).write_text(
+            _timing_csv(info, camera).write_text(
                 "# recording_frame_number,timestamp.from_recording_start.sec\n"
                 f"0,{0.001 + index * 0.001}\n1,{0.04 + index * 0.001}\n",
                 encoding="utf-8",
@@ -148,10 +166,10 @@ def test_ingestion_and_overwrite(tmp_path: Path, recorded: bool) -> None:
         [0.0015, 0.0405] if recorded else [0.0, 1 / 30]
     )
     original = structure.data_parquet_path.read_bytes()
-    Path(info.camera_timestamps_file_path_from_camera_id("a")).write_text(
+    _timing_csv(info, "a").write_text(
         "broken\n", encoding="utf-8"
     )
-    Path(info.recording_info_path).write_text(json.dumps({"camera_timing": timing_references}), encoding="utf-8")
+    _info_json(info).write_text(json.dumps({"camera_timing": timing_references}), encoding="utf-8")
     with pytest.raises(ValueError, match="Missing recording timing columns"):
         publish_posthoc_observations(
             ObservationRecordingRequest(
@@ -180,7 +198,7 @@ def test_detector_boxes_are_published_beside_the_points_they_cropped(tmp_path: P
     info = RecordingInfo(recording_name="recording", recording_directory=str(tmp_path))
     videos = {
         "a": VideoMetadata(
-            file_path=Path(info.videos_folder) / "a.mp4", width=64, height=48, fps=30.0,
+            file_path=_folder(info) / "synchronized_videos" / "a.mp4", width=64, height=48, fps=30.0,
             frame_count=2, end_frame=2, fourcc="mp4v", duration_seconds=2 / 30,
         )
     }

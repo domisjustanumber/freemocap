@@ -14,6 +14,7 @@ from skellycam.core.types.type_overloads import CameraIdString
 from skellytracker.core.data_primitives.observation import Observation
 from skellytracker.core.detectors.calibration import CharucoBoardDefinition
 
+from freemocap.system.recording_structure.recording_structure import RecordingStructure
 from freemocap.core.pipeline.posthoc.video_group_helper import VideoMetadata
 from freemocap.core.tasks.calibration.anipose_calibration.helpers.anipose_calibration_helpers import (
     pin_camera_zero_to_origin,
@@ -110,7 +111,7 @@ def run_anipose_calibration(
             observation_buffers=observation_buffers,
             cameras=cameras,
             board=board,
-            recording_folder_path=Path(recording_info.full_recording_path),
+            recording_folder_path=Path(RecordingStructure.from_recording_info(recording=recording_info).full_path),
         )
         if groundplane_success.success:
             logger.info("Successfully set charuco board as groundplane")

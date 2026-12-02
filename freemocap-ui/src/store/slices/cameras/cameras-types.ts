@@ -78,7 +78,8 @@ export interface Camera {
     actualConfig: CameraConfig;     // Configuration extracted from camera stream
     desiredConfig: CameraConfig;    // User's desired configuration
     hasConfigMismatch: boolean;     // Whether actual differs from desired
-    connectionStatus: 'available' | 'connected' | 'error';  // Connection state
+    connectionStatus: 'available' | 'connected' | 'error';  // 'error': the server reports the camera failed or dead
+    failure?: string;               // "stage: reason" of a failed or dead camera, from the server's status
     selected: boolean;              // UI selection state
     realtimeEnabled: boolean;       // Whether to include in realtime pipeline
 
@@ -124,15 +125,18 @@ export interface DetectCamerasResponse {
         product_id?: string;
         supported_modes?: CaptureMode[];
         usb_version?: string | null;
+        virtual?: boolean;  // the server refuses to open a virtual camera
     }>;
 }
 
 export interface CamerasConnectOrUpdateRequest {
     camera_configs: Record<string, CameraConfig>;
+    retry_camera_ids: string[];  // only these failed or dead cameras open again
 }
 
 export interface ConnectCamerasResponse {
     camera_configs: Record<string, CameraConfig>;
+    camera_failures?: Record<string, { stage: string; reason: string }>;
 }
 
 // ==================== Helper Functions ====================

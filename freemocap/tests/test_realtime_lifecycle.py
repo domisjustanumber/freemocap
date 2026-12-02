@@ -125,3 +125,6 @@ def test_changed_rings_of_the_group_stop_processing():
     pipeline.ipc = Mock(pipeline_shutdown_flag=SimpleNamespace(value=False))
     assert not pipeline.alive
     pipeline.ipc.shutdown_pipeline.assert_called_once()
+    pipeline.camera_group.rings_changed = False  # the reopened camera's ring came back: the stop and its reason stay
+    pipeline.ipc.pipeline_shutdown_flag.value = True
+    assert pipeline.failure == module.RINGS_CHANGED_STOP

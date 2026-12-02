@@ -47,7 +47,7 @@ export const cameraSlice = createSlice({
         // ========== Selection ==========
         cameraSelectionToggled: (state, action: PayloadAction<string>) => {
             const camera = state.cameras.find(cam => cam.id === action.payload);
-            if (camera) {
+            if (camera && !camera.deviceInfo.virtual) {  // the server refuses a virtual camera
                 camera.selected = !camera.selected;
                 camera.desiredConfig.use_this_camera = camera.selected;
                 if (!camera.selected) {
@@ -130,7 +130,7 @@ export const cameraSlice = createSlice({
                     camera.name,
                 );
                 camera.desiredConfig = defaultConfig;
-                camera.selected = true;
+                camera.selected = !camera.deviceInfo.virtual;
                 camera.realtimeEnabled = true;
                 camera.hasConfigMismatch = !areConfigsEqual(camera.actualConfig, defaultConfig);
             }
@@ -181,10 +181,12 @@ export const cameraSlice = createSlice({
                     ([cameraId, config]) => {
                         const camera = state.cameras.find(cam => cam.id === cameraId);
                         if (camera) {
+                            const failure = action.payload.camera_failures?.[cameraId];
                             camera.actualConfig = config as CameraConfig;
                             camera.desiredConfig = { ...config as CameraConfig };
                             camera.hasConfigMismatch = false;
-                            camera.connectionStatus = 'connected';
+                            camera.connectionStatus = failure ? 'error' : 'connected';
+                            camera.failure = failure ? `${failure.stage}: ${failure.reason}` : undefined;
                         }
                     }
                 );
@@ -201,6 +203,7 @@ export const cameraSlice = createSlice({
             .addCase(closeCameras.fulfilled, (state) => {
                 state.cameras.forEach(camera => {
                     camera.connectionStatus = 'available';
+                    camera.failure = undefined;
                     camera.metrics = undefined;
                     camera.hasConfigMismatch = false;
                 });
@@ -217,10 +220,16 @@ export const cameraSlice = createSlice({
                 const group = Object.values(action.payload.state.camera_groups)[0];
                 const groups = Object.values(action.payload.state.camera_groups);
                 const connectedIds = new Set<string>();
+                const failures = new Map<string, string>();
                 for (const group of groups) {
                     if (group.alive) {
                         for (const [cameraId, receivedConfig] of Object.entries(group.configs)) {
                             connectedIds.add(cameraId);
+                            // A failed or dead camera stays in the group's configs; its status says why.
+                            const status = group.cameras?.[cameraId]?.status;
+                            if (status?.state === 'failed' || status?.state === 'dead') {
+                                failures.set(cameraId, status.failure ? `${status.failure.stage}: ${status.failure.reason}` : status.state);
+                            }
                             const config = receivedConfig as CameraConfig;
                             const camera = state.cameras.find(item => item.id === cameraId);
                             if (!camera) {
@@ -247,7 +256,9 @@ export const cameraSlice = createSlice({
                     }
                 }
                 state.cameras.forEach(camera => {
-                    camera.connectionStatus = connectedIds.has(camera.id) ? 'connected' : 'available';
+                    const failure = failures.get(camera.id);
+                    camera.connectionStatus = failure !== undefined ? 'error' : connectedIds.has(camera.id) ? 'connected' : 'available';
+                    if (camera.failure !== failure) camera.failure = failure;
                 });
             })
 
@@ -255,6 +266,7 @@ export const cameraSlice = createSlice({
             .addCase(serverDisconnected, (state) => {
                 state.cameras.forEach(camera => {
                     camera.connectionStatus = 'available';
+                    camera.failure = undefined;
                     camera.metrics = undefined;
                     camera.hasConfigMismatch = false;
                 });

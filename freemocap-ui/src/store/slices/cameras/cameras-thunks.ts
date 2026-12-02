@@ -86,7 +86,8 @@ export const detectCameras = createAsyncThunk<
                 ? { ...defaultConfig, ...saved.desiredConfig }
                 : { ...defaultConfig };
 
-            const selected: boolean = saved?.selected ?? true;
+            // A virtual camera is never ticked, also over a stored tick: the server refuses it.
+            const selected: boolean = !serverCamera.virtual && (saved?.selected ?? true);
             const realtimeEnabled: boolean = saved?.realtimeEnabled ?? true;
 
             return {
@@ -100,6 +101,7 @@ export const detectCameras = createAsyncThunk<
                 selected,
                 realtimeEnabled,
                 deviceInfo: {
+                    virtual: serverCamera.virtual,
                     vendorId: serverCamera.vendor_id,
                     productId: serverCamera.product_id,
                     supportedModes: serverCamera.supported_modes ?? [],
@@ -113,23 +115,36 @@ export const detectCameras = createAsyncThunk<
 
 export const camerasConnectOrUpdate = createAsyncThunk<
     ConnectCamerasResponse,
-    void,
+    // retryFailed: a user's update reopens each ticked failed camera; an automatic apply never does (skellycam ADR-Z7F3).
+    { retryFailed?: boolean } | undefined,
     { state: RootState }
 >(
     'cameras/connect',
-    async (_, { getState, dispatch }) => {
+    async ({ retryFailed = true } = {}, { getState, dispatch }) => {
         const state = getState();
-        const cameraConfigs = selectSelectedCameraConfigs(state);
+        const selectedConfigs = selectSelectedCameraConfigs(state);
+        const groupConfigs: Record<string, CameraConfig> = Object.assign({}, ...state.connection.cameraGroups
+            .filter(group => group.alive).map(group => group.configs));
+        // skellycam keeps each camera that a request does not name, so an unticked camera of the open group is
+        // named with use_this_camera false to close it (skellycam specs/windows-capture.md 8.3).
+        const cameraConfigs: Record<string, CameraConfig> = {
+            ...Object.fromEntries(state.cameras.cameras.filter(cam => !cam.selected && cam.id in groupConfigs)
+                .map(cam => [cam.id, { ...groupConfigs[cam.id], use_this_camera: false }])),
+            ...selectedConfigs,
+        };
 
         if (Object.keys(cameraConfigs).length === 0) {
             throw new Error('No cameras selected for connection');
         }
 
-        const hasRecommend = Object.values(cameraConfigs).some(
+        const hasRecommend = Object.values(selectedConfigs).some(
             c => c.exposure_mode === 'RECOMMEND'
         );
+        const retryIds = retryFailed
+            ? state.cameras.cameras.filter(cam => cam.selected && cam.connectionStatus === 'error').map(cam => cam.id)
+            : [];
 
-        const request: CamerasConnectOrUpdateRequest = { camera_configs: cameraConfigs };
+        const request: CamerasConnectOrUpdateRequest = { camera_configs: cameraConfigs, retry_camera_ids: retryIds };
 
         // Optimistically flip RECOMMEND → MANUAL before the request goes out so
         // the UI clears immediately and the listener won't queue another call.
@@ -140,8 +155,10 @@ export const camerasConnectOrUpdate = createAsyncThunk<
         // RECOMMEND triggers a slow backend algorithm; give it enough time.
         // Opening camera devices for the first time can also be much slower
         // than re-applying config to cameras that are already running.
-        const anyConnected = state.cameras.cameras.some(c => c.connectionStatus === 'connected');
-        const timeoutMs = hasRecommend ? 60_000 : anyConnected ? 3_000 : 15_000;
+        // Opening or closing a camera process takes seconds; a live settings change does not.
+        const opensOrCloses = retryIds.length > 0
+            || Object.entries(cameraConfigs).some(([id, config]) => config.use_this_camera !== (id in groupConfigs));
+        const timeoutMs = hasRecommend ? 60_000 : opensOrCloses ? 15_000 : 3_000;
         const controller = new AbortController();
         const timeout = setTimeout(() => controller.abort(), timeoutMs);
         let response: Response;

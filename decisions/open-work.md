@@ -116,12 +116,11 @@ records.
   - the first run with real cameras passed on 2026-12-02 (3 cameras, preview, realtime processing, one recording,
     skellycam `ecd397795`, skellytracker `899b52f3`). Nobody was in view, so it did not check a skeleton. It found
     these faults of freemocap:
-    - the UI ticks virtual cameras by default and ignores the `virtual` flag of skellycam, so the first connect is
-      refused with 422;
-    - an untick in the UI sends nothing, and "Update Settings" leaves the camera out of the request. skellycam
-      closes a camera only when the request names it with `use_this_camera=false`, so the camera stays open;
-    - when realtime processing stops because the rings of the group changed, the UI shows no text. The advice
-      "close all cameras and connect them again" is only on the out-of-step path of the aggregator;
+    - virtual cameras, the untick and the stop with no text. These are repaired
+      ([ADR-R5WP](entries/R5WP-camera-rows-follow-the-skellycam-ui.md)), but no run with real cameras has shown the
+      repair;
+    - the advice "close all cameras and connect them again" of the out-of-step stop reaches the UI only through
+      the log stream. The state has no channel for the error text of a worker;
     - each start of realtime processing stalls the preview for about 5 s ("Skeleton inference worker missed the
       2.0s deadline");
     - a recording with no processing leaves a `.processing.lock` file of 0 bytes in its folder;
@@ -139,7 +138,11 @@ records.
   - the charuco recorder node keeps its observations by the ring frame number. A take row does not have that
     number. It must keep them by camera and `source_frame_number`, which each ring read and each row of the timing
     file of a take have;
-  - the UI does not show the failures and the warnings of a camera start or a recording start;
+  - the camera rows ([ADR-R5WP](entries/R5WP-camera-rows-follow-the-skellycam-ui.md)): a warning of a
+    recording start shows only while the recording runs, because skellycam keeps it in the status for that time
+    (the owner agreed to "until the next recording start"); the UI does not close all cameras and connect again
+    when skellycam leaves cameras out (`cameras_left_out`, more than 4 new cameras), as the UI of skellycam does;
+    a tick sends nothing when the auto-apply switch is off, and the UI of skellycam always sends;
   - a ring that skellycam makes again starts at frame 0, so its numbers no longer match the other cameras.
     `frame_rings.py` stops realtime processing when the arrival times of one group frame are more than 250 ms
     apart, until skellycam publishes the group frame of a ring (`first_group_frame`). Realtime processing is not

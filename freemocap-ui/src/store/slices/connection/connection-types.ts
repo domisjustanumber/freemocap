@@ -1,10 +1,11 @@
-import type {Certification} from '@freemocap/client';
+import type {CameraStatus, Certification} from '@freemocap/client';
 
 /** One camera group as reported in the server's pushed APP_STATE snapshot. */
 export interface CameraGroupSnapshot {
     id: string;
     configs: Record<string, unknown>;
-    cameras: Record<string, unknown>;
+    /** skellycam's state of each camera, with its live `status`. */
+    cameras: Record<string, {status?: CameraStatus}>;
     alive: boolean;
     recording_in_progress: boolean;
 }
@@ -15,6 +16,8 @@ export interface RealtimePipelineSnapshot {
     camera_group_id: string;
     camera_ids: string[];
     alive: boolean;
+    /** Why a stopped pipeline stopped, while the server still holds it. */
+    error?: string | null;
 }
 
 /** The `state` payload of an APP_STATE message. */

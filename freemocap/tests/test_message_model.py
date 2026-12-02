@@ -4,6 +4,7 @@ from __future__ import annotations
 import cbor2
 
 from freemocap.core.streaming.message_model import (
+    AppStateMessage,
     ChannelBlock,
     ChannelKind,
     CoordinateConvention,
@@ -65,3 +66,15 @@ def test_coordinate_convention_defaults_to_blender_convention():
     assert message.forward_axis.value == "+y"
     assert message.rotation_frame.value == "local"
     assert message.rotation_form.value == "quaternion"
+
+
+def test_app_state_carries_each_camera_status_and_the_stop_reason_of_a_pipeline():
+    status = {"state": "failed", "failure": {"stage": "open", "reason": "device busy", "code": "busy"},
+              "warnings": [{"kind": "add_light", "camera_ids": ["1"], "text": "Camera 1: add light"}]}
+    state = {"camera_groups": {"g": {"id": "g", "configs": {"1": {}}, "alive": True, "recording_in_progress": False,
+                                     "cameras": {"1": {"pid": -1, "name": "camera 1", "alive": False, "status": status}}}},
+             "realtime_pipelines": [{"id": "p", "camera_group_id": "g", "camera_ids": ["1"], "alive": False,
+                                     "error": "stopped"}]}
+    decoded = cbor2.loads(encode_message(AppStateMessage.from_state_dict(server_pid=1, state=state)))["state"]
+    assert decoded["camera_groups"]["g"]["cameras"]["1"]["status"] == status
+    assert decoded["realtime_pipelines"][0]["error"] == "stopped"

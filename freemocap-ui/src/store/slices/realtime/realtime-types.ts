@@ -103,4 +103,6 @@ export interface PipelineState {
     isConnected: boolean;
     isLoading: boolean;
     error: string | null;
+    /** The server's current reason for a stopped pipeline; `error` shows it once each time it changes. */
+    stopReason: string | null;
 }

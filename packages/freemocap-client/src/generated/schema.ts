@@ -2015,6 +2015,11 @@ export interface components {
              * @description USB generation the camera is connected through ('USB 3', 'USB 2' or 'USB 1'); None when it cannot be determined (non-USB cameras, unsupported platforms).
              */
             usb_version?: string | null;
+            /**
+             * Virtual
+             * @default false
+             */
+            virtual?: boolean;
         };
         /**
          * CameraExtrinsics
@@ -2036,6 +2041,11 @@ export interface components {
              * @enum {string}
              */
             backend?: "python" | "rust";
+            /**
+             * Retry Camera Ids
+             * @description The failed or dead cameras of camera_configs that this request opens again. No other apply restarts a failed camera; the answer names each one that it left alone (warning camera_not_retried). An ID that is unknown, not failed or dead, or not in camera_configs is ignored.
+             */
+            retry_camera_ids?: string[];
         };
         /**
          * CameraIntrinsics
@@ -2424,6 +2434,16 @@ export interface components {
             camera_configs: {
                 [key: string]: components["schemas"]["CameraConfig-Output"];
             };
+            /** Camera Failures */
+            camera_failures?: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+            /** Warnings */
+            warnings?: {
+                [key: string]: unknown;
+            }[];
         };
         /** DetectBlenderResponse */
         DetectBlenderResponse: {

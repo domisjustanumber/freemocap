@@ -365,6 +365,22 @@ export const CertificationSchema = z.object({
   }).optional(),
 });
 
+/** One warning of a camera status (skellycam): `text` is the server's English sentence. */
+export const CameraWarningSchema = z.looseObject({
+  kind: z.string(),
+  camera_ids: z.array(z.string()).optional(),
+  text: z.string().optional(),
+});
+export type CameraWarning = z.infer<typeof CameraWarningSchema>;
+
+/** skellycam's live status of one camera: `state` is for example ready, failed or dead; `failure` is set for failed or dead. */
+export const CameraStatusSchema = z.looseObject({
+  state: z.string().nullish(),
+  failure: z.looseObject({stage: z.string(), reason: z.string(), code: z.string().nullish()}).nullish(),
+  warnings: z.array(CameraWarningSchema).optional(),
+});
+export type CameraStatus = z.infer<typeof CameraStatusSchema>;
+
 export const AppStateMessageSchema = z.object({
   kind: z.literal("app_state"),
   ...ENVELOPE,
@@ -375,7 +391,8 @@ export const AppStateMessageSchema = z.object({
       z.object({
         id: z.string(),
         configs: z.record(z.string(), z.unknown()),
-        cameras: z.record(z.string(), z.unknown()),
+        // skellycam's state of each camera; its other fields pass through unchanged.
+        cameras: z.record(z.string(), z.looseObject({status: CameraStatusSchema.optional()})),
         alive: z.boolean(),
         recording_in_progress: z.boolean(),
       }),
@@ -386,6 +403,8 @@ export const AppStateMessageSchema = z.object({
         camera_group_id: z.string(),
         camera_ids: z.array(z.string()),
         alive: z.boolean(),
+        /** Why a stopped pipeline stopped, while the server still holds it. */
+        error: z.string().nullish(),
       }),
     ),
     /** Absent until the backend has read skellytracker's status once. */

@@ -665,6 +665,8 @@ class RealtimePipelineSnapshot:
     camera_group_id: CameraGroupIdString = ""
     camera_ids: tuple[CameraIdString, ...] = ()
     alive: bool = False
+    error: str | None = None
+    """Why a stopped pipeline stopped, while the server still holds it; None for a running one."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -849,6 +851,7 @@ class AppStateSnapshot:
                 camera_group_id=CameraGroupIdString(pipeline.get("camera_group_id", "")),
                 camera_ids=tuple(CameraIdString(c) for c in pipeline.get("camera_ids", ())),
                 alive=bool(pipeline.get("alive", False)),
+                error=pipeline.get("error"),
             )
             for pipeline in state.get("realtime_pipelines", [])
         )

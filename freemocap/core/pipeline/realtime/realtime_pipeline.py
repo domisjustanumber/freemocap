@@ -50,6 +50,9 @@ from freemocap.pubsub.pubsub_topics import (
 
 logger = logging.getLogger(__name__)
 
+RINGS_CHANGED_STOP = ("Real-time processing stopped because a camera was opened or closed. "
+                      "Start real-time processing again.")
+
 
 class RealtimePipelineState(BaseModel):
     """Serializable snapshot of pipeline state (for API responses)."""
@@ -85,6 +88,8 @@ class RealtimePipeline:
     _calibration_update_subscription: TopicSubscriptionQueue | None = None
     _calibration_update_task: asyncio.Task[LoadedCalibration] | None = None
     _timing_subscription: TopicSubscriptionQueue | None = None
+    # Kept: the rings can match again later, but the stopped pipeline stays stopped until a new start.
+    stop_reason: str | None = None
 
     @property
     def calibration_update_pending(self) -> bool:
@@ -164,6 +169,7 @@ class RealtimePipeline:
             if not self.ipc.pipeline_shutdown_flag.value:
                 logger.warning(f"RealtimePipeline [{self.id}]: the rings of camera group [{self.camera_group_id}] "
                                f"changed, so real-time processing stops")
+                self.stop_reason = RINGS_CHANGED_STOP
                 self.ipc.shutdown_pipeline()
             return False
         nodes_alive = (
@@ -182,6 +188,8 @@ class RealtimePipeline:
 
     @property
     def failure(self) -> str | None:
+        if self.stop_reason is not None:
+            return self.stop_reason
         nodes =[*self.camera_nodes.values(), self.aggregation_node]
         if self.skeleton_inference_node is not None:
             nodes.append(self.skeleton_inference_node)

@@ -279,7 +279,7 @@ class FreemocapApplication:
         camera_group, failures, warnings = await self.camera_group_manager.create_or_update_camera_group(
             camera_configs=camera_configs,
         )
-        if failures or warnings:  # shortcut: logged only; the UI does not get them yet
+        if failures or warnings:  # the UI shows them from each camera's status in the app state
             logger.warning(f"Camera group started with failures {failures} and warnings {warnings}")
         self._check_startup_stop()
         self.startup_status.phase("starting_pipeline")

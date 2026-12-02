@@ -19,6 +19,7 @@ const initialState: PipelineState = {
     isConnected: false,
     isLoading: false,
     error: null,
+    stopReason: null,
 };
 
 export const realtimeSlice = createSlice({
@@ -141,10 +142,18 @@ export const realtimeSlice = createSlice({
                     state.pipelineId = alive.id;
                     state.cameraGroupId = alive.camera_group_id;
                     state.error = null;
+                    state.stopReason = null;
                 } else {
                     state.isConnected = false;
                     state.pipelineId = null;
                     state.cameraGroupId = null;
+                    // Set only when the server's reason changes, so a dismissed message stays dismissed;
+                    // it goes when the server no longer holds the stopped pipeline.
+                    const reason = pipelines.find(p => p.error)?.error ?? null;
+                    if (reason !== state.stopReason) {
+                        if (reason || state.error === state.stopReason) state.error = reason;
+                        state.stopReason = reason;
+                    }
                 }
             })
 
@@ -156,6 +165,7 @@ export const realtimeSlice = createSlice({
                 state.isLoading = false;
                 state.temporalLoading = false;
                 state.error = null;
+                state.stopReason = null;
                 state.temporalError = null;
                 state.temporalStatus = null;
                 state.isConnected = false;

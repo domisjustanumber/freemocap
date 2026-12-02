@@ -35,6 +35,7 @@ These entries are `accepted`.
 | [7QDQ](entries/7QDQ-skellycam-from-the-integration-checkout.md) | skellycam comes from the working checkout `../skellycam`; no certify run until both packages are ready | accepted |
 | [SF47](entries/SF47-no-camera-pause.md) | No camera pause: no button, shortcut, menu entry, state field or client operation | accepted |
 | [2X7F](entries/2X7F-one-camera-backend-in-the-validation-tools.md) | Validation tools: one camera backend; `workload.backend` stays `python` | accepted |
+| [R5WP](entries/R5WP-camera-rows-follow-the-skellycam-ui.md) | Camera rows as in the UI of skellycam: failures, warnings, untick, retry, virtual cameras, stop text | accepted |
 | [WP3Z](entries/WP3Z-shared-test-media-folder.md) | Shared test media folder for each user; the app passes it to each package | accepted |
 | [NG3E](entries/NG3E-user-facing-wording-of-certification.md) | User text says "system"; the confirmed sentences; plain reason sentences | accepted |
 | [BMA1](entries/BMA1-windows-ml-ep-pack-install-and-remove.md) | Windows ML EP pack controls: which EPs, Remove always, no Repair, busy rule, texts | accepted |

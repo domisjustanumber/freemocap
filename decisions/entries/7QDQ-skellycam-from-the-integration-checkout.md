@@ -8,10 +8,10 @@
    `dom/native-jpeg` (owner, 2026-12-02: "skellycam will be dom/native-jpeg"). `[tool.uv.sources]` of
    `pyproject.toml` names it as an editable path. The first source of this entry was `../skellycam-integration`,
    on `dom/integration`, for some hours on the same day.
-2. **Old source.** freemocap does not use `../skellycam-sfn26-pins`. The folder stays until the fast suite of
-   freemocap passes on the new skellycam and one run with real cameras has shown frames and a recording. Then the
-   freemocap session tells the skellycam session, and that session removes the folder and the branch
-   `dom/sfn26-pins`.
+2. **Old source.** freemocap does not use `../skellycam-sfn26-pins`. The folder stayed until the fast suite of
+   freemocap passed on the new skellycam and one run with real cameras had shown frames and a recording. That run
+   was on 2026-12-02. The skellycam session then removed the folder and the branch `dom/sfn26-pins`, with the
+   agreement of the owner.
 3. **Move.** When the skellycam session moves its integration work to another folder, the path changes to that
    folder. That change needs no new entry.
 4. **Certify.** No certify run starts until skellytracker and skellycam are complete and ready (owner, 2026-12-02).

@@ -11,15 +11,6 @@ from freemocap.core.tasks.mocap.realtime_filtering.realtime_filter_config import
 from freemocap.core.tasks.mocap.realtime_filtering.realtime_point_gate import RealtimePointGate
 
 
-def capture_timestamp(frame: np.recarray) -> float:
-    stamps = frame.frame_metadata.timestamps
-    before = int(stamps.pre_frame_grab_ns[0])
-    after = int(stamps.post_frame_grab_ns[0])
-    if before <= 0 or after < before:
-        raise ValueError('Capture timestamps must be positive and ordered')
-    return (before + (after - before) / 2) / 1e9
-
-
 class TemporalPipeline:
     def __init__(self, config: RealtimeFilterConfig):
         self.config = config

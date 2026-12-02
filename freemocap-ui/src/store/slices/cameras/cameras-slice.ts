@@ -3,7 +3,6 @@ import {createSlice, PayloadAction} from '@reduxjs/toolkit';
 import {
     areConfigsEqual,
     CameraConfig,
-    CameraBackend,
     CamerasState,
     createDefaultCameraConfig,
     extractConfigSettings,
@@ -29,7 +28,6 @@ function persistAllCameraSettings(state: CamerasState): void {
 }
 
 const initialState: CamerasState = {
-    backend: loadFromStorage<unknown>('cameras.backend', null) === 'rust' ? 'rust' : 'python',
     cameras: [],
     isPaused: false,
     isLoading: false,
@@ -46,12 +44,6 @@ export const cameraSlice = createSlice({
         cameraErrorCleared: (state) => {
             state.error = null;
             state.errorCode = null;
-        },
-        cameraBackendSelected: (state, action: PayloadAction<CameraBackend>) => {
-            if (!state.isLoading && !state.cameras.some(camera => camera.connectionStatus === 'connected')) {
-                state.backend = action.payload;
-                saveToStorage('cameras.backend', action.payload);
-            }
         },
         // ========== Selection ==========
         cameraSelectionToggled: (state, action: PayloadAction<string>) => {
@@ -230,7 +222,6 @@ export const cameraSlice = createSlice({
                     state.errorCode = null;
                 }
                 const group = Object.values(action.payload.state.camera_groups)[0];
-                if (group) state.backend = group.backend ?? 'python';
                 const groups = Object.values(action.payload.state.camera_groups);
                 const connectedIds = new Set<string>();
                 let anyPaused = false;
@@ -284,7 +275,6 @@ export const cameraSlice = createSlice({
 
 export const {
     cameraErrorCleared,
-    cameraBackendSelected,
     cameraSelectionToggled,
     cameraRealtimeToggled,
     cameraDesiredConfigUpdated,

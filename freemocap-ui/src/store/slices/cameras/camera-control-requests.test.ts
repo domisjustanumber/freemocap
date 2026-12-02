@@ -18,7 +18,7 @@ async function checkControls() {
                 assert.equal(typeof paused, 'boolean');
                 // The pushed state can arrive before the HTTP response.
                 store.dispatch(serverStateReceived({server_pid: 1, state: {camera_groups: {
-                    group: {id: 'group', backend: 'python', configs: {}, cameras: {}, alive: true,
+                    group: {id: 'group', configs: {}, cameras: {}, alive: true,
                         recording_in_progress: false, paused},
                 }, realtime_pipelines: []}}));
                 return new Response(JSON.stringify({paused}));
@@ -48,7 +48,7 @@ async function checkStartCheckRefusal() {
     let answer = () => new Response(JSON.stringify({detail: {code: 'start-check-required', message: sentence}}), {status: 409});
     try {
         globalThis.fetch = async () => answer();
-        store.dispatch(serverStateReceived({server_pid: 1, state: {camera_groups: {group: {id: 'group', backend: 'python',
+        store.dispatch(serverStateReceived({server_pid: 1, state: {camera_groups: {group: {id: 'group', 
             configs: {'camera-A': createDefaultCameraConfig('camera-A', 0, 'Camera')}, cameras: {}, alive: true,
             recording_in_progress: false, paused: false}}, realtime_pipelines: []}}));
         store.dispatch(snapshot(true));

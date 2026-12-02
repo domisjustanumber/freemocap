@@ -129,7 +129,7 @@ export const camerasConnectOrUpdate = createAsyncThunk<
             c => c.exposure_mode === 'RECOMMEND'
         );
 
-        const request: CamerasConnectOrUpdateRequest = { camera_configs: cameraConfigs, backend: state.cameras.backend };
+        const request: CamerasConnectOrUpdateRequest = { camera_configs: cameraConfigs };
 
         // Optimistically flip RECOMMEND → MANUAL before the request goes out so
         // the UI clears immediately and the listener won't queue another call.

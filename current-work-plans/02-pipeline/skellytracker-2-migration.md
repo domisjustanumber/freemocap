@@ -714,6 +714,36 @@ frames, each with `rtmpose` and with `mediapipe`.
      preprocess on TensorRT RTX for auto and gpu, on the host for cpu; a calibration run shared the GPU, so auto
      against gpu (the same path on trt-rtx) is noise. JSON: `C:\Users\<you>\AppData\Local\Temp\fmpre\summary.json`.
 
+10. **Hands-only pipeline (2026-12-02; PLAN; NOT STARTED).** skellytracker will add the built-in pipeline
+    `mediapipe-hands-tasks` (hand-over from skellytracker-e4; design decided by the user on 2026-12-02; the spec
+    text in `../skellyspecs` is not written, so the type name and the rule wording can change). Do not write code
+    before the skellytracker session reports the spec path and a usable commit. It is not a part of skellytracker
+    2.0.0. It closes the gaps of `mediapipe_hands`, `TrackedHand` and `core.io.tracker_profiles` in §1.5.
+    - The output key `hands` gives, for each camera and frame, 4 fixed rows: `present` `(4,)`, `xy` `(4, 21, 2)` in
+      source-image pixels, `z` `(4, 21)` in pixels, `side` `(4,)` (0 = left, 1 = right, -1 = none), `track_ids`
+      `(4,)` (-1 for a padding row, local to one camera). The point names have no side (`hands/wrist`). The point
+      score is 1.0 for a found hand. There are no boxes, no side score and no smoothing.
+    - The hands-only path is not on this branch: `765ac887` removed it (list: `skellytracker-2-removal-list.md`).
+      Most of the work restores that code from `765ac887^`. It was realtime only, and it saved nothing to disk.
+    - Read the rows in `observations_from_results` of `freemocap/core/tracking/pipeline_runs.py`: one hand for each
+      present row, with the names as `{side}_hand/<name>`. freemocap holds its own small hand type, because
+      `StageObservation` has no `hands` field.
+    - freemocap holds the mapping to the skeleton: the hand wrist is the carpal origin and the origin of each CMC
+      (the old rewrite of `tracker_profiles.py`), in `tasks/mocap/tracker_mappings.py`.
+    - Restore `core/pipeline/realtime/hand_observations.py` (the pairing across cameras), the hand branches of the
+      aggregator and of `temporal_pipeline.py`, `build_hand_bundles`, the streaming producers and
+      `TrackerObservation.handedness`, the SDK `trackerId` and the overlay label, and the removed tests.
+    - Allow the choice again: the detector `Literal`s, `REMOVED_DETECTORS` of
+      `freemocap-ui/src/store/export-settings-migration.ts`, the refusal in `saved_observations.py`, and the
+      generated contract.
+    - Changes against the old path: the side is an integer; the hand count has a fixed cap of 4 and no "unknown"
+      count; a constant score of 1.0 passes the visibility gate, and triangulation does not use the score.
+    - A present row always has `side` 0 or 1; -1 is only on a padding row (skellytracker-e4, 2026-12-02; its draft
+      is not accepted yet).
+    - Open: whether the new track ids are
+      stable enough for the 10-frame history of the pairing; the side on a camera image that is not mirrored.
+    - freemocap needs no value beyond the list: the old path used no side score, no boxes and no world landmarks.
+
 ### 0.3 Decisions of the user (all 2026-11-16, through the supervisor)
 
 - Base on `upstream/sfn26` at its tip `ca0c17cc`.

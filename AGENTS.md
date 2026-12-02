@@ -18,7 +18,7 @@ Core translates the application settings. It coordinates the cameras (skellycam)
 | `AGENTS.md` | The root instructions file for coding agents |
 | `CLAUDE.md` | Imports this file. It has no other content. |
 | `decisions/` | Decision log ([`README.md`](decisions/README.md)) and its open work ([`open-work.md`](decisions/open-work.md)) |
-| `tools/` | The doc checks: `check_decision_log.py`, `check_links.py`, `check_private_data.py`, `check_ai_attribution.py` and `check_camera_media.py`. Their tests are in `tools/tests/`. The folder also holds the bibliography validator `check_references.py` and the bootstrap experiment tools. |
+| `tools/` | The doc checks: `check_decision_log.py`, `check_links.py`, `check_private_data.py`, `check_ai_attribution.py`, `check_camera_media.py` and `check_other_systems.py`. Their tests are in `tools/tests/`. The folder also holds the bibliography validator `check_references.py` and the bootstrap experiment tools. |
 | `plans/` | A local working folder. Git ignores it. |
 | `freemocap/` | The Python server and its tests in `freemocap/tests/`. Its [`AGENTS.md`](freemocap/AGENTS.md) holds the rules for the work in it. Its log is in `freemocap/decisions/`. |
 | `freemocap-ui/` | The React and Electron desktop UI. Its [`AGENTS.md`](freemocap-ui/AGENTS.md) holds the rules for the work in it. Its log is in `freemocap-ui/decisions/`. |
@@ -36,6 +36,7 @@ The rules in this file also apply.
 | Skill | Use it to |
 |---|---|
 | [`commit-files`](.claude/skills/commit-files/SKILL.md) | Make a commit, or add a recording, a camera frame, an image or another large file |
+| [`verify-on-other-systems`](.claude/skills/verify-on-other-systems/SKILL.md) | Get a fact from another system: another OS, or hardware that the system that you work on does not have |
 
 ## 3. Install and Test
 
@@ -51,7 +52,7 @@ Do not depend on an activated virtual environment.
 Run `uv run pytest freemocap/tests -m "not e2e and not slow"`.
 These tests must pass.
 Run `uv run pytest tools/tests` to run only the doc checks.
-The doc checks test the decision log, the relative links, the private-data rule and the camera-media
+The doc checks test the decision log, the relative links, the private-data rule, the other-systems rule, the camera-media
 rule.
 Report each new test failure to the user.
 Fix the failures of one root cause in one PR.
@@ -128,6 +129,35 @@ Check the associated tests and current strategy before suggesting alternatives.
 Distinguish wire repetition from repeated construction, validation, preparation,
 or worker transfer. Correct agent-authored constraints that contradict these
 established decisions without asking the owner to approve the architecture again.
+
+### Other systems only through certify
+
+You can test only on the system that you work on. You can reach each other system only through the
+self-test of the project and its report. Another system is another OS, or hardware that the system
+that you work on does not have.
+When you cannot verify a fact on the system that you work on, do not write a script or a manual
+step for a person to run on another system. Add a check to the self-test.
+Sections 5.5 and 5.6 of `report-format.md` of the skellycertify repository tell how to add a check,
+when a check can exist, and its level.
+Mark the fact "not verified" until a report gives its result.
+The one exception is a CI runner with no device. It can still run the checks that need no device.
+Load the skill [`verify-on-other-systems`](.claude/skills/verify-on-other-systems/SKILL.md) for
+this work.
+
+The self-test is `freemocap.certify(level)` (`freemocap/certification.py`). Its docstring names the
+checks. Mark a fact not verified with `[NV]`.
+The pre-commit hook runs `tools/check_other_systems.py` on the files that the commit adds, and
+`uv run pytest tools/tests` and CI run it on each tracked file. It gives the same result on each
+system. It refuses a script outside the product code that names or guards for any system, unless
+one of its first 5 lines is the comment `script-purpose: <kind> ...`. The kinds are
+`certify-check <name>`, `local-study (<what>)`, `tool (<what>)` and `ci (<workflow>)` (see its
+docstring). `<name>` must be a check name of `freemocap/certification.py`. If the check is not
+there, add it first (see the skill). The result of a `local-study` is a fact about the system of its
+author only. Mark it not verified for each other system.
+The refusal line of the tool says "see AGENTS.md, Project Rules". In this file, the rule is under
+this heading.
+The rule, the skill and the check come from
+[ADR-W3V7](decisions/entries/W3V7-other-systems-only-through-certify.md).
 
 ### External sources and citations
 

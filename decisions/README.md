@@ -39,6 +39,7 @@ These entries are `accepted`.
 | [WP3Z](entries/WP3Z-shared-test-media-folder.md) | Shared test media folder for each user; the app passes it to each package | accepted |
 | [NG3E](entries/NG3E-user-facing-wording-of-certification.md) | User text says "system"; the confirmed sentences; plain reason sentences | accepted |
 | [BMA1](entries/BMA1-windows-ml-ep-pack-install-and-remove.md) | Windows ML EP pack controls: which EPs, Remove always, no Repair, busy rule, texts | accepted |
+| [W3V7](entries/W3V7-other-systems-only-through-certify.md) | Other systems only through certify: rule, skill `verify-on-other-systems`, check `check_other_systems.py` | accepted |
 
 ### Evidence
 

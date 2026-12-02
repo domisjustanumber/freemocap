@@ -34,6 +34,13 @@ repos:
         entry: uv run --no-project python tools/check_camera_media.py
         language: system
         verbose: true
+      # A script that names or guards for a system must state its purpose (decision W3V7).
+      # Only the files that the commit adds. The doc test and CI check each tracked file.
+      - id: other-systems
+        name: other systems only through certify
+        entry: uv run --no-project python tools/check_other_systems.py
+        language: system
+        pass_filenames: false
       # An entry ID that a different file has on another branch or worktree.
       - id: decision-log-ids
         name: decision log IDs

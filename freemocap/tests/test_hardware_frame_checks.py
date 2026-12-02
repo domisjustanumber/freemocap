@@ -5,7 +5,7 @@ import pytest
 from freemocap.tools.hardware_validation.frame_checks import (
     brightness_response, decode_image_payload, image_metrics, orientation_response, timing_metrics,
 )
-from skellycam.core.types.frontend_payload_bytearray import ImagePayloadFrame, ImagePayloadRequest, encode_image_payload
+from freemocap_stream.image_payload import PayloadImage, encode_image_payload
 from skellycam.core.camera.config.camera_config import CameraConfig
 from freemocap.tools.hardware_validation.hardware_run import inspect_stream
 
@@ -19,9 +19,12 @@ def test_reports_actual_sixteen_fps_instead_of_nominal_thirty():
         timing_metrics(np.array([0., 0., 1.]), np.arange(3))
 
 
+def jpeg(width, height, brightness=100, quality=90):
+    return cv2.imencode('.jpg', np.full((height, width, 3), brightness, dtype=np.uint8), (cv2.IMWRITE_JPEG_QUALITY, quality))[1].tobytes()
+
+
 def test_transport_checks_pixels_identity_dimensions_and_truncation():
-    frame = ImagePayloadFrame('camera-A', 2, 100, 10.0, np.full((48, 64, 3), 100, dtype=np.uint8), 64, 48)
-    _, _, payload = encode_image_payload(ImagePayloadRequest((frame,), (cv2.IMWRITE_JPEG_QUALITY, 90)))
+    payload = encode_image_payload(100, [PayloadImage('camera-A', 2, 64, 48, jpeg(64, 48))])
     decoded = decode_image_payload(bytes(payload))
     assert decoded[0].camera_id == 'camera-A'
     assert decoded[0].camera_index == 2
@@ -46,10 +49,8 @@ def test_brightness_and_orientation_require_observed_image_changes():
 def test_repeated_transport_messages_do_not_inflate_capture_fps(tmp_path):
     samples = []
     for ordinal, frame_number in enumerate((1, 1, 2, 2, 3, 3)):
-        frame = ImagePayloadFrame('A', 0, frame_number, float(frame_number * 1e9 / 30),
-                                  np.full((48, 64, 3), 100, dtype=np.uint8), 32, 24)
-        _, timestamp, payload = encode_image_payload(ImagePayloadRequest((frame,), ()))
-        samples.append((ordinal / 60.0, {'image': bytes(payload), 'timestamp': timestamp, 'sequence': frame_number}))
+        payload = encode_image_payload(frame_number, [PayloadImage('A', 0, 32, 24, jpeg(32, 24))])
+        samples.append((ordinal / 60.0, {'image': payload, 'timestamp': frame_number * 1e9 / 30, 'sequence': frame_number}))
     config = CameraConfig(camera_id='A', camera_index=0, resolution={'width': 64, 'height': 48}, rotation=-1).model_dump(mode='json')
     report = inspect_stream(samples, {'A': config}, tmp_path, 'python')
     assert report['delivery']['measured_fps'] == pytest.approx(60.0)

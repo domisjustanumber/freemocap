@@ -37,10 +37,7 @@ from skellyforge.core.biomechanics.ground_reference import (
     extrapolated_center_of_mass,
 )
 from skellycam.core.ipc.process_management.worker_registry import WorkerRegistry
-from skellycam.core.ipc.shared_memory.camera_group_shared_memory import (
-    CameraGroupSharedMemory,
-    CameraGroupSharedMemoryDTO,
-)
+from skellycam.core.ipc.frame_ring import CameraRingInfo
 from skellycam.core.types.type_overloads import (
     CameraGroupIdString,
     CameraIdString,
@@ -80,6 +77,12 @@ from freemocap.core.tasks.calibration.camera_matching.live_matching import LiveG
 from skellytracker.core.data_primitives.observation import Observation
 from freemocap.core.tasks.triangulation.helpers.angulation_result import (
     AngulationResult,
+)
+from freemocap.core.pipeline.realtime.frame_rings import (
+    any_ring_closed,
+    attach_readers,
+    close_readers,
+    newest_group_frame_number,
 )
 from freemocap.core.pipeline.realtime.temporal_pipeline import TemporalPipeline
 from freemocap.core.tracking.legacy_tracker_run import realtime_confidence_threshold  # Deleted at skellytracker stage 2.4 (legacy tracker benchmark).
@@ -290,7 +293,7 @@ class RealtimeAggregatorNode(AggregatorNode):
         camera_group_id: CameraGroupIdString,
         camera_ids: list[CameraIdString],
         worker_registry: WorkerRegistry,
-        camera_group_shm_dto: CameraGroupSharedMemoryDTO,
+        ring_infos: dict[CameraIdString, CameraRingInfo],
         ipc: PipelineIPC,
         pubsub: PubSubTopicManager,
         result_ready_event: multiprocessing.synchronize.Event,
@@ -309,7 +312,7 @@ class RealtimeAggregatorNode(AggregatorNode):
                 camera_group_id=camera_group_id,
                 camera_ids=camera_ids,
                 ipc=ipc,
-                camera_group_shm_dto=camera_group_shm_dto,
+                ring_infos=ring_infos,
                 camera_node_sub=pubsub.get_subscription(
                     CameraNodeOutputTopic,
                 ),
@@ -354,7 +357,7 @@ class RealtimeAggregatorNode(AggregatorNode):
         camera_ids: list[CameraIdString],
         ipc: PipelineIPC,
         shutdown_self_flag: Synchronized,
-        camera_group_shm_dto: CameraGroupSharedMemoryDTO,
+        ring_infos: dict[CameraIdString, CameraRingInfo],
         camera_node_sub: TopicSubscriptionQueue,
         skeleton_inference_sub: TopicSubscriptionQueue,
         pipeline_config_sub: TopicSubscriptionQueue,
@@ -369,10 +372,7 @@ class RealtimeAggregatorNode(AggregatorNode):
     ) -> None:
         logger.debug(f"RealtimeAggregationNode [{camera_group_id}] initializing")
         aggregator_config = pipeline_config.aggregator_config
-        camera_group_shm = CameraGroupSharedMemory.recreate(
-            shm_dto=camera_group_shm_dto,
-            read_only=True,
-        )
+        readers = attach_readers(ring_infos)
         _configured_calib_path = aggregator_config.calibration_toml_path
         calibration = CalibrationStateTracker.create_and_try_load(
             calibration_toml_path=Path(_configured_calib_path)
@@ -383,8 +383,8 @@ class RealtimeAggregatorNode(AggregatorNode):
         # The live camera set this pipeline owns, with the structured index each
         # camera reports. Fixed for the pipeline's life, so binding is settled here.
         live_camera_indices = {
-            cam_id: config.camera_index
-            for cam_id, config in camera_group_shm.camera_configs.items()
+            cam_id: info.camera_index
+            for cam_id, info in ring_infos.items()
             if cam_id in camera_ids
         }
         if calibration.is_valid:
@@ -602,13 +602,13 @@ class RealtimeAggregatorNode(AggregatorNode):
                         skeleton_observability_logged.clear()
 
                 # ---- Request new frames if ready ----
-                if not camera_group_shm.valid:
+                if any_ring_closed(readers.values()):
                     logger.debug(
                         f"RealtimeAggregationNode [{camera_group_id}] "
-                        f"shared memory invalidated, exiting"
+                        f"frame ring closed, exiting"
                     )
                     break
-                current_multiframe_number = camera_group_shm.latest_multiframe_number
+                current_multiframe_number = newest_group_frame_number(readers.values())
                 # First-frame bootstrap and fallback. Normally, subsequent frames are
                 # requested optimistically after camera collection completes (below).
                 # This block handles startup (latest_requested_frame == -1) and the
@@ -781,7 +781,7 @@ class RealtimeAggregatorNode(AggregatorNode):
                 # Camera nodes start detecting frame N+1 while we triangulate/filter N.
                 frame_n_outputs = camera_node_outputs
                 camera_node_outputs = {cam_id: None for cam_id in camera_ids}
-                latest_shm_frame = camera_group_shm.latest_multiframe_number
+                latest_shm_frame = newest_group_frame_number(readers.values())
                 if latest_shm_frame > latest_requested_frame:
                     process_frame_number_pub.put(
                         ProcessFrameNumberMessage(frame_number=latest_shm_frame)
@@ -1019,4 +1019,5 @@ class RealtimeAggregatorNode(AggregatorNode):
             if timing_reporter is not None:
                 timing_reporter.join(timeout=2.0)
             geometry_matcher.close()
+            close_readers(readers)
             logger.debug(f"RealtimeAggregationNode [{camera_group_id}] exiting")

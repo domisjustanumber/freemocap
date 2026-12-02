@@ -7,8 +7,9 @@
 1. **Source.** freemocap takes skellycam from the checkout `../skellycam-integration`, on the skellycam branch
    `dom/integration`. `[tool.uv.sources]` of `pyproject.toml` names it as an editable path.
 2. **Old source.** freemocap does not use `../skellycam-sfn26-pins`. The folder stays until the fast suite of
-   freemocap passes on the new skellycam. Then the freemocap session tells the skellycam session, and that session
-   removes the folder and the branch `dom/sfn26-pins`.
+   freemocap passes on the new skellycam and one run with real cameras has shown frames and a recording. Then the
+   freemocap session tells the skellycam session, and that session removes the folder and the branch
+   `dom/sfn26-pins`.
 3. **Move.** When the skellycam session moves its integration work to another folder, the path changes to that
    folder. That change needs no new entry.
 4. **Certify.** No certify run starts until skellytracker and skellycam are complete and ready (owner, 2026-12-02).

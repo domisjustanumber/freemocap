@@ -1,5 +1,5 @@
 """
-RealtimeCameraNode: reads frames from shared memory, runs charuco detection,
+RealtimeCameraNode: reads frames from its camera's frame ring, runs charuco detection,
 publishes CameraNodeOutputMessages. Skeleton inference runs in the group's RealtimeSkeletonInferenceNode.
 
 Runs indefinitely until shutdown. Responds to pipeline config updates
@@ -7,7 +7,6 @@ Runs indefinitely until shutdown. Responds to pipeline config updates
 """
 from freemocap.core.tracking.charuco_detection import CHARUCO_STAGE, create_charuco_detector
 from freemocap.core.tracking.charuco_detection import charuco_observation as board_observation
-from freemocap.core.streaming.outputs.capture_time import camera_capture_timestamp_ns
 import logging
 import queue
 import time
@@ -15,8 +14,7 @@ from dataclasses import dataclass
 from multiprocessing.sharedctypes import Synchronized
 
 from skellycam.core.ipc.process_management.worker_registry import WorkerRegistry
-from skellycam.core.ipc.shared_memory.camera_shared_memory_ring_buffer import CameraSharedMemoryRingBuffer
-from skellycam.core.ipc.shared_memory.ring_buffer_shared_memory import SharedMemoryRingBufferDTO
+from skellycam.core.ipc.frame_ring import CameraRingInfo, FrameRingReader, ReadResult
 from skellycam.core.types.type_overloads import CameraIdString, TopicSubscriptionQueue
 
 from freemocap.core.pipeline.abcs.pipeline_ipc import PipelineIPC
@@ -26,7 +24,7 @@ from freemocap.core.types.type_overloads import TopicPublicationQueue
 from freemocap.core.pipeline.pipeline_stage_timer import PipelineStageTimer
 from freemocap.core.pipeline.pipeline_timing_events import perf_counter_ns, span_event
 from freemocap.core.pipeline.pipeline_timing_task_ids import camera_task_id
-from freemocap.core.pipeline.realtime.temporal_pipeline import capture_timestamp
+from freemocap.core.pipeline.realtime.frame_rings import upright_bgr
 from freemocap.pubsub.pubsub_manager import PubSubTopicManager
 from freemocap.pubsub.pubsub_topics import (
     ProcessFrameNumberTopic,
@@ -73,7 +71,7 @@ class CameraNode(SourceNode):
             cls,
             *,
             camera_id: CameraIdString,
-            camera_shm_dto: SharedMemoryRingBufferDTO,
+            ring_info: CameraRingInfo,
             worker_registry: WorkerRegistry,
             config: CameraNodeConfig,
             ipc: PipelineIPC,
@@ -91,7 +89,7 @@ class CameraNode(SourceNode):
                 camera_id=camera_id,
                 ipc=ipc,
                 config=config,
-                camera_shm_dto=camera_shm_dto,
+                ring_info=ring_info,
                 log_pipeline_times=log_pipeline_times,
                 process_frame_number_sub=pubsub.get_subscription(
                     ProcessFrameNumberTopic,
@@ -124,16 +122,11 @@ class CameraNode(SourceNode):
             camera_output_pub: TopicPublicationQueue,
             timing_pub: TopicPublicationQueue,
             shutdown_self_flag: Synchronized,
-            camera_shm_dto: SharedMemoryRingBufferDTO,
+            ring_info: CameraRingInfo,
             log_pipeline_times: bool = False,
     ) -> None:
-        import cv2
-
         logger.debug(f"RealtimeCameraNode [{camera_id}] initializing")
-        camera_shm = CameraSharedMemoryRingBuffer.recreate(
-            dto=camera_shm_dto,
-            read_only=False,
-        )
+        reader = FrameRingReader.attach(ring_info.jpeg_ring_name)
 
         charuco_detector = None
 
@@ -144,7 +137,6 @@ class CameraNode(SourceNode):
             if config.charuco_tracking_enabled:
                 charuco_detector = create_charuco_detector(config.charuco_board)
 
-            frame_recarray: np.recarray | None = None
             timer = None
             if log_pipeline_times:
                 timer = PipelineStageTimer(name=f"CameraNode-{camera_id}")
@@ -174,14 +166,6 @@ class CameraNode(SourceNode):
 
                     config = new_config
 
-                # ---- Check shared memory validity every iteration ----
-                if not camera_shm.valid:
-                    logger.debug(
-                        f"RealtimeCameraNode [{camera_id}] "
-                        f"shared memory invalidated, exiting"
-                    )
-                    break
-
                 # ---- Block until a frame request arrives (up to 5ms) ----
                 try:
                     frame_msg: ProcessFrameNumberMessage = process_frame_number_sub.get(timeout=0.005)
@@ -191,35 +175,20 @@ class CameraNode(SourceNode):
                     # Windows Ctrl+C interrupts the wait syscall during
                     # shutdown; re-check the loop condition.
                     continue
-                frame_recarray = camera_shm.get_data_by_index(
-                    index=frame_msg.frame_number,
-                    rec_array=frame_recarray,
-                )
-
-                if frame_recarray.frame_metadata.camera_info.rotation != -1:
-                    image = cv2.rotate(
-                        src=frame_recarray.image[0],
-                        rotateCode=frame_recarray.frame_metadata.camera_info.rotation[0]
-                    )
-                else:
-                    image = frame_recarray.image[0]
-
-                actual_frame_number: int = int(frame_recarray.frame_metadata.frame_number[0])
-                actual_camera_id: CameraIdString = frame_recarray.frame_metadata.camera_info.camera_id[0]
-                if actual_camera_id != camera_id:
-                    raise RuntimeError(
-                        f"RealtimeCameraNode [{camera_id}]: expected camera ID {camera_id} "
-                        f"but got frame with camera ID {actual_camera_id}"
-                    )
-                if actual_frame_number != frame_msg.frame_number:
-                    logger.warning(
-                        f"RealtimeCameraNode [{camera_id}]: requested frame {frame_msg.frame_number} "
-                        f"but ring buffer contained frame {actual_frame_number} — possible ring buffer overwrite"
-                    )
+                read = reader.read(frame_msg.frame_number)
+                if read.result is ReadResult.CLOSED:
+                    logger.debug(f"RealtimeCameraNode [{camera_id}] frame ring closed, exiting")
+                    break
+                # A flagged or oversize frame has its times but no image (frame-ring.md 6.3).
+                if read.result not in (ReadResult.OK, ReadResult.FLAGGED, ReadResult.OVERSIZE):
+                    raise RuntimeError(f"RealtimeCameraNode [{camera_id}]: frame {frame_msg.frame_number} "
+                                       f"read {read.result.name}")
+                image = upright_bgr(read) if read.result is ReadResult.OK else None
+                actual_frame_number: int = read.frame_number
                 charuco_observation = None
                 t_frame_start = time.perf_counter() if timer is not None else 0.0
 
-                if charuco_detector is not None:
+                if charuco_detector is not None and image is not None:
                     if actual_frame_number > charuco_skip_until_frame_number:
                         t0_ns = perf_counter_ns() if timer is not None else 0
                         charuco_observation = board_observation(charuco_detector, image, actual_frame_number)
@@ -244,10 +213,11 @@ class CameraNode(SourceNode):
 
                 camera_output_pub.put(
                     CameraNodeOutputMessage(
-                        camera_id=actual_camera_id,
+                        camera_id=camera_id,
                         frame_number=actual_frame_number,
-                        capture_timestamp_s=capture_timestamp(frame_recarray),
-                        capture_timestamp_ns=camera_capture_timestamp_ns(frame_recarray),
+                        # SkellyCam's arrival time at the capture callback, on the perf_counter_ns clock.
+                        capture_timestamp_s=read.arrival_ns / 1e9,
+                        capture_timestamp_ns=read.arrival_ns,
                         charuco_observation=charuco_observation,
                         skeleton_observation=None,
                     ),
@@ -268,5 +238,5 @@ class CameraNode(SourceNode):
                 if charuco_detector is not None:
                     charuco_detector.close()
             finally:
-                camera_shm.close()
+                reader.close()
             logger.debug(f"RealtimeCameraNode [{camera_id}] exiting")

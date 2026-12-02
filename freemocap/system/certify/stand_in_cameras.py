@@ -1,49 +1,41 @@
 """The stand-in camera group of the `realtime-session` check (`freemocap/certification.py`): a skellycam `CameraGroup` with
-one camera and no device. It owns the group shared memory that skellycam's camera group allocates when its cameras start
-(`CameraGroupSharedMemory.create`, the same call and layout), and the check writes its test frames into it as a camera
-worker writes captured frames. No camera, camera worker or skellycam process exists.
+one camera and no device. It owns one JPEG frame ring that skellycam's ring code creates (`create_session_rings`, the
+call and layout of a camera group), and the check writes its test frames into it as a camera process writes captured
+frames. No camera, camera process or skellycam process exists.
 
-skellycam has no public constructor of a camera group without its `CameraManager`, which creates the camera workers, so
-this subclass sets only the fields that `CaptureGroup` and the realtime pipeline read: `ipc.group_id`, `configs`, `shm`,
-`started` and `transport_error`."""
+skellycam has no public constructor of a camera group without its `CameraManager`, which creates the camera processes,
+so this subclass sets only the fields that `CaptureGroup` and the realtime pipeline read: `ipc.group_id`, `configs`,
+`ring_infos` and `started`."""
 import time
 from types import SimpleNamespace
 
-import numpy as np
 from skellycam.core.camera.config.camera_config import CameraConfig
 from skellycam.core.camera.config.image_resolution import ImageResolution
 from skellycam.core.camera_group.camera_group import CameraGroup
-from skellycam.core.ipc.shared_memory.camera_group_shared_memory import CameraGroupSharedMemory
-from skellycam.core.timestamps.timebase_mapping import TimebaseMapping
-from skellycam.core.types.frame_dtype_factories import create_frame_dtype
+from skellycam.core.ipc.frame_ring import NO_SAMPLE_NS, FrameRingWriter, camera_ring_info, create_session_rings
 from skellycam.utilities.create_camera_group_id import create_camera_group_id
 
 
 class StandInCameraGroup(CameraGroup):
-    __repr__ = object.__repr__  # the dataclass repr would walk the shared memory
+    __repr__ = object.__repr__  # the dataclass repr would walk the rings
 
-    def __init__(self, height: int, width: int):  # its own signature: the dataclass one takes the camera workers
+    def __init__(self, height: int, width: int):  # its own signature: the dataclass one takes the camera processes
         config = CameraConfig(camera_id="0", camera_index=0, resolution=ImageResolution(width=width, height=height),
                               color_channels=3)
-        timebase = TimebaseMapping()
         self.ipc = SimpleNamespace(group_id=create_camera_group_id())  # `CameraGroup.id` reads it
         self.configs = {config.camera_id: config}
         self.cameras = None
-        self.shm = CameraGroupSharedMemory.create(camera_configs=self.configs, timebase_mapping=timebase, read_only=False)
-        self.started = True  # `RealtimePipeline.start` then starts no camera
-        self.transport_error = None
-        self._frame = np.recarray(1, dtype=create_frame_dtype(config))
-        self._frame.frame_metadata.camera_info = config.to_frame_camera_info()[0]
-        self._frame.frame_metadata.timebase_mapping = timebase.to_numpy_record_array()[0]
+        self.rings = create_session_rings(self.configs)
+        self.ring_infos = {camera_id: camera_ring_info(config, ring) for camera_id, ring in self.rings.items()}
+        self.started = True
+        self._writer = FrameRingWriter.attach(self.rings["0"].name)
 
-    def write(self, frame_number: int, image: np.ndarray) -> None:
-        """Put `image` in shared memory as frame `frame_number`; frames go in order from 0, so ring index = frame number."""
-        frame, now = self._frame, time.perf_counter_ns()
-        frame.image[0] = image
-        frame.frame_metadata.frame_number[0] = frame_number
-        for stamp in ("pre_frame_grab_ns", "post_frame_grab_ns", "pre_copy_to_camera_shm_ns", "post_copy_to_camera_shm_ns"):
-            getattr(frame.frame_metadata.timestamps, stamp)[0] = now
-        self.shm.camera_shms["0"].put_frame(frame_rec_array=frame, overwrite=True)
+    def write(self, frame_number: int, jpeg: bytes) -> None:
+        """Put `jpeg` in the ring as frame `frame_number`; frames go in order from 0."""
+        self._writer.write(jpeg, frame_number=frame_number, arrival_ns=time.perf_counter_ns(), sample_ns=NO_SAMPLE_NS,
+                           source_frame_number=frame_number, flags=0, rotation_cw_deg=0)
 
     def close(self) -> None:
-        self.shm.unlink_and_close()
+        self._writer.close()
+        for ring in self.rings.values():
+            ring.close_and_unlink()

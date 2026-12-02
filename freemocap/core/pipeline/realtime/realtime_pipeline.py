@@ -157,8 +157,6 @@ class RealtimePipeline:
 
     @property
     def alive(self) -> bool:
-        if self.camera_group.error is not None:
-            return False
         if not self.started:
             return False
         nodes_alive = (
@@ -177,9 +175,7 @@ class RealtimePipeline:
 
     @property
     def failure(self) -> str | None:
-        if self.camera_group.error is not None:
-            return self.camera_group.error
-        nodes = [*self.camera_nodes.values(), self.aggregation_node]
+        nodes =[*self.camera_nodes.values(), self.aggregation_node]
         if self.skeleton_inference_node is not None:
             nodes.append(self.skeleton_inference_node)
         if self.charuco_recorder_node is not None:
@@ -224,20 +220,19 @@ class RealtimePipeline:
         created_nodes = []
         try:
             # Use the realtime subset if provided, otherwise all cameras in the group.
-            # The camera group is always started with all selected cameras so their
-            # shared memory exists; we just choose which ones feed the pipeline nodes.
-            pipeline_camera_ids: list[CameraIdString] = (
-                [cid for cid in camera_group.configs.keys() if cid in realtime_camera_ids]
-                if realtime_camera_ids is not None
-                else list(camera_group.configs.keys())
-            )
+            # Only a camera that started has a frame ring: a camera that failed at
+            # start keeps its config but gets no ring.
+            pipeline_camera_ids: list[CameraIdString] = [
+                cid for cid in camera_group.configs.keys()
+                if cid in camera_group.ring_infos and (realtime_camera_ids is None or cid in realtime_camera_ids)
+            ]
 
             camera_nodes = {}
             for camera_id in pipeline_camera_ids:
                 camera_nodes[camera_id] = CameraNode.create(
                     camera_id=camera_id,
                     worker_registry=worker_registry,
-                    camera_shm_dto=camera_group.shm.to_dto().camera_shm_dtos[camera_id],
+                    ring_info=camera_group.ring_infos[camera_id],
                     config=pipeline_config.camera_node_config,
                     ipc=ipc,
                     pubsub=pubsub,
@@ -252,7 +247,7 @@ class RealtimePipeline:
                     camera_group_id=camera_group.id,
                     camera_ids=pipeline_camera_ids,
                     worker_registry=worker_registry,
-                    camera_group_shm_dto=camera_group.shm.to_dto(),
+                    ring_infos=camera_group.ring_infos,
                     config=pipeline_config,
                     ipc=ipc,
                     pubsub=pubsub,
@@ -282,7 +277,7 @@ class RealtimePipeline:
                 camera_group_id=camera_group.id,
                 camera_ids=pipeline_camera_ids,
                 worker_registry=worker_registry,
-                camera_group_shm_dto=camera_group.shm.to_dto(),
+                ring_infos=camera_group.ring_infos,
                 config=pipeline_config,
                 ipc=ipc,
                 pubsub=pubsub,
@@ -337,10 +332,6 @@ class RealtimePipeline:
         )
 
         try:
-            if not self.camera_group.started:
-                logger.debug("Starting camera group...")
-                self.camera_group.start()
-
             self.aggregation_node.start()
 
             # Start the request consumer before camera nodes. Native sessions
@@ -409,7 +400,7 @@ class RealtimePipeline:
                 camera_group_id=self.camera_group.id,
                 camera_ids=list(self.camera_nodes),
                 worker_registry=self.worker_registry,
-                camera_group_shm_dto=self.camera_group.shm.to_dto(),
+                ring_infos=self.camera_group.ring_infos,
                 config=new_config,
                 ipc=self.ipc,
                 pubsub=self.pubsub,

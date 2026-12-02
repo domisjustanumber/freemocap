@@ -79,6 +79,7 @@ class FreemocapApplication:
     _realtime_startup_operation: asyncio.Task | None = field(default=None, init=False, repr=False)
     _realtime_stop_task: asyncio.Task | None = field(default=None, init=False, repr=False)
     _startup_pipeline_owned: bool = field(default=False, init=False, repr=False)
+    _recording_info: RecordingInfo | None = field(default=None, init=False, repr=False)
 
     def __post_init__(self) -> None:
         from freemocap.core.streaming.outputs.registry import builtin_protocols
@@ -128,17 +129,20 @@ class FreemocapApplication:
             await self.camera_group_manager.start_recording_all_groups(
                 recording_info=recording_info,
             )
+            self._recording_info = recording_info
 
     async def stop_recording_all(self) -> RecordingInfo | None:
-        recording_infos = await self.camera_group_manager.stop_recording_all_groups()
-        if len(recording_infos) == 0:
+        take_summaries = await self.camera_group_manager.stop_recording_all_groups()
+        if len(take_summaries) == 0:
             logger.warning("No recordings were stopped.")
             return None
-        if len(recording_infos) > 1:
+        if len(take_summaries) > 1:
             raise NotImplementedError(
                 "Stopping multiple recordings at once is not supported yet."
             )
-        return recording_infos[0][0]
+        # shortcut: SkellyCam returns a TakeSummary, not a RecordingInfo; give back the one passed at start until
+        # SkellyCam says how a take maps to a RecordingInfo.
+        return self._recording_info
 
     # ------------------------------------------------------------------
     # Realtime pipeline operations
@@ -418,9 +422,6 @@ class FreemocapApplication:
         self.realtime_pipeline_manager.shutdown()
         self.posthoc_pipeline_manager.shutdown()
         self.sync_job_manager.shutdown()
-
-    def pause_unpause_pipelines(self) -> None:
-        self.realtime_pipeline_manager.pause_unpause_all()
 
     def close(self) -> None:
         self.global_kill_flag.value = True

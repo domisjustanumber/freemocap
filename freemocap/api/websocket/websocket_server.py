@@ -8,8 +8,8 @@ posthoc-progress sender, the pipeline-timing sender, and the inbound client-mess
 (display sizes, pipeline-timing and frames interest). The FrameRelay
 is the ONE consumer of the pipeline's aggregator output; the camera images ride
 each frame message's image field. Flow control is newest-wins — there is no ack
-window; the inbound frameAcknowledgment carries displayImageSizes only (they
-drive SkellyCam's JPEG downscaling).
+window; the inbound frameAcknowledgment is checked, and its displayImageSizes
+change nothing: the images are SkellyCam's ring JPEGs at their capture size.
 
 The frame message is fully self-contained: convention, calibrated cameras,
 model definitions, instances, trackers, and the image all ride every frame. The
@@ -39,6 +39,11 @@ from freemocap.api.websocket.send_serializer import SendSerializer
 from freemocap.app.freemocap_application import FreemocapApplication, get_freemocap_app
 from freemocap.core.pipeline.realtime.camera_node_config import DEFAULT_DETECTOR_TYPE
 from freemocap.core.pipeline.realtime.camera_node_config import CameraNodeConfig
+from freemocap.core.pipeline.realtime.frame_rings import (
+    encode_group_payload,
+    newest_group_frame_number,
+    read_group_frame,
+)
 from freemocap.core.skeletons.tracked_skeleton_set import build_tracked_skeletons
 from freemocap.core.streaming.message_composer import compose_messages
 from freemocap.pubsub.pubsub_topics import AggregationNodeOutputMessage
@@ -87,7 +92,6 @@ class WebsocketServer:
 
         self._websocket_should_continue = True
         self.ws_tasks: list[asyncio.Task] = []
-        self._display_image_sizes: dict[CameraGroupIdString, dict[str, float]] | None = None
 
         self._frontend_framerate_trackers: dict[CameraGroupIdString, FramerateTracker] = {}
         self._server_framerate_calculators: dict[CameraGroupIdString, FramerateTracker] = {}
@@ -392,23 +396,15 @@ class WebsocketServer:
         pipeline = self._app.realtime_pipeline_manager.pipelines.get(newest.pipeline_id)
         if pipeline is None:
             return await self._await_camera_only_frame()
-        # JPEG resize+encode of every camera is milliseconds of CPU work —
-        # run it off the event loop so the frame sender, log relay, and
-        # framerate relays don't stall behind it each frame.
-        try:
-            payload = await asyncio.to_thread(
-                pipeline.camera_group.get_frontend_payload_by_frame_number,
-                frame_number=newest.frame_number,
-                display_image_sizes=self._display_image_sizes,
-            )
-        except IndexError:
+        reads = pipeline.camera_group.read_group_frame(newest.frame_number)
+        if not reads:
             # Never attach an old result to a newer camera image.
             self._pipeline_frame_cursor = newest.frame_number
             return await self._preview_after_processing_stall()
-        if payload is None:
-            self._pipeline_frame_cursor = newest.frame_number
-            return await self._preview_after_processing_stall()
-        image_bytes, mf_timestamp = payload
+        # A turned image is decoded and encoded again: milliseconds of CPU work, so not on the event loop.
+        mf_timestamp, image_bytes = await asyncio.to_thread(
+            encode_group_payload, newest.frame_number, reads, pipeline.camera_group.ring_infos,
+        )
         await self._ensure_composition(newest)
         self._pipeline_frame_cursor = newest.frame_number
         self._preview_mode = False
@@ -447,18 +443,20 @@ class WebsocketServer:
         """
         self._preview_mode = True
         await self._ensure_composition(None)
-        payloads: dict[
-            CameraGroupIdString, tuple[FrameNumberInt, float, bytes | bytearray | memoryview]
-        ] = await asyncio.to_thread(
-            self._app.camera_group_manager.get_latest_frontend_payloads,
-            if_newer_than=self._camera_frame_cursors,
-            display_image_sizes=self._display_image_sizes,
-        )
-        if not payloads:
+        manager = self._app.camera_group_manager
+        groups = {}
+        # On the event loop: SkellyCam changes and closes the group's ring readers only there.
+        for group in [] if manager.closing else list(manager.camera_groups.values()):
+            frame_number = newest_group_frame_number(group.ring_readers.values())
+            if frame_number <= self._camera_frame_cursors.get(group.id, -1):
+                continue
+            reads = read_group_frame(group.ring_readers, frame_number)
+            if reads:
+                groups[group.id] = (frame_number, reads, dict(group.ring_infos))
+        if not groups:
             return None
-        group_id, (frame_number, mf_timestamp, image_bytes) = max(
-            payloads.items(), key=lambda item: item[1][0]
-        )
+        group_id, (frame_number, reads, ring_infos) = max(groups.items(), key=lambda item: item[1][0])
+        mf_timestamp, image_bytes = await asyncio.to_thread(encode_group_payload, frame_number, reads, ring_infos)
         self._camera_frame_cursors[group_id] = int(frame_number)
         self._record_framerate(
             camera_group_id=group_id,
@@ -718,7 +716,7 @@ class WebsocketServer:
                                 if not isinstance(data, dict):
                                     raise ClientMessageError('Expected a JSON object')
                                 if "frameNumber" in data:
-                                    self._display_image_sizes = FrameAcknowledgment.model_validate(data).display_sizes()
+                                    FrameAcknowledgment.model_validate(data)
                                 elif "pipelineTiming" in data:
                                     self._set_pipeline_timing_wanted(
                                         PipelineTimingInterest.model_validate(data).pipelineTiming)

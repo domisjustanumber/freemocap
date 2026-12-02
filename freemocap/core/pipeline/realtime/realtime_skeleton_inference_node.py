@@ -8,19 +8,11 @@ from queue import Empty
 from concurrent.futures import CancelledError, TimeoutError
 from skellycam.core.ipc.process_management.managed_worker import WorkerMode
 from freemocap.core.pipeline.inference_service import InferenceService, InferenceMode, InferenceRegistration, InferenceRequest
-from freemocap.core.tracking.capture_timing import capture_timestamp_ms
 
-import cv2
 import numpy as np
 from numpy.typing import NDArray
+from skellycam.core.ipc.frame_ring import CameraRingInfo, FrameRingReader, ReadResult
 from skellycam.core.ipc.process_management.worker_registry import WorkerRegistry
-from skellycam.core.ipc.shared_memory.camera_group_shared_memory import (
-    CameraGroupSharedMemory,
-    CameraGroupSharedMemoryDTO,
-)
-from skellycam.core.ipc.shared_memory.camera_shared_memory_ring_buffer import (
-    CameraSharedMemoryRingBuffer,
-)
 from skellycam.core.types.type_overloads import (
     CameraGroupIdString,
     CameraIdString,
@@ -31,6 +23,7 @@ from skellytracker.core.data_primitives.observation import Observation  # noqa: 
 
 from freemocap.core.pipeline.abcs.pipeline_ipc import PipelineIPC
 from freemocap.core.pipeline.abcs.source_node_abc import SourceNode
+from freemocap.core.pipeline.realtime.frame_rings import any_ring_closed, attach_readers, close_readers, upright_bgr
 from freemocap.core.pipeline.realtime.realtime_pipeline_config import RealtimePipelineConfig
 from freemocap.core.pipeline.pipeline_stage_timer import PipelineStageTimer
 from freemocap.core.pipeline.pipeline_timing_events import SkellytrackerTimingEvents, perf_counter_ns, span_event
@@ -76,7 +69,7 @@ class RealtimeSkeletonInferenceNode(SourceNode):
             camera_group_id: CameraGroupIdString,
             camera_ids: list[CameraIdString],
             worker_registry: WorkerRegistry,
-            camera_group_shm_dto: CameraGroupSharedMemoryDTO,
+            ring_infos: dict[CameraIdString, CameraRingInfo],
             config: RealtimePipelineConfig,
             ipc: PipelineIPC,
             pubsub: PubSubTopicManager,
@@ -100,7 +93,7 @@ class RealtimeSkeletonInferenceNode(SourceNode):
                     camera_ids=camera_ids,
                     pipeline_config=config,
                     ipc=ipc,
-                    camera_group_shm_dto=camera_group_shm_dto,
+                    ring_infos=ring_infos,
                     process_frame_number_sub=frame_subscription,
                     pipeline_config_sub=config_subscription,
                     skeleton_result_pub=pubsub.get_publication_queue(SkeletonInferenceResultTopic),
@@ -124,7 +117,7 @@ class RealtimeSkeletonInferenceNode(SourceNode):
             pipeline_config: RealtimePipelineConfig,
             ipc: PipelineIPC,
             shutdown_self_flag: Synchronized,
-            camera_group_shm_dto: CameraGroupSharedMemoryDTO,
+            ring_infos: dict[CameraIdString, CameraRingInfo],
             process_frame_number_sub: TopicSubscriptionQueue,
             pipeline_config_sub: TopicSubscriptionQueue,
             skeleton_result_pub: TopicPublicationQueue,
@@ -134,21 +127,8 @@ class RealtimeSkeletonInferenceNode(SourceNode):
         logger.debug(f"RealtimeSkeletonInferenceNode [{camera_group_id}] initializing")
 
         with ExitStack() as cleanup:
-            camera_group_shm = CameraGroupSharedMemory.recreate(
-                shm_dto=camera_group_shm_dto,
-                read_only=True,
-            )
-            cleanup.callback(camera_group_shm.close)
-            camera_shms: dict[CameraIdString, CameraSharedMemoryRingBuffer] = {
-                camera_id: CameraSharedMemoryRingBuffer.recreate(
-                    dto=camera_group_shm_dto.camera_shm_dtos[camera_id],
-                    read_only=True,
-                )
-                for camera_id in camera_ids
-            }
-
-            for camera_shm in camera_shms.values():
-                cleanup.callback(camera_shm.close)
+            readers = attach_readers({camera_id: ring_infos[camera_id] for camera_id in camera_ids})
+            cleanup.callback(close_readers, readers)
 
             log_pipeline_times = pipeline_config.log_pipeline_times
             timer = (
@@ -176,9 +156,8 @@ class RealtimeSkeletonInferenceNode(SourceNode):
                 preprocess=pipeline_config.skeleton_inference_node_config.preprocess,
             ))
 
-            frame_recarrays: dict[CameraIdString, np.recarray | None] = {
-                cam_id: None for cam_id in camera_ids
-            }
+            # The old tracker of the benchmark takes BGR arrays; skellytracker's pipeline decodes the ring JPEG itself.
+            decode = pipeline_config.skeleton_inference_node_config.legacy_tracker_benchmark  # Deleted at skellytracker stage 2.4 (legacy tracker benchmark).
 
             try:
                 logger.debug(
@@ -215,10 +194,10 @@ class RealtimeSkeletonInferenceNode(SourceNode):
                     if dropped_count and timer is not None:
                         timer.record("dropped_frames", float(dropped_count))
 
-                    if not camera_group_shm.valid:
+                    if any_ring_closed(readers.values()):
                         logger.debug(
                             f"RealtimeSkeletonInferenceNode [{camera_group_id}] "
-                            f"shared memory invalidated, exiting"
+                            f"frame ring closed, exiting"
                         )
                         break
 
@@ -232,11 +211,10 @@ class RealtimeSkeletonInferenceNode(SourceNode):
 
                     # ---- Read N images from per-camera ring buffers ----
                     t_read_ns = perf_counter_ns() if timer is not None else 0
-                    images, ordered_camera_ids = _read_frames(
-                        camera_ids=camera_ids,
-                        camera_shms=camera_shms,
-                        frame_recarrays=frame_recarrays,
+                    images, timestamps_ms, rotations_deg = _read_frames(
+                        readers=readers,
                         requested_frame_number=requested_frame_number,
+                        decode=decode,
                     )
                     if timer is not None:
                         timer.record_task_event(_batch_event(
@@ -253,12 +231,8 @@ class RealtimeSkeletonInferenceNode(SourceNode):
 
                     # ---- Batched skeleton inference ----
                     t_inf_ns = perf_counter_ns() if timer is not None else 0
-                    images_dict = {
-                        cam_id: img
-                        for cam_id, img in zip(ordered_camera_ids, images)
-                    }
-                    result = client.submit(InferenceRequest(frame_number=requested_frame_number, images=images_dict,
-                        timestamps_ms={cam_id: capture_timestamp_ms(frame_recarrays[cam_id]) for cam_id in ordered_camera_ids}))
+                    result = client.submit(InferenceRequest(frame_number=requested_frame_number, images=images,
+                        timestamps_ms=timestamps_ms, rotations_deg=rotations_deg))
                     observations = _await_inference_result(result, ipc, shutdown_self_flag)
                     if observations is None:
                         return
@@ -329,46 +303,23 @@ def _await_inference_result(result, ipc, shutdown_self_flag):
 
 def _read_frames(
         *,
-        camera_ids: list[CameraIdString],
-        camera_shms: dict[CameraIdString, CameraSharedMemoryRingBuffer],
-        frame_recarrays: dict[CameraIdString, np.recarray | None],
+        readers: dict[CameraIdString, FrameRingReader],
         requested_frame_number: int,
-) -> tuple[list[NDArray[np.uint8]], list[CameraIdString]]:
-    """Read frame `requested_frame_number` from each camera's ring buffer."""
-    images: list[NDArray[np.uint8]] = []
-    ordered_camera_ids: list[CameraIdString] = []
+        decode: bool,
+) -> tuple[dict[CameraIdString, bytes | NDArray[np.uint8]], dict[CameraIdString, float], dict[CameraIdString, int] | None]:
+    """The image, capture time (ms) and rotation of frame `requested_frame_number` of each camera that has it.
 
-    for camera_id in camera_ids:
-        camera_shm = camera_shms[camera_id]
-        try:
-            frame_recarray = camera_shm.get_data_by_index(
-                index=requested_frame_number,
-                rec_array=frame_recarrays[camera_id],
-            )
-        except Exception as e:
-            logger.debug(
-                f"Could not read frame {requested_frame_number} from camera "
-                f"{camera_id}: {e!r}"
-            )
+    A camera whose ring has no image of that frame is left out. Decoded images are already turned, so they have
+    no rotations."""
+    images: dict[CameraIdString, bytes | NDArray[np.uint8]] = {}
+    timestamps_ms: dict[CameraIdString, float] = {}
+    rotations_deg: dict[CameraIdString, int] = {}
+    for camera_id, reader in readers.items():
+        read = reader.read(requested_frame_number)
+        if read.result is not ReadResult.OK:
+            logger.debug(f"Could not read frame {requested_frame_number} from camera {camera_id}: {read.result.name}")
             continue
-        frame_recarrays[camera_id] = frame_recarray
-
-        actual_frame_number = int(frame_recarray.frame_metadata.frame_number[0])
-        if actual_frame_number != requested_frame_number:
-            # Live buffers can advance while a request waits for inference.
-            # Omit an unavailable frame rather than labeling another ordinal as it.
-            continue
-
-        rotation = frame_recarray.frame_metadata.camera_info.rotation
-        if rotation != -1:
-            image = cv2.rotate(
-                src=frame_recarray.image[0],
-                rotateCode=rotation[0],
-            )
-        else:
-            image = frame_recarray.image[0]
-
-        images.append(image)
-        ordered_camera_ids.append(camera_id)
-
-    return images, ordered_camera_ids
+        images[camera_id] = upright_bgr(read) if decode else read.payload
+        timestamps_ms[camera_id] = read.arrival_ns / 1e6
+        rotations_deg[camera_id] = read.rotation_cw_deg
+    return images, timestamps_ms, None if decode else rotations_deg

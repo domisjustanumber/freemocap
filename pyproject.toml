@@ -26,6 +26,7 @@ dependencies = [
     "cbor2>=5.6.0",
     "av==19.0.2",  # the skellycam pin; freemocap imports it directly
     "pylsl>=1.18.6,<2",
+    "freemocap-stream",  # the image payload layout of the frame message (packages/freemocap-stream)
     #sub-skellies
     "freemocap_blender_addon",
     "skellycam",
@@ -52,6 +53,7 @@ skelly_synchronize = { path = "../skellysync", editable = true }
 
 skellylogs = { path = "../utils/skellylogs", editable = true }
 skellypings = { path = "../utils/skellypings", editable = true }
+freemocap-stream = { path = "packages/freemocap-stream", editable = true }
 
 # Clone/switch metadata for the workspace tools; UV installs the paths above.
 [tool.freemocap.workspace.sources]

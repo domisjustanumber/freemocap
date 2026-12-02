@@ -34,11 +34,7 @@ from freemocap.tools.datasets.preparation import file_digest
 
 
 def shared_memory_names(group):
-    names = []
-    for camera in group.shm.to_dto().camera_shm_dtos.values():
-        for element in (camera.ring_shm_dto, camera.last_written_index_shm_dto, camera.last_read_index_shm_dto):
-            names.extend((element.shm_name, element.shm_valid_name, element.first_written_shm_name))
-    return names
+    return [info.jpeg_ring_name for info in group.ring_infos.values()]
 
 
 @pytest.mark.e2e

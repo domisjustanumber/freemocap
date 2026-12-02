@@ -8,7 +8,6 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
-from skellycam.core.types.numpy_record_dtypes import FRAME_METADATA_DTYPE
 from skellytracker.core.data_primitives.observation import Observation
 
 from freemocap.core.pipeline.realtime import realtime_skeleton_inference_node as inference_module
@@ -99,24 +98,20 @@ def test_inference_loop_skips_paused_frames_and_resumes_without_reregistering() 
     service = Mock()
     service.register.return_value = client
 
-    def read_frames(*, frame_recarrays, requested_frame_number, **kwargs):
-        record = np.zeros(1, dtype=[('frame_metadata', FRAME_METADATA_DTYPE)]).view(np.recarray)
-        record.frame_metadata.timestamps.pre_frame_grab_ns = requested_frame_number * 100_000_000
-        record.frame_metadata.timestamps.post_frame_grab_ns = requested_frame_number * 100_000_000 + 2_000_000
-        frame_recarrays['selected'] = record
-        return [np.zeros((2, 2, 3), dtype=np.uint8)], ['selected']
+    def read_frames(*, requested_frame_number, **kwargs):
+        return ({'selected': np.zeros((2, 2, 3), dtype=np.uint8)},
+                {'selected': requested_frame_number * 100 + 1.0}, None)
 
     with (
         patch.object(inference_module, 'wait_1ms', side_effect=tick),
-        patch.object(inference_module.CameraGroupSharedMemory, 'recreate', return_value=Mock(valid=True)),
-        patch.object(inference_module.CameraSharedMemoryRingBuffer, 'recreate', return_value=Mock(spec=inference_module.CameraSharedMemoryRingBuffer)),
+        patch.object(inference_module, 'attach_readers', return_value={}),
         patch.object(inference_module, 'InferenceRegistration'),
         patch.object(inference_module, '_read_frames', side_effect=read_frames) as read,
     ):
         unwrap(RealtimeSkeletonInferenceNode._run)(
             camera_group_id='group', camera_ids=['selected'], pipeline_config=config,
             ipc=Mock(should_continue=True, pipeline_id='live'), shutdown_self_flag=shutdown,
-            camera_group_shm_dto=Mock(camera_shm_dtos={'selected': Mock()}),
+            ring_infos={'selected': Mock(spec=inference_module.CameraRingInfo)},
             process_frame_number_sub=frames, pipeline_config_sub=updates,
             skeleton_result_pub=outputs, timing_pub=Mock(), inference_service=service,
         )

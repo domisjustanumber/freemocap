@@ -2,13 +2,13 @@
 
 The realtime pipeline is built around a live ``CameraGroup``, but it only ever
 reads four things off it: ``ipc.global_kill_flag``, ``configs``, ``id`` and
-``shm.to_dto()``. The camera nodes and aggregator then ``recreate()`` the *real*
-skellycam shared memory from that DTO.
+``ring_infos``. The camera nodes and aggregator then attach readers to the *real*
+skellycam frame rings by those names.
 
-So instead of mocking the shared memory, we create the **real**
-``CameraGroupSharedMemory`` and feed it frames read from recorded videos — the
-camera nodes, aggregator, triangulation, filtering and skeleton-fitting all run
-unmodified. We fake only the camera-capture step, not the IPC / shm / processing
+So instead of mocking the rings, we create **real** skellycam JPEG frame rings
+and feed them frames read from recorded videos, encoded as JPEG — the camera
+nodes, aggregator, triangulation, filtering and skeleton-fitting all run
+unmodified. We fake only the camera-capture step, not the IPC / ring / processing
 path. (Camera capture itself is trusted and not under test here.)
 
 ``MockCameraGroup`` subclasses the real ``CameraGroup`` so it satisfies the
@@ -20,16 +20,13 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
+import cv2
 import numpy as np
 from skellycam.core.camera.config.camera_config import CameraConfig, CameraConfigs
 from skellycam.core.camera.config.image_resolution import ImageResolution
 from skellycam.core.camera.config.image_rotation_types import RotationTypes
 from skellycam.core.camera_group.camera_group import CameraGroup
-from skellycam.core.ipc.shared_memory.camera_group_shared_memory import CameraGroupSharedMemory
-from skellycam.core.ipc.shared_memory.camera_shared_memory_ring_buffer import CameraSharedMemoryRingBuffer
-from skellycam.core.timestamps.timebase_mapping import TimebaseMapping
-from skellycam.core.types.frame_dtype_factories import create_frame_dtype
-from skellycam.core.types.type_overloads import CameraIdString
+from skellycam.core.ipc.frame_ring import NO_SAMPLE_NS, FrameRingWriter, camera_ring_info, create_session_rings
 from skellycam.utilities.create_camera_group_id import create_camera_group_id
 
 from freemocap.core.pipeline.posthoc.video_group_helper import VideoGroupHelper
@@ -39,8 +36,8 @@ from freemocap.core.reconstruction.recording_timing import RecordingGroupTiming
 def build_camera_configs_from_videos(video_group: VideoGroupHelper) -> CameraConfigs:
     """One CameraConfig per video, matching each video's actual resolution.
 
-    The shm image shape is derived from these configs, so they MUST match the
-    frames we later write or ``put_frame`` will raise on a dtype/shape mismatch.
+    The ring sizes are derived from these configs, so they MUST match the
+    frames we later write.
     """
     configs: CameraConfigs = {}
     for index, (camera_id, helper) in enumerate(video_group.videos.items()):
@@ -67,7 +64,7 @@ class _MockCameraGroupIPC:
 
 
 class MockCameraGroup(CameraGroup):
-    """Subclass of CameraGroup that feeds recorded-video frames into real shm."""
+    """Subclass of CameraGroup that feeds recorded-video frames into real frame rings."""
 
     @classmethod
     def create(cls, *, synchronized_videos_dir, global_kill_flag, recording_folder=None) -> "MockCameraGroup":
@@ -75,7 +72,7 @@ class MockCameraGroup(CameraGroup):
         if not paths:
             raise FileNotFoundError(f"No .mp4 videos found in {synchronized_videos_dir}")
         video_group = VideoGroupHelper.from_video_paths(video_paths=paths)
-        buffers = {}
+        rings, writers = {}, {}
         try:
             for helper in video_group.videos.values():
                 helper.cache.max_size_mb = 8  # Sequential replay does not need a recording-sized cache.
@@ -91,19 +88,14 @@ class MockCameraGroup(CameraGroup):
             origin_ns = time.perf_counter_ns()
             capture_times = {camera: origin_ns + np.rint((np.asarray(item.timestamps_s) - origin_s) * 1e9).astype(np.int64)
                              for camera, item in recording_timing.cameras.items()}
-            timebase_mapping = TimebaseMapping()
-            # Lockstep replay needs only a few slots, not the capture default of 1 GiB/camera.
-            for camera_id, config in configs.items():
-                buffers[camera_id] = CameraSharedMemoryRingBuffer.create(
-                    example_data=np.recarray(1, dtype=create_frame_dtype(config)),
-                    read_only=False, ring_buffer_length=4,
-                )
-            shm = CameraGroupSharedMemory(camera_shms=buffers, camera_configs=configs,
-                                          read_only=False, original=True)
+            # Lockstep replay needs only a few slots: 0.2 s of history.
+            rings = create_session_rings(configs, history_s=0.2)
+            writers = {camera_id: FrameRingWriter.attach(ring.name) for camera_id, ring in rings.items()}
         except BaseException:
-            for buffer in buffers.values():
-                buffer.unlink()
-                buffer.close()
+            for writer in writers.values():
+                writer.close()
+            for ring in rings.values():
+                ring.close_and_unlink()
             video_group.close()
             raise
 
@@ -115,15 +107,14 @@ class MockCameraGroup(CameraGroup):
         )
         self.configs = configs
         self.cameras = None  # unused: realtime create/start/driver never touch it
-        self.shm = shm
-        self.started = True  # so RealtimePipeline.start() skips camera_group.start()
-        self._audio_recorder = None
+        self.rings = rings
+        self.ring_infos = {camera_id: camera_ring_info(configs[camera_id], ring) for camera_id, ring in rings.items()}
+        self.started = True
         # mock-only state
+        self._writers = writers
         self._video_group = video_group
-        self._timebase_mapping = timebase_mapping
         self.recording_timing = recording_timing
         self.capture_times_ns = capture_times
-        self._frame_recarrays: dict[CameraIdString, np.recarray] = {}
         self._next_frame = 0
         return self
 
@@ -134,32 +125,11 @@ class MockCameraGroup(CameraGroup):
     def frame_count(self) -> int:
         return self._video_group.frame_count
 
-    def start(self) -> None:
-        # shm is created eagerly in ``create``; nothing to start.
-        self.started = True
-
-    def _recarray_for(self, camera_id: CameraIdString) -> np.recarray:
-        """One reusable frame recarray per camera, with camera_info baked in.
-
-        Mirrors how a real camera sets up its frame buffer once (see
-        ``CameraSharedMemoryRingBuffer.from_config``) and only mutates the image,
-        frame number and timestamps per frame.
-        """
-        rec = self._frame_recarrays.get(camera_id)
-        if rec is None:
-            config = self.configs[camera_id]
-            rec = np.recarray(1, dtype=create_frame_dtype(config))
-            rec.frame_metadata.camera_info = config.to_frame_camera_info()[0]
-            rec.frame_metadata.timebase_mapping = self._timebase_mapping.to_numpy_record_array()[0]
-            self._frame_recarrays[camera_id] = rec
-        return rec
-
     def write_frame(self, frame_index: int) -> None:
-        """Read ``frame_index`` from every video and write it into shared memory.
+        """Read ``frame_index`` from every video and write it into the rings as a JPEG.
 
-        Frames are written sequentially from 0, so the ring-buffer write index
-        equals ``frame_index`` and the metadata frame_number matches what the
-        aggregator requests (``latest_multiframe_number``).
+        Frames are written sequentially from 0, so each ring's frame number
+        equals ``frame_index``, as the lockstep gate of a camera group makes it.
         """
         if frame_index != self._next_frame or frame_index >= self.frame_count:
             raise ValueError(f"Expected next replay frame {self._next_frame}, got {frame_index}")
@@ -171,25 +141,26 @@ class MockCameraGroup(CameraGroup):
                     f"Camera {camera_id} frame {frame_index} has shape {image.shape}, "
                     f"expected {config.image_shape}"
                 )
-            rec = self._recarray_for(camera_id)
-            rec.image[0] = image
-            rec.frame_metadata.frame_number[0] = frame_index
-            capture_ns = self.capture_times_ns[camera_id][frame_index]
-            rec.frame_metadata.timestamps.pre_frame_grab_ns[0] = capture_ns
-            rec.frame_metadata.timestamps.post_frame_grab_ns[0] = capture_ns
-            rec.frame_metadata.timestamps.pre_copy_to_camera_shm_ns[0] = time.perf_counter_ns()
-            rec.frame_metadata.timestamps.post_copy_to_camera_shm_ns[0] = time.perf_counter_ns()
-            self.shm.camera_shms[camera_id].put_frame(frame_rec_array=rec, overwrite=True)
+            ok, jpeg = cv2.imencode('.jpg', image, (cv2.IMWRITE_JPEG_QUALITY, 95))
+            if not ok:
+                raise RuntimeError(f"JPEG encoding failed for camera {camera_id} frame {frame_index}")
+            self._writers[camera_id].write(jpeg.tobytes(), frame_number=frame_index,
+                                           arrival_ns=int(self.capture_times_ns[camera_id][frame_index]),
+                                           sample_ns=NO_SAMPLE_NS, source_frame_number=frame_index, flags=0,
+                                           rotation_cw_deg=0)
         self._next_frame += 1
 
     def close(self) -> None:
         try:
-            self.shm.unlink_and_close()
+            for writer in self._writers.values():
+                writer.close()
+            for ring in self.rings.values():
+                ring.close_and_unlink()
         finally:
             self._video_group.close()
 
     def __repr__(self) -> str:
-        # Cheap repr: NEVER recurse into the multi-GB shm / numpy ring buffers.
+        # Cheap repr: NEVER recurse into the rings.
         # (A giant recursive repr here previously blew the C stack when beartype
         # tried to format a type-violation error.)
         return (

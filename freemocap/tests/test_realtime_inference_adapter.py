@@ -15,11 +15,10 @@ from freemocap.core.pipeline.realtime.camera_node_config import CameraNodeConfig
 from freemocap.core.pipeline.realtime.realtime_pipeline_config import RealtimePipelineConfig
 from freemocap.core.pipeline.realtime.realtime_skeleton_inference_node import RealtimeSkeletonInferenceNode
 from freemocap.pubsub.pubsub_topics import ProcessFrameNumberMessage
-from skellycam.core.ipc.shared_memory.camera_group_shared_memory import CameraGroupSharedMemoryDTO
-from skellycam.core.ipc.shared_memory.camera_shared_memory_ring_buffer import CameraSharedMemoryRingBuffer
-from skellycam.core.ipc.shared_memory.ring_buffer_shared_memory import SharedMemoryRingBufferDTO
-from skellycam.core.types.numpy_record_dtypes import FRAME_METADATA_DTYPE
+from skellycam.core.ipc.frame_ring import CameraRingInfo
 from skellytracker.core.data_primitives.observation import Observation
+
+from freemocap.tests.pipelines.mocks.rings import jpeg, jpeg_rings, write
 
 
 class RealtimeInferenceAdapterTests(unittest.TestCase):
@@ -35,22 +34,11 @@ class RealtimeInferenceAdapterTests(unittest.TestCase):
                 client = service.register.return_value
                 client.failure = None
                 camera_ids = ["left", "right", "overhead"]
-                dto = Mock(spec=CameraGroupSharedMemoryDTO)
-                dto.camera_shm_dtos = dict.fromkeys(camera_ids, Mock())
-                images = [np.zeros((8, 12, 3), dtype=np.uint8) for _ in camera_ids]
-
-                def read_frames(*, frame_recarrays, **kwargs):
-                    for index, camera_id in enumerate(camera_ids):
-                        record = np.zeros(1, dtype=[('frame_metadata', FRAME_METADATA_DTYPE)]).view(np.recarray)
-                        record.frame_metadata.timestamps.pre_frame_grab_ns = 1_000_000_000 + index * 2_000_000
-                        record.frame_metadata.timestamps.post_frame_grab_ns = 1_002_000_000 + index * 2_000_000
-                        frame_recarrays[camera_id] = record
-                    return images, camera_ids
 
                 def infer(request: InferenceRequest) -> Future[dict[str, Observation]]:
                     future: Future[dict[str, Observation]] = Future()
                     future.set_result({key: Observation(frame_number=request.frame_number,
-                        image_size=image.shape[:2], stages={}) for key, image in request.images.items()})
+                        image_size=(48, 64), stages={}) for key in request.images})
                     ipc.shutdown_pipeline()
                     return future
 
@@ -58,19 +46,23 @@ class RealtimeInferenceAdapterTests(unittest.TestCase):
                 config = RealtimePipelineConfig(camera_node_config={"detector_type": detector})
                 requests.put(ProcessFrameNumberMessage(frame_number=7))
                 try:
-                    with patch("freemocap.core.pipeline.realtime.realtime_skeleton_inference_node.CameraGroupSharedMemory.recreate"), \
-                         patch("freemocap.core.pipeline.realtime.realtime_skeleton_inference_node.CameraSharedMemoryRingBuffer.recreate", return_value=Mock(spec=CameraSharedMemoryRingBuffer)), \
-                         patch("freemocap.core.pipeline.realtime.realtime_skeleton_inference_node._read_frames", side_effect=read_frames):
+                    with jpeg_rings(camera_ids) as (_, writers, ring_infos):
+                        for index, camera_id in enumerate(camera_ids):
+                            write(writers[camera_id], 7, jpeg(), arrival_ns=1_001_000_000 + index * 2_000_000,
+                                  rotation=90 * index)
                         RealtimeSkeletonInferenceNode._run(camera_group_id="group", camera_ids=camera_ids,
                             pipeline_config=config, ipc=ipc, shutdown_self_flag=multiprocessing.Value("b", False),
-                            camera_group_shm_dto=dto, process_frame_number_sub=requests,
+                            ring_infos=ring_infos, process_frame_number_sub=requests,
                             pipeline_config_sub=configs, skeleton_result_pub=results, timing_pub=timings,
                             inference_service=service)
                     result = results.get(timeout=2)
                     self.assertEqual(result.frame_number, 7)
                     self.assertEqual(set(result.per_camera_skeleton), set(camera_ids))
-                    self.assertEqual(client.submit.call_args.args[0].timestamps_ms,
-                                     {"left": 1001.0, "right": 1003.0, "overhead": 1005.0})
+                    request = client.submit.call_args.args[0]
+                    self.assertEqual(request.timestamps_ms, {"left": 1001.0, "right": 1003.0, "overhead": 1005.0})
+                    # skellytracker gets the ring JPEG untouched and turns it itself.
+                    self.assertEqual(request.images, dict.fromkeys(camera_ids, jpeg()))
+                    self.assertEqual(request.rotations_deg, {"left": 0, "right": 90, "overhead": 180})
                     registration = service.register.call_args.args[0]
                     self.assertEqual(registration.mode, InferenceMode.REALTIME)
                     self.assertEqual((registration.detector_type, registration.camera_ids), (detector, tuple(camera_ids)))
@@ -106,9 +98,7 @@ class RealtimeTimingEventTests(unittest.TestCase):
         client = service.register.return_value
         client.failure = None
         camera_ids = ["left", "right"]
-        dto = Mock(spec=CameraGroupSharedMemoryDTO)
-        dto.camera_shm_dtos = dict.fromkeys(camera_ids, Mock())
-        images = [np.zeros((8, 12, 3), dtype=np.uint8) for _ in camera_ids]
+        images = dict.fromkeys(camera_ids, np.zeros((8, 12, 3), dtype=np.uint8))
 
         def infer(request: InferenceRequest) -> Future[dict[str, Observation]]:
             # As the service runs it: skellytracker's sink records reach the deque before the future resolves.
@@ -126,14 +116,13 @@ class RealtimeTimingEventTests(unittest.TestCase):
         client.submit.side_effect = infer
         requests.put(ProcessFrameNumberMessage(frame_number=7))
         node = "freemocap.core.pipeline.realtime.realtime_skeleton_inference_node"
-        with patch(f"{node}.CameraGroupSharedMemory.recreate"), \
-             patch(f"{node}.CameraSharedMemoryRingBuffer.recreate", return_value=Mock(spec=CameraSharedMemoryRingBuffer)), \
-             patch(f"{node}._read_frames", return_value=(images, camera_ids)), \
-             patch(f"{node}.capture_timestamp_ms", return_value=1.0), \
+        with patch(f"{node}.attach_readers", return_value={}), \
+             patch(f"{node}._read_frames", return_value=(images, dict.fromkeys(camera_ids, 1.0), None)), \
              patch(f"{node}.PipelineStageTimer", partial(PipelineStageTimer, flush_interval=0.0)):
             RealtimeSkeletonInferenceNode._run(camera_group_id="group", camera_ids=camera_ids,
                 pipeline_config=RealtimePipelineConfig(log_pipeline_times=True), ipc=self.ipc,
-                shutdown_self_flag=multiprocessing.Value("b", False), camera_group_shm_dto=dto,
+                shutdown_self_flag=multiprocessing.Value("b", False),
+                ring_infos=dict.fromkeys(camera_ids, Mock(spec=CameraRingInfo)),
                 process_frame_number_sub=requests, pipeline_config_sub=configs, skeleton_result_pub=results,
                 timing_pub=timings, inference_service=service)
         message = timings.get(timeout=5)
@@ -149,24 +138,19 @@ class RealtimeTimingEventTests(unittest.TestCase):
 
     def test_camera_node_flushes_one_charuco_detection_event(self) -> None:
         requests, configs, outputs, timings = self.queues(4)
-        record = np.zeros(1, dtype=[("frame_metadata", FRAME_METADATA_DTYPE), ("image", np.uint8, (8, 12, 3))]).view(np.recarray)
-        record.frame_metadata.frame_number = 4
-        record.frame_metadata.camera_info.camera_id = "left"
-        record.frame_metadata.camera_info.rotation = -1
-        shm = Mock(spec=CameraSharedMemoryRingBuffer, valid=True)
-        shm.get_data_by_index.return_value = record
         requests.put(ProcessFrameNumberMessage(frame_number=4))
         node = "freemocap.core.pipeline.realtime.camera_node"
-        with patch(f"{node}.CameraSharedMemoryRingBuffer.recreate", return_value=shm), \
+        with jpeg_rings(["left"]) as (_, writers, ring_infos), \
              patch(f"{node}.create_charuco_detector"), \
              patch(f"{node}.board_observation", side_effect=lambda *args: self.ipc.shutdown_pipeline()), \
-             patch(f"{node}.capture_timestamp", return_value=1.0), \
-             patch(f"{node}.camera_capture_timestamp_ns", return_value=1), \
              patch(f"{node}.PipelineStageTimer", partial(PipelineStageTimer, flush_interval=0.0)):
+            write(writers["left"], 4, jpeg(), arrival_ns=2_000_000_000)
             CameraNode._run(camera_id="left", ipc=self.ipc, config=CameraNodeConfig(charuco_tracking_enabled=True),
                             process_frame_number_sub=requests, pipeline_config_sub=configs, camera_output_pub=outputs,
                             timing_pub=timings, shutdown_self_flag=multiprocessing.Value("b", False),
-                            camera_shm_dto=Mock(spec=SharedMemoryRingBufferDTO), log_pipeline_times=True)
+                            ring_info=ring_infos["left"], log_pipeline_times=True)
+        output = outputs.get(timeout=5)
+        self.assertEqual((output.frame_number, output.capture_timestamp_ns, output.capture_timestamp_s), (4, 2_000_000_000, 2.0))
         message = timings.get(timeout=5)
         (event,) = message.events
         self.assertEqual((event.task_id, event.stage, event.camera_id, event.frame_number),

@@ -151,24 +151,23 @@ def test_camera_node_startup_failure_closes_initialized_resources():
     import multiprocessing
     from multiprocessing.queues import Queue
     from freemocap.core.pipeline.realtime import camera_node as camera
-    memory = Mock(spec=camera.CameraSharedMemoryRingBuffer)
-    memory.valid = True
+    reader = Mock(spec=camera.FrameRingReader)
     board = Mock()
     ipc = Mock(spec=camera.PipelineIPC)
     ipc.should_continue = True
     frames = Mock(spec=Queue)
     frames.get.side_effect = RuntimeError('frame read failed')
     config = camera.CameraNodeConfig(charuco_tracking_enabled=True)
-    with patch.object(camera.CameraSharedMemoryRingBuffer, 'recreate', return_value=memory), \
+    with patch.object(camera.FrameRingReader, 'attach', return_value=reader), \
          patch.object(camera, 'create_charuco_detector', return_value=board):
         with pytest.raises(RuntimeError, match='frame read failed'):
             camera.CameraNode._run(camera_id='camera', config=config, ipc=ipc,
-                camera_shm_dto=Mock(spec=camera.SharedMemoryRingBufferDTO),
+                ring_info=Mock(spec=camera.CameraRingInfo, jpeg_ring_name='ring'),
                 shutdown_self_flag=multiprocessing.Value('b', False),
                 process_frame_number_sub=frames, pipeline_config_sub=Mock(spec=Queue, **{'get_nowait.side_effect': queue.Empty}),
                 camera_output_pub=Mock(spec=Queue), timing_pub=Mock(spec=Queue))
     board.close.assert_called_once()
-    memory.close.assert_called_once()
+    reader.close.assert_called_once()
     ipc.shutdown_pipeline.assert_called_once()
 
 

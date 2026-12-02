@@ -1,4 +1,7 @@
-"""Camera-only frame polling uses SkellyCam's group-local cursor contract."""
+"""Camera-only frame polling uses a group-local cursor over the group's frame rings.
+
+The frame-ring reads are replaced: a fake group's newest group frame is its `frame_number`, and a payload is
+b"matched" for a processed frame's reads and b"image" for a camera-only frame's reads."""
 
 import asyncio
 from dataclasses import dataclass
@@ -29,16 +32,16 @@ from freemocap.core.streaming.producers.producer_contexts import StreamContext
 class CameraPayload:
     id: str
     frame_number: int
+    ring_infos = {}
 
-    def get_latest_frontend_payload(
-        self,
-        *,
-        if_newer_than: int,
-        display_image_sizes: dict[str, dict[str, float]] | None,
-    ) -> tuple[int, float, memoryview] | None:
-        if self.frame_number <= if_newer_than:
-            return None
-        return self.frame_number, float(self.frame_number), memoryview(b"image")
+    @property
+    def ring_readers(self):
+        return {"camera": self}
+
+
+def capture_group(read_group_frame):
+    """A pipeline's capture view whose reads of a processed frame give a b"matched" payload."""
+    return SimpleNamespace(read_group_frame=read_group_frame, ring_infos={})
 
 
 @pytest.fixture
@@ -51,6 +54,12 @@ def server(monkeypatch: pytest.MonkeyPatch) -> WebsocketServer:
     app.startup_status = RealtimeStartupStatus()
     app.inference_service = SimpleNamespace(has_result=Mock(return_value=True))
     monkeypatch.setattr(websocket_server, "get_freemocap_app", lambda: app)
+    monkeypatch.setattr(websocket_server, "newest_group_frame_number",
+                        lambda readers: min(reader.frame_number for reader in readers))
+    monkeypatch.setattr(websocket_server, "read_group_frame", lambda readers, frame_number: {"camera": frame_number})
+    monkeypatch.setattr(websocket_server, "encode_group_payload",
+                        lambda frame_number, reads, ring_infos: (float(frame_number),
+                                                                 b"matched" if "matched" in reads else b"image"))
     monkeypatch.setattr(
         WebsocketServer,
         "_compose_current",
@@ -173,7 +182,7 @@ async def test_preview_during_model_loading_upgrades_to_matching_processed_frame
     server._app.inference_service = inference
     camera = CameraPayload(id="capture", frame_number=100)
     server._app.camera_group_manager.camera_groups = {"capture": camera}
-    capture = SimpleNamespace(get_frontend_payload_by_frame_number=Mock(return_value=(b"matched", 9.25)))
+    capture = capture_group(Mock(return_value={"matched": object()}))
     pipeline = SimpleNamespace(alive=True, config=RealtimePipelineConfig(), camera_group=capture)
     server._app.realtime_pipeline_manager = SimpleNamespace(pipelines={"live": pipeline})
     output = Mock(spec=AggregationNodeOutputMessage, pipeline_id="live", camera_group_id="capture", frame_number=9,
@@ -185,7 +194,7 @@ async def test_preview_during_model_loading_upgrades_to_matching_processed_frame
     assert preview.frame_number == 100 and preview.timestamp == 100.0
     assert preview.aggregator_output is None and bytes(preview.image_payload) == b"image"
     server._app.get_latest_aggregator_outputs.assert_not_called()
-    capture.get_frontend_payload_by_frame_number.assert_not_called()
+    capture.read_group_frame.assert_not_called()
     server._app.wait_for_realtime_result.assert_not_awaited()
     server._ensure_composition.assert_awaited_with(None)
 
@@ -195,15 +204,13 @@ async def test_preview_during_model_loading_upgrades_to_matching_processed_frame
     timeout_preview = await server._await_next_frame()
     assert timeout_preview.aggregator_output is None and timeout_preview.frame_number == 101
     assert server._pipeline_frame_cursor == -1
-    capture.get_frontend_payload_by_frame_number.assert_not_called()
+    capture.read_group_frame.assert_not_called()
     # Non-None includes a valid empty/no-person observation: visibility is not readiness.
     output.camera_node_outputs = {"camera": SimpleNamespace(skeleton_observation=SimpleNamespace(stages={}))}
     processed = await server._await_next_frame()
     assert processed.aggregator_output is output and processed.frame_number == 9
-    assert processed.timestamp == 9.25 and processed.image_payload == b"matched"
-    capture.get_frontend_payload_by_frame_number.assert_called_once_with(
-        frame_number=9, display_image_sizes=server._display_image_sizes,
-    )
+    assert processed.timestamp == 9.0 and processed.image_payload == b"matched"
+    capture.read_group_frame.assert_called_once_with(9)
     assert server._camera_frame_cursors == {"capture": 101}
     assert server._pipeline_frame_cursor == 9
 
@@ -231,14 +238,11 @@ async def test_preview_during_model_loading_upgrades_to_matching_processed_frame
     camera.frame_number = 104
     after_failure = await server._await_next_frame()
     assert after_failure.aggregator_output is None and after_failure.frame_number == 104
-    assert capture.get_frontend_payload_by_frame_number.call_count == 2
+    assert capture.read_group_frame.call_count == 2
 
 
-@pytest.mark.parametrize("expired", [False, True])
-async def test_missing_matched_image_preserves_startup_preview(server: WebsocketServer, expired: bool) -> None:
-    capture = SimpleNamespace(get_frontend_payload_by_frame_number=Mock(
-        side_effect=IndexError("expired") if expired else None, return_value=None,
-    ))
+async def test_missing_matched_image_preserves_startup_preview(server: WebsocketServer) -> None:
+    capture = capture_group(Mock(return_value={}))  # the ring has no image of that frame any more
     config = RealtimePipelineConfig()
     config.camera_node_config.skeleton_tracking_enabled = False
     server._app.realtime_pipeline_manager = SimpleNamespace(
@@ -298,9 +302,7 @@ def retained_pipeline(server):
     pipeline.aggregation_node = SimpleNamespace(is_alive=True)
     pipeline.skeleton_inference_node = None
     pipeline.charuco_recorder_node = None
-    pipeline.camera_group = SimpleNamespace(error=None, get_frontend_payload_by_frame_number=Mock(
-        side_effect=lambda *, frame_number, display_image_sizes: (b"matched", float(frame_number)),
-    ))
+    pipeline.camera_group = capture_group(Mock(return_value={"matched": object()}))
     pipeline.result_ready_event = Event()
     pipeline.result_consumed_event = Event()
     pipeline.aggregation_output_subscription = Queue()
@@ -357,8 +359,7 @@ async def test_ready_event_before_subscriber_delivery_never_interleaves_preview(
     assert all(call.args[0] is not None for call in server._ensure_composition.await_args_list)
 
 
-@pytest.mark.parametrize("expired", [False, True])
-async def test_transient_missing_image_does_not_clear_processed_stream(server, monkeypatch, expired):
+async def test_transient_missing_image_does_not_clear_processed_stream(server, monkeypatch):
     clock = [100.0]
     monkeypatch.setattr(websocket_server, "time", SimpleNamespace(perf_counter=lambda: clock[0]))
     pipeline = retained_pipeline(server)
@@ -368,9 +369,7 @@ async def test_transient_missing_image_does_not_clear_processed_stream(server, m
         pipeline.aggregation_output_subscription.put(output)
         pipeline.result_ready_event.set()
         clock[0] += 0.05
-        payload = pipeline.camera_group.get_frontend_payload_by_frame_number
-        payload.side_effect = IndexError("expired") if number == 2 and expired else None
-        payload.return_value = None if number == 2 else (b"matched", float(number))
+        pipeline.camera_group.read_group_frame.return_value = {} if number == 2 else {"matched": object()}
         frame = await server._await_next_frame()
         if number == 2:
             assert frame is None

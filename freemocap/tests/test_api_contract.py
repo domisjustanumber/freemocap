@@ -25,7 +25,6 @@ def test_public_api_categories_and_camera_methods(monkeypatch):
     assert len(ids) == len(set(ids))
     assert not any('scientific' in name.lower() for name in schema['components']['schemas'])
     assert set(schema['paths']['/skellycam/camera/group/all/record/stop']) == {'post'}
-    assert set(schema['paths']['/skellycam/camera/group/all/pause']) == {'put'}
     assert '/skellycam/camera/group/all/pause_unpause' not in schema['paths']
     assert set(schema['paths']['/shutdown']) == {'post'}
     for path in ('/freemocap/onnx/execution_providers', '/freemocap/onnx/session_providers', '/freemocap/onnx/system_information'):

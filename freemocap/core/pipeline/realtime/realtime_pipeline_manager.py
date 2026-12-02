@@ -160,11 +160,6 @@ class RealtimePipelineManager(PipelineManagerABC):
     # Lifecycle
     # ------------------------------------------------------------------
 
-    def pause_unpause_all(self) -> None:
-        with self.lock:
-            for pipeline in self.pipelines.values():
-                pipeline.camera_group.pause_unpause()
-
     def stop_pipeline(self, *, pipeline_id: PipelineIdString) -> bool:
         with self._lifecycle_lock:
             with self.lock:

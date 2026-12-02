@@ -52,14 +52,16 @@ class InferenceRegistration:
 class InferenceRequest:
     """Images must remain unchanged until the returned future is terminal.
 
-    `timestamps_ms` holds the time of each camera's frame: its capture midpoint in realtime, the
-    recording time in posthoc.
+    An image is a BGR array or the bytes of one JPEG. `timestamps_ms` holds the time of each camera's frame: its
+    arrival time in realtime, the recording time in posthoc. `rotations_deg` holds the clockwise turn of each camera's
+    image that skellytracker applies; None turns no image.
     """
 
     frame_number: int
-    images: dict[str, NDArray[np.uint8]]
+    images: dict[str, NDArray[np.uint8] | bytes]
     timestamps_ms: Mapping[str, float | int]
     performance: PerformanceReport | None = None
+    rotations_deg: Mapping[str, int] | None = None
 
 
 @dataclass(slots=True)
@@ -275,7 +277,8 @@ class InferenceService:
                     request = pending.request
                     with performance.measure(f"inference.process_batch.images={len(request.images)}") if performance is not None else nullcontext():
                         results = client._run.process_batch({
-                            camera: Frame(image, frame_index=request.frame_number, timestamp_ms=request.timestamps_ms[camera])
+                            camera: Frame(image, frame_index=request.frame_number, timestamp_ms=request.timestamps_ms[camera],
+                                          rotation_deg=request.rotations_deg[camera] if request.rotations_deg else None)
                             for camera, image in request.images.items()})
                         observations = results if client.registration.legacy_tracker_benchmark else observations_from_results(  # Deleted at skellytracker stage 2.4 (legacy tracker benchmark): keep only the observations_from_results call.
                                                                  results, client._run.output_schema,

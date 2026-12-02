@@ -56,8 +56,7 @@ def test_construction_failure_releases_owned_resources(failure_stage):
     group.id = "group"
     group.ipc = SimpleNamespace(global_kill_flag=Mock())
     group.configs = {"a": Mock(), "b": Mock()}
-    group.shm = Mock()
-    group.shm.to_dto.return_value.camera_shm_dtos = {"a": Mock(), "b": Mock()}
+    group.ring_infos = {"a": Mock(), "b": Mock()}
     registry = Mock(spec=module.WorkerRegistry)
     registry.heartbeat_timestamp = Mock()
     service = Mock(spec=module.InferenceService)
@@ -80,7 +79,7 @@ def test_construction_failure_releases_owned_resources(failure_stage):
     registry.shutdown_all.assert_not_called()
     assert not service.method_calls
     group.close_transport.assert_called_once()
-    assert all(call[0].startswith("shm.") or call[0] == "close_transport" for call in group.method_calls)
+    assert [call[0] for call in group.method_calls] == ["close_transport"]
 
 
 def test_partial_start_failure_releases_nodes_without_stopping_shared_owners():

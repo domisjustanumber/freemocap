@@ -484,21 +484,21 @@ def _realtime_session(frames: list[bytes], stopping) -> dict:
     config = RealtimePipelineConfig()  # the app's defaults
     if _models_missing(config.camera_node_config.detector_type, config.camera_node_config.rtmpose_model_name):
         return {"result": "not-run", "reason": "models-missing"}
-    images = [cv2.imdecode(np.frombuffer(frame, np.uint8), cv2.IMREAD_COLOR) for frame in frames]
+    height, width = cv2.imdecode(np.frombuffer(frames[0], np.uint8), cv2.IMREAD_COLOR).shape[:2]
     create_websocket_log_queue()  # each pipeline's IPC takes the app's log queue; nothing reads it in this copy
     flag = multiprocessing.Value("b", False)
     registry = WorkerRegistry(global_kill_flag=flag, worker_mode=WorkerMode.PROCESS)  # as the app's backend makes it
     registry.start_heartbeat()
     service = InferenceService(worker_registry=registry)
     manager = RealtimePipelineManager(worker_registry=registry, inference_service=service)
-    group = StandInCameraGroup(*images[0].shape[:2])
+    group = StandInCameraGroup(height, width)
     started = time.monotonic()
     try:
         service.start()
         pipeline = manager.create_pipeline(camera_group=CaptureGroup(group, flag), pipeline_config=config)
         providers, tracked = {}, 0
-        for number, image in enumerate(images):
-            group.write(number, image)
+        for number, frame in enumerate(frames):
+            group.write(number, frame)
             output = None
             while output is None:
                 if stopping():

@@ -89,13 +89,11 @@ class TensorReplayTests(unittest.TestCase):
             registry.start_heartbeat()
             group = MockCameraGroup.create(synchronized_videos_dir=synchronized_video_directory(structure.full_path),
                                            global_kill_flag=flag)
-            for camera in group.shm.to_dto().camera_shm_dtos.values():
-                for element in (camera.ring_shm_dto, camera.last_written_index_shm_dto, camera.last_read_index_shm_dto):
-                    memory_names.extend((element.shm_name, element.shm_valid_name, element.first_written_shm_name))
+            memory_names = [info.jpeg_ring_name for info in group.ring_infos.values()]
             self.assertEqual(group.frame_count, 222)
             self.assertEqual(len(group.camera_ids), 3)
             capture = CaptureGroup(group, flag)
-            self.assertIs(capture.shm, group.shm)
+            self.assertEqual(capture.ring_infos, group.ring_infos)
             service.start()
             pipeline = manager.create_pipeline(camera_group=capture, pipeline_config=config)
             driven = drive_realtime_lockstep(pipeline=pipeline, mock_group=group,

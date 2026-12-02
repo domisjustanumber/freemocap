@@ -412,6 +412,7 @@ dependencies = [
     { name = "cbor2" },
     { name = "filelock" },
     { name = "freemocap-blender-addon" },
+    { name = "freemocap-stream" },
     { name = "libsass" },
     { name = "msgspec" },
     { name = "numba" },
@@ -459,6 +460,7 @@ requires-dist = [
     { name = "cbor2", specifier = ">=5.6.0" },
     { name = "filelock", specifier = ">=3.0" },
     { name = "freemocap-blender-addon", editable = "../freemocap_blender_addon" },
+    { name = "freemocap-stream", editable = "packages/freemocap-stream" },
     { name = "libsass", specifier = ">=0.23.0" },
     { name = "msgspec", specifier = "==0.22.0" },
     { name = "numba", specifier = ">=0.65.1" },
@@ -502,6 +504,24 @@ dev = [
 [[package]]
 name = "freemocap-blender-addon"
 source = { editable = "../freemocap_blender_addon" }
+
+[[package]]
+name = "freemocap-stream"
+version = "0.1.0.dev0"
+source = { editable = "packages/freemocap-stream" }
+dependencies = [
+    { name = "cbor2" },
+    { name = "numpy" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "cbor2", specifier = ">=5.6" },
+    { name = "numpy", specifier = ">=1.26" },
+]
+
+[package.metadata.requires-dev]
+dev = [{ name = "pytest", specifier = ">=8" }]
 
 [[package]]
 name = "h11"

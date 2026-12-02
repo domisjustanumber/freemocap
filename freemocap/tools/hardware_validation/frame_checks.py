@@ -9,9 +9,7 @@ import av
 import numpy as np
 import polars as pl
 
-from skellycam.core.types.frontend_payload_bytearray import (
-    FRONTEND_FRAME_HEADER_DTYPE, FRONTEND_PAYLOAD_HEADER_FOOTER_DTYPE,
-)
+from freemocap_stream.image_payload import IMAGE_HEADER, PAYLOAD_HEADER
 from skellycam.core.recorders.videos.recording_metadata import (
     RecordingFileField, read_recording_field, resolve_recording_file,
 )
@@ -31,34 +29,30 @@ class DecodedImage:
 def decode_image_payload(payload: bytes) -> list[DecodedImage]:
     offset = 0
 
-    def read_header(dtype):
+    def read_header(layout):
         nonlocal offset
-        if offset + dtype.itemsize > len(payload):
+        if offset + layout.size > len(payload):
             raise ValueError('Truncated image header')
-        value = np.frombuffer(payload, dtype=dtype, count=1, offset=offset)[0]
-        offset += dtype.itemsize
+        value = layout.unpack_from(payload, offset)
+        offset += layout.size
         return value
 
-    opening = read_header(FRONTEND_PAYLOAD_HEADER_FOOTER_DTYPE)
-    if opening['message_type'] != 0 or opening['number_of_cameras'] < 1:
+    message_type, frame_number, camera_count = read_header(PAYLOAD_HEADER)
+    if message_type != 0 or camera_count < 1:
         raise ValueError('Invalid image group header')
     frames = []
-    for _ in range(int(opening['number_of_cameras'])):
-        header = read_header(FRONTEND_FRAME_HEADER_DTYPE)
-        length = int(header['jpeg_string_length'])
-        if header['message_type'] != 1 or header['frame_number'] != opening['frame_number']:
+    for _ in range(camera_count):
+        kind, number, camera_id, camera_index, width, height, channels, length = read_header(IMAGE_HEADER)
+        if kind != 1 or number != frame_number:
             raise ValueError('Image frame identity disagrees with group')
         if length < 1 or offset + length > len(payload):
             raise ValueError('Invalid JPEG byte length')
         pixels = cv2.imdecode(np.frombuffer(payload, dtype=np.uint8, count=length, offset=offset), cv2.IMREAD_COLOR)
         offset += length
-        expected_shape = (int(header['image_height']), int(header['image_width']), int(header['color_channels']))
-        if pixels is None or pixels.shape != expected_shape:
+        if pixels is None or pixels.shape != (height, width, channels):
             raise ValueError('Decoded image dimensions disagree with header')
-        frames.append(DecodedImage(bytes(header['camera_id']).decode('ascii'), int(header['camera_index']),
-                                   int(header['frame_number']), pixels))
-    closing = read_header(FRONTEND_PAYLOAD_HEADER_FOOTER_DTYPE)
-    if closing['message_type'] != 2 or closing['frame_number'] != opening['frame_number'] or closing['number_of_cameras'] != opening['number_of_cameras']:
+        frames.append(DecodedImage(camera_id.rstrip(b'\0').decode('ascii'), camera_index, number, pixels))
+    if read_header(PAYLOAD_HEADER) != (2, frame_number, camera_count):
         raise ValueError('Image group footer disagrees with header')
     if offset != len(payload) or len({frame.camera_id for frame in frames}) != len(frames) or len({frame.camera_index for frame in frames}) != len(frames):
         raise ValueError('Trailing image bytes or duplicate camera identities')

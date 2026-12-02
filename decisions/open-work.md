@@ -113,7 +113,18 @@ records.
   gives the newest frame number from the ring header only.
 - **Migration to the new skellycam.** freemocap installs the new skellycam
   ([ADR-7QDQ](entries/7QDQ-skellycam-from-the-integration-checkout.md)) and reads its frame rings. The fast suite passes. Not done:
-  - a run with real cameras, which is also the condition to drop `../skellycam-sfn26-pins`;
+  - the first run with real cameras passed on 2026-12-02 (3 cameras, preview, realtime processing, one recording,
+    skellycam `ecd397795`, skellytracker `899b52f3`). Nobody was in view, so it did not check a skeleton. It found
+    these faults of freemocap:
+    - the UI ticks virtual cameras by default and ignores the `virtual` flag of skellycam, so the first connect is
+      refused with 422;
+    - an untick in the UI sends nothing, and "Update Settings" leaves the camera out of the request. skellycam
+      closes a camera only when the request names it with `use_this_camera=false`, so the camera stays open;
+    - when realtime processing stops because the rings of the group changed, the UI shows no text. The advice
+      "close all cameras and connect them again" is only on the out-of-step path of the aggregator;
+    - each start of realtime processing stalls the preview for about 5 s ("Skeleton inference worker missed the
+      2.0s deadline");
+    - a recording with no processing leaves a `.processing.lock` file of 0 bytes in its folder;
   - the reader of the new take for the posthoc pipelines and the playback bundle, which skellycam will give;
   - the play of a new take in the UI with the player engine of skellycam, as a shared package;
   - the preview image stays at capture size (owner, 2026-12-02). A quick-level check `preview-payload` that

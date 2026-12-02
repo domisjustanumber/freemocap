@@ -5214,7 +5214,8 @@
             "type": "string",
             "enum": [
               "rtmpose",
-              "mediapipe"
+              "mediapipe",
+              "mediapipe_hands"
             ],
             "title": "Detector Type",
             "default": "rtmpose"
@@ -5273,7 +5274,8 @@
             "type": "string",
             "enum": [
               "rtmpose",
-              "mediapipe"
+              "mediapipe",
+              "mediapipe_hands"
             ],
             "title": "Detector Type",
             "default": "rtmpose"

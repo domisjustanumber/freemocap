@@ -25,6 +25,8 @@ export function QuickCheckPanel({value, onChange, providers}: {
         settle();
     }, [passed, onChange, settle]);
 
+    // Hands only takes no execution provider, so it has no quick check.
+    if (value.detector === 'mediapipe_hands') return null;
     const detector = {detector_type: value.detector, rtmpose_model_name: value.model};
     const {prompt} = quickCheck;
     const selected = prompt ? undefined : providers.pairToCheck(value.provider, value.device);

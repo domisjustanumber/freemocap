@@ -2174,7 +2174,7 @@ export interface components {
              * @default rtmpose
              * @enum {string}
              */
-            detector_type?: "rtmpose" | "mediapipe";
+            detector_type?: "rtmpose" | "mediapipe" | "mediapipe_hands";
             /**
              * Rtmpose Model Name
              * @default rtmw-x-l_256x192
@@ -2218,7 +2218,7 @@ export interface components {
              * @default rtmpose
              * @enum {string}
              */
-            detector_type?: "rtmpose" | "mediapipe";
+            detector_type?: "rtmpose" | "mediapipe" | "mediapipe_hands";
             /**
              * Rtmpose Model Name
              * @default rtmw-x-l_256x192

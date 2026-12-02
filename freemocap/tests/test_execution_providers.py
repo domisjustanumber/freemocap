@@ -68,7 +68,7 @@ def test_provider_route_gives_each_ep_as_skellytracker_does_in_its_order_without
             {'key': 'other-ep', 'label': 'Other EP', 'description': 'Needs a pack.', 'usable': False,
              'install_hint': 'Run `install other-ep`.', 'uses_gpu': True, 'devices': [], 'checks': [],
              'source': 'windows-ml', 'state': 'not_installed'}],
-        'detector_takes_execution_provider': {'rtmpose': True, 'mediapipe': False},
+        'detector_takes_execution_provider': {'rtmpose': True, 'mediapipe': False, 'mediapipe_hands': False},
         'auto_offers': [{'kind': 'add-pack', 'ep_key': 'other-ep', 'download_bytes': 100, 'disk_bytes': 300,
                          'licence_url': 'https://example.org/licence', 'note': 'Run `install other-ep`.'}]}
     construct.assert_not_called()

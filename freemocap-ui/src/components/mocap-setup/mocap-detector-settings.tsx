@@ -43,7 +43,8 @@ export default function MocapDetectorSettings() {
     };
     /** Each field the rows report goes to its own setting in the store. */
     const applyChange = (change: Partial<DetectorSettingsValue>) => {
-        if (change.detector !== undefined) setDetectorType(change.detector);
+        // The posthoc rows offer only DETECTOR_OPTIONS, never hands only.
+        if (change.detector !== undefined && change.detector !== 'mediapipe_hands') setDetectorType(change.detector);
         if (change.provider !== undefined) setExecutionProvider(change.provider);
         if (change.device !== undefined) setExecutionDevice(change.device);
         if (change.model !== undefined) setRtmPoseModelName(change.model);

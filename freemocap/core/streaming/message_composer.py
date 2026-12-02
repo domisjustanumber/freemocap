@@ -13,6 +13,7 @@ observations (routed to trackers); everything else is model reconstruction
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
+from functools import lru_cache
 import numpy as np
 from freemocap.core.diagnostics.pipeline_diagnostics import frame_diagnostics
 
@@ -31,10 +32,16 @@ from skellyforge.core.skeleton.components.color_palette import ColorPalette
 from freemocap.core.streaming.producers import ALL_PRODUCERS
 from freemocap.core.streaming.producers.channel_producer import ChannelProducer
 from freemocap.core.streaming.producers.producer_contexts import FrameContext, StreamContext
+from freemocap.core.streaming.rest_geometry import ModelConnectionGroup
 
 _TRACKER_KINDS = frozenset(
     (ChannelKind.KEYPOINTS_3D, ChannelKind.OVERLAY_2D, ChannelKind.BOXES_2D)
 )
+
+
+@lru_cache(maxsize=2)
+def _hand_connections(pairs: tuple[tuple[str, str], ...]) -> tuple[ModelConnectionGroup, ...]:
+    return (ModelConnectionGroup(name="hand", pairs=pairs, color="#00AA00"),)
 
 
 @dataclass(frozen=True, slots=True)
@@ -56,15 +63,25 @@ class MessageComposition:
         # person and a charuco board emits two of each; the producers were called with
         # each skeleton in turn, so no block can land under the wrong model.
         aggregation = frame_ctx.aggregator_output
-        for instance_id, skeleton in enumerate(self.context.skeletons):
+        # A hands-only skeleton has one subject for each tracked hand of its side, with the hand's id as instance id.
+        subjects = []
+        for index, skeleton in enumerate(self.context.skeletons):
+            if skeleton.detector_type == "mediapipe_hands":
+                for hand in aggregation.hand_observations if aggregation is not None else ():
+                    if hand.model_id == skeleton.model_id:
+                        subjects.append((hand.track_id, skeleton, replace(fill_ctx, hand=hand)))
+            else:
+                subjects.append((index, skeleton, fill_ctx))
+        for instance_id, skeleton, subject_ctx in subjects:
+            hand = subject_ctx.hand
             blocks = tuple(
                 block
                 for producer in self.producers
-                for block in producer.fill(fill_ctx, skeleton)
+                for block in producer.fill(subject_ctx, skeleton)
             )
             instance_blocks = tuple(b for b in blocks if b.kind not in _TRACKER_KINDS)
             tracker_blocks = tuple(b for b in blocks if b.kind in _TRACKER_KINDS)
-            reconstruction = fill_ctx.reconstruction_for(skeleton)
+            reconstruction = subject_ctx.reconstruction_for(skeleton)
             if reconstruction is not None and reconstruction.generated_support:
                 from freemocap.core.streaming.channel_helpers import TEMPORAL_STATUS_LABELS
                 # Derived channels must not lose their dependence on generated poses.
@@ -72,7 +89,7 @@ class MessageComposition:
                     sample_status=(np.isfinite(np.frombuffer(block.data, dtype='<f4').reshape(-1, len(block.columns))).any(axis=-1).astype(np.uint8) * 2).tobytes(),
                     status_labels=TEMPORAL_STATUS_LABELS) if block.sample_status is None else block
                     for block in instance_blocks)
-            if instance_blocks:
+            if instance_blocks and (hand is None or reconstruction is not None):
                 instances.append(
                     ModelInstance(
                         instance_id=instance_id,
@@ -86,7 +103,9 @@ class MessageComposition:
             if tracker_blocks:
                 trackers.append(
                     TrackerObservation(
-                        tracker_id=skeleton.detector_type,
+                        tracker_id=skeleton.detector_type if hand is None else hand.tracker_id,
+                        handedness=hand.handedness if hand else None,
+                        connection_groups=_hand_connections(skeleton.tracker_connections) if hand else (),
                         detector_type=skeleton.detector_type,
                         model_id=skeleton.model_id,
                         channels=tracker_blocks,

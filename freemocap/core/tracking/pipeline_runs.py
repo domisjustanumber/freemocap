@@ -17,7 +17,9 @@ logger = logging.getLogger(__name__)
 PIPELINE_KEYS: dict[str, str] = {
     "rtmpose": "yolox-rtmw-wholebody@skellytracker",
     "mediapipe": "mediapipe-holistic-tasks@skellytracker",
+    "mediapipe_hands": "mediapipe-hands-tasks@skellytracker",
 }
+"""`mediapipe_hands` is realtime only: the posthoc settings do not offer it."""
 RTMW_SIZES: dict[str, str] = {
     "rtmw-l-m_256x192": "m",
     "rtmw-x-l_256x192": "l-256",
@@ -27,6 +29,10 @@ RTMW_SIZES: dict[str, str] = {
 RTMW_NODE = "wholebody"
 BOXES_OUTPUT = "boxes"
 HOLISTIC_NODE = "holistic"
+HANDS_OUTPUT = "hands"
+"""The output key of the hands-only pipeline, and the stage name of its observations."""
+HAND_SIDES = ("left", "right")
+"""The side names of skellytracker's `side` values 0 and 1."""
 RTMW_MIN_SCORE = 0.5
 """The default of the user's RTMW confidence threshold (user T1); a point with a lower score is missing.
 
@@ -115,11 +121,18 @@ def _output_schema(detector_type: str) -> dict[str, Any]:
     return check_pipeline(load_detector_pipeline(detector_type)).output_schema
 
 
+def _sided(name: str, side: str) -> str:
+    """A hands-only point name `hands/<name>` as the point name `{side}_hand/<name>` of the observations."""
+    return f"{side}_hand/{name.split('/', 1)[1]}"
+
+
 def detector_point_names(detector_type: str) -> tuple[str, ...]:
     """The point names of the observations of a detector choice, as `observations_from_results` gives them."""
     schema = _output_schema(detector_type)
     if detector_type == "rtmpose":
         return tuple(schema[RTMW_NODE]["point_names"])
+    if detector_type == "mediapipe_hands":
+        return tuple(_sided(name, side) for side in HAND_SIDES for name in schema[HANDS_OUTPUT]["point_names"])
     return tuple(schema[HOLISTIC_NODE]["point_names"])
 
 
@@ -131,6 +144,9 @@ def detector_box_stages(detector_type: str) -> tuple[tuple[str, ...], ...]:
 @cache
 def detector_connections(detector_type: str) -> tuple[tuple[str, str], ...]:
     """The edges between the points of a detector choice, in the names of `detector_point_names`."""
+    if detector_type == "mediapipe_hands":
+        return tuple((_sided(a, side), _sided(b, side)) for side in HAND_SIDES
+                     for a, b in _output_schema(detector_type)[HANDS_OUTPUT]["edges"])
     node = RTMW_NODE if detector_type == "rtmpose" else HOLISTIC_NODE
     return tuple((a, b) for a, b in _output_schema(detector_type)[node]["edges"])
 
@@ -143,6 +159,34 @@ def _person(names, xy, z, score, present) -> tuple[tuple[str, ...], np.ndarray, 
     return tuple(names), np.concatenate([xy[0], depth[:, None]], axis=1), score[0].copy()
 
 
+@cache
+def _hand_names(point_names: tuple[str, ...], side: str) -> tuple[str, ...]:
+    return tuple(_sided(name, side) for name in point_names)
+
+
+def _hands_observation(result: Mapping[str, Any]):
+    """One `TrackedHand` for each present row of the output `hands`, with the names `{side}_hand/<name>`.
+
+    A present row must have the side 0 or 1; -1 is only on a padding row. The side is the true side on an image that is
+    not mirrored, so it is not swapped. The track id stays as skellytracker gives it, local to the camera.
+    """
+    from skellytracker.core.data_primitives import Keypoints, Observation
+    from freemocap.core.tracking.tracked_hand import HandsStageObservation, TrackedHand
+    value = result[HANDS_OUTPUT]
+    hands = []
+    for row in np.flatnonzero(value.present):
+        side = int(value.side[row])
+        if side not in (0, 1):
+            raise ValueError(f"A present row of the output 'hands' has the side {side}; it must be 0 (left) or 1 (right)")
+        depth = np.zeros(len(value.point_names)) if value.z is None else value.z[row]
+        hands.append(TrackedHand(track_id=int(value.track_ids[row]), handedness=HAND_SIDES[side], keypoints=Keypoints(
+            names=_hand_names(tuple(value.point_names), HAND_SIDES[side]),
+            xyz=np.concatenate([value.xy[row], depth[:, None]], axis=1), visibility=value.score[row].copy())))
+    stage = HandsStageObservation(name=HANDS_OUTPUT, hands=tuple(hands))
+    return Observation(frame_number=int(result["frame_index"]), image_size=(result["image_height"], result["image_width"]),
+                       stages={HANDS_OUTPUT: stage})
+
+
 def observations_from_results(results: Mapping[str, Mapping[str, Any]], output_schema: Mapping[str, Any],
                               detector_type: str, rtmw_min_score: float = RTMW_MIN_SCORE) -> dict:
     """The one boundary from a pipeline result to freemocap's observation type, for each camera.
@@ -150,6 +194,7 @@ def observations_from_results(results: Mapping[str, Mapping[str, Any]], output_s
     Points are taken by name from the delivered outputs (`wholebody` or `holistic`). An RTMW
     point with a score below `rtmw_min_score` or no x and y is missing (NaN, score 0); a kept 2D point has z 0.
     Only row 0 (the one person) is read, and only when it is present.
+    For `mediapipe_hands` each present row of `hands` is one hand (`_hands_observation`).
     The stored confidence is skellytracker's `score`, in [0, 1]: for RTMW the calibrated chance that the point is
     present and close to the true position (0.5 = even odds), for Holistic the visibility. Its `raw_score` is not stored.
     """
@@ -157,6 +202,9 @@ def observations_from_results(results: Mapping[str, Mapping[str, Any]], output_s
     from skellytracker.core.data_primitives import BoundingBox, Keypoints, Observation, StageObservation
     observations = {}
     for camera_id, result in results.items():
+        if detector_type == "mediapipe_hands":
+            observations[camera_id] = _hands_observation(result)
+            continue
         width, height = result["image_width"], result["image_height"]
         boxes = []
         if detector_type == "rtmpose":

@@ -111,6 +111,15 @@ records.
   (`read_after` in `freemocap/core/pipeline/realtime/frame_rings.py`). Measured on a 352 kB JPEG of 1080p: 96 µs
   for one copy with its CRC. The work needs a read of skellycam that gives a view and not a copy, and a call that
   gives the newest frame number from the ring header only.
+- **Hands-only pipeline** ([ADR-J8XF](entries/J8XF-hands-only-realtime-pipeline.md), proposed). The realtime
+  choice "Hands only (MediaPipe)" is built. Not done:
+  - the owner must decide the entry;
+  - which parameters of the node `associate` give stable hands on hands that are large in the image (owner,
+    deferred). The built-in pipeline runs as it is;
+  - no run with real cameras and no real hands. The e2e test `test_hands_only_realtime_reconstruction` needs the
+    prepared reference recordings, which were not on the machine on 2026-12-02. It did not run;
+  - nothing goes to a recording. A posthoc hands-only path does not exist;
+  - two hands of one side can swap when both tracks break in the same frame.
 - **Migration to the new skellycam.** freemocap installs the new skellycam
   ([ADR-7QDQ](entries/7QDQ-skellycam-from-the-integration-checkout.md)) and reads its frame rings. The fast suite passes. Not done:
   - the first run with real cameras passed on 2026-12-02 (3 cameras, preview, realtime processing, one recording,

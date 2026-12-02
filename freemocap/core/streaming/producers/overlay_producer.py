@@ -7,6 +7,8 @@ landmarks projected back into the camera) — one block per camera.
 from __future__ import annotations
 
 
+import numpy as np
+
 from freemocap.core.skeletons.tracked_skeleton_bundle import TrackedSkeletonBundle
 from freemocap.core.streaming.channel_helpers import assemble_channel_bytes, camera_2d_detections
 from freemocap.core.streaming.message_model import ChannelBlock, ChannelKind
@@ -32,10 +34,20 @@ class OverlayProducer(ChannelProducer):
         for camera_id in stream_ctx.camera_ids:
             # Each skeleton overlays ITS detector's detections, so a charuco board's
             # corners and a pose detector's joints land in separate blocks.
-            detections = camera_2d_detections(message, camera_id, detector_type=skeleton.detector_type)
-            data = assemble_channel_bytes(names=kp_names, positions=detections, columns=("x", "y", "visibility"))
+            names = kp_names
+            if frame_ctx.hand is None:
+                detections = camera_2d_detections(message, camera_id, detector_type=skeleton.detector_type)
+                data = assemble_channel_bytes(names=kp_names, positions=detections, columns=("x", "y", "visibility"))
+            else:
+                # One tracked hand overlays only the cameras that see it.
+                view = frame_ctx.hand.views.get(camera_id)
+                if view is None:
+                    continue
+                points = view.keypoints
+                names = points.names
+                data = np.column_stack((points.xy, points.visibility)).astype("<f4").tobytes()
             blocks.append(ChannelBlock(
-                kind=ChannelKind.OVERLAY_2D, names=kp_names, columns=("x", "y", "visibility"),
+                kind=ChannelKind.OVERLAY_2D, names=names, columns=("x", "y", "visibility"),
                 data=data, camera_id=camera_id, image_size=stream_ctx.live_image_sizes.get(camera_id)))
             reprojections = reconstruction.reprojected_segment_origins.get(camera_id, {}) if reconstruction else {}
             blocks.append(

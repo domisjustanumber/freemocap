@@ -54,6 +54,7 @@ def assemble_channel_bytes(*, names: tuple[str, ...], positions: Mapping,
 _OBSERVATION_BY_DETECTOR: dict[str, tuple[str, tuple[str, ...]]] = {
     "rtmpose": ("skeleton_observation", ("body",)),
     "mediapipe": ("skeleton_observation", ("body",)),
+    "mediapipe_hands": ("skeleton_observation", ("hands",)),
     "charuco": ("charuco_observation", ("charuco",)),
 }
 

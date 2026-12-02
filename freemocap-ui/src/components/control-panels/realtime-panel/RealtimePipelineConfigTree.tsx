@@ -1,6 +1,7 @@
 import NameDropdownSelector from "@/components/ui-components/NameDropdownSelector";
 import {TemporalFilterControls} from './TemporalFilterControls';
-import {DETECTOR_OPTIONS} from '@/components/mocap-setup/detector-options';
+import {DETECTOR_OPTIONS, REALTIME_DETECTOR_OPTIONS} from '@/components/mocap-setup/detector-options';
+import type {RealtimeDetectorType} from '@/store/slices/realtime/realtime-types';
 import React, {useCallback} from "react";
 import {RealtimePipelineStageTreeItem} from "./RealtimePipelineStageTreeItem";
 import {PosthocFilterConfigPanel} from "@/components/control-panels/mocap-control-panel/PosthocFilterConfigPanel";
@@ -68,7 +69,7 @@ export const RealtimePipelineConfigTree: React.FC<PipelineConfigTreeProps> = ({
     const calibration = useAppSelector(selectLoadedCalibration);
 
     // ── Active detector type unified across contexts ───────────────────────────
-    const activeDetectorType: DetectorType =
+    const activeDetectorType: RealtimeDetectorType =
         context === "realtime"
             ? (cameraNodeConfig.detector_type ?? "rtmpose")
             : (posthocDetectorType ?? "rtmpose");
@@ -176,7 +177,7 @@ export const RealtimePipelineConfigTree: React.FC<PipelineConfigTreeProps> = ({
                     label="Skeleton"
                     checked={skeletonEnabled}
                     onToggle={onSkeletonToggle}
-                    summaryWhenCollapsed={DETECTOR_OPTIONS.find(option => option.value === activeDetectorType)?.label}
+                    summaryWhenCollapsed={REALTIME_DETECTOR_OPTIONS.find(option => option.value === activeDetectorType)?.label}
                 >
                     <div className="p-1 flex flex-col gap-1 pl-4" style={{borderLeft: '2px solid var(--color-border-secondary)'}}>
 

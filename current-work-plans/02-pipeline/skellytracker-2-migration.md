@@ -714,7 +714,7 @@ frames, each with `rtmpose` and with `mediapipe`.
      preprocess on TensorRT RTX for auto and gpu, on the host for cpu; a calibration run shared the GPU, so auto
      against gpu (the same path on trt-rtx) is noise. JSON: `C:\Users\<you>\AppData\Local\Temp\fmpre\summary.json`.
 
-10. **Hands-only pipeline (2026-12-02; PLAN; NOT STARTED).** skellytracker has the built-in pipeline
+10. **Hands-only pipeline (2026-12-02; BUILT in the working tree, not committed; [ADR-J8XF](../../decisions/entries/J8XF-hands-only-realtime-pipeline.md) proposed).** skellytracker has the built-in pipeline
     `mediapipe-hands-tasks@skellytracker` since its commit `830e8dcc` (hand-over from skellytracker-e4). The spec
     is in `../skellyspecs/tracker-pipelines/` at `71df36a8`: `nodes/associate.md`, `nodes/mediapipe_tasks.md`,
     `outputs.md` and `examples/mediapipe-hands-tasks.pipeline.yaml`. The delivered value is `HandKeypoints` of
@@ -749,6 +749,23 @@ frames, each with `rtmpose` and with `mediapipe`.
       of the pipeline file with a larger `keypoint_distance_px` gives fewer tracks; its joins are not verified.
     - Open: which params of `associate` give stable hands for the pairing, on hands that are large in the image.
     - freemocap needs no value beyond the list: the old path used no side score, no boxes and no world landmarks.
+    - Built (2026-12-02, at freemocap `14d855ed` with skellytracker `62c8b3fe`):
+      - The realtime menu offers "Hands only (MediaPipe)" (`mediapipe_hands`). The run uses the running mode `live`.
+        The posthoc menu does not offer it.
+      - `tracked_hand.py` holds the hand type. `observations_from_results` reads the rows. A present row with a side
+        other than 0 or 1 stops the run with a `ValueError`.
+      - `load_hand_only_mapping` and `build_hand_bundles` give the two hand models. The hand wrist is the carpal
+        origin and the origin of each CMC.
+      - The pairing, the aggregator and temporal branches, the producers, `TrackerObservation.handedness`, the client
+        package and the overlay label are restored. A new local track id takes the free hand of its side that was
+        seen last in the last 10 frames ([ADR-J8XF](../../decisions/entries/J8XF-hands-only-realtime-pipeline.md)).
+      - `REMOVED_DETECTORS` and the refusal in `saved_observations.py` keep `mediapipe_hands`. They apply only to
+        posthoc settings and saved observations. The contract adds the value to the two `CameraNodeConfig` schemas only.
+      - Tests: `test_hands_only_pipeline.py` (fast, with one real run on an empty image) and one restored test in
+        `test_hand_reconstruction_contract.py`. The restored e2e test `test_hands_only_realtime_reconstruction` did not
+        run: the prepared reference recordings were not on the machine.
+      - Open: the `associate` parameters, a run with real cameras, and the decision of the owner on the entry
+        ([open work](../../decisions/open-work.md)).
 
 ### 0.3 Decisions of the user (all 2026-11-16, through the supervisor)
 

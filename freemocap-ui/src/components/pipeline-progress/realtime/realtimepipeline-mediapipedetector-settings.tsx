@@ -6,9 +6,9 @@ import SettingSelectInput from '@/components/common/settings-layout/setting-sele
 import {CONFIDENCE_INFO, MODEL_INFO} from '@/components/mocap-setup/detector-setting-rows';
 import { useRealtimePipelineSync } from '@/hooks/useRealtimePipelineSync';
 import { useExecutionProviderOptions } from '@/hooks/useExecutionProviderOptions';
-import { DetectorType, ExecutionProviderName, RTMPOSE_MODELS, RTMPoseModelName } from '@/store/slices/mocap';
-import { CameraNodeConfig } from '@/store/slices/realtime/realtime-types';
-import { DETECTOR_OPTIONS } from '@/components/mocap-setup/detector-options';
+import { ExecutionProviderName, RTMPOSE_MODELS, RTMPoseModelName } from '@/store/slices/mocap';
+import { CameraNodeConfig, RealtimeDetectorType } from '@/store/slices/realtime/realtime-types';
+import { REALTIME_DETECTOR_OPTIONS } from '@/components/mocap-setup/detector-options';
 import {RTMW_CONFIDENCE_THRESHOLD} from '@/types/rtmw-confidence';
 import './realtime-settings.css';
 
@@ -42,7 +42,7 @@ const RTPSkeletonSetup: React.FC<RTPSkeletonSetupProps> = ({ open, onClose }) =>
         [applyOrUpdatePipelineConfig, pipelineConfig]
     );
 
-    const detectorType: DetectorType = cameraNodeConfig.detector_type ?? "rtmpose";
+    const detectorType: RealtimeDetectorType = cameraNodeConfig.detector_type ?? "rtmpose";
 
     const handleCameraNodeUpdate = useCallback(
         (updates: Partial<CameraNodeConfig>) => {
@@ -62,8 +62,8 @@ const RTPSkeletonSetup: React.FC<RTPSkeletonSetupProps> = ({ open, onClose }) =>
                 {/* The detector reframes every row beneath it, so it leads. */}
                 <SettingRow promoted label="Skeleton detector" info={DETECTOR_INFO}
                     control={<SettingSelectInput label="Skeleton detector" value={detectorType}
-                        options={DETECTOR_OPTIONS}
-                        onChange={(value: DetectorType) => handleCameraNodeUpdate({ detector_type: value })}/>}/>
+                        options={REALTIME_DETECTOR_OPTIONS}
+                        onChange={(value: RealtimeDetectorType) => handleCameraNodeUpdate({ detector_type: value })}/>}/>
 
                 {executionProviderOptions.takesExecutionProvider(detectorType) &&
                     <SettingRow label="Execution provider" info={executionProviderOptions.info}

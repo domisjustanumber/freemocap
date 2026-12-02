@@ -9,7 +9,8 @@ import type {DetectorType, TriangulationConfig} from '@/store/slices/mocap';
 import {executionProviderOptions, menuDevices, pairToCheck} from '@/services/server/execution-providers';
 import type {ExecutionProviderChoices} from '@/hooks/useExecutionProviderOptions';
 import type {QuickCheckControls} from '@/hooks/useQuickCheck';
-import {DETECTOR_OPTIONS} from './detector-options';
+import {DETECTOR_OPTIONS, REALTIME_DETECTOR_OPTIONS} from './detector-options';
+import type {RealtimeDetectorType} from '@/store/slices/realtime/realtime-types';
 import {
     CONFIDENCE_INFO, DETECTOR_INFO, DetectorSettingRows, type DetectorSettingsValue, MODEL_INFO, REALTIME_DETECTOR_NOTES,
 } from './detector-setting-rows';
@@ -22,7 +23,7 @@ type Handler = (value: string | number | boolean) => void;
 interface Info {title: string; text: ReactNode}
 interface RowProps {label?: ReactNode; info?: Info; control?: ReactElement<{onChange?: Handler; onToggle?: Handler}>; children?: ReactNode}
 
-const DETECTORS: DetectorType[] = ['rtmpose', 'mediapipe'];
+const DETECTORS: RealtimeDetectorType[] = ['rtmpose', 'mediapipe', 'mediapipe_hands'];
 /** The realtime pipeline's detector defaults. */
 const VALUE: DetectorSettingsValue = {
     detector: 'rtmpose', model: 'rtmw-x-l_256x192', provider: null, confidence: 0.0025, device: null,
@@ -48,11 +49,11 @@ const PROVIDERS: ExecutionProviderChoices = {
 };
 
 /** The detector rows' props as the realtime controls pass them, for one detector. */
-const detectorProps = (detector: DetectorType, rows: 'all' | 'key', more: Partial<DetectorRowsProps> = {}): DetectorRowsProps => ({
-    value: {...VALUE, detector}, onChange: () => {}, detectors: DETECTOR_OPTIONS, providers: PROVIDERS,
+const detectorProps = (detector: RealtimeDetectorType, rows: 'all' | 'key', more: Partial<DetectorRowsProps> = {}): DetectorRowsProps => ({
+    value: {...VALUE, detector}, onChange: () => {}, detectors: REALTIME_DETECTOR_OPTIONS, providers: PROVIDERS,
     context: 'realtime', rows, ...more,
 });
-const detectorRows = (detector: DetectorType, rows: 'all' | 'key', more?: Partial<DetectorRowsProps>): string =>
+const detectorRows = (detector: RealtimeDetectorType, rows: 'all' | 'key', more?: Partial<DetectorRowsProps>): string =>
     renderToStaticMarkup(<DetectorSettingRows {...detectorProps(detector, rows, more)}/>);
 const outlierRows = (config: TriangulationConfig, inactive?: boolean): string =>
     renderToStaticMarkup(<OutlierRejectionRows config={config} onChange={() => {}} inactive={inactive}/>);
@@ -104,20 +105,22 @@ const POSTHOC_INFO: Record<string, Info> = {
     'Confidence threshold': CONFIDENCE_INFO,
 };
 /** What the realtime Skeleton Setup dialog says about the selected detector. */
-const DETECTOR_NOTES: Partial<Record<DetectorType, string>> = REALTIME_DETECTOR_NOTES;
+const DETECTOR_NOTES: Partial<Record<RealtimeDetectorType, string>> = REALTIME_DETECTOR_NOTES;
 
 test('key rows are the detector and its model', () => {
     // MediaPipe Holistic has no model choice in the settings.
-    const expected: Record<DetectorType, string[]> = {rtmpose: ['Skeleton detector', 'Model'], mediapipe: ['Skeleton detector']};
+    const expected: Record<RealtimeDetectorType, string[]> = {rtmpose: ['Skeleton detector', 'Model'], mediapipe: ['Skeleton detector'],
+        mediapipe_hands: ['Skeleton detector']};
     for (const detector of DETECTORS) assert.deepEqual(labels(detectorRows(detector, 'key')), expected[detector], detector);
     assert.deepEqual(optionsOf(rowLabelled(detectorRows('rtmpose', 'key'), 'Skeleton detector')), DETECTORS);
     assert.deepEqual(optionsOf(rowLabelled(detectorRows('rtmpose', 'key'), 'Model')), ['rtmw-x-l_256x192', 'rtmw-x-l_384x288', 'rtmw-l-m_256x192']);
 });
 
 test('all rows follow the detector', () => {
-    const expected: Record<DetectorType, string[]> = {
+    const expected: Record<RealtimeDetectorType, string[]> = {
         rtmpose: ['Skeleton detector', 'Execution provider', 'Model', 'Confidence threshold'],
         mediapipe: ['Skeleton detector'],
+        mediapipe_hands: ['Skeleton detector'],
     };
     for (const detector of DETECTORS) assert.deepEqual(labels(detectorRows(detector, 'all')), expected[detector], detector);
 });
@@ -249,7 +252,7 @@ test('number fields are named after their rows', () => {
 
 test('realtime explanations carry the Skeleton Setup notes', () => {
     /** The note that ends a realtime row's explanation for this detector, where the dialog has one about that row. */
-    const noteFor = (label: string, detector: DetectorType): string | undefined =>
+    const noteFor = (label: string, detector: RealtimeDetectorType): string | undefined =>
         label === 'Skeleton detector' ? DETECTOR_NOTES[detector] : undefined;
     const shown = new Set<string>();
     for (const detector of DETECTORS) {

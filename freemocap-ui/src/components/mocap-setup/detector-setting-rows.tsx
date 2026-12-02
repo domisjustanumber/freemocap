@@ -6,6 +6,7 @@ import SettingSelectInput from '@/components/common/settings-layout/setting-sele
 import ValueSelector from '@/components/ui-components/ValueSelector';
 import {type DetectorType, RTMPOSE_MODELS, type RTMPoseModelName} from '@/store/slices/mocap';
 import type {ExecutionProviderName} from '@/types/execution-provider';
+import type {RealtimeDetectorType} from '@/store/slices/realtime/realtime-types';
 import type {ExecutionProviderChoices} from '@/hooks/useExecutionProviderOptions';
 import {AutoOffersNote} from './execution-provider-info';
 import {QuickCheckPanel} from './quick-check-panel';
@@ -71,7 +72,8 @@ interface Info {title: string; text: ReactNode}
 export const REALTIME_DETECTOR_NOTES = {
     rtmpose: '133 keypoints (body, hands, face) via YOLOX + RTMW. Uses GPU batched inference when available.',
     mediapipe: 'Body + hands + face via MediaPipe. CPU-only; runs per-camera without GPU batching.',
-} satisfies Partial<Record<DetectorType, string>>;
+    mediapipe_hands: 'Up to four hands via MediaPipe, 21 keypoints per hand, no body. CPU-only. Real-time only: nothing is saved.',
+} satisfies Partial<Record<RealtimeDetectorType, string>>;
 
 /** An explanation with a note as one more paragraph after its own. */
 const withNote = (info: Info, note: string): Info =>
@@ -84,7 +86,7 @@ const withDetectorNotes = (info: Info): Map<string, Info> =>
 const REALTIME_DETECTOR_INFO = withDetectorNotes(DETECTOR_INFO);
 
 export interface DetectorSettingsValue {
-    detector: DetectorType; model: RTMPoseModelName; provider: ExecutionProviderName | null; confidence: number;
+    detector: RealtimeDetectorType; model: RTMPoseModelName; provider: ExecutionProviderName | null; confidence: number;
     /** A skellytracker device key of the chosen EP; null = skellytracker's choice. */
     device: string | null;
 }
@@ -93,7 +95,7 @@ interface DetectorSettingRowsProps {
     value: DetectorSettingsValue;
     /** Receives only the fields a control changes. */
     onChange: (change: Partial<DetectorSettingsValue>) => void;
-    detectors: readonly {label: string; value: DetectorType}[];
+    detectors: readonly {label: string; value: RealtimeDetectorType}[];
     /** The server's execution provider choices (the one with no value is Auto), their explanation, and which detectors take one. */
     providers: ExecutionProviderChoices;
     context: 'posthoc' | 'realtime';
@@ -123,7 +125,7 @@ export function DetectorSettingRows({value, onChange, detectors, providers, cont
         {/* In the posthoc section the detector reframes every row beneath it, so it leads the section. */}
         <SettingRow promoted={context === 'posthoc'} inactive={inactive} label="Skeleton detector" info={detectorInfo}
             control={<SettingSelectInput label="Skeleton detector" value={detector} options={detectors}
-                onChange={(selected: DetectorType) => {
+                onChange={(selected: RealtimeDetectorType) => {
                     quickCheck.choose();
                     onChange({detector: selected});
                 }}/>}/>

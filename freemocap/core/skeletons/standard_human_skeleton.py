@@ -18,6 +18,8 @@ from skellyforge.core.skeleton.skeleton_definition import SkeletonDefinition
 from freemocap.core.skeletons.tracked_skeleton_bundle import TrackedSkeletonBundle
 from freemocap.core.tracking.pipeline_runs import detector_connections
 from freemocap.core.tasks.mocap.tracker_mappings import (
+    hand_point_names,
+    load_hand_only_mapping,
     load_standard_human_mapping,
     tracker_keypoint_names,
 )
@@ -65,3 +67,31 @@ def build_standard_human_bundle(*, detector_type: str, anchor_segment_name: str 
         anchor_segment_name=anchor_segment_name,
     )
 
+
+def build_hand_bundles() -> tuple[TrackedSkeletonBundle, ...]:
+    """The left and the right hand of the hands-only pipeline, cut from the standard human.
+
+    Each hand is a skeleton of its own, rooted at its carpals. Each tracked hand of a frame is one instance of the
+    bundle of its side.
+    """
+    from skellyforge.definitions.human_skeleton.hand import hand_center_of_mass, human_hand_model
+
+    human = SkeletonDefinition.from_default_yaml()
+    rest = RestPose.from_default_yaml(skeleton=human)
+    com = CenterOfMassDefinitions.from_default_yaml()
+    mass = AnthropometricParameters.from_default_yaml().get(name="hand").mass_fraction * ASSUMED_BODY_MASS_KG
+    edges = detector_connections("mediapipe_hands")
+    bundles = []
+    for side in ("left", "right"):
+        skeleton, hand_rest = human_hand_model(human=human, rest=rest, side=side)
+        names = hand_point_names(side)
+        bundles.append(TrackedSkeletonBundle(
+            model_id=skeleton.name, detector_type="mediapipe_hands",
+            tracker_keypoint_names=names,
+            tracker_connections=tuple(edge for edge in edges if edge[0] in names),
+            skeleton=skeleton, rest_pose=hand_rest, landmark_mapping=load_hand_only_mapping(side),
+            center_of_mass_definitions=hand_center_of_mass(side=side, definitions=com),
+            segment_masses={skeleton.name: mass}, scale_reference_name=BODY_HEIGHT_SCALE_REFERENCE,
+            anchor_segment_name=hand_rest.root_segment_name, tracker_stage_path=("hands",),
+        ))
+    return tuple(bundles)

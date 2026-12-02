@@ -57,6 +57,7 @@ These entries wait for a decision of the user. Section is the section or area of
 | # | Decision | Section | Status |
 |---|----------|---------|--------|
 | [ENY6](entries/ENY6-test-isolation-for-certification.md) | Test isolation of the certification work: scratch stores, no relay, no download, no hardware | none | proposed |
+| [J8XF](entries/J8XF-hands-only-realtime-pipeline.md) | Hands-only realtime pipeline: hand type, `{side}_hand/` names, hand-only mapping, pairing across track breaks | `migration.hands_only` | proposed |
 
 The entries that are `rejected`, `superseded by XXXX`, `absorbed into <path>#<anchor>`,
 `evidence; used by XXXX` or `done` are in [historical.md](historical.md).

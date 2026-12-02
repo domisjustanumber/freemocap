@@ -27,7 +27,8 @@ class CameraNodeConfig(BaseModel):
     worker_mode: WorkerMode = WorkerMode.PROCESS
     charuco_tracking_enabled: bool = True
     skeleton_tracking_enabled: bool = True
-    detector_type: Literal["rtmpose", "mediapipe"] = DEFAULT_DETECTOR_TYPE
+    # mediapipe_hands (hands only) is realtime only and saves nothing.
+    detector_type: Literal["rtmpose", "mediapipe", "mediapipe_hands"] = DEFAULT_DETECTOR_TYPE
     # RTMW settings (only used when detector_type="rtmpose")
     rtmpose_model_name: Literal["rtmw-x-l_256x192", "rtmw-x-l_384x288", "rtmw-l-m_256x192"] = "rtmw-x-l_256x192"
     rtmpose_confidence_threshold: float = RTMW_MIN_SCORE

@@ -3,7 +3,7 @@ import {RTMW_CONFIDENCE_THRESHOLD} from '@/types/rtmw-confidence';
 import {useRealtimePipelineSync} from '@/hooks/useRealtimePipelineSync';
 import {useExecutionProviderOptions} from '@/hooks/useExecutionProviderOptions';
 import {DetectorSettingRows, type DetectorSettingsValue} from '@/components/mocap-setup/detector-setting-rows';
-import {DETECTOR_OPTIONS} from '@/components/mocap-setup/detector-options';
+import {REALTIME_DETECTOR_OPTIONS} from '@/components/mocap-setup/detector-options';
 import TrackerSettingsDialog from '@/components/mocap-setup/tracker-settings-dialog';
 import ProcessingOutline from '@/components/mocap-setup/processing-outline';
 import StageSection from '@/components/mocap-setup/stage-section';
@@ -48,7 +48,7 @@ export default function RealtimeProcessingSettings({onClose}: {onClose: () => vo
             content: <>
                 <SettingRow label="Track person" info={{title: 'Track person', text: 'Run the selected person detector on camera images.'}} control={toggle('Track person', camera.skeleton_tracking_enabled,
                     enabled => applyOrUpdatePipelineConfig({...pipelineConfig, camera_node_config: {...camera, skeleton_tracking_enabled: enabled}}))}/>
-                <DetectorSettingRows value={value} onChange={changeDetector} detectors={DETECTOR_OPTIONS}
+                <DetectorSettingRows value={value} onChange={changeDetector} detectors={REALTIME_DETECTOR_OPTIONS}
                     providers={providers} context="realtime" rows="all"/>
                 {import.meta.env.DEV && value.detector === 'rtmpose' && <SettingRow label="Legacy tracker (benchmark)" info={{title: 'Legacy tracker (benchmark)', // Deleted at skellytracker stage 2.4 (legacy tracker benchmark).
                     text: 'Development only. Run the old skellytracker Tracker (YOLOX and RTMW x-l 256x192) instead of the 2.0 pipeline, to compare their timing in the pipeline metrics window. It runs on CPU or CUDA: Auto and TensorRT RTX use CUDA when it is usable, else CPU. Its scores are the old raw scores: points below 0.0025 are dropped, not the RTMW confidence threshold of 2.0 runs.'}} // Deleted at skellytracker stage 2.4 (legacy tracker benchmark).

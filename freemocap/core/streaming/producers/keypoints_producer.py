@@ -27,14 +27,21 @@ class KeypointsProducer(ChannelProducer):
         tracker_names = tuple(skeleton.tracker_keypoint_names)
         landmark_names = tuple(skeleton.skeleton.landmarks)
         reconstruction = frame_ctx.reconstruction_for(skeleton)
-        tracker_blocks = [ChannelBlock(
-            kind=ChannelKind.KEYPOINTS_3D,
-            sample_status=temporal_status_bytes(names=tracker_names, status=message.keypoint_status),
-            status_labels=TEMPORAL_STATUS_LABELS if message.keypoint_status is not None else None,
-            names=tracker_names,
-            columns=("x", "y", "z", "reprojection_error"),
-            data=assemble_channel_bytes(names=tracker_names, positions=message.keypoints_arrays or {}, columns=("x", "y", "z", "reprojection_error"), unavailable_components=("reprojection_error",)),
-        )]
+        if frame_ctx.hand is not None:
+            # One tracked hand: its own triangulated points, not the shared keypoint arrays.
+            hand = frame_ctx.hand
+            tracker_blocks = [] if hand.xyz is None else [ChannelBlock(
+                kind=ChannelKind.KEYPOINTS_3D, names=next(iter(hand.views.values())).keypoints.names,
+                columns=("x", "y", "z"), data=hand.xyz.astype("<f4").tobytes())]
+        else:
+            tracker_blocks = [ChannelBlock(
+                kind=ChannelKind.KEYPOINTS_3D,
+                sample_status=temporal_status_bytes(names=tracker_names, status=message.keypoint_status),
+                status_labels=TEMPORAL_STATUS_LABELS if message.keypoint_status is not None else None,
+                names=tracker_names,
+                columns=("x", "y", "z", "reprojection_error"),
+                data=assemble_channel_bytes(names=tracker_names, positions=message.keypoints_arrays or {}, columns=("x", "y", "z", "reprojection_error"), unavailable_components=("reprojection_error",)),
+            )]
         return [
             *tracker_blocks,
             ChannelBlock(

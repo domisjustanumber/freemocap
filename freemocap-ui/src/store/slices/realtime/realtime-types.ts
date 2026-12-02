@@ -11,11 +11,14 @@ export interface CharucoBoardConfigForPipeline {
     aruco_dictionary_enum?: number;
 }
 
+/** Hands only is a realtime choice: the posthoc settings do not offer it, and it saves nothing. */
+export type RealtimeDetectorType = DetectorType | 'mediapipe_hands';
+
 export interface CameraNodeConfig {
     charuco_tracking_enabled: boolean;
     skeleton_tracking_enabled: boolean;
     charuco_board?: CharucoBoardConfigForPipeline;
-    detector_type?: DetectorType;
+    detector_type?: RealtimeDetectorType;
     rtmpose_model_name?: RTMPoseModelName;
     rtmpose_confidence_threshold?: number;
     mediapipe_num_hands?: 2;

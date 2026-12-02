@@ -31,7 +31,7 @@ These entries are `accepted`.
 | [FS03](entries/FS03-crash-record-and-incomplete-reports.md) | Crash record at both levels; no automatic re-run; incomplete reports; `abandon` | accepted |
 | [GZ9H](entries/GZ9H-report-file-and-format-1-6-0.md) | Report file: format 1.6.0, built at hand-in, components, test media, note cleaning, privacy | accepted |
 | [5XXN](entries/5XXN-hand-in-relay-and-test-mode.md) | Hand-in: report stores, send after view, outbox and retry, relay off, issue form, test mode | accepted |
-| [X2KK](entries/X2KK-skellytracker-pin-in-a-separate-clone.md) | skellytracker pin: the clone `../skellytracker-pin`; when and how to move it | accepted |
+| [D2VX](entries/D2VX-skellytracker-from-the-working-checkout.md) | skellytracker comes from the working checkout `../skellytracker`; no pin clone | accepted |
 | [WP3Z](entries/WP3Z-shared-test-media-folder.md) | Shared test media folder for each user; the app passes it to each package | accepted |
 | [NG3E](entries/NG3E-user-facing-wording-of-certification.md) | User text says "system"; the confirmed sentences; plain reason sentences | accepted |
 | [BMA1](entries/BMA1-windows-ml-ep-pack-install-and-remove.md) | Windows ML EP pack controls: which EPs, Remove always, no Repair, busy rule, texts | accepted |

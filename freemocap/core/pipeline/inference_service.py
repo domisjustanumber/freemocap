@@ -176,7 +176,9 @@ class InferenceService:
             rtmpose_model_name=registration.rtmpose_model_name, execution_provider=registration.execution_provider,
             execution_device=registration.execution_device, timing_sink=registration.timing_sink,
             preprocess=registration.preprocess)
-        models = {node: dict(model) for node, model in run.models.items()}
+        # The record must hold JSON values only; skellytracker gives `cpu_op_types` as a tuple.
+        models = {node: {key: list(value) if isinstance(value, tuple) else value for key, value in model.items()}
+                  for node, model in run.models.items()}
         return run, tuple({"node": node, **model} for node, model in models.items()), {**record, "models": models}
 
     def submit(self, *, client: InferenceClient, request: InferenceRequest) -> Future[dict[str, Observation]]:

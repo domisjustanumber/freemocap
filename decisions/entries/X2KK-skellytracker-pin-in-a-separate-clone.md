@@ -1,6 +1,7 @@
 # X2KK — The skellytracker pin is a separate clone
 
-**Status:** accepted, 2026-11-21 (owner; migrated from the
+**Status:** superseded by [D2VX](D2VX-skellytracker-from-the-working-checkout.md), 2026-12-02 (owner; PR: pending).
+It was accepted on 2026-11-21 (owner; migrated from the
 [certification checkpoint](../../current-work-plans/02-pipeline/ep-certification-integration.md), decision 1, H4,
 "After the grilling" and "Pin at 0342ecb8").
 

@@ -42,8 +42,8 @@ dependencies = [
 # Development uses the sibling checkouts managed by the project workspace.
 # Local stopgap (2026-11-19): upstream sfn26 with the shared pins and no Rust backend, until freemocap moves to skellycam's frame-ring API.
 skellycam = { path = "../skellycam-sfn26-pins", editable = true }
-# Pinned (owner, 2026-11-21): a separate clone at 0342ecb8 (dom/sidecar-implementation, CI green), because the working checkout changes under the tests; its ONNX files are hard links to that checkout's.
-skellytracker = { path = "../skellytracker-pin", editable = true }
+# The working checkout (owner, 2026-12-02), on dom/sidecars-pipelines-jpegs; the separate pin clone is not used.
+skellytracker = { path = "../skellytracker", editable = true }
 skellyforge = { path = "../skellyforge", editable = true }
 freemocap_blender_addon = { path = "../freemocap_blender_addon", editable = true }
 # Local for now (user, 2026-11-19): the dom/sidecar-implementation branch with Python ==3.13.18 is not pushed.

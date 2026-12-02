@@ -714,11 +714,12 @@ frames, each with `rtmpose` and with `mediapipe`.
      preprocess on TensorRT RTX for auto and gpu, on the host for cpu; a calibration run shared the GPU, so auto
      against gpu (the same path on trt-rtx) is noise. JSON: `C:\Users\<you>\AppData\Local\Temp\fmpre\summary.json`.
 
-10. **Hands-only pipeline (2026-12-02; PLAN; NOT STARTED).** skellytracker will add the built-in pipeline
-    `mediapipe-hands-tasks` (hand-over from skellytracker-e4; design decided by the user on 2026-12-02; the spec
-    text in `../skellyspecs` is not written, so the type name and the rule wording can change). Do not write code
-    before the skellytracker session reports the spec path and a usable commit. It is not a part of skellytracker
-    2.0.0. It closes the gaps of `mediapipe_hands`, `TrackedHand` and `core.io.tracker_profiles` in §1.5.
+10. **Hands-only pipeline (2026-12-02; PLAN; NOT STARTED).** skellytracker has the built-in pipeline
+    `mediapipe-hands-tasks@skellytracker` since its commit `830e8dcc` (hand-over from skellytracker-e4). The spec
+    is in `../skellyspecs/tracker-pipelines/` at `71df36a8`: `nodes/associate.md`, `nodes/mediapipe_tasks.md`,
+    `outputs.md` and `examples/mediapipe-hands-tasks.pipeline.yaml`. The delivered value is `HandKeypoints` of
+    `skellytracker.core.pipelines`. The freemocap work starts after the run with real cameras on the new
+    skellycam. It is not a part of skellytracker 2.0.0. It closes the gaps of `mediapipe_hands`, `TrackedHand` and `core.io.tracker_profiles` in §1.5.
     - The output key `hands` gives, for each camera and frame, 4 fixed rows: `present` `(4,)`, `xy` `(4, 21, 2)` in
       source-image pixels, `z` `(4, 21)` in pixels, `side` `(4,)` (0 = left, 1 = right, -1 = none), `track_ids`
       `(4,)` (-1 for a padding row, local to one camera). The point names have no side (`hands/wrist`). The point
@@ -738,10 +739,15 @@ frames, each with `rtmpose` and with `mediapipe`.
       generated contract.
     - Changes against the old path: the side is an integer; the hand count has a fixed cap of 4 and no "unknown"
       count; a constant score of 1.0 passes the visibility gate, and triangulation does not use the score.
-    - A present row always has `side` 0 or 1; -1 is only on a padding row (skellytracker-e4, 2026-12-02; its draft
-      is not accepted yet).
-    - Open: whether the new track ids are
-      stable enough for the 10-frame history of the pairing; the side on a camera image that is not mirrored.
+    - A present row always has `side` 0 or 1; -1 is only on a padding row. The side is the true side on a camera
+      image that is not mirrored: it agreed with the wrist of the body model for 166 of 178 clear hands on the
+      sample recording (skellytracker-e4, 2026-12-02). Do not swap it in the mapping.
+    - In the running mode `image` each `track_ids` value is -1. Use `video` or `live`.
+    - The track ids break often on small hands: on the sample recording (one person, hand box 58 to 80 pixels)
+      one person got 28 to 39 tracks for each camera in 222 frames, with 6 to 12 side changes in a track. The old
+      hand tracker had the same match numbers. So the pairing must not read a new local id as a new hand. A copy
+      of the pipeline file with a larger `keypoint_distance_px` gives fewer tracks; its joins are not verified.
+    - Open: which params of `associate` give stable hands for the pairing, on hands that are large in the image.
     - freemocap needs no value beyond the list: the old path used no side score, no boxes and no world landmarks.
 
 ### 0.3 Decisions of the user (all 2026-11-16, through the supervisor)

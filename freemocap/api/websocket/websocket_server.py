@@ -73,6 +73,8 @@ _CAMERA_ROTATION_BY_CONFIG = {
     RotationTypes.ROTATE_180: CameraRotation.ROTATE_180,
     RotationTypes.COUNTERCLOCKWISE_90: CameraRotation.COUNTERCLOCKWISE_90,
 }
+# The default set and the pipeline set, with room for a few edited configs.
+_SKELETON_SETS_KEPT = 4
 
 
 class WebsocketServer:
@@ -109,10 +111,14 @@ class WebsocketServer:
         # the single owner of calibration state; the frame's cameras field is built from
         # the binding it publishes (see `_calibrated_cameras_from`). Two independent
         # trackers is what let one invalidate while the other logged forever.
-        # The skeleton set, memoized on the config it is built from. Constructing one loads
-        # several YAMLs off disk, and the composition check runs on every emitted frame.
-        self._tracked_skeletons_cache: tuple[str, tuple] | None = None
-        # The relay consumes raw frame contexts via the injected source.
+        # The skeleton sets, memoized on the config each is built from. Constructing one loads
+        # several YAMLs off disk (0.5 to 1.7 s), so the default and the pipeline set both stay:
+        # a realtime start or stop does not build again.
+        self._tracked_skeletons_cache: dict[str, tuple] = {}
+        # The one skeleton build in a worker thread; the loop keeps sending meanwhile.
+        self._skeleton_build: asyncio.Task | None = None
+        # The relay consumes raw frame contexts via the injected source. It has no composition
+        # (and drops frames) until the first skeleton set is built off the event loop.
         self._relay = FrameRelay(
             connection_id=websocket.query_params.get("connection_id", "unidentified"),
             serializer=self._serializer,
@@ -120,9 +126,6 @@ class WebsocketServer:
             should_continue=lambda: self.should_continue,
             on_frame_sent=self._record_startup_delivery,
         )
-        # The initial composition (may be image-only — rebuilt when the data
-        # model changes, e.g. a pipeline starts).
-        self._relay.set_composition(self._compose_current())
 
     def _record_startup_delivery(self, frame: FrameContext) -> None:
         startup = getattr(self._app, "startup_status", None)
@@ -153,13 +156,14 @@ class WebsocketServer:
     def _build_stream_context(
         self,
         aggregator_output: AggregationNodeOutputMessage | None,
+        skeletons: tuple,
     ) -> StreamContext:
         camera_ids = self._current_camera_ids()
         detector_type = self._current_detector_type()
         return StreamContext(
             # Every skeleton the stream describes. Rebuilt with the context, so a detector
             # change re-derives which landmarks each skeleton measures.
-            skeletons=self._tracked_skeletons(),
+            skeletons=skeletons,
             camera_ids=camera_ids,
             calibrated_cameras=self._calibrated_cameras_from(aggregator_output),
             detector_type=detector_type,
@@ -170,14 +174,14 @@ class WebsocketServer:
             },
         )
 
-    def _compose_current(self):
-        return compose_messages(self._build_stream_context(None))
-
     async def _ensure_composition(
         self,
         aggregator_output: AggregationNodeOutputMessage | None,
-    ) -> None:
+    ) -> bool:
         """Rebuild the composition when the data model or calibration changed.
+
+        Returns True when the relay's composition now describes this data model, and
+        False while the skeleton set it needs is still being built in a worker thread.
 
         The calibration hot-reloads on a file-mtime check; the data model is a
         simple signature (camera set, detector type, pipeline liveness, and the
@@ -185,17 +189,32 @@ class WebsocketServer:
         rebuild just swaps the composition — nothing is re-emitted separately.
 
         This runs on EVERY emitted frame, so the signature is computed from its raw
-        sources and compared BEFORE anything is built. Building the context first and
-        checking afterwards costs a full skeleton construction per frame — six YAML loads
-        and a 61-segment rebuild — which does not show up in the camera framerate at all,
-        only in the rate frames actually reach the client.
+        sources and compared BEFORE anything is built. A skeleton set costs six YAML loads
+        and a 61-segment rebuild (0.5 to 1.7 s), so it is built off the event loop: the
+        old composition stays until the new set is ready. The composition itself (2 to 4 ms)
+        is built here from the current state, so a late build never sets a stale one.
         """
+        camera_node_config, anchor_segment_name = self._skeleton_source()
+        key = self._skeleton_cache_key(camera_node_config, anchor_segment_name)
+        skeletons = self._tracked_skeletons_cache.get(key)
+        if skeletons is None:
+            # One build at a time, so one thread writes the memo; a build for an older config ends first.
+            build = self._skeleton_build
+            if build is None or build.done():
+                if build is not None:
+                    build.result()  # a build error surfaces here, as the synchronous build did
+                self._skeleton_build = asyncio.create_task(asyncio.to_thread(
+                    self._skeletons_for, camera_node_config=camera_node_config,
+                    anchor_segment_name=anchor_segment_name,
+                ))
+            return False
         current = self._relay.composition
-        if current is not None and self._tracked_skeletons() is current.context.skeletons and self._live_context_signature(aggregator_output) == self._context_signature(
+        if current is not None and skeletons is current.context.skeletons and self._live_context_signature(aggregator_output) == self._context_signature(
             current.context
         ):
-            return
-        self._relay.set_composition(compose_messages(self._build_stream_context(aggregator_output)))
+            return True
+        self._relay.set_composition(compose_messages(self._build_stream_context(aggregator_output, skeletons)))
+        return True
 
     def _live_context_signature(
         self,
@@ -290,26 +309,22 @@ class WebsocketServer:
                 ids.update(pipeline.camera_ids)
         return tuple(sorted(ids))
 
-    def _tracked_skeletons(self) -> tuple:
-        """Every skeleton the stream describes, from the live pipeline's own config.
+    def _skeleton_source(self) -> tuple[CameraNodeConfig, str | None]:
+        """The config every skeleton the stream describes comes from: the live pipeline's own.
 
         Read from the SAME place the aggregator reads it, so the frame's models and its
         instances cannot come from different opinions about what is being tracked.
-
-        Memoized on the config it is derived from. Building a skeleton set means loading
-        the skeleton, rest-pose, mapping, centre-of-mass and anthropometry YAMLs off disk;
-        it is a pure function of that config, so it is built when the config changes and
-        not once per caller.
         """
         for pipeline in self._app.realtime_pipeline_manager.pipelines.values():
             if pipeline.alive:
-                return self._skeletons_for(
-                    camera_node_config=pipeline.config.camera_node_config,
-                    anchor_segment_name=pipeline.config.aggregator_config.anchor_segment_name,
-                )
+                return pipeline.config.camera_node_config, pipeline.config.aggregator_config.anchor_segment_name
         # No pipeline yet: describe what the defaults would track, so a client connecting
         # early still receives a coherent model list.
-        return self._skeletons_for(camera_node_config=CameraNodeConfig())
+        return CameraNodeConfig(), None
+
+    @staticmethod
+    def _skeleton_cache_key(camera_node_config: CameraNodeConfig, anchor_segment_name: str | None) -> str:
+        return camera_node_config.model_dump_json() + str(anchor_segment_name)
 
     def _skeletons_for(
             self,
@@ -317,15 +332,23 @@ class WebsocketServer:
             camera_node_config: CameraNodeConfig,
             anchor_segment_name: str | None = None,
     ) -> tuple:
+        """The skeleton set of a config, memoized on that config.
+
+        Building one loads the skeleton, rest-pose, mapping, centre-of-mass and
+        anthropometry YAMLs off disk; it is a pure function of the config. It runs in a
+        worker thread, one at a time, so this memo has one writer.
+        """
         # This server DESCRIBES skeletons on the wire; it never reconstructs one, so it
         # needs bundles only. The scale window belongs to a reconstruction state, which is
         # the aggregator's business.
-        cache_key = camera_node_config.model_dump_json() + str(anchor_segment_name)
-        cached = self._tracked_skeletons_cache
-        if cached is not None and cached[0] == cache_key:
-            return cached[1]
+        cache_key = self._skeleton_cache_key(camera_node_config, anchor_segment_name)
+        cached = self._tracked_skeletons_cache.get(cache_key)
+        if cached is not None:
+            return cached
         skeletons = build_tracked_skeletons(camera_node_config=camera_node_config, anchor_segment_name=anchor_segment_name)
-        self._tracked_skeletons_cache = (cache_key, skeletons)
+        if len(self._tracked_skeletons_cache) >= _SKELETON_SETS_KEPT:
+            del self._tracked_skeletons_cache[next(iter(self._tracked_skeletons_cache))]  # the oldest config
+        self._tracked_skeletons_cache[cache_key] = skeletons
         return skeletons
 
     def _current_detector_type(self) -> str:
@@ -404,7 +427,9 @@ class WebsocketServer:
         mf_timestamp, image_bytes = await asyncio.to_thread(
             encode_group_payload, newest.frame_number, reads, pipeline.camera_group.ring_infos,
         )
-        await self._ensure_composition(newest)
+        if not await self._ensure_composition(newest):
+            # Its instances need the pipeline's models, which are still being built: send the camera images only.
+            return await self._await_camera_only_frame()
         self._pipeline_frame_cursor = newest.frame_number
         self._preview_mode = False
         self._last_processed_frame_at = time.perf_counter()
@@ -441,6 +466,8 @@ class WebsocketServer:
         newest camera-group payload.
         """
         self._preview_mode = True
+        # While a new skeleton set is built, the old composition stays: an image-only frame holds no
+        # instances, trackers or cameras of the composition, and its image names its own cameras.
         await self._ensure_composition(None)
         manager = self._app.camera_group_manager
         for group_id in self._camera_reads.keys() - manager.camera_groups.keys():

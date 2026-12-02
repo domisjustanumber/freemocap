@@ -4,6 +4,7 @@ The frame-ring reads are replaced: a fake group's one camera has frame `frame_nu
 b"matched" for a processed frame's reads and b"image" for a camera-only frame's reads."""
 
 import asyncio
+import threading
 from dataclasses import dataclass
 from types import SimpleNamespace
 from threading import Condition
@@ -19,6 +20,7 @@ from starlette.websockets import WebSocket
 from freemocap.api.websocket import websocket_server
 from freemocap.api.websocket.websocket_server import WebsocketServer
 from freemocap.app.freemocap_application import FreemocapApplication
+from freemocap.core.pipeline.realtime.camera_node_config import CameraNodeConfig
 from freemocap.core.pipeline.realtime.realtime_pipeline_config import RealtimePipelineConfig
 from freemocap.core.pipeline.realtime.realtime_pipeline import RealtimePipeline
 from freemocap.core.pipeline.realtime.startup_status import RealtimeStartupStatus
@@ -26,6 +28,7 @@ from freemocap.core.pipeline.inference_service import InferenceService
 from freemocap.pubsub.pubsub_topics import AggregationNodeOutputMessage
 from freemocap.core.streaming.message_composer import compose_messages
 from freemocap.core.streaming.producers.producer_contexts import StreamContext
+from freemocap.core.skeletons.tracked_skeleton_set import build_tracked_skeletons
 
 
 @dataclass
@@ -61,17 +64,13 @@ def server(monkeypatch: pytest.MonkeyPatch) -> WebsocketServer:
     app = FreemocapApplication.__new__(FreemocapApplication)
     app.camera_group_manager = manager
     app.startup_status = RealtimeStartupStatus()
+    app.realtime_pipeline_manager = SimpleNamespace(pipelines={})
     app.inference_service = SimpleNamespace(has_result=Mock(return_value=True))
     monkeypatch.setattr(websocket_server, "get_freemocap_app", lambda: app)
     monkeypatch.setattr(websocket_server, "newest_camera_reads", newest_camera_reads)
     monkeypatch.setattr(websocket_server, "encode_group_payload",
                         lambda frame_number, reads, ring_infos: (float(frame_number),
                                                                  b"matched" if "matched" in reads else b"image"))
-    monkeypatch.setattr(
-        WebsocketServer,
-        "_compose_current",
-        lambda self: compose_messages(StreamContext(skeletons=())),
-    )
     fastapi = FastAPI()
     fastapi.state.log_relay = Mock()
     fastapi.state.global_kill_flag = SimpleNamespace(value=False)
@@ -81,6 +80,7 @@ def server(monkeypatch: pytest.MonkeyPatch) -> WebsocketServer:
             scope={"type": "websocket", "query_string": b"connection_id=test"}, receive=AsyncMock(), send=AsyncMock()
         ),
     )
+    result._relay.set_composition(compose_messages(StreamContext(skeletons=())))
     monkeypatch.setattr(result, "_ensure_composition", AsyncMock())
     monkeypatch.setattr(result, "_record_framerate", Mock())
     monkeypatch.setattr(result, "_send_framerate_updates", AsyncMock())
@@ -385,3 +385,89 @@ async def test_transient_missing_image_does_not_clear_processed_stream(server, m
             assert frame.aggregator_output is output
     assert server._camera_reads == {}
     assert [call.args[0].frame_number for call in server._ensure_composition.await_args_list] == [1, 3]
+
+
+async def test_a_slow_skeleton_build_does_not_stop_the_event_loop(server, monkeypatch):
+    """A new config's skeleton set (0.5 to 1.7 s) is built in a worker thread, one build at a time.
+
+    Meanwhile the old composition stays, camera images keep flowing and other coroutines run. A processed
+    frame never goes out with models of another config. The default set and the pipeline set both stay
+    memoized, so a realtime stop and a new start build nothing."""
+    monkeypatch.delattr(server, "_ensure_composition")
+    built = build_tracked_skeletons(camera_node_config=CameraNodeConfig())
+    release, builds = threading.Event(), []
+
+    def slow_build(*, camera_node_config, anchor_segment_name=None):
+        builds.append(camera_node_config)
+        assert release.wait(5), "the build ran on the event loop, so the test could not release it"
+        return tuple(list(built))  # a new set object for each build
+
+    monkeypatch.setattr(websocket_server, "build_tracked_skeletons", slow_build)
+    ticks = 0
+
+    async def tick():
+        nonlocal ticks
+        while True:
+            ticks += 1
+            await asyncio.sleep(0)
+
+    ticker = asyncio.create_task(tick())
+    server._app.realtime_pipeline_manager = manager = SimpleNamespace(pipelines={})
+    camera = CameraPayload(id="capture", frame_number=1)
+    server._app.camera_group_manager.camera_groups = {"capture": camera}
+    old = server._relay.composition
+    try:
+        frame = await asyncio.wait_for(server._await_camera_only_frame(), 1)
+        assert frame is not None and frame.aggregator_output is None
+        camera.frame_number = 2
+        assert (await server._await_camera_only_frame()).frame_number == 2
+        for _ in range(200):  # the worker thread starts the build and waits for the release
+            if builds:
+                break
+            await asyncio.sleep(0.01)
+        assert ticks > 0 and len(builds) == 1 and server._relay.composition is old
+
+        release.set()
+        await server._skeleton_build
+        camera.frame_number = 3
+        await server._await_camera_only_frame()
+        default_set = server._relay.composition.context.skeletons
+        assert default_set is not old.context.skeletons and len(builds) == 1
+
+        release.clear()
+        config = RealtimePipelineConfig()
+        config.camera_node_config.charuco_board.squares_x = 7
+        capture = capture_group(Mock(return_value={"matched": object()}))
+        live = SimpleNamespace(alive=True, config=config, camera_group=capture, camera_ids=("camera",), camera_configs={})
+        output = Mock(spec=AggregationNodeOutputMessage, pipeline_id="live", camera_group_id="capture", frame_number=9,
+                      pipeline_config=config, calibration_bindings=(),
+                      camera_node_outputs={"camera": SimpleNamespace(skeleton_observation=SimpleNamespace(stages={}))})
+        server._app.get_latest_aggregator_outputs = Mock(return_value=[output])
+        server._app.wait_for_realtime_result = AsyncMock()
+        manager.pipelines = {"live": live}
+        camera.frame_number = 4
+        waiting = await asyncio.wait_for(server._await_next_frame(), 1)
+        assert waiting.aggregator_output is None and waiting.frame_number == 4
+        assert server._pipeline_frame_cursor == -1 and server._relay.composition.context.skeletons is default_set
+        assert len(builds) == 2
+
+        release.set()
+        await server._skeleton_build
+        processed = await server._await_next_frame()
+        pipeline_set = server._relay.composition.context.skeletons
+        assert processed.aggregator_output is output
+        assert all(pipeline_set is not other for other in (default_set, old.context.skeletons))
+        assert server._relay.composition.context.pipeline_live
+
+        manager.pipelines = {}
+        camera.frame_number = 5
+        assert (await server._await_next_frame()).frame_number == 5
+        assert server._relay.composition.context.skeletons is default_set
+        manager.pipelines = {"live": live}
+        output.frame_number = 10
+        assert (await server._await_next_frame()).aggregator_output is output
+        assert server._relay.composition.context.skeletons is pipeline_set
+        assert len(builds) == 2, "a realtime stop and start built a memoized skeleton set again"
+    finally:
+        release.set()
+        ticker.cancel()

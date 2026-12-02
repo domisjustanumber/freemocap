@@ -380,7 +380,9 @@ class FreemocapApplication:
                     "camera_group_id": pipeline.camera_group_id,
                     "camera_ids": list(pipeline.camera_ids),
                     "alive": pipeline.alive,
-                    "error": pipeline.failure,
+                    # A start or a stop of realtime processing removes an ended pipeline; nothing removes it when
+                    # its camera group closes, so its error goes with the group (a new group has a new id).
+                    "error": pipeline.failure if pipeline.camera_group_id in cameras.get("camera_groups", {}) else None,
                 }
                 for pipeline in self.realtime_pipeline_manager.pipelines.values()
             ],

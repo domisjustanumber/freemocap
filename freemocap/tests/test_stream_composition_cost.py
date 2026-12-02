@@ -23,8 +23,11 @@ MAX_MEAN_MS_PER_CALL = 1.0
 class _MemoProbe:
     """Exercises the memo alone, without standing up a FastAPI app."""
 
-    _tracked_skeletons_cache = None
     _skeletons_for = WebsocketServer._skeletons_for
+    _skeleton_cache_key = staticmethod(WebsocketServer._skeleton_cache_key)
+
+    def __init__(self) -> None:
+        self._tracked_skeletons_cache = {}
 
 
 @pytest.fixture
@@ -68,6 +71,9 @@ def test_a_changed_board_still_rebuilds(probe: _MemoProbe) -> None:
     )
 
     assert legacy_skeletons is not default_skeletons
+    assert probe._skeletons_for(camera_node_config=default_board) is default_skeletons, (
+        "a realtime stop returns to the default config; its memoized set must still be there"
+    )
 
 
 def test_building_a_skeleton_set_is_expensive_enough_to_be_worth_memoizing() -> None:

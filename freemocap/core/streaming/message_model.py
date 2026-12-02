@@ -666,7 +666,8 @@ class RealtimePipelineSnapshot:
     camera_ids: tuple[CameraIdString, ...] = ()
     alive: bool = False
     error: str | None = None
-    """Why a stopped pipeline stopped, while the server still holds it; None for a running one."""
+    """Why a stopped pipeline stopped, while the server still holds it and its camera group is open; None for a
+    running one."""
 
 
 @dataclass(frozen=True, slots=True)

@@ -78,3 +78,41 @@ test('processing control remains usable after failure, edited settings, reconnec
     await expect(button).toHaveAttribute('aria-pressed','true');
     await expect(button).toHaveText('Real-time processing');
 });
+
+test('an error banner never covers the processing control in the app layout', async ({page}) => {
+    test.setTimeout(120000);
+    // The whole app from source, without the Electron plugin of vite.config.ts; no server answers.
+    const {createServer} = await import('vite');
+    const react = (await import('@vitejs/plugin-react')).default;
+    const server = await createServer({configFile: false, root: resolve('.'), logLevel: 'error',
+        resolve: {alias: {'@': resolve('src')}}, plugins: [react()],
+        server: {host: '127.0.0.1', port: 0, hmr: false, watch: null}});
+    await server.listen();
+    try {
+        await page.route(/:53117\//, route => route.abort());
+        await page.routeWebSocket(/:53117\//, socket => socket.close());
+        await page.setViewportSize({width: 1600, height: 900});
+        await page.addInitScript(() => sessionStorage.setItem('freemocap.welcomeShown', 'true'));
+        await page.goto(server.resolvedUrls!.local[0]);
+        const button = page.getByRole('button', {name: 'Real-time processing', exact: true});
+        await expect(button).toBeVisible({timeout: 60000});
+        const banner = page.locator('.operation-error-banner');
+        for (const message of [
+            'Real-time processing stopped because a camera was opened or closed. Start real-time processing again.',
+            'RealtimeCameraNode-1625 exited with code 1',
+        ]) {
+            await page.evaluate(async text => {
+                const {store} = await import('/src/store/store.ts');
+                const {pipelineErrorReceived} = await import('/src/store/slices/realtime/realtime-slice.ts');
+                store.dispatch(pipelineErrorReceived(text));
+            }, message);
+            await expect(banner).toContainText(message);
+            // A trial click fails when another element (the banner) would receive the pointer events.
+            await button.click({trial: true, timeout: 3000});
+        }
+        await banner.getByTitle('Dismiss').click();
+        await expect(banner).toHaveCount(0);
+    } finally {
+        await server.close();
+    }
+});

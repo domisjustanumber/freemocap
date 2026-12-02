@@ -128,3 +128,20 @@ def test_changed_rings_of_the_group_stop_processing():
     pipeline.camera_group.rings_changed = False  # the reopened camera's ring came back: the stop and its reason stay
     pipeline.ipc.pipeline_shutdown_flag.value = True
     assert pipeline.failure == module.RINGS_CHANGED_STOP
+
+
+def test_the_error_of_an_ended_pipeline_goes_when_its_camera_group_closes():
+    """The state holds the server's current observation: a closed camera group takes its pipeline's error along."""
+    from freemocap.app.freemocap_application import FreemocapApplication
+    app = FreemocapApplication.__new__(FreemocapApplication)
+    groups = {"group": {}}
+    app.camera_group_manager = SimpleNamespace(to_state_dict=lambda: {"camera_groups": dict(groups)})
+    ended = SimpleNamespace(id="pipeline", camera_group_id="group", camera_ids=["camera"], alive=False,
+                            failure="RealtimeCameraNode-1625 exited with code 1")
+    app.realtime_pipeline_manager = SimpleNamespace(pipelines={"pipeline": ended})
+    app.pipeline_holds = lambda cameras=None: ()
+    app.quick_checks = SimpleNamespace(snapshot=lambda holds: {})
+    app.ep_packs = SimpleNamespace(add_to=lambda snapshot: snapshot)
+    assert app.to_state_dict()["realtime_pipelines"][0]["error"] == ended.failure
+    groups.clear()  # the person closed all cameras; a later open makes a group with a new id
+    assert app.to_state_dict()["realtime_pipelines"][0]["error"] is None

@@ -117,13 +117,27 @@ records.
     skellycam `ecd397795`, skellytracker `899b52f3`). Nobody was in view, so it did not check a skeleton. It found
     these faults of freemocap:
     - virtual cameras, the untick and the stop with no text. These are repaired
-      ([ADR-R5WP](entries/R5WP-camera-rows-follow-the-skellycam-ui.md)), but no run with real cameras has shown the
-      repair;
+      ([ADR-R5WP](entries/R5WP-camera-rows-follow-the-skellycam-ui.md));
     - the advice "close all cameras and connect them again" of the out-of-step stop reaches the UI only through
       the log stream. The state has no channel for the error text of a worker;
-    - each start of realtime processing stalls the preview for about 5 s ("Skeleton inference worker missed the
-      2.0s deadline");
     - a recording with no processing leaves a `.processing.lock` file of 0 bytes in its folder;
+  - the second run with real cameras on 2026-12-02 showed the new camera rows: the virtual cameras, the row of a
+    failed camera, the untick that closes a camera, the tick that opens it and the stop text. It found these faults:
+    - at each start of realtime processing, three blocks of the server event loop stall the preview. The rebuild
+      of the stream composition blocked it for about 0.75 s. This is repaired: the skeleton set builds in a worker
+      thread, and the default set and the pipeline set both stay in memory. The start of the tracker pipeline in a
+      thread of the server process blocks it two more times, for about 1.0 s and 1.35 s. skellytracker ADR-MTC2
+      measured `start_pipeline`: it takes 2.59 to 3.00 s and stops the other threads of its process for 2.25 to
+      2.63 s in three gaps (1.03 to 1.32 s, 1.00 to 1.10 s and about 0.2 s). The probable cause is the build of the
+      two model sessions, which holds the global interpreter lock (inferred, not profiled). skellytracker cannot
+      repair it with a thread. These two blocks are not repaired. The owner must choose: a separate process for the
+      start, or a load before the pipeline goes live;
+    - the time from the click to the first pipeline frame is 8.0 to 9.0 s under machine load. The first inference
+      is not the cause: on JPEG frames it stops the other threads for about 0.2 s more (skellytracker ADR-MTC2);
+    - after an untick and a tick of one camera, a start of realtime processing fails with LAPPED reads, because
+      the new ring starts at frame 0. The stop text "Start real-time processing again" is then wrong. The repair
+      waits for `first_group_frame` or `ring_generation` of skellycam;
+    - the UI shows "<node> exited with code 1" and not the advice;
   - the reader of the new take for the posthoc pipelines and the playback bundle, which skellycam will give;
   - the play of a new take in the UI with the player engine of skellycam, as a shared package;
   - a camera restart ends realtime processing until the user starts it again (owner, 2026-12-02). An automatic

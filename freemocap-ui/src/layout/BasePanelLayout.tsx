@@ -110,8 +110,10 @@ export const BasePanelLayout = ({
                   <CertificationButton />
                 </div>
                 <div className="flex-1 min-h-0 mt-45 flex flex-col">
-                  <OperationErrorBanner />
                   <div className="flex-1 min-h-0">{children}</div>
+                  {/* Below the page: the page's top action bar (Real-time processing) rises into the tab strip, and a
+                      banner above the page pushed that bar under the banner, which then took its clicks. */}
+                  <OperationErrorBanner />
                 </div>
               </div>
               <RecordingCompleteDialog />

@@ -1,0 +1,47 @@
+# 7QDQ — freemocap takes skellycam from the integration checkout
+
+**Status:** accepted, 2026-12-02 (owner: "Point to their respective folders now, so you can keep up").
+
+## Decision
+
+1. **Source.** freemocap takes skellycam from the checkout `../skellycam-integration`, on the skellycam branch
+   `dom/integration`. `[tool.uv.sources]` of `pyproject.toml` names it as an editable path.
+2. **Old source.** freemocap does not use `../skellycam-sfn26-pins`. The folder stays until the fast suite of
+   freemocap passes on the new skellycam. Then the freemocap session tells the skellycam session, and that session
+   removes the folder and the branch `dom/sfn26-pins`.
+3. **Move.** When the skellycam session moves its integration work to another folder, the path changes to that
+   folder. That change needs no new entry.
+4. **Certify.** No certify run starts until skellytracker and skellycam are complete and ready (owner, 2026-12-02).
+   The check rule of [ADR-D2VX](D2VX-skellytracker-from-the-working-checkout.md), item 5, applies to both packages.
+5. **Broken state.** freemocap does not import the new skellycam yet. The branch stays in this state while the
+   migration work goes on. The branch is not pushed in this state.
+
+## Reason
+
+- The owner wants freemocap to follow the work of the skellytracker and skellycam sessions as it lands, not a
+  stopgap copy of the old skellycam.
+- No certify run is near, so the branch does not have to stay ready to run.
+
+## Consequences
+
+- The app does not start, and a large part of the fast suite does not load, until the migration to the frame-ring
+  API of skellycam is complete. The work is in [open-work.md](../open-work.md).
+- The metadata line of skellycam under `[tool.freemocap.workspace.sources]` still names the branch `sfn26`. It
+  changes when the new skellycam is on a remote branch that the owner names.
+- CI cannot build this branch while the sources are local paths.
+
+## Evidence
+
+- On 2026-12-02, with skellycam at `fd38787d8`, `uv sync --group dev` resolved with no pin conflict. `av` stayed at
+  19.0.2. `uv run pytest freemocap/tests -m "not e2e and not slow" --collect-only` (pytest 8) collected 1478 tests
+  and gave 55 collection errors.
+
+## Alternatives rejected
+
+- **Stay on `../skellycam-sfn26-pins` until the migration is complete in a separate worktree.** It was the plan of
+  the freemocap session. The owner chose the direct move.
+
+## Not repeated
+
+- Do not judge a failure of the fast suite as a new fault before you compare it with the collection errors of the
+  migration.

@@ -106,6 +106,12 @@ records.
 
 ### Not built
 
+- **Migration to the new skellycam.** freemocap installs the new skellycam
+  ([ADR-7QDQ](entries/7QDQ-skellycam-from-the-integration-checkout.md)) but does not import it: the app does not
+  start, and 55 test files of the fast suite do not load. The work: remove each import that the new skellycam does
+  not have (the Rust backend, the shared-memory buffers, `PyavVideoWriter`, the path members of `RecordingInfo`,
+  pause), read the frames from the frame ring, build the preview image from the ring JPEG, read the new take with the
+  reader that skellycam will give, and play a new take with the player engine of skellycam.
 - **skellycam's part**: its quick and full checks, the camera check for each model and the check at the first open
   of an unchecked camera ([ADR-WKC0](entries/WKC0-quick-level-budget-and-session-checks.md) item 8). It waits for a
   green skellycam commit with `skellycam.certify`.

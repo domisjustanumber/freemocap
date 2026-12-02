@@ -1,6 +1,6 @@
-"""Camera-only frame polling uses a group-local cursor over the group's frame rings.
+"""Camera-only frame polling keeps a group-local state of the newest frame of each camera.
 
-The frame-ring reads are replaced: a fake group's newest group frame is its `frame_number`, and a payload is
+The frame-ring reads are replaced: a fake group's one camera has frame `frame_number`, and a payload is
 b"matched" for a processed frame's reads and b"image" for a camera-only frame's reads."""
 
 import asyncio
@@ -39,9 +39,18 @@ class CameraPayload:
         return {"camera": self}
 
 
+def newest_camera_reads(readers, state):
+    """The fake group's camera frame, once per frame number, as the real reads give each frame once."""
+    frame_number = min(reader.frame_number for reader in readers.values())
+    if frame_number <= state.get("camera", -1):
+        return {}
+    state["camera"] = frame_number
+    return {"camera": SimpleNamespace(frame_number=frame_number)}
+
+
 def capture_group(read_group_frame):
     """A pipeline's capture view whose reads of a processed frame give a b"matched" payload."""
-    return SimpleNamespace(read_group_frame=read_group_frame, ring_infos={})
+    return SimpleNamespace(read_group_frame=read_group_frame, ring_infos={}, rings_changed=False)
 
 
 @pytest.fixture
@@ -54,9 +63,7 @@ def server(monkeypatch: pytest.MonkeyPatch) -> WebsocketServer:
     app.startup_status = RealtimeStartupStatus()
     app.inference_service = SimpleNamespace(has_result=Mock(return_value=True))
     monkeypatch.setattr(websocket_server, "get_freemocap_app", lambda: app)
-    monkeypatch.setattr(websocket_server, "newest_group_frame_number",
-                        lambda readers: min(reader.frame_number for reader in readers))
-    monkeypatch.setattr(websocket_server, "read_group_frame", lambda readers, frame_number: {"camera": frame_number})
+    monkeypatch.setattr(websocket_server, "newest_camera_reads", newest_camera_reads)
     monkeypatch.setattr(websocket_server, "encode_group_payload",
                         lambda frame_number, reads, ring_infos: (float(frame_number),
                                                                  b"matched" if "matched" in reads else b"image"))
@@ -82,7 +89,7 @@ def server(monkeypatch: pytest.MonkeyPatch) -> WebsocketServer:
 
 async def test_empty_manager_accepts_initial_cursor(server: WebsocketServer) -> None:
     assert await server._await_camera_only_frame() is None
-    assert server._camera_frame_cursors == {}
+    assert server._camera_reads == {}
 
 
 async def test_stopped_pipeline_does_not_block_reconnected_camera_video(server: WebsocketServer) -> None:
@@ -211,7 +218,7 @@ async def test_preview_during_model_loading_upgrades_to_matching_processed_frame
     assert processed.aggregator_output is output and processed.frame_number == 9
     assert processed.timestamp == 9.0 and processed.image_payload == b"matched"
     capture.read_group_frame.assert_called_once_with(9)
-    assert server._camera_frame_cursors == {"capture": 101}
+    assert server._camera_reads == {"capture": {"camera": 101}}
     assert server._pipeline_frame_cursor == 9
 
     # A processing stall waits once, then continues preview at capture cadence.
@@ -354,7 +361,7 @@ async def test_ready_event_before_subscriber_delivery_never_interleaves_preview(
         assert frame.aggregator_output is output and frame.frame_number == number
         assert pipeline.result_consumed_event.is_set()
         assert not pipeline.result_ready_event.is_set()
-    assert server._camera_frame_cursors == {}
+    assert server._camera_reads == {}
     assert server._app.wait_for_realtime_result.await_count == 40
     assert all(call.args[0] is not None for call in server._ensure_composition.await_args_list)
 
@@ -376,5 +383,5 @@ async def test_transient_missing_image_does_not_clear_processed_stream(server, m
             assert not server._preview_mode
         else:
             assert frame.aggregator_output is output
-    assert server._camera_frame_cursors == {}
+    assert server._camera_reads == {}
     assert [call.args[0].frame_number for call in server._ensure_composition.await_args_list] == [1, 3]

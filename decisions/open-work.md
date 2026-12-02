@@ -117,8 +117,10 @@ records.
     decides);
   - a camera restart ends realtime processing until the user starts it again (the owner decides);
   - the UI does not show the failures and the warnings of a camera start or a recording start;
-  - `frame_rings.py` reads the private `_view` of `FrameRingReader` for `head` and `closed`, until skellycam gives
-    public members;
+  - a ring that skellycam makes again starts at frame 0, so its numbers no longer match the other cameras.
+    `frame_rings.py` stops realtime processing when the arrival times of one group frame are more than 250 ms
+    apart, until skellycam publishes the group frame of a ring. A frame rate below about 4 fps can stop it falsely.
+    The branch of the aggregator that drops one frame and then raises has no test;
   - `stop_recording_all` gives the `RecordingInfo` of the start, until skellycam gives a typed stop result;
   - the python/rust dimension of `freemocap/tools/hardware_validation` and `machine_benchmarks.py`;
   - the generated `schema.ts` and `contracts/openapi.json` still hold the `backend` field and the pause route.

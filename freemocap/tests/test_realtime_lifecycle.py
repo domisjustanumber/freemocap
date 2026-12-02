@@ -116,3 +116,12 @@ def test_cleanup_attempts_other_nodes_but_keeps_queues_for_live_reader():
         module._shutdown_pipeline_nodes(ipc=Mock(), nodes=[failed, stopped], pubsub=pubsub)
     stopped.shutdown.assert_called_once()
     pubsub.close.assert_not_called()
+
+
+def test_changed_rings_of_the_group_stop_processing():
+    pipeline = module.RealtimePipeline.__new__(module.RealtimePipeline)
+    pipeline.id, pipeline.started = "pipeline", True
+    pipeline.camera_group = SimpleNamespace(id="group", rings_changed=True)
+    pipeline.ipc = Mock(pipeline_shutdown_flag=SimpleNamespace(value=False))
+    assert not pipeline.alive
+    pipeline.ipc.shutdown_pipeline.assert_called_once()

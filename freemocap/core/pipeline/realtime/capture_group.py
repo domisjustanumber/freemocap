@@ -42,6 +42,14 @@ class CaptureGroup:
     def started(self):
         return self._source.started
 
+    @property
+    def rings_changed(self) -> bool:
+        """True when the group's ring names differ from those at pipeline start: a camera was restarted, added or
+        removed, or is in a reopen. A new ring numbers its frames from 0 again, so its frame N is not the others'."""
+        # dict() copies in one step; SkellyCam changes the dict on the event loop.
+        return ({info.jpeg_ring_name for info in dict(self._source.ring_infos).values()}
+                != {info.jpeg_ring_name for info in self.ring_infos.values()})
+
     def close_transport(self):
         """End this pipeline's use of the camera group; the group keeps its rings."""
         with self._lock:

@@ -79,10 +79,12 @@ from freemocap.core.tasks.triangulation.helpers.angulation_result import (
     AngulationResult,
 )
 from freemocap.core.pipeline.realtime.frame_rings import (
+    MAX_GROUP_ARRIVAL_SPREAD_NS,
     any_ring_closed,
     attach_readers,
     close_readers,
     newest_group_frame_number,
+    out_of_step_error,
 )
 from freemocap.core.pipeline.realtime.temporal_pipeline import TemporalPipeline
 from freemocap.core.tracking.legacy_tracker_run import realtime_confidence_threshold  # Deleted at skellytracker stage 2.4 (legacy tracker benchmark).
@@ -432,6 +434,8 @@ class RealtimeAggregatorNode(AggregatorNode):
         skeleton_wait_started_at: float | None = None
         latest_requested_frame: int = -1
         last_received_frame: int = -1
+        newest_frame_numbers = dict.fromkeys(readers, -1)
+        dropped_out_of_step_frame = False
         last_calibration_poll: float = time.perf_counter()
 
         log_pipeline_times = pipeline_config.log_pipeline_times
@@ -608,15 +612,16 @@ class RealtimeAggregatorNode(AggregatorNode):
                         f"frame ring closed, exiting"
                     )
                     break
-                current_multiframe_number = newest_group_frame_number(readers.values())
                 # First-frame bootstrap and fallback. Normally, subsequent frames are
                 # requested optimistically after camera collection completes (below).
                 # This block handles startup (latest_requested_frame == -1) and the
                 # rare case where the shm hadn't advanced at the optimistic-request point.
+                # The ring probe copies a new frame, so it runs only when a request can follow.
                 if (
-                    current_multiframe_number > latest_requested_frame
-                    and last_received_frame >= latest_requested_frame
+                    last_received_frame >= latest_requested_frame
                     and result_consumed_event.is_set()
+                    and (current_multiframe_number := newest_group_frame_number(
+                        readers, newest_frame_numbers)) > latest_requested_frame
                 ):
                     process_frame_number_pub.put(
                         ProcessFrameNumberMessage(
@@ -781,7 +786,7 @@ class RealtimeAggregatorNode(AggregatorNode):
                 # Camera nodes start detecting frame N+1 while we triangulate/filter N.
                 frame_n_outputs = camera_node_outputs
                 camera_node_outputs = {cam_id: None for cam_id in camera_ids}
-                latest_shm_frame = newest_group_frame_number(readers.values())
+                latest_shm_frame = newest_group_frame_number(readers, newest_frame_numbers)
                 if latest_shm_frame > latest_requested_frame:
                     process_frame_number_pub.put(
                         ProcessFrameNumberMessage(frame_number=latest_shm_frame)
@@ -796,6 +801,20 @@ class RealtimeAggregatorNode(AggregatorNode):
                         f"< latest_requested_frame={latest_requested_frame}. "
                         f"Ring buffer should be monotonically increasing."
                     )
+
+                error = out_of_step_error(last_received_frame, {
+                    camera_id: output.capture_timestamp_ns for camera_id, output in frame_n_outputs.items()
+                    if isinstance(output, CameraNodeOutputMessage) and output.capture_timestamp_ns is not None})
+                if error is not None:
+                    # A capture stall delays one group frame; a restarted camera stays out of step.
+                    if dropped_out_of_step_frame:
+                        raise RuntimeError(error)
+                    logger.warning(f"RealtimeAggregationNode [{camera_group_id}] dropped group frame "
+                                   f"{last_received_frame}: its frames arrived more than "
+                                   f"{MAX_GROUP_ARRIVAL_SPREAD_NS / 1e6:.0f} ms apart")
+                    dropped_out_of_step_frame = True
+                    continue
+                dropped_out_of_step_frame = False
 
                 capture_times = [output.capture_timestamp_s for output in frame_n_outputs.values()
                                  if isinstance(output, CameraNodeOutputMessage)]

@@ -53,7 +53,7 @@ def _pipeline(pubsub: PubSubTopicManager, pipeline_id: str = "abc123") -> Realti
     pipeline.id = pipeline_id
     pipeline.pubsub = pubsub
     pipeline.started = True
-    pipeline.camera_group = SimpleNamespace(error=None, id="group1", configs={"cam0": CameraConfig(camera_id="cam0", camera_index=0, framerate=30.0)})
+    pipeline.camera_group = SimpleNamespace(error=None, id="group1", rings_changed=False, configs={"cam0": CameraConfig(camera_id="cam0", camera_index=0, framerate=30.0)})
     pipeline.camera_nodes = {"cam0": SimpleNamespace(is_alive=True)}
     pipeline.aggregation_node = SimpleNamespace(is_alive=True)
     pipeline.skeleton_inference_node = None

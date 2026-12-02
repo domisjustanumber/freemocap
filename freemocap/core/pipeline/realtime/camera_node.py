@@ -24,7 +24,7 @@ from freemocap.core.types.type_overloads import TopicPublicationQueue
 from freemocap.core.pipeline.pipeline_stage_timer import PipelineStageTimer
 from freemocap.core.pipeline.pipeline_timing_events import perf_counter_ns, span_event
 from freemocap.core.pipeline.pipeline_timing_task_ids import camera_task_id
-from freemocap.core.pipeline.realtime.frame_rings import upright_bgr
+from freemocap.core.pipeline.realtime.frame_rings import OUT_OF_STEP_ADVICE, upright_bgr
 from freemocap.pubsub.pubsub_manager import PubSubTopicManager
 from freemocap.pubsub.pubsub_topics import (
     ProcessFrameNumberTopic,
@@ -181,8 +181,11 @@ class CameraNode(SourceNode):
                     break
                 # A flagged or oversize frame has its times but no image (frame-ring.md 6.3).
                 if read.result not in (ReadResult.OK, ReadResult.FLAGGED, ReadResult.OVERSIZE):
+                    # The requested frame is the newest of the slowest ring: lapped means this ring is far ahead.
+                    hint = (" (older than this camera's ring history: processing stalled, or the cameras are out of "
+                            f"step. {OUT_OF_STEP_ADVICE})" if read.result is ReadResult.LAPPED else "")
                     raise RuntimeError(f"RealtimeCameraNode [{camera_id}]: frame {frame_msg.frame_number} "
-                                       f"read {read.result.name}")
+                                       f"read {read.result.name}{hint}")
                 image = upright_bgr(read) if read.result is ReadResult.OK else None
                 actual_frame_number: int = read.frame_number
                 charuco_observation = None

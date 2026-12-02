@@ -41,8 +41,7 @@ from freemocap.core.pipeline.realtime.camera_node_config import DEFAULT_DETECTOR
 from freemocap.core.pipeline.realtime.camera_node_config import CameraNodeConfig
 from freemocap.core.pipeline.realtime.frame_rings import (
     encode_group_payload,
-    newest_group_frame_number,
-    read_group_frame,
+    newest_camera_reads,
 )
 from freemocap.core.skeletons.tracked_skeleton_set import build_tracked_skeletons
 from freemocap.core.streaming.message_composer import compose_messages
@@ -97,7 +96,7 @@ class WebsocketServer:
         self._server_framerate_calculators: dict[CameraGroupIdString, FramerateTracker] = {}
         self._display_framerate_trackers: dict[CameraGroupIdString, FramerateTracker] = {}
         self._last_framerate_send_time: float = 0.0
-        self._camera_frame_cursors: dict[CameraGroupIdString, int] = {}
+        self._camera_reads: dict[CameraGroupIdString, dict[str, list]] = {}  # the state of newest_camera_reads
         self._pipeline_source_ids: tuple[str, ...] = ()
         self._pipeline_frame_cursor = -1
         self._last_processed_frame_at: float | None = None
@@ -444,20 +443,18 @@ class WebsocketServer:
         self._preview_mode = True
         await self._ensure_composition(None)
         manager = self._app.camera_group_manager
-        groups = {}
+        for group_id in self._camera_reads.keys() - manager.camera_groups.keys():
+            del self._camera_reads[group_id]
         # On the event loop: SkellyCam changes and closes the group's ring readers only there.
         for group in [] if manager.closing else list(manager.camera_groups.values()):
-            frame_number = newest_group_frame_number(group.ring_readers.values())
-            if frame_number <= self._camera_frame_cursors.get(group.id, -1):
-                continue
-            reads = read_group_frame(group.ring_readers, frame_number)
-            if reads:
-                groups[group.id] = (frame_number, reads, dict(group.ring_infos))
-        if not groups:
+            reads = newest_camera_reads(group.ring_readers, self._camera_reads.setdefault(group.id, {}))
+            if reads:  # the first group with new frames; the others keep theirs for the next call
+                break
+        else:
             return None
-        group_id, (frame_number, reads, ring_infos) = max(groups.items(), key=lambda item: item[1][0])
+        group_id, ring_infos = group.id, dict(group.ring_infos)
+        frame_number = max(read.frame_number for read in reads.values())
         mf_timestamp, image_bytes = await asyncio.to_thread(encode_group_payload, frame_number, reads, ring_infos)
-        self._camera_frame_cursors[group_id] = int(frame_number)
         self._record_framerate(
             camera_group_id=group_id,
             frame_number=frame_number,

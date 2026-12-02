@@ -159,6 +159,13 @@ class RealtimePipeline:
     def alive(self) -> bool:
         if not self.started:
             return False
+        if self.camera_group.rings_changed:
+            # The workers cannot see the group; they exit on this flag, as they do on a closed ring.
+            if not self.ipc.pipeline_shutdown_flag.value:
+                logger.warning(f"RealtimePipeline [{self.id}]: the rings of camera group [{self.camera_group_id}] "
+                               f"changed, so real-time processing stops")
+                self.ipc.shutdown_pipeline()
+            return False
         nodes_alive = (
                 all(node.is_alive for node in self.camera_nodes.values())
                 and self.aggregation_node.is_alive

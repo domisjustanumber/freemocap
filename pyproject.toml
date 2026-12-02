@@ -42,8 +42,8 @@ dependencies = [
 
 [tool.uv.sources]
 # Development uses the sibling checkouts managed by the project workspace.
-# The integration checkout of the new skellycam (owner, 2026-12-02), on dom/integration; freemocap does not import it yet (ADR-7QDQ).
-skellycam = { path = "../skellycam-integration", editable = true }
+# The working checkout of the new skellycam (owner, 2026-12-02), on dom/native-jpeg (ADR-7QDQ).
+skellycam = { path = "../skellycam", editable = true }
 # The working checkout (owner, 2026-12-02), on dom/sidecars-pipelines-jpegs; the separate pin clone is not used.
 skellytracker = { path = "../skellytracker", editable = true }
 skellyforge = { path = "../skellyforge", editable = true }
@@ -57,8 +57,8 @@ freemocap-stream = { path = "packages/freemocap-stream", editable = true }
 
 # Clone/switch metadata for the workspace tools; UV installs the paths above.
 [tool.freemocap.workspace.sources]
-skellycam = { git = "https://github.com/freemocap/skellycam", branch = "sfn26" }
-skellytracker = { git = "https://github.com/freemocap/skellytracker", branch = "dom/sidecar-implementation" }
+skellycam = { git = "https://github.com/domisjustanumber/skellycam", branch = "dom/native-jpeg" }
+skellytracker = { git = "https://github.com/domisjustanumber/skellytracker", branch = "dom/sidecars-pipelines-jpegs" }
 skellyforge = { git = "https://github.com/freemocap/skellyforge", branch = "sfn26" }
 freemocap_blender_addon = { git = "https://github.com/freemocap/freemocap_blender_addon", branch = "sfn26" }
 skellylogs = { git = "https://github.com/freemocap/skellylogs" }

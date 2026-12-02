@@ -477,7 +477,7 @@ requires-dist = [
     { name = "scikit-learn", specifier = ">=1.7.2" },
     { name = "scipy-stubs", specifier = "~=1.18.1" },
     { name = "skelly-synchronize", editable = "../skellysync" },
-    { name = "skellycam", editable = "../skellycam-integration" },
+    { name = "skellycam", editable = "../skellycam" },
     { name = "skellyforge", editable = "../skellyforge" },
     { name = "skellylogs", editable = "../utils/skellylogs" },
     { name = "skellypings", editable = "../utils/skellypings" },
@@ -1628,7 +1628,7 @@ provides-extras = ["api", "dev", "packaging"]
 [[package]]
 name = "skellycam"
 version = "2.0.0a6"
-source = { editable = "../skellycam-integration" }
+source = { editable = "../skellycam" }
 dependencies = [
     { name = "av" },
     { name = "beartype" },

@@ -10,8 +10,8 @@
    owner confirms it.
 3. **Branch.** The checkout is on the skellytracker branch `dom/sidecars-pipelines-jpegs`. The skellytracker session
    tells the freemocap session before the history of the checkout changes.
-4. **Metadata.** The skellytracker line under `[tool.freemocap.workspace.sources]` of `pyproject.toml` changes to
-   the new branch name when that branch is on a remote.
+4. **Metadata.** The skellytracker line under `[tool.freemocap.workspace.sources]` of `pyproject.toml` names the
+   fork of the owner and the branch `dom/sidecars-pipelines-jpegs` (owner, 2026-12-02).
 5. **Check.** After skellytracker changes, the fast suite of freemocap must pass before a certify run and before a
    push of freemocap.
 

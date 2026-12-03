@@ -3708,7 +3708,7 @@
                 "examples": [
                   {
                     "recording_name": "2026-11-02T08_14_09_gmt-5",
-                    "recording_directory": "C:\\Users\\jonma\\skellycam_data\\recordings\\2026-11-02T08_14_09_gmt-5",
+                    "recording_directory": "<user folder>/skellycam_data\\recordings\\2026-11-02T08_14_09_gmt-5",
                     "mic_device_index": -1
                   }
                 ]

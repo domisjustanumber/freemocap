@@ -1,4 +1,4 @@
-/* *     ::::: by  Pooya Moradi M. 2025  <poamrd@gmail.com> :::::
+/* *     ::::: by  Pooya Moradi M. 2025 :::::
  *
  * 🔧 React Hook: useDraggableTooltips
  *

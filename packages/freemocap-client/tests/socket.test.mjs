@@ -54,7 +54,7 @@ test('connects from pages without a secure context, where crypto.randomUUID is m
  const prototype=Object.getPrototypeOf(globalThis.crypto);const original=Object.getOwnPropertyDescriptor(prototype,'randomUUID');
  Object.defineProperty(prototype,'randomUUID',{value:undefined,configurable:true});
  try{
-  let socket;const connection=new WebSocketConnection({url:'ws://192.168.1.20:8080/stream',socketFactory:url=>(socket=new Socket(url))});
+  let socket;const connection=new WebSocketConnection({url:'ws://203.0.113.20:8080/stream',socketFactory:url=>(socket=new Socket(url))});
   const errors=[];connection.on('error',error=>errors.push(error));
   connection.connect();socket.open();
   assert.match(socket.url.searchParams.get('connection_id'),/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);

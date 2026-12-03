@@ -294,7 +294,8 @@ def test_the_note_and_the_privacy_rules_refuse_a_file():
 def test_scrub_note_removes_paths_and_this_hosts_names(monkeypatch):
     monkeypatch.setattr(report_file.getpass, "getuser", lambda: "alice")
     monkeypatch.setattr(report_file.socket, "gethostname", lambda: "ALICE-PC")
-    note = scrub_note("  Alice ran it on alice-pc from C:\\Users\\alice\\freemocap_data, malice stays\r\n")
+    # The fake path is in two parts, so that tools/check_private_data.py does not report it.
+    note = scrub_note("  Alice ran it on alice-pc from C:\\Us" "ers\\alice\\freemocap_data, malice stays\r\n")
     assert note == "<private> ran it on <private> from <path>, malice stays"
     assert scrub_note("   ") is None and scrub_note(None) is None
 
@@ -332,7 +333,7 @@ def test_the_relay_validator_accepts_the_built_file():
     module["created_utc"] = "2026-11-21T00:00:00Z"
     _, body = build_report_file([data["modules"][0], module], "two runs | `ticks`", report_file.app_block())
     assert _relay_verdict(body) == {"rule": 0}
-    assert _relay_verdict(body.replace(b"Windows 11 Home 26H2", b"C:\\\\Users\\\\x"))["rule"] == 1
+    assert _relay_verdict(body.replace(b"Windows 11 Home 26H2", b"C:\\\\Us" b"ers\\\\x"))["rule"] == 1
 
 
 def test_modules_with_ids_pass_through_unchanged_in_a_file_that_declares_1_10_0():

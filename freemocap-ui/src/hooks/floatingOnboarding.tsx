@@ -1,4 +1,4 @@
-  // FloatingOnboarding.tsx ::::: Pooya Moradi M. 2026  <poamrd@gmail.com> :::::
+  // FloatingOnboarding.tsx ::::: Pooya Moradi M. 2026 :::::
   /*
   EXAMPLE USAGE: WITH PROMPTTOOLTIP
 
@@ -11,7 +11,7 @@
 
   <FloatingOnboarding
             target='[data-onboarding="connect-cameras"]'
-            
+
             offset={16}
           >
                       <PromptTooltip
@@ -105,7 +105,7 @@ const childShouldRender =
     ? (children.props as { show?: boolean }).show !== false
     : true;
 
-    
+
     // Internal auto-unmount state
     const [isActive, setIsActive] =
       useState(true);
@@ -471,7 +471,7 @@ const childShouldRender =
 
     if (!targetElement) return null;
 
-    
+
     // Auto-remove container
     if (!isActive) return null;
 

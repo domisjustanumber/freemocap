@@ -31,7 +31,7 @@ test('the button suffix follows the server state: progress, then failures, then 
     assert.equal(certificationButtonSuffix({...BASE, run: {...run, level: 'full'}}, false), '· full benchmark 1 of 3');
     assert.equal(certificationButtonSuffix({...BASE, pending_reports: pending(false)}, true), '· 1 to file @ lab-machine');
     assert.equal(certificationButtonSuffix(BASE, true), '@ lab-machine');
-    assert.deepEqual(['localhost', '127.0.0.1', '::1', 'LOCALHOST', '192.168.1.5', 'lab'].map(isLocalHost), [true, true, true, true, false, false]);
+    assert.deepEqual(['localhost', '127.0.0.1', '::1', 'LOCALHOST', '203.0.113.5', 'lab'].map(isLocalHost), [true, true, true, true, false, false]);
 });
 
 test('the pending reports are summed up and listed failures first, with the list facts (package first) when known', () => {

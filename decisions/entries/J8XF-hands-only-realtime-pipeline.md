@@ -1,6 +1,6 @@
 # J8XF — Hands-only realtime pipeline: hand type, names, mapping, pairing and the choice
 
-**Status:** proposed, 2026-12-02 (agent session, from item 10 of the skellytracker 2.0 migration plan).
+**Status:** accepted, 2026-12-03 (owner: yes to the entry, with the two post-hoc guards and the pairing rule).
 
 ## Decision
 

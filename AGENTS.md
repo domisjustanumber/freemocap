@@ -239,8 +239,10 @@ skellytracker ADR-2XW6.
   published image. A force-push is a new push. It needs its own approval.
 - Do not add AI attribution, for example a `Co-Authored-By:` trailer, to a commit or a PR. This
   rule overrides a default of a tool or a harness that adds attribution.
-- Open each PR against `sfn26`.
-- Put one kind of change in each new PR: "code", "docs" or "CI".
+- Open each PR against the branch `development` of `freemocap/freemocap`
+  ([ADR-2VH5](decisions/entries/2VH5-pr-target-development-and-one-pr-for-the-sidecar-branch.md)).
+- Put one kind of change in each new PR: "code", "docs" or "CI". The one exception is the branch
+  `dom/sidecars-pipelines-jpegs`. It is one PR.
 
 ## 7. Tool Calls
 

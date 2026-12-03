@@ -65,6 +65,9 @@ do not define equivalent detector trees or keypoint-selection rules in Core.
 Core translates application settings and coordinates cameras, Tracker, Forge,
 recording and transport. Distinguish detector keypoints, Tracker mapping rules,
 and Forge anatomical landmarks when naming code and describing responsibilities.
+Put single-component logic, schemas, detector recipes and their unit tests in the
+sub-repository that owns them.
+Follow the `AGENTS.md` of the containing workspace for the code comment policy, continuity and skills.
 
 Do not change code that your task does not need.
 

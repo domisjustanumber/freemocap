@@ -323,12 +323,12 @@ on the local `../skellytracker` `dom/sidecar-implementation`):
       `pipeline_run`/`__main__ pipeline-benchmark`, `sdk_live_validation`) take
       `--execution-provider`, default Auto (None), instead of a fixed key. The guard's allowlist is
       empty.
-    - Docs `a21f1f54`: README, `EXECUTION_PROVIDER_INTEGRATION.md`, `freemocap-docs` `gpu-setup.mdx`
+    - Docs `a21f1f54`: README, `freemocap-docs` `gpu-setup.mdx`
       (rewritten: no EP table, link to skellytracker's EP docs and the in-app list; the removed
       `use_centralized_inference`/`on_provider_missing`/3-retry OOM text is gone),
       `backend-mocap.mdx`, `backend-pipeline-architecture.mdx`, `tracking-integration.mdx`, the datasets
       and reference-recordings READMEs. Kept as written (history, measured facts): `benchmarks/`,
-      `current-work-plans/`, `SFN26-INTEGRATION.md`, `TRACKER_INTEGRATION.md`,
+      `current-work-plans/`,
       `freemocap-ui/UI-TEST-BASELINE.md`, the two contract READMEs ("four-camera CUDA capture" is a
       test record), `TRACKER_COMPOSITION_INTEGRATION.md` (DLC and `hand_tracker_comparison`, on the
       removal list); `experiments/` untouched (F3).
@@ -948,7 +948,7 @@ frames, each with `rtmpose` and with `mediapipe`.
     since points under `rtmpose_confidence_threshold` are already missing with score 0; for MediaPipe it is
     the only gate, and MediaPipe thresholds are out of scope.
   - Left as history or test input: `bench_*.py`, `experiments/`, `UI-TEST-BASELINE.md`,
-    `geometry-matcher-audit.md`, the prototype html, `detector-setting-rows.test.tsx` 0.0025,
+    the prototype html, `detector-setting-rows.test.tsx` 0.0025,
     `realtime-startup.spec` 0.0065.
   - Saved settings: the UI saves the whole `mocap.config` on any change (`persistence-listener.ts:80-92`,
     `settingsVersion` 1) and loads `{...DEFAULT_MOCAP_CONFIG, ...persisted}` (`mocap-slice.ts:152-170`). A

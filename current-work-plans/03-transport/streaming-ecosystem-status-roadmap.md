@@ -122,7 +122,7 @@ remain with their current owners; a connector is not a new scientific skeleton.
 
 ## Documentation gaps and review handoff
 
-The earlier `streaming-ecosystem-next-phase.md` proposal is historical; the approved
+The earlier next-phase proposal, removed from the repository, is historical; the approved
 ordering is `streaming-output-dependencies.md`. The contract delta now distinguishes
 historical 64-operation evidence from canonical 65-operation behavior. Keep old
 compatibility evidence rather than silently rewriting its tested baseline.

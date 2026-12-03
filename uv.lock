@@ -404,7 +404,7 @@ wheels = [
 
 [[package]]
 name = "freemocap"
-version = "2.0.0a25"
+version = "2.0.0a26"
 source = { editable = "." }
 dependencies = [
     { name = "av" },

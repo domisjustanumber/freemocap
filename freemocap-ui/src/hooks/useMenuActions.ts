@@ -9,7 +9,6 @@ import {selectVideoLoadFolder} from '@/store/slices/videos';
 import {activeRecordingCleared, activeRecordingSet} from '@/store/slices/active-recording';
 import {calibrationConfigUpdated} from '@/store/slices/calibration/calibration-slice';
 import {pipelineSnackbarShown} from '@/store/slices/pipelines';
-// import { localeChanged, selectLocale, localeToggled } from '@/store/slices/settings';
 import {isElectron, useElectronIPC} from '@/services/electron-ipc/electron-ipc';
 import {recordingsDirFromBaseFolder} from '@/utils/dataFolder';
 import {SUPPORTED_LOCALES} from '@/i18n';
@@ -73,7 +72,6 @@ export function useMenuActions({ onToggleSidebar }: UseMenuActionsParams): void 
     // While the app is locked (the required start check or a running full benchmark) the native menu's actions wait,
     // as everything behind the Certification dialog does; Shift+Space reaches the renderer as the menu's accelerator.
     const locked = useAppSelector((state) => appLocked(state.connection.certification));
-    // const currentLocale = useAppSelector(selectLocale);
 
     // Send translated menu labels + locale list to the main process whenever the language changes
     useEffect(() => {

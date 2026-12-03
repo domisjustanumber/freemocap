@@ -20,6 +20,7 @@ import time
 
 from filelock import FileLock
 
+from freemocap.tools.datasets.blender_validation import open_promoted_recording
 from freemocap.tools.datasets.inspection import inspect_recording
 from freemocap.tools.datasets.catalog import SAMPLE_DATA, TEST_DATA, acquire_recording, synchronized_video_directory
 
@@ -386,7 +387,8 @@ def execute_worker(command: list[str], *, environment: dict, log_path: Path, tim
 
 
 def prepare(dataset, *, recordings_root: Path, prepared_root: Path, fresh: bool, timeout: float,
-            validate_fresh: Callable[[Path, dict], None] | None = None) -> Path:
+            validate_fresh: Callable[[Path, dict], None] | None = None,
+            close_blender_after_open: bool = True) -> Path:
     if validate_fresh is not None and not fresh:
         raise ValueError("Fresh-output assertions require fresh=True")
     raw = acquire_recording(dataset, recordings_root=recordings_root)
@@ -465,11 +467,11 @@ def prepare(dataset, *, recordings_root: Path, prepared_root: Path, fresh: bool,
             validate_fresh(recording, result)
         current = root / "current" / "recordings" / dataset.name
         ready = {"identity": identity, "recording": str(current), "result": result}
-        from .storage import save_current
+        from .storage import save_current, write_json
         save_current(root, attempt, ready)
-        if request.get('output_profile', 'standard') == 'standard':
-            from freemocap.tools.datasets.blender_validation import open_promoted_recording
-            open_promoted_recording(current, request.get('blender_path'), close_after_open=True)
+        # Blender opens the promoted scene, never the scratch one, and closes itself by default (user B2).
+        result["blender_gui"] = open_promoted_recording(current, close_after_open=close_blender_after_open)
+        write_json(root / "ready.json", ready)
         return current
 
 

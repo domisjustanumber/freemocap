@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import cbor2
+import pytest
 
 from freemocap.core.streaming.message_model import (
     AppStateMessage,
@@ -9,6 +10,8 @@ from freemocap.core.streaming.message_model import (
     ChannelKind,
     CoordinateConvention,
     FrameMessage,
+    LogMessage,
+    LogRecord,
     MessageEnvelope,
     ModelInstance,
     encode_message,
@@ -78,3 +81,17 @@ def test_app_state_carries_each_camera_status_and_the_stop_reason_of_a_pipeline(
     decoded = cbor2.loads(encode_message(AppStateMessage.from_state_dict(server_pid=1, state=state)))["state"]
     assert decoded["camera_groups"]["g"]["cameras"]["1"]["status"] == status
     assert decoded["realtime_pipelines"][0]["error"] == "stopped"
+
+
+@pytest.mark.parametrize("thread", [2**53 - 1, 2**53, 2**53 + 1, 2**64 - 1])
+def test_log_thread_is_an_exact_cbor_integer(thread):
+    record = LogRecord.from_logging_dict({"thread": thread})
+    decoded = cbor2.loads(encode_message(LogMessage(record=record)))["record"]["thread"]
+    assert type(decoded) is int
+    assert decoded == thread
+
+
+@pytest.mark.parametrize("invalid", [True, -1, 2**64])
+def test_log_thread_rejects_values_outside_uint64(invalid):
+    with pytest.raises(ValueError, match="unsigned 64-bit"):
+        LogRecord.from_logging_dict({"thread": invalid})

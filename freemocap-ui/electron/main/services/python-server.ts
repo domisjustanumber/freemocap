@@ -87,7 +87,7 @@ export class PythonServer {
                 throw new Error('Python server failed to start - no process ID');
             }
 
-            LifecycleLogger.logPythonProcess(pythonProcess);
+            LifecycleLogger.logPythonProcess(launchedProcess);
             console.log(`✔ Python server started successfully (PID: ${pythonProcess.pid})`);
 
             const port = await this.waitForPort(launchedProcess);
@@ -115,6 +115,14 @@ export class PythonServer {
                 ));
             }, PORT_DISCOVERY_TIMEOUT_MS);
 
+            const onExit = (code: number | null) => {
+                clearTimeout(timeout);
+                reject(new Error(
+                    `Python server exited with code ${code} before reporting a port. See ${LifecycleLogger.getPythonServerLogPath()}`
+                ));
+            };
+            proc.once('exit', onExit);
+
             const onData = (chunk: Buffer | string): void => {
                 const text = chunk.toString();
                 for (const line of text.split('\n')) {
@@ -129,6 +137,7 @@ export class PythonServer {
                         }
                         clearTimeout(timeout);
                         proc.stdout?.off('data', onData);
+                        proc.off('exit', onExit);
                         resolve(port);
                         return;
                     }
@@ -142,13 +151,6 @@ export class PythonServer {
             }
 
             proc.stdout.on('data', onData);
-
-            proc.on('exit', (code) => {
-                clearTimeout(timeout);
-                reject(new Error(
-                    `Python server exited with code ${code} before reporting a port`
-                ));
-            });
         });
     }
 

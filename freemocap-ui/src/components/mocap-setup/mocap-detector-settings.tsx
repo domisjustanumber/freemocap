@@ -9,12 +9,13 @@ import SettingsGroupHeading from '@/components/common/settings-layout/settings-g
 import SettingToggleSwitch from '@/components/common/settings-layout/setting-toggle-switch';
 import {useMocap} from '@/hooks/useMocap';
 import {RTMW_CONFIDENCE_THRESHOLD} from '@/types/rtmw-confidence';
-import {DETECTOR_OPTIONS} from './detector-options';
+import {useDetectorOptions, DETECTOR_OPTIONS} from './detector-options';
 import {LegacyExecutionProviderNotice} from './legacy-execution-provider-notice';
 import {OldConfidenceThresholdPrompt} from './old-confidence-threshold-prompt';
 import {BOARD_GROUP_INFO, CHARUCO_INFO, DetectorSettingRows, type DetectorSettingsValue} from './detector-setting-rows';
 
 export default function MocapDetectorSettings() {
+    const detectorOptions = useDetectorOptions(DETECTOR_OPTIONS);
     const dispatch = useAppDispatch();
     const detectBoard = useAppSelector(state => state.mocap.config.charucoTrackingEnabled);
     const migration = useAppSelector(selectExecutionProviderMigration);
@@ -56,7 +57,7 @@ export default function MocapDetectorSettings() {
             onDismiss={() => dispatch(executionProviderNoticeDismissed())}/>}
         {oldThreshold !== null && <OldConfidenceThresholdPrompt saved={oldThreshold}
             onAnswer={answer => dispatch(oldConfidenceThresholdAnswered(answer))}/>}
-        <DetectorSettingRows value={value} onChange={applyChange} detectors={DETECTOR_OPTIONS}
+        <DetectorSettingRows value={value} onChange={applyChange} detectors={detectorOptions}
             providers={executionProviderOptions} context="posthoc" rows="all"/>
 
         <SettingsGroupHeading text="Board" info={BOARD_GROUP_INFO}/>

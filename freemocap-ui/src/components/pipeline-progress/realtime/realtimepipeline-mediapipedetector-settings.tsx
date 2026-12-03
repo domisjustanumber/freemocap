@@ -8,7 +8,7 @@ import { useRealtimePipelineSync } from '@/hooks/useRealtimePipelineSync';
 import { useExecutionProviderOptions } from '@/hooks/useExecutionProviderOptions';
 import { ExecutionProviderName, RTMPOSE_MODELS, RTMPoseModelName } from '@/store/slices/mocap';
 import { CameraNodeConfig, RealtimeDetectorType } from '@/store/slices/realtime/realtime-types';
-import { REALTIME_DETECTOR_OPTIONS } from '@/components/mocap-setup/detector-options';
+import { useDetectorOptions, REALTIME_DETECTOR_OPTIONS } from '@/components/mocap-setup/detector-options';
 import {RTMW_CONFIDENCE_THRESHOLD} from '@/types/rtmw-confidence';
 import './realtime-settings.css';
 
@@ -27,6 +27,7 @@ const DETECTOR_INFO = {
 };
 
 const RTPSkeletonSetup: React.FC<RTPSkeletonSetupProps> = ({ open, onClose }) => {
+    const detectorOptions = useDetectorOptions(REALTIME_DETECTOR_OPTIONS);
     const { pipelineConfig, cameraNodeConfig, applyOrUpdatePipelineConfig } = useRealtimePipelineSync();
 
     const executionProvider = pipelineConfig.skeleton_inference_node_config?.execution_provider ?? null;
@@ -62,7 +63,7 @@ const RTPSkeletonSetup: React.FC<RTPSkeletonSetupProps> = ({ open, onClose }) =>
                 {/* The detector reframes every row beneath it, so it leads. */}
                 <SettingRow promoted label="Skeleton detector" info={DETECTOR_INFO}
                     control={<SettingSelectInput label="Skeleton detector" value={detectorType}
-                        options={REALTIME_DETECTOR_OPTIONS}
+                        options={detectorOptions}
                         onChange={(value: RealtimeDetectorType) => handleCameraNodeUpdate({ detector_type: value })}/>}/>
 
                 {executionProviderOptions.takesExecutionProvider(detectorType) &&

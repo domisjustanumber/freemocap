@@ -120,9 +120,6 @@ class FreemocapApplication:
     @property
     def should_continue(self) -> bool:
         return not self.global_kill_flag.value
-    # ------------------------------------------------------------------
-    # Recording orchestration
-    # ------------------------------------------------------------------
 
     async def start_recording_all(self, recording_info: RecordingInfo) -> None:
         with self.quick_checks.admit("recording"):
@@ -143,10 +140,6 @@ class FreemocapApplication:
         # shortcut: SkellyCam returns a TakeSummary, not a RecordingInfo; give back the one passed at start until
         # SkellyCam says how a take maps to a RecordingInfo.
         return self._recording_info
-
-    # ------------------------------------------------------------------
-    # Realtime pipeline operations
-    # ------------------------------------------------------------------
 
     async def create_or_update_realtime_pipeline(
             self,
@@ -303,10 +296,6 @@ class FreemocapApplication:
         self.startup_status.pipeline_created(pipeline.id)
         return pipeline
 
-    # ------------------------------------------------------------------
-    # Posthoc pipeline operations
-    # ------------------------------------------------------------------
-
     async def create_posthoc_calibration_pipeline(
             self,
             recording_info: RecordingInfo,
@@ -333,17 +322,9 @@ class FreemocapApplication:
                 mocap_config=mocap_config,
             )
 
-    # ------------------------------------------------------------------
-    # Video synchronization jobs
-    # ------------------------------------------------------------------
-
     def create_sync_job(self, request: SyncRequest) -> SyncJob:
         """The sync routes admit the start (H1) before staging their copies; see `quick_check_router.admitted`."""
         return self.sync_job_manager.create_job(request=request)
-
-    # ------------------------------------------------------------------
-    # Frontend payloads
-    # ------------------------------------------------------------------
 
     async def wait_for_realtime_result(self, timeout: float = 0.5) -> None:
         """Yield until at least one realtime pipeline has a processed frame ready.
@@ -360,10 +341,6 @@ class FreemocapApplication:
         return self.realtime_pipeline_manager.get_latest_aggregator_outputs(
             if_newer_than=if_newer_than,
         )
-
-    # ------------------------------------------------------------------
-    # State projection (websocket APP_STATE snapshot)
-    # ------------------------------------------------------------------
 
     def to_state_dict(self) -> dict:
         """Serializable snapshot of observed server state for the websocket APP_STATE message.

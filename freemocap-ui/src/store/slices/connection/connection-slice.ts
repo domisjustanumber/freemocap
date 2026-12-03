@@ -5,6 +5,7 @@ const initialState: ConnectionState = {
     streamError: null,
     isConnected: false,
     serverPid: null,
+    mediapipeUnavailableReason: null,
     cameraGroups: [],
     realtimePipelines: [],
     certification: null,
@@ -28,6 +29,7 @@ export const connectionSlice = createSlice({
         // The cameras and realtime slices also listen for this to reconcile.
         serverStateReceived: (state, action: PayloadAction<AppStateMessage>) => {
             state.serverPid = action.payload.server_pid;
+            state.mediapipeUnavailableReason = action.payload.mediapipe_unavailable_reason ?? null;
             state.cameraGroups = Object.values(action.payload.state.camera_groups);
             state.realtimePipelines = action.payload.state.realtime_pipelines ?? [];
             state.certification = action.payload.state.certification ?? null;
@@ -36,6 +38,7 @@ export const connectionSlice = createSlice({
         serverDisconnected: (state) => {
             state.isConnected = false;
             state.serverPid = null;
+            state.mediapipeUnavailableReason = null;
             state.cameraGroups = [];
             state.realtimePipelines = [];
             state.certification = null;

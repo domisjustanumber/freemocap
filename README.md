@@ -1,5 +1,5 @@
 
-# SPECIAL INSTRUCTIONS FOR THE `/development` BRANCH 
+# SPECIAL INSTRUCTIONS FOR THE `/development` BRANCH
 
 Recording storage and processing work starts with the maintained
 [Recording contract](RECORDING_CONTRACT.md): folder ownership, per-run settings,
@@ -7,18 +7,18 @@ retention, compatibility, and reproducible validation.
 
 ## Installation
 ### Python server
-0. Install `uv` 
+0. Install `uv`
    - https://github.com/astral-sh/uv?tab=readme-ov-file#installation
-1. clone the repo 
+1. clone the repo
    - `git clone https://github.com/freemocap/freemocap`
-2. Change directory to the repo: 
+2. Change directory to the repo:
    - `cd freemocap`
 3. **Change to the `development` branch:**
    - `git switch development`
-4. Create virtual environment: 
-   - `uv venv` 
+4. Create virtual environment:
+   - `uv venv`
 5. Activate virtual environment
-   - Windows: `.venv/bin/activate`
+   - Windows: `.venv\Scripts\activate`
    - Mac/Linux: `source .venv/bin/activate`
 6. Install dependencies
   - `uv sync` — one install for every system: skellytracker with the CPU ONNX Runtime; GPU execution providers come from skellytracker's EP packs at runtime (the in-app EP menu and `skellytracker-eps status` list this computer's)
@@ -34,16 +34,20 @@ retention, compatibility, and reproducible validation.
      scripts rebuild it first when its sources change, so no separate client
      step is needed.
 
-## Run the FreeMoCap application in development mode 
+## Run the FreeMoCap application in development mode
 1. Start the Python Server:
-   - `python freemocap/__main__.py`
-   - The server should start on `http://localhost:8005`
+   - `python -m freemocap`
+   - The server should start on `http://localhost:53117`
 2. Start the React GUI:
    - `npm run dev`
    - An Electron window should pop up with the FreeMoCap GUI
 
 
-## Build the FreeMoCap application 
+### Intel Mac
+
+This version does not support Intel Macs. On a Mac, it supports Apple Silicon (arm64) only.
+
+## Build the FreeMoCap application
 (NOTE - This is not necessary for development, and does not handle the Python server yet)
 1. Change directory to the `freemocap/freemocap-ui` folder
    - `npm run build`
@@ -56,7 +60,7 @@ ___
 ___
 <p align="center">
     <img src="https://github.com/freemocap/freemocap/assets/15314521/da1af7fe-f808-43dc-8f59-c579715d6593" height="240" alt="Project Logo">
-</p> 
+</p>
 
 
 <h3 align="center">The FreeMoCap Project</h3>
@@ -118,9 +122,9 @@ pip install freemocap
 
 ```
 freemocap
-``` 
+```
 
-####  3. A GUI should pop up that looks like this: 
+####  3. A GUI should pop up that looks like this:
 
    <img width="1457" alt="image" src="https://github.com/freemocap/freemocap/assets/15314521/90ef7e7b-48f3-4f46-8d4a-5b5bcc3254b3">
 
@@ -202,7 +206,7 @@ An Electron window should pop up with the FreeMoCap GUI!
 
 ___
 
-## Documentation 
+## Documentation
 
 Our documentation is hosted at: https://docs.freemocap.org/
 

@@ -42,13 +42,13 @@ from freemocap.core.streaming.rest_geometry import (
     ModelAttachedLines,
     ModelPresentation,
 )
-from freemocap.core.tasks.calibration.shared.camera_extrinsics import CameraExtrinsics
-from freemocap.core.tasks.calibration.shared.camera_intrinsics import CameraIntrinsics
-from freemocap.core.tasks.calibration.shared.camera_model import CameraModel
-from skellycam.core.recorders.framerate_tracker import CurrentFramerate
-from skellyforge.core.skeleton.components.color_palette import ColorPalette
-from skellyforge.core.skeleton.pose.rest_pose import RestPose
-from skellyforge.core.skeleton.skeleton_definition import SkeletonDefinition
+from freemocap.core.tasks.calibration.shared.camera_extrinsics import CameraExtrinsics  # noqa: TC001 - evaluated by beartype
+from freemocap.core.tasks.calibration.shared.camera_intrinsics import CameraIntrinsics  # noqa: TC001 - evaluated by beartype
+from freemocap.core.tasks.calibration.shared.camera_model import CameraModel  # noqa: TC001 - evaluated by beartype
+from skellycam.core.recorders.framerate_tracker import CurrentFramerate  # noqa: TC002 - evaluated by beartype
+from skellyforge.core.skeleton.components.color_palette import ColorPalette  # noqa: TC002 - evaluated by beartype
+from skellyforge.core.skeleton.pose.rest_pose import RestPose  # noqa: TC002 - evaluated by beartype
+from skellyforge.core.skeleton.skeleton_definition import SkeletonDefinition  # noqa: TC002 - evaluated by beartype
 
 CURRENT_VERSION: int = 0
 
@@ -597,6 +597,10 @@ class LogRecord:
     type: str = ""
     source: str = "server"
 
+    def __post_init__(self) -> None:
+        if type(self.thread) is not int or not 0 <= self.thread < 2**64:
+            raise ValueError("Log thread ID must be an unsigned 64-bit integer")
+
     @classmethod
     def from_logging_dict(cls, record: dict[str, Any]) -> "LogRecord":
         known = {f.name for f in fields(cls)}
@@ -870,10 +874,13 @@ class AppStateMessage:
     envelope: MessageEnvelope = field(default_factory=MessageEnvelope)
     server_pid: int = 0
     state: AppStateSnapshot = field(default_factory=AppStateSnapshot)
+    mediapipe_unavailable_reason: str | None = None
 
     @classmethod
     def from_state_dict(cls, *, server_pid: int, state: dict[str, Any]) -> "AppStateMessage":
-        return cls(server_pid=server_pid, state=AppStateSnapshot.from_state_dict(state))
+        from freemocap.system.tracker_capabilities import mediapipe_unavailable_reason
+        return cls(server_pid=server_pid, state=AppStateSnapshot.from_state_dict(state),
+                   mediapipe_unavailable_reason=mediapipe_unavailable_reason())
 
 
 @dataclass(frozen=True, slots=True)

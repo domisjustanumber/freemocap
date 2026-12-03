@@ -637,7 +637,7 @@ CLI to repeat it; `--profile-components` is a separate, overhead-bearing diagnos
 
 ## Vector rotation experiment — 2026-10-11
 
-[Controlled scalar and batched rotation measurements](vector-math-measurements.md)
+Controlled scalar and batched rotation measurements (an earlier document, removed from the repository)
 identify a concrete arithmetic hot path: a diagnostic scalar replacement reduced
 sample human reconstruction from a median 30.600 s to 20.992 s, with maximum
 absolute returned-field difference 2.274e-13. Independent paired NumPy batching
@@ -646,7 +646,7 @@ No dependency source or production math was changed.
 
 ## Simple math vectorization audit — 2026-10-12
 
-[Inventory and before/after seconds](math-loop-audit.md): implemented batched
+Inventory and before/after seconds (an earlier audit, removed from the repository): implemented batched
 point-validity checks in core (0.5204 to 0.0386 s per sample-recording pass).
 Isolated SkellyForge experiment batches attachment and landmark rotations,
 reducing human reconstruction from 30.757 to 25.077 s after the core change;

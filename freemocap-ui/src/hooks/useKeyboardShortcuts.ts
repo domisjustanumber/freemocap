@@ -1,7 +1,6 @@
 // src/hooks/useKeyboardShortcuts.ts
 import {useEffect} from "react";
 import {useAppSelector} from "@/store";
-// import { localeToggled } from "@/store/slices/settings";
 import {appLocked} from "@/services/server/full-benchmark";
 
 /**

@@ -62,13 +62,14 @@ def test_job_cancellation_before_work(recording_processing):
 def test_automatic_export_binds_produced_run_and_separates_failure(recording_processing, monkeypatch, stage, fails):
     structure, _ = recording_processing
     config = PosthocMocapPipelineConfig(startStage=stage, baseRunId=0, exportToBlender=False,
-        exportOptions=dict(formats=['wide_csv']))
+        exportOptions=dict(formats=['wide_csv'], data=['RAW_KEYPOINTS_3D']))
     reports, calls = [], []
+    export_recording = wide_csv.export_recording
     def writer(**kwargs):
         calls.append(kwargs['request'])
         if fails:
             raise OSError('Disk full')
-        return SimpleNamespace(files=(), manifest_path=structure.exports_dir / 'metadata.json')
+        return export_recording(**kwargs)
     monkeypatch.setattr(wide_csv, 'export_recording', writer)
     request = Mock(spec=MocapWorkerRequest, config=config, recording=RecordingInfo(recording_directory=str(structure.base_directory), recording_name=structure.recording_name),
         ipc=SimpleNamespace(should_continue=True), performance=PerformanceReport(), report=lambda *args: reports.append(args))

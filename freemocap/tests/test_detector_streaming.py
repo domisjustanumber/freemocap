@@ -37,8 +37,12 @@ def test_every_selectable_detector_serializes_points_and_person_boxes(detector_t
                 'body': StageObservation(name='body',
                     keypoints=Keypoints(names=names, xyz=values.copy(), visibility=visibility.copy()),
                     bounding_boxes=[BoundingBox(10, 20, 300, 400, 0.9)], detector_ran=True,
-                    children={'right_hand': StageObservation(name='right_hand', keypoints=None,
-                        bounding_boxes=[BoundingBox(30, 40, 80, 90, 1)], detector_ran=True)}),
+                    children={
+                        'right_hand': StageObservation(name='right_hand', keypoints=None,
+                            bounding_boxes=[BoundingBox(30, 40, 80, 90, 1)], detector_ran=True),
+                        'face': StageObservation(name='face', keypoints=None,
+                            bounding_boxes=[BoundingBox(100, 50, 160, 110, 1)], detector_ran=True),
+                    }),
             }))
         for camera in cameras
     }

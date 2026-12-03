@@ -197,3 +197,11 @@ records.
   option `blender_exe_path`. skellytracker: the install state of a field-test pack; a public record of the test media
   (freemocap uses `frames_record`); public calls for the internals that freemocap imports
   (`core.eps.certification`, `core.eps.evidence.gpu_id`, `core.system.host`, `core.eps.install` and `remove`).
+- **Intel Mac.** The owner left it out of the PR to `development`
+  ([ADR-2VH5](entries/2VH5-pr-target-development-and-one-pr-for-the-sidecar-branch.md)); upstream has it, not
+  validated. A review on 2026-12-03 (PyPI wheel lists, a uv 0.13.7 resolve of the third-party packages) found: it
+  can come back on CPU only, with no MediaPipe, on macOS 15 or later, with the Intel pins onnxruntime 1.23.2,
+  numba 0.62.1, numpy 2.3.5 and cbor2 5.7.1. First step: skellytracker must reverse its rule "no Intel Mac"
+  (its `pyproject.toml` environments and their test). Then freemocap needs the markers, a CI job on the Intel pin
+  set, the Intel build row, one update file for two Mac architectures and a certify check that runs numba in the
+  bundle. [NV]: each fact about a run on an Intel Mac.

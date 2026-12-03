@@ -843,3 +843,149 @@
   claim = {A frozen app runs an isolated embedded interpreter that does not apply PYTHON* environment variables such as PYTHONUTF8; UTF-8 mode is set at build time with an EXE option ('X utf8', None, 'OPTION').},
   note = {Stable docs read for PyInstaller 6.22.3; the same isolation is stated under "Environment Variables Used by Frozen Applications" in https://pyinstaller.org/en/stable/advanced-topics.html. The page's own option examples lack a closing quote. Confirmed by experiment on a minimal onedir console build on Windows 11: PYTHONUTF8 and PYTHONIOENCODING left stdout at cp1252.}
 }
+
+@misc{mediapipe01021Intel,
+  title = {MediaPipe 0.10.21 release files},
+  author = {{Google AI Edge}},
+  url = {https://pypi.org/project/mediapipe/0.10.21/},
+  urldate = {2026-10-18},
+  review = {excerpt},
+  claim = {MediaPipe 0.10.21 distributes Intel macOS wheels.},
+  note = {Reviewed wheel platform tags; this does not establish compatibility with the current application.}
+}
+
+@misc{mediapipe01021Requirements,
+  title = {MediaPipe v0.10.21 Python requirements},
+  author = {{Google AI Edge}},
+  url = {https://raw.githubusercontent.com/google-ai-edge/mediapipe/v0.10.21/requirements.txt},
+  urldate = {2026-10-18},
+  review = {source-code},
+  claim = {This MediaPipe release requires NumPy below 2 and protobuf from 4.25.3 up to, but excluding, 5.}
+}
+
+@misc{mediapipe01021Pose,
+  title = {MediaPipe v0.10.21 Pose Landmarker Python API},
+  author = {{Google AI Edge}},
+  url = {https://raw.githubusercontent.com/google-ai-edge/mediapipe/v0.10.21/mediapipe/tasks/python/vision/pose_landmarker.py},
+  urldate = {2026-10-18},
+  review = {excerpt},
+  claim = {The older release provides the pose Tasks API used by the tracker.},
+  note = {Reviewed API declarations; no native inference compatibility test was performed with this older release.}
+}
+
+@misc{numpyTypingCompat,
+  title = {numpy-typing-compat},
+  author = {{numpy-typing-compat contributors}},
+  url = {https://pypi.org/project/numpy-typing-compat/},
+  urldate = {2026-10-18},
+  review = {excerpt},
+  claim = {The 20251206.2.2 typing distribution supports NumPy versions from 2.2 up to, but excluding, 2.3.},
+  note = {Reviewed the NumPy compatibility table and package-manager guidance.}
+}
+
+@misc{numba062IntelMac,
+  title = {Version 0.62.0 release notes},
+  author = {{Numba developers}},
+  url = {https://numba.readthedocs.io/en/stable/release/0.62.0-notes.html},
+  urldate = {2026-10-18},
+  review = {excerpt},
+  claim = {Numba 0.62 adds NumPy 2.3 support and is the last release series providing official Intel macOS binary artifacts.},
+  note = {Reviewed the release introduction and NumPy support section. The NumPy upper bound is also checked by the package resolver during the Intel installation experiment.}
+}
+
+@misc{astralUvDependencySources,
+  title = {Managing dependencies},
+  author = {{Astral}},
+  url = {https://docs.astral.sh/uv/concepts/projects/dependencies/},
+  urldate = {2026-10-18},
+  review = {excerpt},
+  claim = {uv project sources can select a local directory and install it editable so source edits are available without reinstalling.},
+  note = {Reviewed dependency sources, path sources, and editable dependencies for the local worktree integration experiment.}
+}
+
+@misc{githubHostedIntelRunner,
+  title = {GitHub-hosted runners reference},
+  author = {{GitHub}},
+  url = {https://docs.github.com/en/actions/reference/runners/github-hosted-runners},
+  urldate = {2026-10-18},
+  review = {excerpt},
+  claim = {The macos-15-intel label selects a standard Intel macOS runner.},
+  note = {Reviewed the public repository standard runner table to select a native x86_64 build job. The hosted installer job has not yet been executed for this change.}
+}
+
+@misc{appleAppSpecificPasswords,
+  author = {{Apple}},
+  title = {Sign in to apps with your Apple Account using app-specific passwords},
+  url = {https://support.apple.com/en-us/102654},
+  urldate = {2026-11-03},
+  review = {full-text},
+  claim = {Generation requires two-factor authentication; resetting the primary password revokes app-specific passwords.}
+}
+
+@misc{appleTeamId,
+  author = {{Apple}},
+  title = {Team ID},
+  url = {https://developer.apple.com/help/glossary/team-id/},
+  urldate = {2026-11-03},
+  review = {full-text},
+  claim = {The 10-character developer Team ID appears in Membership details.}
+}
+
+@misc{appleDeveloperId,
+  author = {{Apple}},
+  title = {Developer ID certificates},
+  url = {https://developer.apple.com/help/account/certificates/create-developer-id-certificates},
+  urldate = {2026-11-03},
+  review = {excerpt},
+  note = {Reviewed search excerpts of certificate creation and certificate types.},
+  claim = {Developer ID Application signs Mac apps; downloaded certificates are installed in the keychain.}
+}
+
+@misc{appleSigningIdentity,
+  author = {{Apple}},
+  title = {Synchronizing code signing identities with your developer account},
+  url = {https://developer.apple.com/documentation/xcode/sharing-your-teams-signing-certificates},
+  urldate = {2026-11-03},
+  review = {excerpt},
+  note = {Reviewed search excerpts about PKCS12 export and obtaining the private key from its creator.},
+  claim = {A signing identity export contains the certificate and private key and is protected by an export password.}
+}
+
+@misc{githubActionsSecrets,
+  author = {{GitHub}},
+  title = {Using secrets in GitHub Actions},
+  url = {https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets},
+  urldate = {2026-11-03},
+  review = {excerpt},
+  note = {Reviewed repository and organization secret creation and repository access policies.},
+  claim = {Organization secrets require repository access and can be restricted to selected repositories.}
+}
+
+@misc{githubSecretPrecedence,
+  author = {{GitHub}},
+  title = {Secrets reference},
+  url = {https://docs.github.com/en/actions/reference/security/secrets},
+  urldate = {2026-11-03},
+  review = {full-text},
+  claim = {Repository secrets override organization secrets of the same name; environment secrets have higher precedence.}
+}
+
+@misc{appleNotaryCredentialTest,
+  author = {{Apple}},
+  title = {{TN3147}: Migrating to the latest notarization tool},
+  url = {https://developer.apple.com/documentation/technotes/tn3147-migrating-to-the-latest-notarization-tool},
+  urldate = {2026-11-09},
+  review = {excerpt},
+  note = {Reviewed the credential test instructions in the indexed technical note.},
+  claim = {The history subcommand tests notarytool credentials.}
+}
+
+@misc{pypiWheelFilesIntelMac2026,
+  title = {{PyPI} project file lists of onnxruntime, mediapipe, numba, llvmlite, cbor2, numpy and opencv-contrib-python},
+  author = {{Python Software Foundation}},
+  url = {https://pypi.org/project/onnxruntime/#files},
+  urldate = {2026-12-03},
+  review = {metadata},
+  claim = {At the versions that this repository pins, onnxruntime, mediapipe, numba, llvmlite and cbor2 have no macOS x86_64 wheel for CPython 3.13; onnxruntime 1.23.2, numba 0.62.1, llvmlite 0.45.1, cbor2 5.7.1 and numpy 2.3.5 have one.},
+  note = {Read the wheel file names of each project through the PyPI JSON API on 2026-12-03. The url names one of the seven projects. File lists can change when a project adds or removes a file.}
+}

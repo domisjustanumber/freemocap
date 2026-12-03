@@ -1,3 +1,4 @@
+import {useAppSelector} from '@/store/hooks';
 import type {DetectorType} from '@/store/slices/mocap';
 import type {RealtimeDetectorType} from '@/store/slices/realtime/realtime-types';
 
@@ -12,3 +13,12 @@ export const REALTIME_DETECTOR_OPTIONS: {label: string; value: RealtimeDetectorT
     ...DETECTOR_OPTIONS,
     {label: 'Hands only (MediaPipe)', value: 'mediapipe_hands'},
 ];
+
+export function useDetectorOptions<T extends RealtimeDetectorType>(options: readonly {label: string; value: T}[]) {
+    const reason = useAppSelector(state => state.connection.mediapipeUnavailableReason);
+    return options.map(option => ({
+        ...option,
+        disabledReason: reason && ['mediapipe', 'mediapipe_hands', 'rtmw_mediapipe_hands'].includes(option.value)
+            ? reason : undefined,
+    }));
+}

@@ -15,4 +15,5 @@ the reason for a decision. The [index](README.md) has the Active and Proposed en
 | [HT08](entries/HT08-full-benchmark-stages-order-measures-and-rows.md) | Full benchmark: pair order, sample recording, 300 frames, measures, Blender, reported-only failures, rows | superseded by H059 |
 | [GZ9H](entries/GZ9H-report-file-and-format-1-6-0.md) | Report file: format 1.6.0, built at hand-in, components, test media, note cleaning, privacy | superseded by 8BP8 |
 | [X2KK](entries/X2KK-skellytracker-pin-in-a-separate-clone.md) | skellytracker pin: the clone `../skellytracker-pin`; when and how to move it | superseded by D2VX |
+| [H3ZJ](entries/H3ZJ-onnx-runtime-hardware-facts-and-build-identity.md) | ONNX Runtime and hardware facts through skellytracker; SemVer version; build commit; UTF-8 output | superseded by FJ53 |
 | [44ZC](entries/44ZC-stop-and-cancel-times-evidence.md) | Shutdown, cancel and stop times; a kill left unclean-exit markers, a 1.5 s stop grace leaves none | evidence; used by FS1H |

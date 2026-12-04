@@ -453,3 +453,75 @@ def test_freemocaps_host_gives_each_memory_value_rounded_down_to_a_whole_mib(mon
     assert found["memory_bytes"] == 68387078144  # the example of the spec: 65219 MiB
     assert [(item["vram_bytes"], item["shared_memory_bytes"]) for item in found["gpus"]] == [
         (8589934592, None), (8589934592, 16999514112)]  # 16212 MiB
+
+
+def _checkout(tmp_path, monkeypatch) -> Path:
+    """A git repository with one commit that holds `freemocap/__init__.py`, as the package of a source checkout."""
+    from types import SimpleNamespace
+
+    package = tmp_path / "freemocap"
+    package.mkdir()
+    (package / "__init__.py").write_text("x = 1\n", encoding="utf-8")
+    for args in (("init", "-q"), ("add", "."),
+                 ("-c", "user.name=test", "-c", "user.email=test@example.com", "commit", "-q", "-m", "one")):
+        subprocess.run(["git", *args], cwd=tmp_path, check=True, capture_output=True)
+    monkeypatch.setattr(report_file, "freemocap", SimpleNamespace(__file__=str(package / "__init__.py"), __version__="2.0.0"))
+    return package
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="needs git")
+def test_a_checkout_gives_its_commit_and_its_tracked_tree_state(tmp_path, monkeypatch):
+    """ADR-FJ53: a clean checkout gives its HEAD and `False`; a change to a tracked file gives `True`; an untracked file
+    does not count, as in CI's `git status --porcelain --untracked-files=no`."""
+    package = _checkout(tmp_path, monkeypatch)
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=tmp_path, check=True, capture_output=True, text=True).stdout.strip()
+    assert report_file.source_identity.__wrapped__() == (head, False)
+    (package / "new.py").write_text("y = 2\n", encoding="utf-8")
+    assert report_file.source_identity.__wrapped__() == (head, False)
+    (package / "__init__.py").write_text("x = 2\n", encoding="utf-8")
+    assert report_file.source_identity.__wrapped__() == (head, True)
+
+
+@pytest.mark.parametrize("error", [FileNotFoundError("git"), subprocess.TimeoutExpired("git", 5),
+                                   subprocess.CalledProcessError(128, "git")])
+def test_a_git_that_fails_gives_no_identity_and_no_exception(tmp_path, monkeypatch, error):
+    """ADR-FJ53: no git, a git that times out and a git that fails each give `(None, None)`, as before."""
+    package = tmp_path / "freemocap"
+    package.mkdir()
+    (tmp_path / ".git").mkdir()
+    monkeypatch.setattr(report_file, "freemocap", type("M", (), {"__file__": str(package / "__init__.py")}))
+
+    def fail(*args, **kwargs):
+        raise error
+
+    monkeypatch.setattr(report_file.subprocess, "run", fail)
+    assert report_file.source_identity.__wrapped__() == (None, None)
+
+
+def test_no_checkout_a_frozen_app_and_a_ci_build_never_call_git(tmp_path, monkeypatch):
+    """ADR-FJ53: with no `.git` beside the package, or in a frozen app, there is no identity; a CI build gives the
+    values that CI wrote in `build_info.py`. None of the three calls git."""
+    package = tmp_path / "freemocap"
+    package.mkdir()
+    monkeypatch.setattr(report_file, "freemocap", type("M", (), {"__file__": str(package / "__init__.py")}))
+    monkeypatch.setattr(report_file.subprocess, "run", lambda *args, **kwargs: pytest.fail("git was called"))
+    assert report_file.source_identity.__wrapped__() == (None, None)
+    (tmp_path / ".git").mkdir()
+    monkeypatch.setattr(report_file.sys, "frozen", True, raising=False)
+    assert report_file.source_identity.__wrapped__() == (None, None)
+    monkeypatch.setattr(report_file, "BUILD_GIT_SHA", "a" * 40)
+    monkeypatch.setattr(report_file, "BUILD_TREE_MODIFIED", False)
+    assert report_file.source_identity.__wrapped__() == ("a" * 40, False)
+
+
+@pytest.mark.parametrize("identity, reasons", [(("a" * 40, False), []), (("a" * 40, True), ["modified-tree"]),
+                                               ((None, None), ["no-commit", "modified-tree"])])
+def test_the_build_identity_reasons_follow_the_source_identity(monkeypatch, identity, reasons):
+    """ADR-FJ53: `package.commit` and `package.tree_modified` come from `source_identity()`; only a known commit and a
+    tree with no tracked change give neither `no-commit` nor `modified-tree`."""
+    from freemocap import certification
+
+    monkeypatch.setattr(report_file, "source_identity", lambda: identity)
+    monkeypatch.setattr(certification.freemocap, "__version__", "2.0.0")
+    package, found = certification._identity()
+    assert (package["commit"], package["tree_modified"], found) == (*identity, reasons)

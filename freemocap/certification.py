@@ -83,7 +83,8 @@ freemocap's reason codes (report format 5.4), besides the common ones (`models-m
 The hand-in list, with the shapes of skellytracker's (`pending_reports`, `read_report`, `mark_reports`): `certify()`
 keeps each report with a check that ended `pass` or `fail` in `<base data folder>/certify/reports/<id>.json`, and its
 hand-in state in `<base data folder>/certify/hand-in.json`. A new quick report deletes each older report of a pass that
-it repeats, when the person did not hand that report in. Until the commit of a freemocap build is on a pushed branch of
+it repeats, when the person did not hand that report in. `package.commit` and `package.tree_modified` come from
+`report_file.source_identity()`: the values that CI wrote, else git's in a source checkout (ADR-FJ53). Until the commit of a freemocap build is on a pushed branch of
 freemocap's public repository (report format 9), the reviewer treats its module as a record only (`commit-not-public`).
 """
 import importlib
@@ -914,13 +915,12 @@ def remove_benchmark_data(downloaded: bool, test_media_dir) -> list[dict]:
 
 
 def _identity() -> tuple[dict, list[str]]:
-    from freemocap.build_info import BUILD_TREE_MODIFIED
-    from freemocap.system.certify.report_file import app_block
-    app = app_block()
-    package = {"name": "freemocap", "version": app["version"], "commit": app["commit"], "tree_modified": BUILD_TREE_MODIFIED}
+    from freemocap.system.certify import report_file
+    commit, modified = report_file.source_identity()
+    package = {"name": "freemocap", "version": freemocap.__version__, "commit": commit, "tree_modified": modified}
     reasons = [code for code, bad in (("no-version", not SEMVER.match(str(package["version"]))),
                                       ("no-commit", not COMMIT.match(str(package["commit"]))),
-                                      ("modified-tree", BUILD_TREE_MODIFIED is not False)) if bad]
+                                      ("modified-tree", modified is not False)) if bad]
     return package, reasons
 
 

@@ -181,10 +181,11 @@ records.
 - **Frozen build.** The start mode `--certify-realtime`, `sys.executable`, the stdin pipe and `PeekNamedPipe` are not
   tested in a frozen build. A frozen build from editable sibling installs does not start (skellycam and skellylogs
   are not visible to PyInstaller); this blocks release builds
-  ([ADR-H3ZJ](entries/H3ZJ-onnx-runtime-hardware-facts-and-build-identity.md)).
+  ([ADR-FJ53](entries/FJ53-build-identity-from-git-in-a-source-checkout.md)).
 - **Linux and macOS.** No run. The `select` branch of the realtime stop, `coreml` in the full benchmark pairs and a
   `coreml` pair failure after a crash are not covered. Linux runs the check with the `fork` start method until the
-  `ManagedProcess` of skellycam takes a context.
+  `ManagedProcess` of skellycam takes a context. [NV]: the build identity from git in a checkout
+  ([ADR-FJ53](entries/FJ53-build-identity-from-git-in-a-source-checkout.md)) on Linux and macOS.
 - **Real runs.** The first real send by the owner (then the end of the test mode). A whole full benchmark in the real
   window with a real download. A Windows ML install, cancel and remove on Windows 11 with an AMD GPU. A real crash.
   The manual checklists of the checkpoint. A shutdown measurement with cameras, to set `SHUTDOWN_GRACE_MS`

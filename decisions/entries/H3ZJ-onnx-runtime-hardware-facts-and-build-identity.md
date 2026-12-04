@@ -1,6 +1,7 @@
 # H3ZJ — ONNX Runtime and hardware facts come from skellytracker; the version and the build identity
 
-**Status:** accepted, 2026-11-21 (owner; migrated from the
+**Status:** superseded by [FJ53](FJ53-build-identity-from-git-in-a-source-checkout.md), 2026-12-04 (owner; PR: pending).
+It was accepted on 2026-11-21 (owner; migrated from the
 [certification checkpoint](../../current-work-plans/02-pipeline/ep-certification-integration.md), decisions 2 to 4,
 6 to 8 and 11, and F17).
 

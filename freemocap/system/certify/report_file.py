@@ -15,13 +15,14 @@ import json
 import re
 import socket
 import subprocess
+import sys
 import textwrap
 import unicodedata
 from functools import cache
 from pathlib import Path
 
 import freemocap
-from freemocap.build_info import BUILD_GIT_SHA
+from freemocap.build_info import BUILD_GIT_SHA, BUILD_TREE_MODIFIED
 
 SCHEMA = "skellycertify.report/1.10.0"  # the file declares the format of its Markdown layout (spec 4.1, 4.2)
 NOTE_MAX_CHARS = 2000
@@ -60,17 +61,30 @@ class ReportFileError(ValueError):
 
 
 @cache
+def source_identity() -> tuple[str | None, bool | None]:
+    """(commit, tree_modified) of freemocap (ADR-FJ53): the values CI wrote in `build_info.py`; else, in a git checkout
+    that is not frozen (a `.git` beside the package folder), `git rev-parse HEAD` and CI's own test of the tree,
+    `git status --porcelain --untracked-files=no` (a change to a tracked file; untracked files do not count); else
+    `(None, None)`. Read once, at the first call."""
+    if COMMIT.match(BUILD_GIT_SHA):
+        return BUILD_GIT_SHA, BUILD_TREE_MODIFIED
+    root = Path(freemocap.__file__).resolve().parents[1]
+    if getattr(sys, "frozen", False) or not (root / ".git").exists():
+        return None, None
+    try:
+        head, status = (subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, errors="replace",
+                                       timeout=5, stdin=subprocess.DEVNULL, check=True).stdout
+                        for args in (("rev-parse", "HEAD"), ("status", "--porcelain", "--untracked-files=no")))
+    except (OSError, subprocess.SubprocessError):
+        return None, None
+    head = head.strip()
+    return (head, bool(status.strip())) if COMMIT.match(head) else (None, None)
+
+
+@cache
 def app_block() -> dict:
-    """`app` of the report file: freemocap's version and the commit CI wrote, else git's in a source tree, else None."""
-    commit = BUILD_GIT_SHA if COMMIT.match(BUILD_GIT_SHA) else None
-    if commit is None:
-        try:
-            head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=Path(freemocap.__file__).parent, capture_output=True,
-                                  text=True, timeout=5).stdout.strip()
-            commit = head if COMMIT.match(head) else None
-        except (OSError, subprocess.SubprocessError):
-            commit = None
-    return {"name": "freemocap", "version": freemocap.__version__, "commit": commit}
+    """`app` of the report file: freemocap's version and its commit from `source_identity()`."""
+    return {"name": "freemocap", "version": freemocap.__version__, "commit": source_identity()[0]}
 
 
 def scrub_note(note: str | None) -> str | None:

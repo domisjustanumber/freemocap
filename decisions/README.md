@@ -20,7 +20,6 @@ These entries are `accepted`.
 |---|----------|--------|
 | [0001](entries/0001-decision-log-agents-md-and-private-data.md) | Decision log and its rules; `AGENTS.md` files hold the instructions; `plans/` is local; no private data | accepted |
 | [4TK3](entries/4TK3-certification-work-division-run-order-and-platforms.md) | Certification: what each package checks, the run order, validation in freemocap builds on each platform | accepted |
-| [H3ZJ](entries/H3ZJ-onnx-runtime-hardware-facts-and-build-identity.md) | ONNX Runtime and hardware facts through skellytracker; SemVer version; build commit; UTF-8 output | accepted |
 | [FS1H](entries/FS1H-exit-notice-and-shutdown.md) | Electron close sends `POST /shutdown` first; exit notice; a child ends its GPU session before a kill | accepted |
 | [FG8V](entries/FG8V-busy-rule-and-admission-lock.md) | Busy rule: no work during a check, no check during work; refusals answer one request; one lock | accepted |
 | [WKE6](entries/WKE6-unchecked-pairs-in-the-ep-setting.md) | Unchecked EP and GPU pairs: shown and marked, two-choice prompt, one-pair quick check, states, texts | accepted |
@@ -44,6 +43,7 @@ These entries are `accepted`.
 | [2VH5](entries/2VH5-pr-target-development-and-one-pr-for-the-sidecar-branch.md) | PR target is `development`; the branch `dom/sidecars-pipelines-jpegs` is one PR | accepted |
 | [VW2S](entries/VW2S-upright-images-for-calibration-and-tracking-and-no-v2-alpha-takes.md) | Upright images for calibration and tracking in both paths; no v2 alpha takes | accepted |
 | [0QFM](entries/0QFM-realtime-reads-by-group-frame-ring-generation-and-close-result.md) | Realtime reads by group frame; stop on a ring generation change; no arrival check; a camera not closed at exit is fatal | accepted |
+| [FJ53](entries/FJ53-build-identity-from-git-in-a-source-checkout.md) | ONNX Runtime and hardware facts through skellytracker; SemVer version; build identity from git in a checkout; UTF-8 output | accepted |
 
 ### Evidence
 

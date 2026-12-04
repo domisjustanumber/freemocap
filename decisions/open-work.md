@@ -67,11 +67,6 @@ records.
 - **Smaller choices of the sessions.** The name `FREEMOCAP_TEST_MEDIA_DIR`; the value 300 of `BENCHMARK_FRAMES`,
   which the session set after its measurement as the owner directed; the full-level rule that only a crashed
   `:probe` or `:video` check fails its pair.
-- **Texts not confirmed.** The close message box and the `camera-not-responding` sentence
-  ([ADR-D5NG](entries/D5NG-camera-safety-around-a-check.md)); "You can also use the issue form." of a kept file
-  ([ADR-5BZG](entries/5BZG-hand-in-offered-file-network-fallback-first-send-and-public-fork.md)); "Left out of this
-  report file: " and the sentences of the privacy-rule refusals (`RULE_KINDS` and `_privacy_refusal` in
-  `freemocap/system/certify/report_file.py`; [ADR-4ZPY](entries/4ZPY-hand-in-leaves-out-a-refused-report.md)).
 - **A left-out report stays pending** ([ADR-4ZPY](entries/4ZPY-hand-in-leaves-out-a-refused-report.md)). Each
   later hand-in shows its line again, and the button suffix counts it until a package fixes its report. The owner
   decides a remedy. The smallest remedy: the server leaves such a report out of `pending_reports` of the

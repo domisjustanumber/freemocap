@@ -4,6 +4,7 @@ import multiprocessing
 from pathlib import Path
 import numpy as np
 import pytest
+from freemocap.core.pipeline.realtime.frame_rings import attach_readers, close_readers, read_group_frame
 from freemocap.tests.reference_paths import prepared_root
 from freemocap.tests.recording_datasets import synchronized_video_directory
 from freemocap.tests.pipelines.mocks.mock_camera_group import MockCameraGroup
@@ -23,7 +24,11 @@ def test_camera_replay_preserves_recording_intervals(dataset):
                 np.diff(timing.timestamps_s), atol=2e-9, rtol=0)
         group.write_frame(0)
         group.write_frame(1)
-        for camera_id in group.camera_ids:
-            assert group._recarray_for(camera_id).frame_metadata.timestamps.pre_frame_grab_ns[0] == group.capture_times_ns[camera_id][1]
+        readers = attach_readers(group.ring_infos)
+        try:
+            for camera_id, read in read_group_frame(readers, 1).items():
+                assert read.arrival_ns == group.capture_times_ns[camera_id][1]
+        finally:
+            close_readers(readers)
     finally:
         group.close()

@@ -519,9 +519,12 @@ def _with(path: str, value) -> dict:
 
 
 # What the builder does with private data at each place where a real skellycam report could hold it: the privacy
-# rule that refuses the whole file, or 0 when the value goes into the file (and to a public issue) unchanged. The
-# builder scrubs only the note (rules 12, 13); it changes no value of a module. Fake paths are in two string parts, so
-# that tools/check_private_data.py does not report them.
+# rule that refuses the whole file, the kind that freemocap's second guard names when it refuses the file (ADR-7E3C,
+# code `private-data`), or 0 when the value goes into the file (and to a public issue) unchanged. The builder scrubs
+# only the note (rules 12, 13); it changes no value of a module. This host's names are `fakeuser` and `FAKE-HOST-01`
+# here. Fake paths are in two string parts, so that tools/check_private_data.py does not report them.
+NAME, DEVICE_ID, LOCATION, HOME, ADDRESS = ("this system's user name or host name", "a Windows device instance id",
+                                            "a device location path", "a home folder path", "an IPv4 address")
 PRIVATE_PLACES = [
     ("host.hostname", "FAKE-HOST-01", 2),  # rule 2 is by key: also `"user": null` refuses the file
     ("host.user", None, 2),
@@ -533,33 +536,74 @@ PRIVATE_PLACES = [
     ("details.cameras.1.contact", "fake.user@example.com", 5),
     ("details.cameras.1.reason", "the camera stopped: Access denied", 9),
     ("details.error", "Traceback (most recent call last): fake", 10),
+    # Rules 1 to 11 let these through; freemocap's second guard refuses them (the relay would file them):
+    ("host.os.label", "Windows 11 26H2 on fake-host-01", NAME),  # a host name in a value, case ignored
+    ("summary.2.name", "Webcam of fakeuser", NAME),  # a user name in a camera name
+    ("checks.6.module", "FakeuserCam", NAME),  # also inside a longer word
+    ("details.cameras.1.name_usb", "fakeuser", NAME),
+    ("details.cameras.1.instance_id", "USB\\VID_4C4A&PID_4A55\\FAKESERIAL0001", DEVICE_ID),  # one backslash: no path
+    ("details.cameras.1.location", "PCIROOT(0)#PCI(1400)#USBROOT(0)#USB(3)", LOCATION),
+    ("details.recording_folder", "/mnt/c/us" "ers/someone/skellycam_data", HOME),  # rule 1 matches only `/Users/`
+    ("details.recording_folder", "/HO" "ME/someone/skellycam_data", HOME),
+    ("details.cameras.1.address", "192.0.2.10", ADDRESS),  # rule 20 checks only the Markdown and the note
+    ("summary.1.name", "IP camera at 198.51.100.7.", ADDRESS),
     # These pass the builder and the relay unchanged:
-    ("host.os.label", "Windows 11 26H2 on FAKE-HOST-01", 0),  # a host name in a value
-    ("summary.2.name", "Webcam of fakeuser", 0),  # a user name in a camera name (skellycam's own filter is the guard)
-    ("details.cameras.1.name_usb", "fakeuser", 0),
-    ("details.cameras.1.instance_id", "USB\\VID_4C4A&PID_4A55\\FAKESERIAL0001", 0),  # one backslash: not a path
-    ("details.cameras.1.location", "PCIROOT(0)#PCI(1400)#USBROOT(0)#USB(3)", 0),
-    ("details.cameras.1.serial_number_text", "FAKESERIAL0001", 0),  # a serial under a key that rule 2 does not list
-    ("details.cameras.1.camera_id", "f" * 40, 0),
-    ("details.cameras.1.device_path", "/dev/video0", 0),
-    ("details.recording_folder", "/Volumes/FakeDisk/skellycam_data", 0),
-    ("details.recording_folder", "/mnt/c/us" "ers/fakeuser/skellycam_data", 0),  # rule 1 matches only `/Users/`
-    ("details.cameras.1.address", "192.0.2.10", 0),  # rule 20 checks only the Markdown and the note
+    ("details.cameras.1.serial_number_text", "FAKESERIAL0001", 0),  # a bare serial has no form of its own: only rule 2
+    ("details.cameras.1.camera_id", "f" * 40, 0),  # a hash: nothing in it is private
+    ("details.cameras.1.device_path", "/dev/video0", 0),  # not private
+    ("details.recording_folder", "/Volumes/FakeDisk/skellycam_data", 0),  # a disk name, not a home folder
+    # a four-part version under a key that holds `version` (in two parts for tools/check_private_data.py)
+    ("details.cameras.1.driver_version", "10.3" ".0.26", 0),
+    ("details.cameras.1.firmware", "fw 1.10.0.1", 0),  # the first part is less than 10: a version
+    ("host.os.label", "Ubuntu 24.04.1 kernel 6.8.0.45", 0),
+    ("details.cameras.1.modes", ["MJPG 1280x720@30", "1.2.3.4.5.6.7", "v10.0.0.5", "10.0.26300"], 0),  # no lone address
 ]
 
 
+@pytest.fixture
+def fake_host_names(monkeypatch):
+    monkeypatch.setattr(report_file.getpass, "getuser", lambda: "fakeuser")
+    monkeypatch.setattr(report_file.socket, "gethostname", lambda: "FAKE-HOST-01")
+
+
 @pytest.mark.parametrize(("path", "value", "rule"), PRIVATE_PLACES)
-def test_private_data_in_a_skellycam_report_refuses_the_file_or_passes_through_unchanged(path, value, rule):
+def test_private_data_in_a_skellycam_report_refuses_the_file_or_passes_through_unchanged(path, value, rule,
+                                                                                        fake_host_names):
     report = _with(path, value)
     if rule:
         with pytest.raises(ReportFileError) as refused:
             build_report_file([report], None, report_file.app_block())
-        assert (refused.value.code, refused.value.detail) == ("privacy-rule", str(rule))
+        if isinstance(rule, int):
+            assert (refused.value.code, refused.value.detail) == ("privacy-rule", str(rule))
+            return
+        where = re.sub(r"\.(\d+)", r"[\1]", path)
+        assert refused.value.code == "private-data" and value not in refused.value.detail
+        assert refused.value.detail.startswith(f"The skellycam report holds {rule} at {where}. ")
         return
     _, body = build_report_file([report], None, report_file.app_block())
     assert json.loads(body.decode("utf-8").split("```json\n")[1].rsplit("```", 1)[0])["modules"][0] == report
     if RELAY_SRC.is_dir() and shutil.which("node") is not None:
         assert _relay_verdict(body) == {"rule": 0}  # the relay files it as a public issue too
+
+
+@pytest.mark.parametrize(("user", "host", "value", "refused"), [
+    ("ann", "box.example.lan", "Ann's camera", True),  # a name of less than 5 characters: a whole word
+    ("ann", "box.example.lan", "Planner Cam", False),  # ... but not inside a longer word
+    ("ann", "box.example.lan", "BOX camera", True),  # the first label of a dotted host name
+    ("test", "ubuntu", "Ubuntu test camera", False),  # a generic name is not private
+])
+def test_the_name_guard_takes_short_names_as_whole_words_and_skips_generic_names(monkeypatch, user, host, value, refused):
+    """ADR-7E3C: the guard reads the names as the note scrub does; a short name gives no refusal inside a longer word."""
+    monkeypatch.setattr(report_file.getpass, "getuser", lambda: user)
+    monkeypatch.setattr(report_file.socket, "gethostname", lambda: host)
+    found = report_file.private_value([_with("summary.1.name", value)])
+    assert (found is not None) == refused
+    assert found is None or found == ("The skellycam report holds this system's user name or host name at summary[1].name. "
+                                      "FreeMoCap does not share it, because the report becomes a public issue. "
+                                      "The report stays on this system.")
+    assert report_file.private_value([{"package": {"name": value}, "x": value}]) == (
+        "Module report 1 holds this system's user name or host name at package.name. FreeMoCap does not share it, "
+        "because the report becomes a public issue. The report stays on this system." if refused else None)
 
 
 def test_freemocaps_host_gives_each_memory_value_rounded_down_to_a_whole_mib(monkeypatch):

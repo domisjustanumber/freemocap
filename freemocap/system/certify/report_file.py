@@ -2,8 +2,9 @@
 
 `build_report_file()` is pure: the same module reports, note and app block give the same bytes, so the file the
 person views is the file that is sent. It refuses a file that breaks privacy rules 1 to 11 of section 6, the rules
-the relay checks; `scrub_note()` applies rules 12 and 13 to the person's note before the file is built, and
-`clean_note()` (rules 18 and 20) cleans whatever note reaches `build_report_file()`.
+the relay checks, and a file that `private_value()`, freemocap's second guard, refuses (ADR-7E3C); `scrub_note()`
+applies rules 12 and 13 to the person's note before the file is built, and `clean_note()` (rules 18 and 20) cleans
+whatever note reaches `build_report_file()`.
 
 The file declares 1.10.0, the format of its layout. Each module report keeps its own schema id: a module of an older
 1.x report (one kept from an earlier version of a package) is a module the reader of major version 1 accepts (spec 8),
@@ -49,10 +50,20 @@ LINK_RE = re.compile(r"://|www\.", re.ASCII | re.IGNORECASE)
 MARKUP_RE = re.compile(r"(\])(?=[(:])|(:)(?=//)|(www)(?=\.)", re.ASCII | re.IGNORECASE)  # rule 17 less `<`
 IPV4_PART = r"(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)"
 IPV4_RE = re.compile(rf"\b(?:{IPV4_PART}\.){{3}}{IPV4_PART}\b", re.ASCII)
+# freemocap's second guard (ADR-7E3C): private values of a module report that rules 1 to 11 let through.
+DEVICE_ID_RE = re.compile(r"\b[A-Z0-9]+\\(?:VID|VEN)_[0-9A-F]{4}[^\\\s]*\\\S", re.ASCII | re.IGNORECASE)
+LOCATION_RE = re.compile(r"\b(?:PCIROOT|USBROOT|ACPI)\(", re.ASCII | re.IGNORECASE)
+HOME_RE = re.compile(r"/(?:home|users|root)/", re.ASCII | re.IGNORECASE)
+# Four parts alone (not in a longer dotted run), the first 10 or more: `1.10.0.1` and `6.8.0.45` are versions here.
+ADDRESS_RE = re.compile(rf"(?<![\w.])(?:[1-9]\d|1\d\d|2[0-4]\d|25[0-5])(?:\.{IPV4_PART}){{3}}(?!\w|\.\d)", re.ASCII)
+NAME_INSIDE_MIN = 5  # a shorter name matches only as a whole word, as in the note scrub
+NOT_PRIVATE_NAMES = frozenset({"localhost", "user", "admin", "administrator", "test", "runner", "runneradmin", "ubuntu",
+                               "debian", "fedora", "raspberrypi"})
 
 
 class ReportFileError(ValueError):
-    """The file cannot be made: `code` is `bad-note`, `bad-module` or `privacy-rule` (with the rule number)."""
+    """The file cannot be made: `code` is `bad-note`, `bad-module`, `privacy-rule` (with the rule number) or
+    `private-data` (with a sentence for the person that names the report, the place and the kind, not the value)."""
 
     def __init__(self, code: str, detail: str):
         super().__init__(f"{code}: {detail}")
@@ -87,20 +98,74 @@ def app_block() -> dict:
     return {"name": "freemocap", "version": freemocap.__version__, "commit": source_identity()[0]}
 
 
+def _host_names() -> list[str]:
+    """This host's user name, host name and the first label of a dotted host name, the longest first."""
+    names = set()
+    for read in (getpass.getuser, socket.gethostname):
+        try:
+            name = read()
+        except Exception:  # an unreadable name cannot be in a text through this host
+            continue
+        names.update((name, name.split(".")[0]) if read is socket.gethostname else (name,))
+    return sorted((name for name in names if name), key=len, reverse=True)
+
+
 def scrub_note(note: str | None) -> str | None:
     """The note with paths as `<path>` and this host's user and host names as `<private>` (rules 12 and 13)."""
     if note is None or not note.strip():
         return None
     note = NOTE_PATH_RE.sub("<path>", note.strip().replace("\r\n", "\n").replace("\r", "\n"))
-    names = set()
-    for read in (getpass.getuser, socket.gethostname):
-        try:
-            names.add(read())
-        except Exception:  # an unreadable name cannot be in the note through this host
-            pass
-    for name in sorted((name for name in names if name), key=len, reverse=True):
+    for name in _host_names():
         note = re.sub(rf"(?<!\w){re.escape(name)}(?!\w)", "<private>", note, flags=re.IGNORECASE)
     return note
+
+
+def private_value(modules: list[dict]) -> str | None:
+    """The sentence for the first key or string value of a module report that freemocap's second guard refuses, or None
+    (ADR-7E3C). It refuses this host's user or host name (case ignored; also inside a longer word when the name has at
+    least `NAME_INSIDE_MIN` characters, else as a whole word; never a name of `NOT_PRIVATE_NAMES`), a Windows device
+    instance id with its instance part, a device location path, a home folder path in any case, and an IPv4 address
+    (`ADDRESS_RE`, not in the value of a key that holds `version`). The sentence names the report and the place, never
+    the value. It never changes a report: the file of another package's report is refused, not rewritten."""
+    names = [rf"(?<!\w){re.escape(name)}(?!\w)" if len(name) < NAME_INSIDE_MIN else re.escape(name)
+             for name in _host_names() if name.lower() not in NOT_PRIVATE_NAMES]
+    names_re = re.compile("|".join(names), re.IGNORECASE) if names else None
+
+    def kind(text: str, key: str) -> str | None:
+        if names_re and names_re.search(text):
+            return "this system's user name or host name"
+        if DEVICE_ID_RE.search(text):
+            return "a Windows device instance id"
+        if LOCATION_RE.search(text):
+            return "a device location path"
+        if HOME_RE.search(text):
+            return "a home folder path"
+        if "version" not in key.lower() and ADDRESS_RE.search(text):
+            return "an IPv4 address"
+        return None
+
+    def walk(value: object, where: str, key: str) -> tuple[str, str] | None:
+        if isinstance(value, str):
+            found = kind(value, key)
+            return (where, found) if found else None
+        if isinstance(value, list):
+            return next(filter(None, (walk(item, f"{where}[{index}]", key) for index, item in enumerate(value))), None)
+        if isinstance(value, dict):
+            for name, child in value.items():
+                if found := kind(str(name), ""):  # the key is not quoted: its parent is the place
+                    return f"a key of {where or 'the report'}", found
+                if hit := walk(child, f"{where}.{name}" if where else str(name), str(name)):
+                    return hit
+        return None
+
+    for index, module in enumerate(modules):
+        if hit := walk(module, "", ""):
+            package = (module.get("package") or {}).get("name") if isinstance(module, dict) else None
+            known = isinstance(package, str) and REASON_RE.match(package) and not kind(package, "")
+            report = f"the {package} report" if known else f"module report {index + 1}"
+            return (f"{report[0].upper()}{report[1:]} holds {hit[1]} at {hit[0]}. FreeMoCap does not share it, because "
+                    "the report becomes a public issue. The report stays on this system.")
+    return None
 
 
 def _no_ipv4(text: str) -> str:
@@ -372,6 +437,8 @@ def build_report_file(modules: list[dict], note: str | None, app: dict | None) -
     rule = privacy_rule(lines, data)
     if rule:
         raise ReportFileError("privacy-rule", str(rule))
+    if found := private_value(modules):
+        raise ReportFileError("private-data", found)
     text = _json_text(data)
     fence = "`" * max(3, 1 + max((len(run) for run in re.findall(r"`+", text)), default=0))
     lines += ["", "## Data", "", f"{fence}json", text, fence]

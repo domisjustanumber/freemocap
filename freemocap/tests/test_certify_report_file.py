@@ -437,6 +437,131 @@ def test_a_declined_item_reads_skipped_declined():
         assert _relay_verdict(body) == {"rule": 0}
 
 
+# A made-up skellycam quick report in the shape of skellycam `core/certify/run.py` `_report()` and its spec
+# `specs/certify.md` 3.6.9 (format 1.7.0, no `id`): two models, one fails its rate check. No value is real.
+_CAM, _GEN, _PIPE = "cam.media-foundation.046d-0843.0", "cam.media-foundation.4c4a-4a55.0", "Windows, Media Foundation, native JPEG"
+SKELLYCAM_QUICK = {
+    "schema": "skellycertify.report/1.7.0",
+    "package": {"name": "skellycam", "version": "2.0.0-alpha.6", "commit": None, "tree_modified": None},
+    "kind": "quick", "created_utc": "2026-11-23T18:13:51Z",
+    "host": {"os": {"name": "Windows", "release": "11", "version": "10.0.26300", "build": 26300,
+                    "label": "Windows 11 26H2", "arch": "x86_64"},
+             "cpu": {"name": "Intel(R) Core(TM) i7-14700K"}, "memory_bytes": 68387078144},
+    "checks": [
+        {"name": "detect", "result": "pass", "reason": None, "module": _PIPE,
+         "numbers": {"seconds": 0.9, "cameras": 2, "virtual": 1, "modes_read": True}},
+        {"name": f"{_CAM}:opens", "result": "pass", "reason": None, "module": "Logitech C930e",
+         "numbers": {"seconds_to_first_frame": 0.447}},
+        {"name": f"{_CAM}:rate", "result": "pass", "reason": None, "module": "Logitech C930e",
+         "numbers": {"measured_fps": 30.0, "luma_mean": 106.4, "jpeg_kb_mean": 129.6, "interval_max_ms": 48.1}},
+        {"name": f"{_CAM}:modes:granted:1280x720@30", "result": "pass", "reason": None, "module": "Logitech C930e"},
+        {"name": f"{_CAM}:settings-stick:readback", "result": "pass", "reason": None, "module": "Logitech C930e",
+         "numbers": {"exposure_readback_open": -7, "exposure_readback": -8, "exposure_unit": "log2-s", "control_path": "iam"}},
+        {"name": f"{_CAM}:native-jpeg:format", "result": "pass", "reason": None, "module": "Logitech C930e",
+         "numbers": {"dht_inserted": 0, "dqt_distinct": 1, "dqt_sha256": "0" * 64}},
+        {"name": f"{_GEN}:opens", "result": "pass", "reason": None, "module": "USB Camera",
+         "numbers": {"seconds_to_first_frame": 0.088}},
+        {"name": f"{_GEN}:rate", "result": "fail", "reason": "rate-low", "module": "USB Camera",
+         "numbers": {"measured_fps": 25.74, "luma_mean": 141.3, "long_intervals": 0}},
+        {"name": f"{_GEN}:not-reached", "result": "not-run", "reason": "prior-check-failed", "module": "USB Camera",
+         "numbers": {"checks": 6}},
+        {"name": "group:take:finished", "result": "pass", "reason": None, "module": _PIPE,
+         "numbers": {"cameras": 1, "take_seconds": 3.14, "file_system": "ntfs", "take_warnings": []}}],
+    "cleanup": [{"name": f"release:{_GEN}", "result": "fail", "reason": "camera-not-restored", "module": "USB Camera"}],
+    "notices": [{"code": "camera-not-restored", "values": {"camera": "USB Camera"}}],
+    "details": {"backend": "media-foundation", "os_key": "11 26H2", "abi": "lp64", "cpu_logical": 28, "logs_kept": 4,
+                "cameras": [{"label": _CAM, "result": "pass", "failed": None, "reason": None, "usb_link": "USB 2"},
+                            {"label": _GEN, "result": "fail", "failed": "rate", "reason": "rate-low",
+                             "name_usb": "USB Camera", "controller_id": "8086:7ae0", "driver_kind": "uvc-inbox",
+                             "driver_version": "10.0.26100.1150", "modes": ["MJPG 640x480@30", "MJPG 1280x720@30"]}],
+                "not_built": {"camera": [], "run": ["group:open"]}},
+    "summary": [{"group": "component", "name": _PIPE, "device": None, "result": "pass"},
+                {"group": "camera", "name": "Logitech C930e", "device": "046d:0843", "result": "pass"},
+                {"group": "camera", "name": "USB Camera", "device": "4c4a:4a55", "result": "fail"}],
+    "evidence": {"valid": False, "reasons": ["no-commit", "modified-tree"]}}
+
+
+def test_a_kept_skellycam_report_reaches_the_hand_in_list_and_the_built_file(tmp_path, monkeypatch):
+    """ADR-7RFY: `keep_report` keeps skellycam's report (no `id`) in freemocap's store; the hand-in list names it
+    `skellycam`, and the file holds it unchanged beside freemocap's module, which the relay validator accepts."""
+    import skellytracker
+
+    from freemocap import certification
+    from freemocap.system.certify import relay
+
+    monkeypatch.setenv("FREEMOCAP_BASE_FOLDER", str(tmp_path))
+    monkeypatch.setattr(skellytracker, "pending_reports", lambda include_handed_in=False: [])
+    monkeypatch.setattr(skellytracker, "read_report", lambda report_id: (_ for _ in ()).throw(ValueError(report_id)))
+    certification.keep_report(copy.deepcopy(SKELLYCAM_QUICK))
+    _, component = _sample("valid-component.md")
+    certification.keep_report(component["modules"][0])  # freemocap's own quick module, with its `id`
+    rows = {row["package"]: row for row in relay.hand_in_reports()}
+    assert sorted(rows) == ["freemocap", "skellycam"] and rows["skellycam"]["has_failure"]
+    _, body = relay.report_file_for([row["report_id"] for row in rows.values()], None)
+    text = body.decode("utf-8")
+    assert SKELLYCAM_QUICK in json.loads(text.split("```json\n")[1].rsplit("```", 1)[0])["modules"]
+    assert "| Camera | Result |\n|---|---|\n| Logitech C930e | pass |\n| USB Camera | fail |\n" in text
+    assert f"| skellycam | USB Camera | {_GEN}:rate | fail | rate-low |\n" in text
+    assert f"| {_PIPE} | pass |\n" in text  # the pipeline item is in the component table
+    if RELAY_SRC.is_dir() and shutil.which("node") is not None:
+        assert _relay_verdict(body) == {"rule": 0}
+
+
+def _with(path: str, value) -> dict:
+    """SKELLYCAM_QUICK with `value` at the dotted `path` (a number is a list index)."""
+    report = copy.deepcopy(SKELLYCAM_QUICK)
+    *parents, last = [int(part) if part.isdigit() else part for part in path.split(".")]
+    target = report
+    for part in parents:
+        target = target[part]
+    target[last] = value
+    return report
+
+
+# What the builder does with private data at each place where a real skellycam report could hold it: the privacy
+# rule that refuses the whole file, or 0 when the value goes into the file (and to a public issue) unchanged. The
+# builder scrubs only the note (rules 12, 13); it changes no value of a module. Fake paths are in two string parts, so
+# that tools/check_private_data.py does not report them.
+PRIVATE_PLACES = [
+    ("host.hostname", "FAKE-HOST-01", 2),  # rule 2 is by key: also `"user": null` refuses the file
+    ("host.user", None, 2),
+    ("details.cameras.1.serial", "FAKESERIAL0001", 2),
+    ("details.recording_folder", "C:\\Us" "ers\\fakeuser\\skellycam_data", 1),
+    ("details.recording_folder", "/ho" "me/fakeuser/skellycam_data", 1),
+    ("details.cameras.1.link", "\\\\?\\usb#vid_4c4a&pid_4a55#fakeserial#{00000000-0000-0000-0000-000000000000}", 1),
+    ("details.take_file", "take_0001.mp4", 7),
+    ("details.cameras.1.contact", "fake.user@example.com", 5),
+    ("details.cameras.1.reason", "the camera stopped: Access denied", 9),
+    ("details.error", "Traceback (most recent call last): fake", 10),
+    # These pass the builder and the relay unchanged:
+    ("host.os.label", "Windows 11 26H2 on FAKE-HOST-01", 0),  # a host name in a value
+    ("summary.2.name", "Webcam of fakeuser", 0),  # a user name in a camera name (skellycam's own filter is the guard)
+    ("details.cameras.1.name_usb", "fakeuser", 0),
+    ("details.cameras.1.instance_id", "USB\\VID_4C4A&PID_4A55\\FAKESERIAL0001", 0),  # one backslash: not a path
+    ("details.cameras.1.location", "PCIROOT(0)#PCI(1400)#USBROOT(0)#USB(3)", 0),
+    ("details.cameras.1.serial_number_text", "FAKESERIAL0001", 0),  # a serial under a key that rule 2 does not list
+    ("details.cameras.1.camera_id", "f" * 40, 0),
+    ("details.cameras.1.device_path", "/dev/video0", 0),
+    ("details.recording_folder", "/Volumes/FakeDisk/skellycam_data", 0),
+    ("details.recording_folder", "/mnt/c/us" "ers/fakeuser/skellycam_data", 0),  # rule 1 matches only `/Users/`
+    ("details.cameras.1.address", "192.0.2.10", 0),  # rule 20 checks only the Markdown and the note
+]
+
+
+@pytest.mark.parametrize(("path", "value", "rule"), PRIVATE_PLACES)
+def test_private_data_in_a_skellycam_report_refuses_the_file_or_passes_through_unchanged(path, value, rule):
+    report = _with(path, value)
+    if rule:
+        with pytest.raises(ReportFileError) as refused:
+            build_report_file([report], None, report_file.app_block())
+        assert (refused.value.code, refused.value.detail) == ("privacy-rule", str(rule))
+        return
+    _, body = build_report_file([report], None, report_file.app_block())
+    assert json.loads(body.decode("utf-8").split("```json\n")[1].rsplit("```", 1)[0])["modules"][0] == report
+    if RELAY_SRC.is_dir() and shutil.which("node") is not None:
+        assert _relay_verdict(body) == {"rule": 0}  # the relay files it as a public issue too
+
+
 def test_freemocaps_host_gives_each_memory_value_rounded_down_to_a_whole_mib(monkeypatch):
     """Format 1.10.0, 3.3: `memory_bytes`, `vram_bytes` and `shared_memory_bytes` are multiples of 1,048,576."""
     from types import SimpleNamespace

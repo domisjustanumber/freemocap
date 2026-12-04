@@ -1,14 +1,10 @@
 # Decision log
 
-This log records the technical decisions of FreeMoCap Core (this repository), with their reasons and evidence. Read this
-file and [open-work.md](open-work.md) before you change code, a normative document, a workflow or the agent instructions. The
-[Rules](#rules) tell you which entries to read
-([ADR-0001](entries/0001-decision-log-agents-md-and-private-data.md)).
-
-Each entry gives the decision, its reason, the evidence (when there is evidence), the alternatives
-rejected and a "Not repeated" section for pitfalls already found. When a decision changes, add a new
-entry that supersedes the old entry in full. The body of a decided entry changes only by the edits
-that the [Rules](#rules) allow. To write an entry, use [template.md](template.md).
+This log records the technical decisions of FreeMoCap Core, with their reasons and evidence. Read this file and
+[open-work.md](open-work.md) before you change code, a normative document, a workflow or the agent instructions
+([ADR-0001](entries/0001-decision-log-agents-md-and-private-data.md)). The [Rules](#rules) tell you which entries to read
+and which edits a decided entry can get. When a decision changes, a new entry supersedes the old entry in full. To
+write an entry, use [template.md](template.md). It names the sections of an entry.
 
 ## Index
 
@@ -18,39 +14,38 @@ These entries are `accepted`.
 
 | # | Decision | Status |
 |---|----------|--------|
-| [0001](entries/0001-decision-log-agents-md-and-private-data.md) | Decision log and its rules; `AGENTS.md` files hold the instructions; `plans/` is local; no private data | accepted |
-| [4TK3](entries/4TK3-certification-work-division-run-order-and-platforms.md) | Certification: what each package checks, the run order, validation in freemocap builds on each platform | accepted |
-| [FS1H](entries/FS1H-exit-notice-and-shutdown.md) | Electron close sends `POST /shutdown` first; exit notice; a child ends its GPU session before a kill | accepted |
-| [FG8V](entries/FG8V-busy-rule-and-admission-lock.md) | Busy rule: no work during a check, no check during work; refusals answer one request; one lock | accepted |
-| [WKE6](entries/WKE6-unchecked-pairs-in-the-ep-setting.md) | Unchecked EP and GPU pairs: shown and marked, two-choice prompt, one-pair quick check, states, texts | accepted |
-| [YZC3](entries/YZC3-start-check-required-run-and-lock.md) | Start check: reviewed OS rows, when it is required, what it runs, lock, release, crash marker | accepted |
-| [6YY0](entries/6YY0-quick-level-budget-session-checks-and-preview-payload.md) | Level quick: 2 minutes in all, 25 s for freemocap, nine checks, session checks, realtime check in a fresh copy, `preview-payload` | accepted |
-| [5ZRX](entries/5ZRX-full-benchmark-offer-consent-lock-and-clean-up.md) | Full benchmark: offer, consent step, downloads guard, lock, cancel, clean-up | accepted |
-| [H059](entries/H059-full-benchmark-stages-order-measures-and-row-count.md) | Full benchmark: pair order, sample recording, 300 frames, measures, Blender, reported-only failures, row count | accepted |
-| [FS03](entries/FS03-crash-record-and-incomplete-reports.md) | Crash record at both levels; no automatic re-run; incomplete reports; `abandon` | accepted |
-| [8BP8](entries/8BP8-report-file-and-format-1-10-0.md) | Report file: format 1.10.0, built at hand-in, components, test media, note cleaning, privacy | accepted |
-| [5XXN](entries/5XXN-hand-in-relay-and-test-mode.md) | Hand-in: report stores, send after view, outbox and retry, relay off, issue form, test mode | accepted |
-| [D2VX](entries/D2VX-skellytracker-from-the-working-checkout.md) | skellytracker comes from the working checkout `../skellytracker`; no pin clone | accepted |
-| [7RFY](entries/7RFY-skellycam-checkout-and-its-certify-in-the-start-check.md) | skellycam from `../skellycam`; its certify runs first, never locks, waits on a stop, keeps reports with freemocap | accepted |
-| [SF47](entries/SF47-no-camera-pause.md) | No camera pause: no button, shortcut, menu entry, state field or client operation | accepted |
+| [0001](entries/0001-decision-log-agents-md-and-private-data.md) | Decision log rules; `AGENTS.md` instructions; local `plans/`; no private data | accepted |
+| [4TK3](entries/4TK3-certification-work-division-run-order-and-platforms.md) | Certification: work of each package, run order, validation on each platform | accepted |
+| [FS1H](entries/FS1H-exit-notice-and-shutdown.md) | Close: `POST /shutdown` first; exit notice; GPU session end before a kill | accepted |
+| [FG8V](entries/FG8V-busy-rule-and-admission-lock.md) | Busy rule: no work during a check, no check during work; one lock | accepted |
+| [WKE6](entries/WKE6-unchecked-pairs-in-the-ep-setting.md) | Unchecked EP and GPU pairs: marks, prompt, one-pair quick check, texts | accepted |
+| [YZC3](entries/YZC3-start-check-required-run-and-lock.md) | Start check: when required, what it runs, lock, release, crash marker | accepted |
+| [6YY0](entries/6YY0-quick-level-budget-session-checks-and-preview-payload.md) | Level quick: budgets, nine checks, session and realtime checks, `preview-payload` | accepted |
+| [5ZRX](entries/5ZRX-full-benchmark-offer-consent-lock-and-clean-up.md) | Full benchmark: offer, consent, download guard, lock, cancel, clean-up | accepted |
+| [H059](entries/H059-full-benchmark-stages-order-measures-and-row-count.md) | Full benchmark: stages, order, measures, failures, row count | accepted |
+| [FS03](entries/FS03-crash-record-and-incomplete-reports.md) | Crash record; no automatic re-run; incomplete reports; `abandon` | accepted |
+| [8BP8](entries/8BP8-report-file-and-format-1-10-0.md) | Report file: format 1.10.0, built at hand-in, note cleaning, privacy | accepted |
+| [5XXN](entries/5XXN-hand-in-relay-and-test-mode.md) | Hand-in: stores, send after view, outbox, retry, relay off, issue form | accepted |
+| [D2VX](entries/D2VX-skellytracker-from-the-working-checkout.md) | skellytracker from `../skellytracker`; no pin clone | accepted |
+| [7RFY](entries/7RFY-skellycam-checkout-and-its-certify-in-the-start-check.md) | skellycam from `../skellycam`; its certify runs first; freemocap keeps its reports | accepted |
+| [SF47](entries/SF47-no-camera-pause.md) | No camera pause in the UI, the state or the client | accepted |
 | [2X7F](entries/2X7F-one-camera-backend-in-the-validation-tools.md) | Validation tools: one camera backend; `workload.backend` stays `python` | accepted |
-| [R5WP](entries/R5WP-camera-rows-follow-the-skellycam-ui.md) | Camera rows as in the UI of skellycam: failures, warnings, untick, retry, virtual cameras, stop text | accepted |
-| [WP3Z](entries/WP3Z-shared-test-media-folder.md) | Shared test media folder for each user; the app passes it to each package | accepted |
-| [NG3E](entries/NG3E-user-facing-wording-of-certification.md) | User text says "system"; the confirmed sentences; plain reason sentences | accepted |
-| [BMA1](entries/BMA1-windows-ml-ep-pack-install-and-remove.md) | Windows ML EP pack controls: which EPs, Remove always, no Repair, busy rule, texts | accepted |
-| [W3V7](entries/W3V7-other-systems-only-through-certify.md) | Other systems only through certify: rule, skill `verify-on-other-systems`, check `check_other_systems.py` | accepted |
-| [J8XF](entries/J8XF-hands-only-realtime-pipeline.md) | Hands-only realtime pipeline: hand type, `{side}_hand/` names, hand-only mapping, pairing across track breaks | accepted |
+| [R5WP](entries/R5WP-camera-rows-follow-the-skellycam-ui.md) | Camera rows as in the UI of skellycam | accepted |
+| [WP3Z](entries/WP3Z-shared-test-media-folder.md) | Shared test media folder, passed to each package | accepted |
+| [NG3E](entries/NG3E-user-facing-wording-of-certification.md) | User text: "system", confirmed and reason sentences | accepted |
+| [BMA1](entries/BMA1-windows-ml-ep-pack-install-and-remove.md) | Windows ML EP pack: which EPs, Remove, no Repair, texts | accepted |
+| [W3V7](entries/W3V7-other-systems-only-through-certify.md) | Other systems only through certify: rule, skill, check tool | accepted |
+| [J8XF](entries/J8XF-hands-only-realtime-pipeline.md) | Hands-only realtime pipeline: names, mapping, pairing | accepted |
 | [2VH5](entries/2VH5-pr-target-development-and-one-pr-for-the-sidecar-branch.md) | PR target is `development`; the branch `dom/sidecars-pipelines-jpegs` is one PR | accepted |
 | [VW2S](entries/VW2S-upright-images-for-calibration-and-tracking-and-no-v2-alpha-takes.md) | Upright images for calibration and tracking in both paths; no v2 alpha takes | accepted |
-| [0QFM](entries/0QFM-realtime-reads-by-group-frame-ring-generation-and-close-result.md) | Realtime reads by group frame; stop on a ring generation change; no arrival check; a camera not closed at exit is fatal | accepted |
-| [FJ53](entries/FJ53-build-identity-from-git-in-a-source-checkout.md) | ONNX Runtime and hardware facts through skellytracker; SemVer version; build identity from git in a checkout; UTF-8 output | accepted |
-| [D5NG](entries/D5NG-camera-safety-around-a-check.md) | During the camera part: Electron waits for the camera close, no Detect; a hung camera refuses the check | accepted |
-| [5BZG](entries/5BZG-hand-in-offered-file-network-fallback-first-send-and-public-fork.md) | Hand-in: offer the exact file, issue form at once after a network failure, first real send, public fork | accepted |
+| [0QFM](entries/0QFM-realtime-reads-by-group-frame-ring-generation-and-close-result.md) | Realtime reads by group frame; ring generation stop; a camera not closed at exit is fatal | accepted |
+| [FJ53](entries/FJ53-build-identity-from-git-in-a-source-checkout.md) | Facts through skellytracker; SemVer; build identity from git; UTF-8 output | accepted |
+| [D5NG](entries/D5NG-camera-safety-around-a-check.md) | Camera part of a check: wait for the close, no Detect, a hung camera refuses | accepted |
+| [5BZG](entries/5BZG-hand-in-offered-file-network-fallback-first-send-and-public-fork.md) | Hand-in: exact file, issue form after a network failure, first send, fork | accepted |
 
 ### Evidence
 
-These entries are `evidence`: measurements. They are not in the read path. Scan these rows before
-you make a measurement ([Rules](#rules)).
+These entries are `evidence`: measurements, not in the read path. Scan them before you measure ([Rules](#rules)).
 
 | # | Decision | Status |
 |---|----------|--------|
@@ -62,10 +57,9 @@ These entries wait for a decision of the user. Section is the section or area of
 
 | # | Decision | Section | Status |
 |---|----------|---------|--------|
-| [ENY6](entries/ENY6-test-isolation-for-certification.md) | Test isolation of the certification work: scratch stores, no relay, no download, no hardware | none | proposed |
+| [ENY6](entries/ENY6-test-isolation-for-certification.md) | Certification test isolation: scratch stores, no relay, download or hardware | none | proposed |
 
-The entries that are `rejected`, `superseded by XXXX`, `absorbed into <path>#<anchor>`,
-`evidence; used by XXXX` or `done` are in [historical.md](historical.md).
+The entries of each other status are in [historical.md](historical.md).
 
 ## Open work
 

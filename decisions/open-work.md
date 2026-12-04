@@ -3,57 +3,25 @@
 This file holds the open work of the [decision log](README.md). Read the items that apply to your
 task. Delete an item when its work is done. The PR that closes an item records the result.
 
-- **Private data in tracked files.** On 2026-11-21, `tools/check_private_data.py` reported 18
-  findings on `sidecar-implementation` after the kit merge. The merge follow-up replaced the
-  user-folder paths in two plan documents and in three test literals with `<you>`. It also gave the
-  OpenAPI request examples of `freemocap/system/default_paths.py` (`FREEMOCAP_TEST_DATA_EXAMPLE`) a
-  fixed `~/freemocap_data/...` string, and regenerated the client contract. 7 findings stay. Thus
-  `test_repository_has_no_private_data`, the `private-data` hook and the doc-checks workflow fail.
-  The user decides each redaction. Git history keeps the old text
-  ([ADR-0001](entries/0001-decision-log-agents-md-and-private-data.md)).
-  - `freemocap-ui/src/hooks/floatingOnboarding.tsx:1` and `useDraggableTooltips.tsx:1`: the
-    personal email address of a contributor in the author comment. Remove the address and keep the
-    name, or use the GitHub noreply address of the contributor.
-  - `packages/freemocap-client/contracts/openapi.json:3711`: a user-folder path in the example of
-    `StartRecordingRequest`. Its source is in `../skellycam/skellycam/api/http/cameras/camera_router.py`.
-    Give that example a fixed `~/skellycam_data/...` string in skellycam. Then delete this example
-    from `openapi.json`, run `uv run python packages/freemocap-client/tools/refresh-openapi.py` and
-    run `npm run generate` in `packages/freemocap-client`. The refresh keeps each existing example,
-    so it does not replace the old value by itself.
-  - `packages/freemocap-client/tests/socket.test.mjs:57` and
-    `freemocap-ui/src/services/server/certification-hand-in.test.ts:34`: a private IP address in a
-    test fake. Each test needs only a host that is not local. Use a documentation address of RFC
-    5737, for example `192.0.2.20`.
-  - `freemocap/tests/test_certify_report_file.py:297,335`: an invented user name in a user-folder
-    path. The scrubber test and the relay rule 1 test need a path of that form, so `<you>` changes
-    what they test. The tool has no allow mechanism for a test fixture. Ask the kit maintainers for
-    one (they sync the tool from skellytracker), or accept these two findings.
-  - `freemocap/api/http/blender/blender_router.py:68`: `ExportToBlenderRequest` uses
-    `FREEMOCAP_TEST_DATA_PATH` as a real field default. The check does not report it, and the
-    contract does not hold this request now. A later contract refresh can write a user-folder path
-    from it. The user decides the default.
-- **The kit copy of `tools/check_private_data.py` differs.** This copy also skips
-  `package-lock.json`, `npm-shrinkwrap.json` and `pnpm-lock.yaml`, because these files hold the
-  email addresses of third-party package authors. Send the change to the kit maintainers, who sync
-  the tool from skellytracker
-  ([ADR-0001](entries/0001-decision-log-agents-md-and-private-data.md)).
-- **The hooks are not installed.** `pyproject.toml` lists `pre-commit==4.7.0` in the `dev` group,
-  and `uv run pre-commit install` works. On 2026-11-21, nobody ran it, because the private-data
-  findings above stay and the `private-data` hook then stops each commit. Run it when
-  `tools/check_private_data.py` passes. It writes the hooks to the hooks folder that all worktrees
-  of a clone share
-  ([ADR-0001](entries/0001-decision-log-agents-md-and-private-data.md)).
-- **The older `pre-commit-hooks`.** On 2026-11-21, the user decided to remove the `black` hook, and
-  the kit PR removed it.
-  `.pre-commit-config.yaml` keeps `check-yaml` and `trailing-whitespace` from `pre-commit-hooks`
-  v2.3.0. This version is old. On 2026-11-21, 41 tracked text files on `sidecar-implementation`
-  had trailing whitespace, so `pre-commit run --all-files` changes them. The hook changes only the
-  files of a commit. The user decides to update the hooks and to clean the files
-  ([ADR-0001](entries/0001-decision-log-agents-md-and-private-data.md)).
+- **Private data.** `tools/check_private_data.py` passes (2026-12-04). Two sources stay
+  ([ADR-0001](entries/0001-decision-log-agents-md-and-private-data.md)):
+  - `freemocap/api/http/blender/blender_router.py`: `ExportToBlenderRequest` uses `FREEMOCAP_TEST_DATA_PATH` as a
+    real field default. The contract does not hold this request now. A later contract refresh can write a user-folder
+    path from it. The user decides the default.
+  - The example of `StartRecordingRequest` in `../skellycam/skellycam/api/http/cameras/camera_router.py` gives a
+    user-folder path. `openapi.json` holds a redacted copy; a refresh keeps each existing example. Give the example
+    a fixed `~/skellycam_data/...` string in skellycam.
+- **The kit copy of `tools/check_private_data.py` differs.** This copy also skips the npm and pnpm lock files
+  (`SKIPPED_NAMES`), which hold the email addresses of third-party package authors. Send the change to the kit
+  maintainers, who sync the tool from skellytracker ([ADR-0001](entries/0001-decision-log-agents-md-and-private-data.md)).
+- **The older `pre-commit-hooks`.** `.pre-commit-config.yaml` keeps `check-yaml` and `trailing-whitespace` from
+  `pre-commit-hooks` v2.3.0, which is old. On 2026-11-21, 41 tracked text files had trailing whitespace, so
+  `pre-commit run --all-files` changes them. The hook changes only the files of a commit. The user decides to update
+  the hooks and to clean the files ([ADR-0001](entries/0001-decision-log-agents-md-and-private-data.md)).
 
 ## Certification
 
-The decisions of the certification work are the rows from
+The certification decisions are the rows from
 [ADR-4TK3](entries/4TK3-certification-work-division-run-order-and-platforms.md) to
 [ADR-BMA1](entries/BMA1-windows-ml-ep-pack-install-and-remove.md) of the Active table, and freemocap-ui
 [ADR-JDH9](../freemocap-ui/decisions/entries/JDH9-certification-dialog-layout-and-owner-texts.md). The
@@ -68,9 +36,9 @@ records.
   `cancelled`, `interrupted`, `reason-lost`, `realtime-session`, `package-not-removed`, `package-name-mismatch`,
   `package-unknown`, `record-refused`, `thread-not-started` and `package-in-use`
   ([ADR-NG3E](entries/NG3E-user-facing-wording-of-certification.md)).
-- **Q80, `error`.** The coordinator read Q80 so that a start check whose freemocap `certify()` raises (`error`)
-  writes the crash marker like a `fail`, with the exception class as `crashed`. It is built (`e9576021`). The owner
-  must confirm it ([ADR-YZC3](entries/YZC3-start-check-required-run-and-lock.md) item 4).
+- **Q80, `error`.** A start check whose freemocap `certify()` raises (`error`) writes the crash marker like a `fail`,
+  with the exception class as `crashed` (the coordinator's reading, built in `e9576021`). The owner must confirm
+  it ([ADR-YZC3](entries/YZC3-start-check-required-run-and-lock.md) item 4).
 - **The realtime check.** Four questions ([ADR-WKC0](entries/WKC0-quick-level-budget-and-session-checks.md)): must
   it also run when the post-hoc check used most of the budget on a slow system (today `over-budget`)? Is
   `REALTIME_TRACKED` 3 enough "run"? Can the aggregator read the latest calibration file of the person in the
@@ -83,8 +51,8 @@ records.
 - **Blender at level quick.** Since format 1.6.0 a missing Blender is `not-run` with `not-installed` at level quick.
   Before, it was `record-only` with `not-found`. The owner must confirm it.
 - **The pair quick check** passes no shared test media folder. skellytracker then reads its own file.
-- **The time of a combined file.** The file takes the earliest `created_utc`. For reports of several runs this is
-  the call of the owner or a question for the skellycertify spec.
+- **The time of a combined file.** The file takes the earliest `created_utc`. For reports of several runs, the owner
+  or the skellycertify spec decides.
 - **The lock of the start check.** Decision 14 of the owner keeps the server connection panel, the log terminal
   and the Electron menu usable during the lock. Two later changes of the coordinator are not confirmed: the
   full-window layer of the required dialog takes each pointer event, also over the connection panel and the log
@@ -105,37 +73,32 @@ records.
 
 ### Not built
 
-- **Zero-copy frames (after the 2.0.0 release; owner, 2026-12-02: freemocap must not copy frames at all).** Today
-  each processed group frame costs 3 payload copies for each camera: the camera node, the skeleton inference node
-  and the preview each call `read()` of `FrameRingReader`, which copies the payload. The aggregator makes 1 or 2
+- **Zero-copy frames (after the 2.0.0 release; owner, 2026-12-02: freemocap must not copy frames at all).** Each
+  processed group frame costs 3 payload copies for each camera: the camera node, the skeleton inference node and the
+  preview each call `read()` of `FrameRingReader`, which copies. The aggregator makes 1 or 2
   more copies that it does not use, because the public probe gives the newest frame number only with a frame
   (`read_after` in `freemocap/core/pipeline/realtime/frame_rings.py`). Measured on a 352 kB JPEG of 1080p: 96 µs
   for one copy with its CRC. The work needs a read of skellycam that gives a view and not a copy, and a call that
   gives the newest frame number from the ring header only.
 - **Hands-only pipeline** ([ADR-J8XF](entries/J8XF-hands-only-realtime-pipeline.md)). The realtime
   choice "Hands only (MediaPipe)" is built. Not done:
-  - which parameters of the node `associate` give stable hands on hands that are large in the image (owner,
-    deferred). The built-in pipeline runs as it is;
-  - no run with real cameras and no real hands. The e2e test `test_hands_only_realtime_reconstruction` needs the
-    prepared reference recordings, which were not on the machine on 2026-12-02. It did not run;
+  - the parameters of the node `associate` for stable hands that are large in the image (owner, deferred; the
+    built-in pipeline runs as it is);
+  - the e2e test `test_hands_only_realtime_reconstruction` did not run: it needs the prepared reference recordings,
+    which were not on the machine on 2026-12-02;
   - nothing goes to a recording. A posthoc hands-only path does not exist;
   - two hands of one side can swap when both tracks break in the same frame.
 - **Migration to the new skellycam.** freemocap installs the new skellycam
   ([ADR-7RFY](entries/7RFY-skellycam-checkout-and-its-certify-in-the-start-check.md)) and reads its frame rings. The fast suite passes. Not done:
-  - the first run with real cameras passed on 2026-12-02 (3 cameras, preview, realtime processing, one recording,
-    skellycam `ecd397795`, skellytracker `899b52f3`). Nobody was in view, so it did not check a skeleton. It found
-    these faults of freemocap:
-    - virtual cameras, the untick and the stop with no text. These are repaired
-      ([ADR-R5WP](entries/R5WP-camera-rows-follow-the-skellycam-ui.md));
+  - the first run with real cameras (2026-12-02, skellycam `ecd397795`, skellytracker `899b52f3`) found these faults
+    of freemocap:
     - the error text of a worker reaches the UI only through the log stream. The state has no channel for it, so
       the UI shows "<node> exited with code 1";
     - a recording with no processing leaves a `.processing.lock` file of 0 bytes in its folder;
-  - the second run with real cameras on 2026-12-02 showed the new camera rows: the virtual cameras, the row of a
-    failed camera, the untick that closes a camera, the tick that opens it and the stop text. It found these faults:
-    - at each start of realtime processing, three blocks of the server event loop stall the preview. The rebuild
-      of the stream composition blocked it for about 0.75 s. This is repaired: the skeleton set builds in a worker
-      thread, and the default set and the pipeline set both stay in memory. The start of the tracker pipeline in a
-      thread of the server process blocks it two more times, for about 1.0 s and 1.35 s. skellytracker ADR-MTC2
+  - the second run with real cameras (2026-12-02) found these faults:
+    - at each start of realtime processing, blocks of the server event loop stall the preview. The block of the
+      stream composition rebuild (about 0.75 s) is repaired. The start of the tracker pipeline in a thread of the
+      server process blocks it two more times, for about 1.0 s and 1.35 s. skellytracker ADR-MTC2
       measured `start_pipeline`: it takes 2.59 to 3.00 s and stops the other threads of its process for 2.25 to
       2.63 s in three gaps (1.03 to 1.32 s, 1.00 to 1.10 s and about 0.2 s). The probable cause is the build of the
       two model sessions, which holds the global interpreter lock (inferred, not profiled). skellytracker cannot
@@ -179,7 +142,7 @@ records.
   - a skellycam module from a dev run has `no-commit` until skellycam reads git in a checkout (accepted for the
     prerelease);
   - the certify child forks on Linux; only its children use `spawn` [NV];
-  - the texts of the reasons `not-built` and `cameras-busy`; a skellycam report in a report file is not tested.
+  - the texts of the reasons `not-built` and `cameras-busy`.
 - **Passive record** (evidence from normal use). The owner wants it in the pre-release. freemocap's part (the opt-in
   question, the run at idle after a recording, the idle notice) waits until skellycertify defines the record and
   skellytracker has an interface. The disagreement warning with the CPU re-run waits for it too.
@@ -191,8 +154,8 @@ records.
   tested in a frozen build. A frozen build from editable sibling installs does not start (skellycam and skellylogs
   are not visible to PyInstaller); this blocks release builds
   ([ADR-FJ53](entries/FJ53-build-identity-from-git-in-a-source-checkout.md)).
-- **Linux and macOS.** No run. The `select` branch of the realtime stop, `coreml` in the full benchmark pairs and a
-  `coreml` pair failure after a crash are not covered. Linux runs the check with the `fork` start method until the
+- **Linux and macOS.** No run. Not covered: the `select` branch of the realtime stop, `coreml` in the full benchmark
+  pairs, a `coreml` pair failure after a crash. Linux runs the check with the `fork` start method until the
   `ManagedProcess` of skellycam takes a context. [NV]: the build identity from git in a checkout
   ([ADR-FJ53](entries/FJ53-build-identity-from-git-in-a-source-checkout.md)) on Linux and macOS.
 - **The modified-tree rule of the kit.** freemocap uses the one rule of the kit (an unknown untracked file counts;

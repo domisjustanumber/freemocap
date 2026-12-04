@@ -33,9 +33,6 @@ git clone https://github.com/freemocap/skellylogs utils/skellylogs
 git clone https://github.com/freemocap/skellypings utils/skellypings
 ```
 
-**[not yet published]** The branch `dom/deps-bump` of `skellysync` is not on the fork yet. Its clone fails until
-it is published.
-
 ### 3. Install
 
 ```bash

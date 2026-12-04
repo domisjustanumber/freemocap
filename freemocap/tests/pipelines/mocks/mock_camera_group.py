@@ -91,6 +91,8 @@ class MockCameraGroup(CameraGroup):
             # Lockstep replay needs only a few slots: 0.2 s of history.
             rings = create_session_rings(configs, history_s=0.2)
             writers = {camera_id: FrameRingWriter.attach(ring.name) for camera_id, ring in rings.items()}
+            for writer in writers.values():
+                writer.set_first_group_frame(0)  # host-api.md 5: a stand-in camera's ring frames are its group frames
         except BaseException:
             for writer in writers.values():
                 writer.close()
@@ -117,6 +119,10 @@ class MockCameraGroup(CameraGroup):
         self.capture_times_ns = capture_times
         self._next_frame = 0
         return self
+
+    def ring_snapshot(self):
+        """skellycam host-api.md 3, without the ring lock of a real group: no thread changes these rings."""
+        return self.ring_generation, dict(self.ring_infos)
 
     # ``id`` and ``camera_ids`` are inherited from CameraGroup (read ipc.group_id
     # and configs respectively), so we don't redefine them.

@@ -134,9 +134,26 @@ async def test_uvicorn_startup_failure_propagates(app: FastAPI, monkeypatch: pyt
     assert not server.started
 
 
+async def test_a_camera_that_does_not_close_at_exit_is_a_fatal_error(
+    app: FastAPI, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from skellycam.core.camera.camera_manager import CamerasNotClosed
+    monkeypatch.setattr(shutdown, "logger", Mock())
+    monkeypatch.setattr(shutdown, "close_camera_groups_before_exit",
+                        AsyncMock(return_value={"cam0": "the camera process still runs after a kill"}))
+    monkeypatch.setattr("skellytracker.note_exit_requested", Mock())
+    response = await shutdown.shutdown_server(
+        request=Request(scope={"type": "http", "app": app, "path": "/shutdown", "headers": []}),
+    )
+    assert response.status_code == 200 and app.state.global_kill_flag.value
+    assert isinstance(app.state.fatal_error, CamerasNotClosed)
+    assert app.state.fatal_error.failures == {"cam0": "the camera process still runs after a kill"}
+    shutdown.logger.error.assert_called_once()
+
+
 async def test_shutdown_request_returns_and_stops_server(app: FastAPI, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(shutdown, "logger", Mock())
-    monkeypatch.setattr(shutdown, "close_camera_groups_before_exit", AsyncMock())
+    monkeypatch.setattr(shutdown, "close_camera_groups_before_exit", AsyncMock(return_value={}))
     monkeypatch.setattr("skellytracker.note_exit_requested", Mock())
     response = await shutdown.shutdown_server(
         request=Request(scope={"type": "http", "app": app, "path": "/shutdown", "headers": []}),

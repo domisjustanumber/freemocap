@@ -1,8 +1,8 @@
 """A realtime pipeline's view of a SkellyCam camera group.
 
-SkellyCam owns capture, recording and the frame rings. This view keeps the ring names of the group at pipeline start:
-the pipeline's workers attach to those rings, and the preview of a processed frame reads the same rings. It never
-copies, renumbers or closes capture.
+SkellyCam owns capture, recording and the frame rings. This view keeps the ring infos and the ring generation of the
+group at pipeline start, from one `ring_snapshot()` (skellycam specs/host-api.md 3): the pipeline's workers attach to
+those rings, and the preview of a processed frame reads the same rings. It never copies, renumbers or closes capture.
 """
 import logging
 import threading
@@ -22,7 +22,7 @@ class CaptureGroup:
     def __init__(self, source: CameraGroup, global_kill_flag):
         self._source = source
         self.ipc = SimpleNamespace(global_kill_flag=global_kill_flag)
-        self.ring_infos = dict(source.ring_infos)
+        self.ring_generation, self.ring_infos = source.ring_snapshot()  # one moment, on any thread
         self._readers = attach_readers(self.ring_infos)
         self._lock = threading.Lock()  # the preview reads on the event loop; a pipeline shutdown closes on a thread
 
@@ -44,11 +44,9 @@ class CaptureGroup:
 
     @property
     def rings_changed(self) -> bool:
-        """True when the group's ring names differ from those at pipeline start: a camera was restarted, added or
-        removed, or is in a reopen. A new ring numbers its frames from 0 again, so its frame N is not the others'."""
-        # dict() copies in one step; SkellyCam changes the dict on the event loop.
-        return ({info.jpeg_ring_name for info in dict(self._source.ring_infos).values()}
-                != {info.jpeg_ring_name for info in self.ring_infos.values()})
+        """True when the group's ring generation differs from that at pipeline start: a camera was opened, closed or
+        opened again (host-api.md 3). The workers keep the readers of the start, so the pipeline stops."""
+        return self._source.ring_generation != self.ring_generation
 
     def close_transport(self):
         """End this pipeline's use of the camera group; the group keeps its rings."""

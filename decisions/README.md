@@ -60,6 +60,7 @@ These entries wait for a decision of the user. Section is the section or area of
 | # | Decision | Section | Status |
 |---|----------|---------|--------|
 | [ENY6](entries/ENY6-test-isolation-for-certification.md) | Test isolation of the certification work: scratch stores, no relay, no download, no hardware | none | proposed |
+| [0QFM](entries/0QFM-realtime-reads-by-group-frame-ring-generation-and-close-result.md) | Realtime reads by group frame; stop on a ring generation change; no arrival check; a camera not closed at exit is fatal | none | proposed |
 
 The entries that are `rejected`, `superseded by XXXX`, `absorbed into <path>#<anchor>`,
 `evidence; used by XXXX` or `done` are in [historical.md](historical.md).

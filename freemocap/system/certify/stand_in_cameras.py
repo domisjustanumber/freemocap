@@ -5,7 +5,8 @@ frames. No camera, camera process or skellycam process exists.
 
 skellycam has no public constructor of a camera group without its `CameraManager`, which creates the camera processes,
 so this subclass sets only the fields that `CaptureGroup` and the realtime pipeline read: `ipc.group_id`, `configs`,
-`ring_infos` and `started`."""
+`ring_infos`, `ring_generation` (0: its rings never change) and `started`. Its ring has `first_group_frame` 0, as
+skellycam specs/host-api.md 5 asks of a stand-in camera."""
 import time
 from types import SimpleNamespace
 
@@ -29,6 +30,11 @@ class StandInCameraGroup(CameraGroup):
         self.ring_infos = {camera_id: camera_ring_info(config, ring) for camera_id, ring in self.rings.items()}
         self.started = True
         self._writer = FrameRingWriter.attach(self.rings["0"].name)
+        self._writer.set_first_group_frame(0)  # before the first write: its ring frame numbers are its group frames
+
+    def ring_snapshot(self):
+        """host-api.md 3, without the ring lock of a real group: no thread changes these rings."""
+        return self.ring_generation, dict(self.ring_infos)
 
     def write(self, frame_number: int, jpeg: bytes, rotation_cw_deg: int = 0) -> None:
         """Put `jpeg` in the ring as frame `frame_number`, with its rotation; frames go in order from 0."""

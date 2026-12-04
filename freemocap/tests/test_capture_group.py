@@ -1,11 +1,12 @@
 """CaptureGroup and the frame-ring reads of the realtime pipeline, on real SkellyCam frame rings.
 
 The pipeline attaches its own readers to the group's rings at start, reads group frame N of each camera, and never
-closes or unlinks a ring that SkellyCam owns. A ring made again numbers its frames from 0 again, so equal numbers are
-then not one moment: the pipeline stops on a changed ring name and on frames of one group frame far apart in time.
+closes or unlinks a ring that SkellyCam owns. A ring made again numbers its frames from 0 again, so the pipeline reads
+ring frame N - `first_group_frame` (skellycam host-api.md 5), and it stops when the ring generation changes (3).
 """
+import threading
+
 import pytest
-from dataclasses import replace
 from freemocap_stream.image_payload import IMAGE_HEADER, PAYLOAD_HEADER
 from skellycam.core.camera_group.camera_group import CameraGroup
 from skellycam.core.ipc.frame_ring import FrameFlag, FrameRingReader
@@ -15,12 +16,9 @@ from freemocap.core.pipeline.realtime.frame_rings import (
     any_ring_closed,
     attach_readers,
     close_readers,
-    MAX_GROUP_ARRIVAL_SPREAD_NS,
-    OUT_OF_STEP_ADVICE,
     encode_group_payload,
     newest_camera_reads,
     newest_group_frame_number,
-    out_of_step_error,
     read_group_frame,
     upright_bgr,
 )
@@ -31,6 +29,13 @@ from freemocap.tests.pipelines.mocks.rings import jpeg, jpeg_rings, write
 def rings():
     with jpeg_rings(("a", "b")) as made:
         yield made
+
+
+def _group(infos) -> CameraGroup:
+    """A skellycam group with only the ring fields that `ring_snapshot()` reads."""
+    group = CameraGroup.__new__(CameraGroup)
+    group.ring_infos, group.ring_generation, group._ring_lock = dict(infos), 0, threading.RLock()
+    return group
 
 
 def test_group_frame_is_the_newest_frame_that_each_camera_has(rings):
@@ -80,9 +85,7 @@ def test_upright_image_goes_through_unchanged_and_a_turned_one_is_turned(rings):
 
 def test_pipeline_reads_its_own_readers_and_never_closes_the_groups_rings(rings):
     creators, writers, infos = rings
-    group = CameraGroup.__new__(CameraGroup)
-    group.ring_infos = dict(infos)
-    capture = CaptureGroup(group, global_kill_flag=None)
+    capture = CaptureGroup(_group(infos), global_kill_flag=None)
     write(writers["a"], 0, jpeg())
     write(writers["b"], 0, jpeg())
     assert capture.ring_infos == infos
@@ -114,52 +117,47 @@ def test_camera_only_preview_pairs_each_camera_by_its_newest_frame(rings):
         close_readers(readers)
 
 
-def test_rings_in_step_pass_the_arrival_check(rings):
-    _, writers, infos = rings
-    period_ns = 200_000_000  # 5 fps: the gate pairs frames up to about one period apart
-    for number in range(3):
-        write(writers["a"], number, jpeg(), arrival_ns=number * period_ns)
-        write(writers["b"], number, jpeg(), arrival_ns=number * period_ns + period_ns)
-    readers = attach_readers(infos)
-    try:
-        reads = read_group_frame(readers, newest_group_frame_number(readers, dict.fromkeys(readers, -1)))
-    finally:
-        close_readers(readers)
-    assert out_of_step_error(2, {camera_id: read.arrival_ns for camera_id, read in reads.items()}) is None
-    assert out_of_step_error(2, {"a": 0, "b": MAX_GROUP_ARRIVAL_SPREAD_NS}) is None
-    assert out_of_step_error(2, {}) is None
+def test_a_ring_opened_again_is_read_by_group_frame():
+    # b was unticked and ticked: its new ring starts at ring frame 0, at group frame 10 (skellycam host-api.md 5).
+    with jpeg_rings(("a", "b"), first_group_frames={"b": 10}) as (_, writers, infos):
+        for number in range(13):
+            write(writers["a"], number, jpeg())
+        for number in range(3):
+            write(writers["b"], number, jpeg(), arrival_ns=5_000 + number)
+        readers = attach_readers(infos)
+        newest = dict.fromkeys(readers, -1)
+        try:
+            assert newest_group_frame_number(readers, newest) == 12
+            assert newest == {"a": 12, "b": 2}  # the probe keeps ring frame numbers
+            reads = read_group_frame(readers, 12)
+            assert {camera_id: read.arrival_ns for camera_id, read in reads.items()} == {"a": 1_012, "b": 5_002}
+            assert set(read_group_frame(readers, 9)) == {"a"}  # b's ring starts after group frame 9
+        finally:
+            close_readers(readers)
 
 
-def test_rings_with_offset_numbering_give_the_out_of_step_error(rings):
-    _, writers, infos = rings
-    period_ns = 33_000_000
-    for number in range(3):
-        write(writers["a"], number, jpeg(), arrival_ns=number * period_ns)
-    for number in range(2):  # b was made again 10 frames after a started, so its numbers are 10 behind
-        write(writers["b"], number, jpeg(), arrival_ns=(10 + number) * period_ns)
-    readers = attach_readers(infos)
-    try:
-        group_frame = newest_group_frame_number(readers, dict.fromkeys(readers, -1))
-        reads = read_group_frame(readers, group_frame)
-    finally:
-        close_readers(readers)
-    error = out_of_step_error(group_frame, {camera_id: read.arrival_ns for camera_id, read in reads.items()})
-    assert error is not None and "a +0 ms, b +330 ms" in error and error.endswith(OUT_OF_STEP_ADVICE)
-    assert "close all cameras and connect them again" in OUT_OF_STEP_ADVICE
+def test_a_ring_before_its_gate_join_has_no_group_frame():
+    with jpeg_rings(("a", "b"), first_group_frames={"b": -1}) as (_, writers, infos):
+        write(writers["a"], 0, jpeg())
+        write(writers["b"], 0, jpeg())
+        readers = attach_readers(infos)
+        try:
+            assert newest_group_frame_number(readers, dict.fromkeys(readers, -1)) == -1
+            assert set(read_group_frame(readers, 0)) == {"a"}
+        finally:
+            close_readers(readers)
 
 
-def test_capture_group_sees_a_changed_ring_name(rings):
+def test_capture_group_stops_when_the_ring_generation_changes(rings):
     _, _, infos = rings
-    group = CameraGroup.__new__(CameraGroup)
-    group.ring_infos = dict(infos)
+    group = _group(infos)
+    group.ring_generation = 4
     capture = CaptureGroup(group, global_kill_flag=None)
     try:
-        assert not capture.rings_changed
-        reopening = group.ring_infos.pop("b")  # a reopen takes the camera out of the group for seconds
+        assert capture.ring_infos == infos and not capture.rings_changed
+        group.ring_generation = 5  # an untick: the key of the camera goes
         assert capture.rings_changed
-        group.ring_infos["b"] = replace(reopening, jpeg_ring_name="skc-new-ring")
+        group.ring_generation = 6  # the tick: the key comes back with a new ring; the stop stays
         assert capture.rings_changed
-        group.ring_infos["b"] = reopening
-        assert not capture.rings_changed
     finally:
         capture.close_transport()

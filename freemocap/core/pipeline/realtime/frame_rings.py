@@ -1,9 +1,9 @@
 """The realtime pipeline's reads of SkellyCam's JPEG frame rings (skellycam specs/frame-ring.md).
 
-Each process attaches its own readers by ring name and closes them itself. Frame N of each camera of a group is one
-group frame: SkellyCam's lockstep gate gives the cameras equal frame numbers (skellycam specs/windows-capture.md 5.3).
-That holds only while no ring of the group was made again: a new ring numbers its frames from 0 again (5.3), so the
-pipeline checks the arrival times of each group frame.
+Each process attaches its own readers by ring name and closes them itself. The pipeline names frames by group frame,
+the gate count that pairs the frames of the cameras of a group. A ring numbers its frames from 0, also a ring that
+SkellyCam made again, so group frame g is ring frame g - `first_group_frame` of each ring (skellycam
+specs/host-api.md 5).
 """
 from collections.abc import Iterable, Mapping
 
@@ -15,15 +15,6 @@ from skellycam.core.ipc.frame_ring import CameraRingInfo, FrameRead, FrameRingRe
 _ROTATE_CODES = {90: cv2.ROTATE_90_CLOCKWISE, 180: cv2.ROTATE_180, 270: cv2.ROTATE_90_COUNTERCLOCKWISE}
 _JPEG_QUALITY = (cv2.IMWRITE_JPEG_QUALITY, 60)  # the quality of the old SkellyCam preview encoder
 _PAST_ANY_FRAME = 2**63 - 1  # read() of a number past the head is answered from the ring header, with no payload copy
-
-# shortcut: equal frame numbers of two rings are one moment only while no ring was made again, so this checks the
-# arrival times; use the group frame of a ring when SkellyCam publishes it.
-# Under the lockstep gate the frames of one group frame arrive up to about one frame period apart (200 ms at 5 fps,
-# windows-capture.md 5.3); a restarted camera is out of step by at least its close, 272 ms or more (6.9).
-MAX_GROUP_ARRIVAL_SPREAD_NS = 250_000_000
-OUT_OF_STEP_ADVICE = ("A restarted camera numbers its frames from 0 again, so its frames no longer match those of the "
-                      "other cameras. Starting real-time processing again does not fix this: close all cameras and "
-                      "connect them again.")
 
 
 def attach_readers(ring_infos: Mapping[str, CameraRingInfo]) -> dict[str, FrameRingReader]:
@@ -56,16 +47,30 @@ def read_after(reader: FrameRingReader, last: int) -> FrameRead:
     return reader.read_newest()
 
 
-def newest_group_frame_number(readers: Mapping[str, FrameRingReader], newest: dict[str, int]) -> int:
-    """The newest frame number that each camera has written; -1 before that.
+def read_group(reader: FrameRingReader, group_frame: int) -> FrameRead:
+    """The read of group frame `group_frame`: ring frame `group_frame - first_group_frame` (host-api.md 5).
 
-    `newest` holds the newest number seen of each camera (-1 at the start) and is updated, so that a ring with no new
-    frame costs no payload copy. A closed ring keeps its number; `any_ring_closed` tells it."""
+    NOT_YET_WRITTEN while the ring has no group frame (-1, before its camera joins the gate). A group frame before the
+    first frame of the ring gives a negative ring frame, which the ring answers with no frame."""
+    first = reader.first_group_frame
+    if first < 0:
+        return FrameRead(ReadResult.NOT_YET_WRITTEN, group_frame, 0, 0, 0, 0, 0, 0, 0, None)
+    return reader.read(group_frame - first)
+
+
+def newest_group_frame_number(readers: Mapping[str, FrameRingReader], newest: dict[str, int]) -> int:
+    """The newest group frame that each camera has written; -1 before that.
+
+    `newest` holds the newest ring frame number seen of each camera (-1 at the start) and is updated, so that a ring
+    with no new frame costs no payload copy. A closed ring keeps its number; `any_ring_closed` tells it."""
+    groups = []
     for camera_id, reader in readers.items():
         read = read_after(reader, newest[camera_id])
         if read.result not in (ReadResult.NOT_YET_WRITTEN, ReadResult.CLOSED):
             newest[camera_id] = read.frame_number
-    return min((newest[camera_id] for camera_id in readers), default=-1)
+        first = reader.first_group_frame
+        groups.append(first + newest[camera_id] if first >= 0 and newest[camera_id] >= 0 else -1)
+    return min(groups, default=-1)
 
 
 def any_ring_closed(readers: Iterable[FrameRingReader]) -> bool:
@@ -76,9 +81,8 @@ def any_ring_closed(readers: Iterable[FrameRingReader]) -> bool:
 def newest_camera_reads(readers: Mapping[str, FrameRingReader], newest: dict[str, list]) -> dict[str, FrameRead]:
     """The newest image of each camera once every camera has a new frame; else {}.
 
-    Each camera gives its own newest frame, because equal frame numbers of two rings are not one moment after a ring
-    was made again. `newest` keeps [reader, last frame number, newest OK read or None, new] of each camera between
-    calls. A frame with no image (flagged, oversize) counts as new and leaves its camera out."""
+    Each camera gives its own newest frame: the camera-only preview does not pair by group frame. `newest` keeps
+    [reader, last frame number, newest OK read or None, new] of each camera between calls. A frame with no image (flagged, oversize) counts as new and leaves its camera out."""
     for camera_id in newest.keys() - readers.keys():
         del newest[camera_id]
     for camera_id, reader in readers.items():
@@ -96,16 +100,6 @@ def newest_camera_reads(readers: Mapping[str, FrameRingReader], newest: dict[str
     return {camera_id: state[2] for camera_id, state in newest.items() if state[2] is not None}
 
 
-def out_of_step_error(frame_number: int, arrival_ns: Mapping[str, int]) -> str | None:
-    """The error text when the frames of group frame `frame_number` arrived too far apart to be one moment; else None."""
-    if not arrival_ns or max(arrival_ns.values()) - min(arrival_ns.values()) <= MAX_GROUP_ARRIVAL_SPREAD_NS:
-        return None
-    first = min(arrival_ns.values())
-    arrivals = ", ".join(f"{camera_id} +{(ns - first) / 1e6:.0f} ms" for camera_id, ns in arrival_ns.items())
-    return (f"The cameras are out of step: their frames of group frame {frame_number} arrived at {arrivals}. "
-            f"{OUT_OF_STEP_ADVICE}")
-
-
 def upright_bgr(read: FrameRead) -> np.ndarray:
     """The BGR image of an OK read of a JPEG ring, turned by its rotation."""
     image = cv2.imdecode(np.frombuffer(read.payload, np.uint8), cv2.IMREAD_COLOR)
@@ -116,8 +110,8 @@ def upright_bgr(read: FrameRead) -> np.ndarray:
 
 
 def read_group_frame(readers: Mapping[str, FrameRingReader], frame_number: int) -> dict[str, FrameRead]:
-    """The OK reads of frame `frame_number`. A camera with no image of that frame is left out."""
-    reads = {camera_id: reader.read(frame_number) for camera_id, reader in readers.items()}
+    """The OK reads of group frame `frame_number`. A camera with no image of that frame is left out."""
+    reads = {camera_id: read_group(reader, frame_number) for camera_id, reader in readers.items()}
     return {camera_id: read for camera_id, read in reads.items() if read.result is ReadResult.OK}
 
 

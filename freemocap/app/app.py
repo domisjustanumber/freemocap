@@ -15,12 +15,12 @@ from fastapi import FastAPI
 from fastapi.openapi.utils import get_openapi
 from fastapi.responses import RedirectResponse
 from skellycam.core.ipc.process_management.worker_registry import WorkerRegistry
-from skellycam.core.camera_group.camera_group_manager import close_camera_groups_before_exit
 from starlette.responses import FileResponse
 
 import freemocap
 from freemocap.api.middleware.add_middleware import add_middleware
 from freemocap.api.middleware.cors import cors
+from freemocap.api.http.app.shutdown import close_cameras_before_exit
 from freemocap.api.routers import SKELLYCAM_ROUTERS, FREEMOCAP_ROUTERS, APP_ROUTERS
 from freemocap.api.http.certify.quick_check_router import camera_starts_admitted
 from freemocap.api.server_constants import PROTOCOL, HOSTNAME
@@ -148,7 +148,7 @@ async def app_lifespan(
         logger.api("FreeMoCap API shutting down...")
         try:
             try:
-                await close_camera_groups_before_exit()
+                await close_cameras_before_exit(app)
             finally:
                 app.state.global_kill_flag.value = True
                 try:

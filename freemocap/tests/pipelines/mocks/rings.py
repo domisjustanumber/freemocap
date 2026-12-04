@@ -15,13 +15,18 @@ def jpeg(width: int = 64, height: int = 48) -> bytes:
 
 
 @contextmanager
-def jpeg_rings(camera_ids, width: int = 64, height: int = 48):
-    """Yield the ring creators, writers and `CameraRingInfo` of each camera; close and unlink them at the end."""
+def jpeg_rings(camera_ids, width: int = 64, height: int = 48, first_group_frames=None):
+    """Yield the ring creators, writers and `CameraRingInfo` of each camera; close and unlink them at the end.
+
+    Each ring has the `first_group_frame` of `first_group_frames` (default 0, as a camera of the first gate round;
+    -1 leaves the ring before its gate join, skellycam host-api.md 5)."""
     configs = {camera_id: CameraConfig(camera_id=camera_id, camera_index=index,
                                        resolution=ImageResolution(width=width, height=height))
                for index, camera_id in enumerate(camera_ids)}
     creators = create_session_rings(configs, history_s=0.1)
     writers = {camera_id: FrameRingWriter.attach(creator.name) for camera_id, creator in creators.items()}
+    for camera_id, writer in writers.items():
+        writer.set_first_group_frame((first_group_frames or {}).get(camera_id, 0))
     try:
         yield creators, writers, {camera_id: camera_ring_info(configs[camera_id], creator)
                                   for camera_id, creator in creators.items()}

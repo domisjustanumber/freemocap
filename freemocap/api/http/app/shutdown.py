@@ -4,13 +4,25 @@ Clean shutdown endpoint with proper async handling.
 import asyncio
 import logging
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, FastAPI, Request
 from fastapi.responses import JSONResponse
+from skellycam.core.camera.camera_manager import CamerasNotClosed
 from skellycam.core.camera_group.camera_group_manager import close_camera_groups_before_exit
 
 logger = logging.getLogger(__name__)
 
 shutdown_router = APIRouter(tags=["App"])
+
+
+async def close_cameras_before_exit(app: FastAPI) -> None:
+    """Close the camera groups. A camera that did not close (skellycam specs/host-api.md 6) is a fatal error of the
+    app, so the server exits with an error status; the first fatal error stays."""
+    not_closed = await close_camera_groups_before_exit()
+    if not_closed:
+        error = CamerasNotClosed(not_closed)
+        logger.error(f"Cameras did not close before the exit: {error}")
+        if app.state.fatal_error is None:
+            app.state.fatal_error = error
 
 
 @shutdown_router.post(
@@ -36,7 +48,7 @@ async def shutdown_server(
     await asyncio.to_thread(note_exit_requested)
 
     # The server supervisor observes this flag and runs graceful shutdown.
-    await close_camera_groups_before_exit()
+    await close_cameras_before_exit(request.app)
     request.app.state.global_kill_flag.value = True
     logger.info("Requested server shutdown")
     return JSONResponse(

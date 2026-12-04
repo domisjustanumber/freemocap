@@ -46,10 +46,11 @@ class RealtimeInferenceAdapterTests(unittest.TestCase):
                 config = RealtimePipelineConfig(camera_node_config={"detector_type": detector})
                 requests.put(ProcessFrameNumberMessage(frame_number=7))
                 try:
-                    with jpeg_rings(camera_ids) as (_, writers, ring_infos):
+                    # The overhead ring was made again at group frame 3: its ring frame 4 is group frame 7.
+                    with jpeg_rings(camera_ids, first_group_frames={"overhead": 3}) as (_, writers, ring_infos):
                         for index, camera_id in enumerate(camera_ids):
-                            write(writers[camera_id], 7, jpeg(), arrival_ns=1_001_000_000 + index * 2_000_000,
-                                  rotation=90 * index)
+                            write(writers[camera_id], 4 if camera_id == "overhead" else 7, jpeg(),
+                                  arrival_ns=1_001_000_000 + index * 2_000_000, rotation=90 * index)
                         RealtimeSkeletonInferenceNode._run(camera_group_id="group", camera_ids=camera_ids,
                             pipeline_config=config, ipc=ipc, shutdown_self_flag=multiprocessing.Value("b", False),
                             ring_infos=ring_infos, process_frame_number_sub=requests,
@@ -138,9 +139,9 @@ class RealtimeTimingEventTests(unittest.TestCase):
 
     def test_camera_node_flushes_one_charuco_detection_event(self) -> None:
         requests, configs, outputs, timings = self.queues(4)
-        requests.put(ProcessFrameNumberMessage(frame_number=4))
+        requests.put(ProcessFrameNumberMessage(frame_number=104))  # a group frame; the ring starts at group frame 100
         node = "freemocap.core.pipeline.realtime.camera_node"
-        with jpeg_rings(["left"]) as (_, writers, ring_infos), \
+        with jpeg_rings(["left"], first_group_frames={"left": 100}) as (_, writers, ring_infos), \
              patch(f"{node}.create_charuco_detector"), \
              patch(f"{node}.board_observation", side_effect=lambda *args: self.ipc.shutdown_pipeline()), \
              patch(f"{node}.PipelineStageTimer", partial(PipelineStageTimer, flush_interval=0.0)):
@@ -150,11 +151,11 @@ class RealtimeTimingEventTests(unittest.TestCase):
                             timing_pub=timings, shutdown_self_flag=multiprocessing.Value("b", False),
                             ring_info=ring_infos["left"], log_pipeline_times=True)
         output = outputs.get(timeout=5)
-        self.assertEqual((output.frame_number, output.capture_timestamp_ns, output.capture_timestamp_s), (4, 2_000_000_000, 2.0))
+        self.assertEqual((output.frame_number, output.capture_timestamp_ns, output.capture_timestamp_s), (104, 2_000_000_000, 2.0))
         message = timings.get(timeout=5)
         (event,) = message.events
         self.assertEqual((event.task_id, event.stage, event.camera_id, event.frame_number),
-                         ("4:left:camera:charuco_detection", "charuco_detection", "left", 4))
+                         ("104:left:camera:charuco_detection", "charuco_detection", "left", 104))
         self.assertGreaterEqual(event.end_time_ns, event.start_time_ns)
         self.assertEqual(message.samples["charuco_detection"], [event.duration_ms])
 

@@ -126,8 +126,8 @@ records.
     these faults of freemocap:
     - virtual cameras, the untick and the stop with no text. These are repaired
       ([ADR-R5WP](entries/R5WP-camera-rows-follow-the-skellycam-ui.md));
-    - the advice "close all cameras and connect them again" of the out-of-step stop reaches the UI only through
-      the log stream. The state has no channel for the error text of a worker;
+    - the error text of a worker reaches the UI only through the log stream. The state has no channel for it, so
+      the UI shows "<node> exited with code 1";
     - a recording with no processing leaves a `.processing.lock` file of 0 bytes in its folder;
   - the second run with real cameras on 2026-12-02 showed the new camera rows: the virtual cameras, the row of a
     failed camera, the untick that closes a camera, the tick that opens it and the stop text. It found these faults:
@@ -142,32 +142,27 @@ records.
       start, or a load before the pipeline goes live;
     - the time from the click to the first pipeline frame is 8.0 to 9.0 s under machine load. The first inference
       is not the cause: on JPEG frames it stops the other threads for about 0.2 s more (skellytracker ADR-MTC2);
-    - after an untick and a tick of one camera, a start of realtime processing fails with LAPPED reads, because
-      the new ring starts at frame 0. The stop text "Start real-time processing again" is then wrong. The repair
-      waits for `first_group_frame` or `ring_generation` of skellycam;
-    - the UI shows "<node> exited with code 1" and not the advice;
+    - after an untick and a tick of one camera, a start of realtime processing failed with LAPPED reads. The reads
+      by group frame of [ADR-0QFM](entries/0QFM-realtime-reads-by-group-frame-ring-generation-and-close-result.md)
+      repair it. Not run with real cameras: an untick, a tick, then a start must track all cameras;
+    - at each start, the first read of the skeleton inference node can give LAPPED (DEBUG), then it recovers.
+      Probable cause (inferred): its first request waits in its queue while the node starts;
   - the reader of the new take for the posthoc pipelines and the playback bundle, which skellycam will give.
     With it: upright reads and no v2 alpha code ([ADR-VW2S](entries/VW2S-upright-images-for-calibration-and-tracking-and-no-v2-alpha-takes.md));
   - the play of a new take in the UI with the player engine of skellycam, as a shared package;
   - a camera restart ends realtime processing until the user starts it again (owner, 2026-12-02). An automatic
-    rebuild is possible when skellycam publishes its ring generation;
+    rebuild on a change of `ring_generation` is possible;
   - the camera-only preview of `websocket_server.py` uses `ring_readers` of the group. The host rule of skellycam
     will forbid it. It must attach its own readers;
   - frames with one group frame number are not from one instant. They can be one frame period apart, and two for a
     camera whose frames Quick Sync encodes. freemocap triangulates them as one instant. skellycam asks the owner to
     publish the offset of each camera or to remove the hold of the encoder;
-  - the charuco recorder node keeps its observations by the ring frame number. A take row does not have that
+  - the charuco recorder node keeps its observations by the group frame number. A take row does not have that
     number. It must keep them by camera and `source_frame_number`, which each ring read and each row of the timing
     file of a take have;
   - the camera rows ([ADR-R5WP](entries/R5WP-camera-rows-follow-the-skellycam-ui.md)): the UI does not close all cameras and connect again
     when skellycam leaves cameras out (`cameras_left_out`, more than 4 new cameras), as the UI of skellycam does;
     a tick sends nothing when the auto-apply switch is off, and the UI of skellycam always sends;
-  - a ring that skellycam makes again starts at frame 0, so its numbers no longer match the other cameras.
-    `frame_rings.py` stops realtime processing when the arrival times of one group frame are more than 250 ms
-    apart, until skellycam publishes the group frame of a ring (`first_group_frame`). Realtime processing is not
-    supported below 5 fps until then (owner, 2026-12-02): a lower rate can stop it falsely. The branch of the
-    aggregator that drops one frame and then raises has no test. With `first_group_frame`, each read converts to
-    the group frame, the check goes, and the stand-in cameras of the certify check set the field to 0;
   - `stop_recording_all` gives the `RecordingInfo` of the start, until skellycam gives a typed stop result;
   - `contracts/openapi.json` of `packages/freemocap-client` is behind the app: a full refresh brings 3 new routes
     and 8 changed schemas of skellycam, and each needs an entry in the operations ledger;

@@ -23,7 +23,8 @@ from skellytracker.core.data_primitives.observation import Observation  # noqa: 
 
 from freemocap.core.pipeline.abcs.pipeline_ipc import PipelineIPC
 from freemocap.core.pipeline.abcs.source_node_abc import SourceNode
-from freemocap.core.pipeline.realtime.frame_rings import any_ring_closed, attach_readers, close_readers, upright_bgr
+from freemocap.core.pipeline.realtime.frame_rings import (any_ring_closed, attach_readers, close_readers, read_group,
+                                                          upright_bgr)
 from freemocap.core.pipeline.realtime.realtime_pipeline_config import RealtimePipelineConfig
 from freemocap.core.pipeline.pipeline_stage_timer import PipelineStageTimer
 from freemocap.core.pipeline.pipeline_timing_events import SkellytrackerTimingEvents, perf_counter_ns, span_event
@@ -315,7 +316,7 @@ def _read_frames(
     timestamps_ms: dict[CameraIdString, float] = {}
     rotations_deg: dict[CameraIdString, int] = {}
     for camera_id, reader in readers.items():
-        read = reader.read(requested_frame_number)
+        read = read_group(reader, requested_frame_number)
         if read.result is not ReadResult.OK:
             logger.debug(f"Could not read frame {requested_frame_number} from camera {camera_id}: {read.result.name}")
             continue

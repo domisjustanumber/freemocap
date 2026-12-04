@@ -81,12 +81,10 @@ from freemocap.core.tasks.triangulation.helpers.angulation_result import (
     AngulationResult,
 )
 from freemocap.core.pipeline.realtime.frame_rings import (
-    MAX_GROUP_ARRIVAL_SPREAD_NS,
     any_ring_closed,
     attach_readers,
     close_readers,
     newest_group_frame_number,
-    out_of_step_error,
 )
 from freemocap.core.pipeline.realtime.temporal_pipeline import TemporalPipeline
 from freemocap.core.tracking.legacy_tracker_run import realtime_confidence_threshold  # Deleted at skellytracker stage 2.4 (legacy tracker benchmark).
@@ -439,7 +437,6 @@ class RealtimeAggregatorNode(AggregatorNode):
         latest_requested_frame: int = -1
         last_received_frame: int = -1
         newest_frame_numbers = dict.fromkeys(readers, -1)
-        dropped_out_of_step_frame = False
         last_calibration_poll: float = time.perf_counter()
 
         log_pipeline_times = pipeline_config.log_pipeline_times
@@ -816,20 +813,6 @@ class RealtimeAggregatorNode(AggregatorNode):
                         f"< latest_requested_frame={latest_requested_frame}. "
                         f"Ring buffer should be monotonically increasing."
                     )
-
-                error = out_of_step_error(last_received_frame, {
-                    camera_id: output.capture_timestamp_ns for camera_id, output in frame_n_outputs.items()
-                    if isinstance(output, CameraNodeOutputMessage) and output.capture_timestamp_ns is not None})
-                if error is not None:
-                    # A capture stall delays one group frame; a restarted camera stays out of step.
-                    if dropped_out_of_step_frame:
-                        raise RuntimeError(error)
-                    logger.warning(f"RealtimeAggregationNode [{camera_group_id}] dropped group frame "
-                                   f"{last_received_frame}: its frames arrived more than "
-                                   f"{MAX_GROUP_ARRIVAL_SPREAD_NS / 1e6:.0f} ms apart")
-                    dropped_out_of_step_frame = True
-                    continue
-                dropped_out_of_step_frame = False
 
                 capture_times = [output.capture_timestamp_s for output in frame_n_outputs.values()
                                  if isinstance(output, CameraNodeOutputMessage)]

@@ -16,11 +16,13 @@ Each step for macOS and Linux is not verified [NV]
 
 - [git](https://git-scm.com/downloads)
 - [uv](https://github.com/astral-sh/uv?tab=readme-ov-file#installation). uv installs Python 3.13.18 itself.
-- [Node.js](https://nodejs.org/en/download/) 22 with npm. CI uses Node.js 22.
+- [Node.js](https://nodejs.org/en/download/) 22 or later with npm. CI uses Node.js 22. Node.js 26 also works on
+  Windows.
 
 ### 2. Clone the repositories
 
-Put all repositories in one folder, next to each other. Run these commands in that folder:
+Put all repositories in one folder, next to each other. On Windows, use a folder with a short path, for example
+`C:mc`: some file paths in the install are longer than 260 characters. Run these commands in that folder:
 
 ```bash
 git clone -b dom/sidecars-pipelines-jpegs https://github.com/domisjustanumber/freemocap

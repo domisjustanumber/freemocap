@@ -1,7 +1,7 @@
 # 0QFM — Realtime reads by group frame, the ring generation, and the close result at exit
 
-**Status:** proposed, 2026-12-04 (session; items 1 to 4 do the work that [open-work.md](../open-work.md) records;
-item 5 is a choice of the session).
+**Status:** accepted, 2026-12-04 (owner: yes to the removal of the arrival check, to the stop on a camera change and
+to the fatal error for a camera that does not close at exit).
 
 ## Decision
 

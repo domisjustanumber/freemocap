@@ -43,6 +43,7 @@ These entries are `accepted`.
 | [J8XF](entries/J8XF-hands-only-realtime-pipeline.md) | Hands-only realtime pipeline: hand type, `{side}_hand/` names, hand-only mapping, pairing across track breaks | accepted |
 | [2VH5](entries/2VH5-pr-target-development-and-one-pr-for-the-sidecar-branch.md) | PR target is `development`; the branch `dom/sidecars-pipelines-jpegs` is one PR | accepted |
 | [VW2S](entries/VW2S-upright-images-for-calibration-and-tracking-and-no-v2-alpha-takes.md) | Upright images for calibration and tracking in both paths; no v2 alpha takes | accepted |
+| [0QFM](entries/0QFM-realtime-reads-by-group-frame-ring-generation-and-close-result.md) | Realtime reads by group frame; stop on a ring generation change; no arrival check; a camera not closed at exit is fatal | accepted |
 
 ### Evidence
 
@@ -60,7 +61,6 @@ These entries wait for a decision of the user. Section is the section or area of
 | # | Decision | Section | Status |
 |---|----------|---------|--------|
 | [ENY6](entries/ENY6-test-isolation-for-certification.md) | Test isolation of the certification work: scratch stores, no relay, no download, no hardware | none | proposed |
-| [0QFM](entries/0QFM-realtime-reads-by-group-frame-ring-generation-and-close-result.md) | Realtime reads by group frame; stop on a ring generation change; no arrival check; a camera not closed at exit is fatal | none | proposed |
 
 The entries that are `rejected`, `superseded by XXXX`, `absorbed into <path>#<anchor>`,
 `evidence; used by XXXX` or `done` are in [historical.md](historical.md).

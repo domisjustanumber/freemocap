@@ -103,9 +103,14 @@ def test_shutdown_requires_post(control, monkeypatch):
     assert client.get('/shutdown').status_code == 405
     assert app.state.global_kill_flag.value is False
     assert order == []
-    assert client.post('/shutdown').status_code == 200
+    answer = client.post('/shutdown')
+    assert answer.status_code == 200 and 'camera_close_seconds' not in answer.json()  # Electron keeps its 10 s
     assert app.state.global_kill_flag.value is True
     assert order == ['exit notice', 'close cameras']
+    # While skellycam's part of a check runs, the answer tells Electron to wait for its camera close (ADR-D5NG).
+    monkeypatch.setattr('freemocap.app.freemocap_application.get_freemocap_app',
+                        lambda: SimpleNamespace(quick_checks=SimpleNamespace(camera_close_seconds=154.0)))
+    assert client.post('/shutdown').json()['camera_close_seconds'] == 154.0
 
 
 def test_realtime_stop_preserves_scope(control):

@@ -44,7 +44,8 @@ export interface paths {
          *     including all camera groups and the server itself.
          *
          *     Returns:
-         *         JSON response confirming shutdown initiation
+         *         JSON response confirming shutdown initiation; with `camera_close_seconds` while skellycam's part of a check
+         *         runs, the longest time the exit can take to close its cameras (a kill loses their restore)
          */
         post: operations["shutdown_server_shutdown_post"];
         delete?: never;
@@ -5189,7 +5190,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        [key: string]: string;
+                        [key: string]: string | number;
                     };
                 };
             };
@@ -7541,7 +7542,7 @@ export interface operations {
                     "application/json": components["schemas"]["QuickCheckRunState"];
                 };
             };
-            /** @description `pipelines-running` (with `gpu_held_by`: any work, not only pipelines) or `quick-check-running` */
+            /** @description `pipelines-running` (with `gpu_held_by`: any work, not only pipelines), `quick-check-running` or `camera-not-responding` (with `camera_ids`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -7998,7 +7999,7 @@ export interface operations {
                     "application/json": components["schemas"]["QuickCheckRunState"];
                 };
             };
-            /** @description `downloads-changed`, `start-check-not-passed`, `pipelines-running` (with `gpu_held_by`) or `quick-check-running` */
+            /** @description `downloads-changed`, `start-check-not-passed`, `pipelines-running` (with `gpu_held_by`), `quick-check-running` or `camera-not-responding` (with `camera_ids`) */
             409: {
                 headers: {
                     [name: string]: unknown;

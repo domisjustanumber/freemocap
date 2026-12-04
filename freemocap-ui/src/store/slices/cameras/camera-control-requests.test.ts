@@ -163,6 +163,36 @@ async function checkDetectUserAct() {
         globalThis.fetch = original;
     }
 }
+/** A Detect refused while a check opens the cameras shows until the server's state shows no check; the next Detect is
+ * sent as usual (ADR-D5NG). */
+async function checkDetectRefusedDuringCheck() {
+    const original = globalThis.fetch;
+    const run = {level: 'quick', items: [], state: 'running', done: 0, total: 4, seconds_estimate: 30};
+    const snapshot = (running: boolean) => serverStateReceived({server_pid: 1, state: {camera_groups: {},
+        realtime_pipelines: [], certification: {host: {name: 'h', os: 'o'}, items: [], gpu_held_by: [], pending_reports: [],
+            start_required: false, ...(running ? {run} : {})} as Certification}});
+    const sentence = 'The start check is running; the detect start was refused. Start again when the check ends.';
+    const calls: string[] = [];
+    let answer = () => new Response(JSON.stringify({detail: {code: 'quick-check-running', message: sentence}}), {status: 409});
+    try {
+        globalThis.fetch = async input => { calls.push(new URL(String(input)).pathname); return answer(); };
+        store.dispatch(snapshot(true));
+        await store.dispatch(detectCameras({filterVirtual: true, userAct: true}));
+        assert.equal(store.getState().cameras.error, sentence);
+        assert.equal(store.getState().cameras.isLoading, false);
+        store.dispatch(snapshot(true));
+        assert.equal(store.getState().cameras.error, sentence, 'the refusal shows while the check runs');
+        store.dispatch(snapshot(false));
+        assert.equal(store.getState().cameras.error, null, 'the refusal goes once the check ended');
+        answer = () => new Response(JSON.stringify({cameras: []}));
+        await store.dispatch(detectCameras({filterVirtual: true, userAct: true}));
+        assert.deepEqual(calls, ['/skellycam/camera/detect', '/skellycam/camera/detect'], 'the next Detect is sent');
+        assert.equal(store.getState().cameras.error, null);
+        console.log('Detect refused during a check passed');
+    } finally {
+        globalThis.fetch = original;
+    }
+}
 /** Untick then tick keeps the camera in the realtime request, unless its own realtime switch is off. */
 function checkRetickKeepsRealtime() {
     store.dispatch(groupState({A: {state: 'ready'}, B: {state: 'ready'}, C: {state: 'ready'}}));
@@ -176,4 +206,4 @@ function checkRetickKeepsRealtime() {
     console.log('Re-tick realtime passed');
 }
 void checkControls().then(checkStartCheckRefusal).then(checkServerStatus).then(checkCloseAndRetry)
-    .then(checkRealtimeStopReason).then(checkVirtualCamera).then(checkDetectUserAct).then(checkRetickKeepsRealtime).catch(error => {console.error(error); process.exitCode = 1;});
+    .then(checkRealtimeStopReason).then(checkVirtualCamera).then(checkDetectUserAct).then(checkDetectRefusedDuringCheck).then(checkRetickKeepsRealtime).catch(error => {console.error(error); process.exitCode = 1;});

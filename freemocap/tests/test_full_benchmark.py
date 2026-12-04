@@ -383,7 +383,8 @@ def test_the_full_benchmark_routes_give_the_plans_in_run_order_and_start_with_th
         started.append(kwargs)
         return CertificationRun(level=kwargs["level"], seconds_estimate=kwargs["seconds_estimate"])
 
-    application = SimpleNamespace(holds=(), quick_checks=SimpleNamespace(start=start))
+    application = SimpleNamespace(holds=(), quick_checks=SimpleNamespace(start=start),
+                                  camera_group_manager=SimpleNamespace(hung_camera_ids=set()))
     application.pipeline_holds = lambda: application.holds
     monkeypatch.setattr("freemocap.app.freemocap_application.get_freemocap_app", lambda: application)
     app = FastAPI()
@@ -401,6 +402,10 @@ def test_the_full_benchmark_routes_give_the_plans_in_run_order_and_start_with_th
     refused = client.post("/certify/full_benchmark", json={"remove_data": True, "downloads": consented})
     assert refused.status_code == 409 and refused.json()["detail"]["message"] == "busy"
     application.holds = ()
+    application.camera_group_manager.hung_camera_ids.add("cam-1")
+    hung = client.post("/certify/full_benchmark", json={"remove_data": True, "downloads": consented})
+    assert hung.status_code == 409 and hung.json()["detail"]["code"] == "camera-not-responding"
+    application.camera_group_manager.hung_camera_ids.clear()  # the camera was unplugged: the refusal ends
     # The consent step listed only skellytracker's download (the sample archive was there then): nothing downloads unasked.
     changed = client.post("/certify/full_benchmark", json={"remove_data": True, "downloads": [download["name"]]})
     assert (changed.status_code, changed.json()["detail"]) == (409, {"code": "downloads-changed", "message":
@@ -417,14 +422,20 @@ def test_the_full_benchmark_routes_give_the_plans_in_run_order_and_start_with_th
 def test_a_stop_waits_for_skellycams_part_with_its_own_grace():
     """skellycam restores the camera controls in the calling process: no kill before its bound (ADR-7RFY). It runs
     first, so with no progress yet its part can run."""
-    joins = []
+    joins, waits = [], []
     worker = SimpleNamespace(name="w", pid=None, is_alive=lambda: False, join=lambda timeout=None: joins.append(timeout),
                              mark_stopping=lambda: None, _reap=lambda: None)
+    manager = object.__new__(QuickCheckManager)
     for pair, package in ((None, None), (None, "skellycam"), (None, "freemocap"), (CertificationPair(EP, DEVICE), None)):
         job = object.__new__(QuickCheckJob)  # no child: __init__ checks for a real worker
         job.__dict__.update(shutdown_self_flag=multiprocessing.Value("b", False), worker=worker, pair=pair, package=package)
+        manager.job = job
+        waits.append(manager.camera_close_seconds)  # what `POST /shutdown` tells Electron to wait more (ADR-D5NG)
         job.end()
     assert joins == [CAMERA_CANCEL_GRACE_SECONDS, CAMERA_CANCEL_GRACE_SECONDS, CANCEL_GRACE_SECONDS, CANCEL_GRACE_SECONDS]
+    assert waits == [CAMERA_CANCEL_GRACE_SECONDS, CAMERA_CANCEL_GRACE_SECONDS, None, None]
+    manager.job = None
+    assert manager.camera_close_seconds is None
 
 
 def test_a_child_whose_backend_died_ends_by_itself_after_the_grace_and_writes_no_report(base):

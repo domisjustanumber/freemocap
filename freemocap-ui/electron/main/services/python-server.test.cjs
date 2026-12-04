@@ -54,6 +54,8 @@ function loadServer({fetchImpl, exitOnShutdown}) {
     const children = [];
     const killed = [];
     const requests = [];
+    const dialogs = [];
+    const timeouts = [];
     const module = {exports: {}};
     const stubs = {
         child_process: {exec() {
@@ -71,27 +73,43 @@ function loadServer({fetchImpl, exitOnShutdown}) {
         '../app-paths': {PYTHON_EXECUTABLE_CANDIDATES: []},
         '../base-folder': {getBaseDataFolder: () => 'test-data', FREEMOCAP_BASE_FOLDER_ENV_VAR: 'FREEMOCAP_BASE_FOLDER'},
         'tree-kill': (pid, callback) => {killed.push(pid); callback();},
+        electron: {dialog: {showMessageBox: async options => { dialogs.push(options); return {response: 0}; }}},
     };
     const fetch = async (url, options) => {
         requests.push({url, method: options.method});
         if (exitOnShutdown) setImmediate(() => { children.at(-1).exitCode = 0; children.at(-1).emit('exit', 0); });
         return fetchImpl();
     };
-    // The shutdown grace and settle delays run instantly; port discovery keeps its real timeout.
-    const fastTimeout = (callback, ms) => setTimeout(callback, ms <= 10_000 ? 0 : ms);
+    // The shutdown grace and settle delays run instantly and are recorded; port discovery keeps its real timeout.
+    const fastTimeout = (callback, ms) => { timeouts.push(ms); return setTimeout(callback, ms === 30_000 ? ms : 0); };
     vm.runInNewContext(code, {module, exports: module.exports, process, console, fetch, AbortSignal,
         setTimeout: fastTimeout, clearTimeout, require: name => stubs[name] ?? require(name)});
-    return {PythonServer: module.exports.PythonServer, children, killed, requests};
+    return {PythonServer: module.exports.PythonServer, children, killed, requests, dialogs, timeouts};
 }
 
+const answer = body => async () => ({ok: true, json: async () => body});
+
 test('shutdown asks the backend to exit and kills nothing when it does', async () => {
-    const {PythonServer, killed, requests} = loadServer({fetchImpl: async () => ({ok: true}), exitOnShutdown: true});
+    const {PythonServer, killed, requests, dialogs} = loadServer({
+        fetchImpl: answer({status: 'shutdown_initiated'}), exitOnShutdown: true});
     await PythonServer.start('test-server.exe');
     // Window close and quit both ask; one request, one shutdown.
     await Promise.all([PythonServer.shutdown(), PythonServer.shutdown()]);
     assert.deepEqual(requests, [{url: 'http://127.0.0.1:54330/shutdown', method: 'POST'}]);
     assert.deepEqual(killed, []);
+    assert.deepEqual(dialogs, []);
     assert.equal(PythonServer.isRunning(), false);
+});
+
+test('shutdown waits for the camera close of a running camera check before the last-resort kill', async () => {
+    const {PythonServer, children, killed, dialogs, timeouts} = loadServer({
+        fetchImpl: answer({status: 'shutdown_initiated', camera_close_seconds: 154}), exitOnShutdown: false});
+    await PythonServer.start('test-server.exe');
+    await PythonServer.shutdown();
+    assert.ok(timeouts.includes(10_000 + 154_000), timeouts);
+    assert.equal(dialogs.length, 1);
+    assert.match(dialogs[0].message, /closing the cameras/);
+    assert.deepEqual(killed, [children[0].pid]);
 });
 
 test('shutdown kills the process tree only when the backend does not exit', async () => {

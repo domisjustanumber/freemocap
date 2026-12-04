@@ -44,6 +44,8 @@ These entries are `accepted`.
 | [VW2S](entries/VW2S-upright-images-for-calibration-and-tracking-and-no-v2-alpha-takes.md) | Upright images for calibration and tracking in both paths; no v2 alpha takes | accepted |
 | [0QFM](entries/0QFM-realtime-reads-by-group-frame-ring-generation-and-close-result.md) | Realtime reads by group frame; stop on a ring generation change; no arrival check; a camera not closed at exit is fatal | accepted |
 | [FJ53](entries/FJ53-build-identity-from-git-in-a-source-checkout.md) | ONNX Runtime and hardware facts through skellytracker; SemVer version; build identity from git in a checkout; UTF-8 output | accepted |
+| [D5NG](entries/D5NG-camera-safety-around-a-check.md) | During the camera part: Electron waits for the camera close, no Detect; a hung camera refuses the check | accepted |
+| [5BZG](entries/5BZG-hand-in-offered-file-network-fallback-first-send-and-public-fork.md) | Hand-in: offer the exact file, issue form at once after a network failure, first real send, public fork | accepted |
 
 ### Evidence
 

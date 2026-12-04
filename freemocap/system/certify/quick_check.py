@@ -335,6 +335,11 @@ class QuickCheckJob(BaseNode):
         except (Empty, OSError, ValueError):
             return None
 
+    @property
+    def cameras(self) -> bool:
+        """skellycam's part can run: it runs first, so until another package's progress comes."""
+        return self.pair is None and self.package in (None, "skellycam")
+
     def end(self) -> None:
         """Cancel, give certify() time to stop its own children and write its report, then end the process tree. skellycam
         runs first, so before another package's progress its part can run, with its longer grace."""
@@ -342,8 +347,7 @@ class QuickCheckJob(BaseNode):
         # no cancel. shortcut: a death between this check and `set()` can still block; a timed lock would close that gap.
         if self.worker.is_alive():
             self.cancel.set()
-        cameras = self.pair is None and self.package in (None, "skellycam")
-        self.worker.join(timeout=CAMERA_CANCEL_GRACE_SECONDS if cameras else CANCEL_GRACE_SECONDS)
+        self.worker.join(timeout=CAMERA_CANCEL_GRACE_SECONDS if self.cameras else CANCEL_GRACE_SECONDS)
         if self.worker.is_alive() and self.worker.pid is not None:
             import psutil
             try:
@@ -430,6 +434,13 @@ class QuickCheckManager:
         return self.job is not None
 
     @property
+    def camera_close_seconds(self) -> float | None:
+        """How long an exit can wait for skellycam's part of the running check to close the cameras (`end`), or None
+        when that part does not run. Electron waits that much longer before its kill (ADR-D5NG)."""
+        job = self.job
+        return CAMERA_CANCEL_GRACE_SECONDS if job is not None and job.cameras else None
+
+    @property
     def start_required(self) -> bool:
         # freemocap's pass or marker is written mid-run (record_pass, record_crash), so the store alone would release
         # the lock while skellytracker's part still runs
@@ -447,6 +458,8 @@ class QuickCheckManager:
                 "message": "FreeMoCap is still starting; try again in a moment." if self._start_needed is None
                 else f"FreeMoCap must finish its system checks before {START_CHECK_GATED[kind]} can start."})
         run = self.run
+        if kind == "detect" and (run is None or run.items):
+            return  # only the start check and the full benchmark open the cameras, so only they refuse a Detect (ADR-D5NG)
         if run is not None:
             item = run.items[0] if run.items else None
             raise StartRefused(409, {

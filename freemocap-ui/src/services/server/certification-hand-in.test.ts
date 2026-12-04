@@ -59,8 +59,11 @@ test('a kept file says whether it waits for the next start or the issue form is 
     const entry = {sha256: 'b'.repeat(64), file_name: 'f.md', report_ids: ['r0'], failed_attempts: 1, retry_pending: true, offer_issue_form: false,
         last_error: {status: 503, error: 'github-unavailable', retry: true, detail: null}};
     assert.equal(outboxLine(entry), 'Waiting to be sent again at the next backend start: f.md (1 failed attempt; last: github-unavailable).');
-    assert.equal(outboxLine({...entry, offer_issue_form: true, last_error: {status: 422, error: 'privacy-rule', retry: false, detail: '7'}}),
+    assert.equal(outboxLine({...entry, retry_pending: false, offer_issue_form: true, last_error: {status: 422, error: 'privacy-rule', retry: false, detail: '7'}}),
         'Not shared: f.md (privacy rule 7). Use the issue form.');
+    // A network failure offers the issue form at once, and the file still waits for the next start (ADR-5BZG).
+    assert.equal(outboxLine({...entry, offer_issue_form: true, last_error: {status: null, error: 'network', retry: true, detail: 'ConnectionError'}}),
+        'Waiting to be sent again at the next backend start: f.md (1 failed attempt; last: network (ConnectionError)). You can also use the issue form.');
 });
 
 test('each answer to "send" gives its message: accepted, kept, given up, refused, relay off, file changed, other', () => {

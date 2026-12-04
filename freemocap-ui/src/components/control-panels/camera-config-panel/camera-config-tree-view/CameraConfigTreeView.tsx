@@ -26,12 +26,15 @@ export const CameraConfigTreeView: React.FC = () => {
     const isLoading = useAppSelector(selectIsLoading);
     const connectedCameras = useAppSelector(selectConnectedCameras);
     const filterVirtualCameras = useAppSelector(selectFilterVirtualCameras);
+    // The start check and the full benchmark (a run with no pair) open the cameras, and the server refuses a Detect
+    // meanwhile; the automatic Detect waits for the current state to show the end of that run (ADR-D5NG).
+    const cameraCheckRunning = useAppSelector(state => (state.connection.certification?.run?.items.length ?? 1) === 0);
 
     useEffect(() => {
-        if (isConnected && cameras.length === 0) {
+        if (isConnected && cameras.length === 0 && !cameraCheckRunning) {
             dispatch(detectCameras({filterVirtual: filterVirtualCameras}));
         }
-    }, [isConnected, cameras.length, dispatch, filterVirtualCameras]);
+    }, [isConnected, cameras.length, dispatch, filterVirtualCameras, cameraCheckRunning]);
 
     return (
         <div className="camera-config-sidebar-panel flex flex-col flex-1 bg-middark br-2 p-1 min-h-0 order-1">

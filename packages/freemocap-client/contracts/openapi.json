@@ -36,7 +36,7 @@
           "App"
         ],
         "summary": "Gracefully shutdown the server",
-        "description": "Initiate graceful server shutdown.\n\nThis endpoint triggers a graceful shutdown of the entire FreeMoCap system,\nincluding all camera groups and the server itself.\n\nReturns:\n    JSON response confirming shutdown initiation",
+        "description": "Initiate graceful server shutdown.\n\nThis endpoint triggers a graceful shutdown of the entire FreeMoCap system,\nincluding all camera groups and the server itself.\n\nReturns:\n    JSON response confirming shutdown initiation; with `camera_close_seconds` while skellycam's part of a check\n    runs, the longest time the exit can take to close its cameras (a kill loses their restore)",
         "operationId": "shutdown_server_shutdown_post",
         "responses": {
           "200": {
@@ -45,7 +45,14 @@
               "application/json": {
                 "schema": {
                   "additionalProperties": {
-                    "type": "string"
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
                   },
                   "type": "object",
                   "title": "Response Shutdown Server Shutdown Post"
@@ -3351,7 +3358,7 @@
             }
           },
           "409": {
-            "description": "`pipelines-running` (with `gpu_held_by`: any work, not only pipelines) or `quick-check-running`"
+            "description": "`pipelines-running` (with `gpu_held_by`: any work, not only pipelines), `quick-check-running` or `camera-not-responding` (with `camera_ids`)"
           },
           "422": {
             "description": "Validation Error",
@@ -3993,7 +4000,7 @@
             }
           },
           "409": {
-            "description": "`downloads-changed`, `start-check-not-passed`, `pipelines-running` (with `gpu_held_by`) or `quick-check-running`"
+            "description": "`downloads-changed`, `start-check-not-passed`, `pipelines-running` (with `gpu_held_by`), `quick-check-running` or `camera-not-responding` (with `camera_ids`)"
           },
           "422": {
             "description": "Validation Error",

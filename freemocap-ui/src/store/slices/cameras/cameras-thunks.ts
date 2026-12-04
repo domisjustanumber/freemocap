@@ -35,7 +35,10 @@ export const detectCameras = createAsyncThunk<
         const response = await serverClient().responses.cameras_detect_endpoint_skellycam_camera_detect_post({query:{filter_virtual:request.filterVirtual, ...(request.userAct ? {user_act: true} : {})},});
 
         if (!response.ok) {
-            throw new Error(`Failed to detect cameras: ${response.statusText}`);
+            // A refusal (a check that opens the cameras runs) has the server's sentence in `message` and its `code`.
+            const answer = await response.json().catch(() => null);
+            throw Object.assign(new Error(describeError(answer) || `Failed to detect cameras: ${response.statusText}`),
+                {code: typeof answer?.detail?.code === 'string' ? answer.detail.code : undefined});
         }
 
         const data: DetectCamerasResponse = await response.json();

@@ -1,4 +1,5 @@
 import {exec} from 'child_process';
+import {dialog} from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import {LifecycleLogger} from "./logger";
@@ -172,25 +173,34 @@ export class PythonServer {
         const pid = pythonProcess.pid;
         console.log(`Shutting down Python server (PID: ${pid})`);
         const exited = new Promise<void>(resolve => ownedProcess.once('exit', () => resolve()));
+        let graceMs = SHUTDOWN_GRACE_MS;
         try {
             // The backend closes cameras, pipelines and telemetry itself; killing skips all of that.
-            await fetch(`http://127.0.0.1:${this.getPort()}/shutdown`, {
+            const response = await fetch(`http://127.0.0.1:${this.getPort()}/shutdown`, {
                 method: 'POST',
                 signal: AbortSignal.timeout(SHUTDOWN_REQUEST_TIMEOUT_MS),
             });
+            // Only while skellycam's part of a check runs: it restores the camera controls, and a kill loses that (ADR-D5NG).
+            const answer = await response.json().catch(() => null);
+            if (typeof answer?.camera_close_seconds === 'number') {
+                graceMs += answer.camera_close_seconds * 1000;
+                void dialog.showMessageBox({type: 'info', title: 'FreeMoCap',
+                    message: 'FreeMoCap is closing the cameras of the camera check.',
+                    detail: `This can take up to ${Math.ceil(answer.camera_close_seconds / 60)} minutes. FreeMoCap closes by itself when it is done.`});
+            }
         } catch (error) {
             console.warn('Shutdown request failed; waiting for exit, then killing:', error);
         }
         const exitedInTime = await Promise.race([
             exited.then(() => true),
-            new Promise<boolean>(resolve => setTimeout(() => resolve(false), SHUTDOWN_GRACE_MS)),
+            new Promise<boolean>(resolve => setTimeout(() => resolve(false), graceMs)),
         ]);
         if (exitedInTime || ownedProcess.exitCode !== null) {
             console.log('✔ Python server exited after the shutdown request');
             this.clearProcess(ownedProcess);
             return;
         }
-        console.warn(`Python server still running ${SHUTDOWN_GRACE_MS} ms after the shutdown request; killing it`);
+        console.warn(`Python server still running ${graceMs} ms after the shutdown request; killing it`);
 
         try {
             await treeKillAsync(pid);

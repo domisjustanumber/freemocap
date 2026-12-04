@@ -646,6 +646,37 @@ def test_the_camera_connect_route_is_refused_while_the_start_check_is_required_a
     assert manager.claims == []
 
 
+def test_skellycams_manager_still_has_the_hung_camera_field_that_refuses_the_check():
+    """`hung_camera_ids` is a plain field of skellycam's manager, not a decided host API field (ADR-D5NG): a rename
+    there must fail here, not silently end the refusal of the start check and the full benchmark."""
+    import dataclasses
+    from skellycam.core.camera_group.camera_group_manager import CameraGroupManager
+    assert "hung_camera_ids" in {field.name for field in dataclasses.fields(CameraGroupManager)}
+
+
+def test_a_camera_detect_is_refused_only_while_a_check_that_opens_the_cameras_runs(base, monkeypatch):
+    from fastapi import APIRouter
+    from freemocap.api.http.certify.quick_check_router import camera_starts_admitted
+    from freemocap.core.streaming.message_model import CertificationPair, CertificationRun
+    manager = _manager(own_pass, needed=False)
+    manager.refresh()
+    monkeypatch.setattr("freemocap.app.freemocap_application.get_freemocap_app", lambda: SimpleNamespace(quick_checks=manager))
+    cameras = APIRouter(prefix="/camera")  # a stand-in at skellycam's path, gated as app.py gates skellycam's router
+    cameras.add_api_route("/detect", lambda: "ran", methods=["POST"])
+    app = FastAPI()
+    app.include_router(cameras, prefix="/skellycam", dependencies=[camera_starts_admitted])
+    client = TestClient(app)
+    for run in (CertificationRun(), CertificationRun(level="full")):  # the start check, the full benchmark
+        manager.run = run
+        refused = client.post("/skellycam/camera/detect")
+        assert refused.status_code == 409 and refused.json()["detail"]["code"] == "quick-check-running"
+    manager.run = CertificationRun(items=(CertificationPair("dml", "x-0"),))  # a pair check opens no camera
+    assert client.post("/skellycam/camera/detect").json() == "ran"
+    manager.run = None  # the check ended: the refusal answered one request and left no gate
+    assert client.post("/skellycam/camera/detect").json() == "ran"
+    assert manager.claims == []
+
+
 # - Routes -
 
 def test_the_start_check_routes_give_each_packages_plan_and_start_or_refuse(monkeypatch):
@@ -667,7 +698,8 @@ def test_the_start_check_routes_give_each_packages_plan_and_start_or_refuse(monk
         from freemocap.core.streaming.message_model import CertificationRun
         return CertificationRun(seconds_estimate=kwargs["seconds_estimate"])
 
-    application = SimpleNamespace(holds=(), quick_checks=SimpleNamespace(start=start))
+    application = SimpleNamespace(holds=(), quick_checks=SimpleNamespace(start=start),
+                                  camera_group_manager=SimpleNamespace(hung_camera_ids=set()))
     application.pipeline_holds = lambda: application.holds
     monkeypatch.setattr("freemocap.app.freemocap_application.get_freemocap_app", lambda: application)
     app = FastAPI()
@@ -680,6 +712,12 @@ def test_the_start_check_routes_give_each_packages_plan_and_start_or_refuse(monk
     application.holds = (PipelineHold("realtime", "rt1"),)
     assert client.post("/certify/start_check").status_code == 409
     application.holds = ()
+    application.camera_group_manager.hung_camera_ids.add(2)
+    hung = client.post("/certify/start_check")
+    assert (hung.status_code, hung.json()["detail"]) == (409, {"code": "camera-not-responding", "camera_ids": ["2"],
+        "message": "A camera stopped responding (2). Replug it. If the check is still refused, start FreeMoCap again."})
+    assert application.camera_group_manager.hung_camera_ids == {2}, "read only: skellycam owns the set"
+    application.camera_group_manager.hung_camera_ids.clear()
     accepted = client.post("/certify/start_check")
     assert accepted.status_code == 202 and accepted.json()["items"] == []
     assert accepted.json()["seconds_estimate"] == 30 + certification.QUICK_BUDGET_SECONDS + 90  # the plans' estimates

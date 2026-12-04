@@ -99,8 +99,9 @@ records.
 - **Smaller choices of the sessions.** The name `FREEMOCAP_TEST_MEDIA_DIR`; the value 300 of `BENCHMARK_FRAMES`,
   which the session set after its measurement as the owner directed; the full-level rule that only a crashed
   `:probe` or `:video` check fails its pair.
-- **Public commit.** Which repository holds the commits of freemocap for `package.commit`, and when to push. Until a
-  push, the module of freemocap is a record only (`commit-not-public`).
+- **Texts not confirmed.** The close message box and the `camera-not-responding` sentence
+  ([ADR-D5NG](entries/D5NG-camera-safety-around-a-check.md)); "You can also use the issue form." of a kept file
+  ([ADR-5BZG](entries/5BZG-hand-in-offered-file-network-fallback-first-send-and-public-fork.md)).
 
 ### Not built
 
@@ -172,9 +173,11 @@ records.
   Not done:
   - the first start check with real cameras (owner), and a green skellycam commit (4TK3 item 8);
   - the check at the first open of an unchecked camera (6YY0 item 8); the questions after the run (`answers`);
-  - the owner decides the kill after `CAMERA_CANCEL_GRACE_SECONDS`, and the Electron kill at 10 s during the run;
-  - a Detect of the server during a check activates the cameras that certify streams (skellycam S5, [NV]);
-  - certify does not know the hung cameras of the server (skellycam S3);
+  - the owner decides the kill of the server after `CAMERA_CANCEL_GRACE_SECONDS`;
+  - `hung_camera_ids` of skellycam is a candidate for its host API list; the owner decides
+    ([ADR-D5NG](entries/D5NG-camera-safety-around-a-check.md));
+  - a skellycam module from a dev run has `no-commit` until skellycam reads git in a checkout (accepted for the
+    prerelease);
   - the certify child forks on Linux; only its children use `spawn` [NV];
   - the texts of the reasons `not-built` and `cameras-busy`; a skellycam report in a report file is not tested.
 - **Passive record** (evidence from normal use). The owner wants it in the pre-release. freemocap's part (the opt-in
@@ -192,7 +195,10 @@ records.
   `coreml` pair failure after a crash are not covered. Linux runs the check with the `fork` start method until the
   `ManagedProcess` of skellycam takes a context. [NV]: the build identity from git in a checkout
   ([ADR-FJ53](entries/FJ53-build-identity-from-git-in-a-source-checkout.md)) on Linux and macOS.
-- **Real runs.** The first real send by the owner (then the end of the test mode). A whole full benchmark in the real
+- **The modified-tree rule of the kit.** freemocap uses the one rule of the kit (an unknown untracked file counts;
+  classes A and B) when the kit has the list and its test cases. A new entry then supersedes "untracked files do not
+  count" of [ADR-FJ53](entries/FJ53-build-identity-from-git-in-a-source-checkout.md).
+- **Real runs.** The end of the relay test mode (owner). A whole full benchmark in the real
   window with a real download. A Windows ML install, cancel and remove on Windows 11 with an AMD GPU. A real crash.
   The manual checklists of the checkpoint. A shutdown measurement with cameras, to set `SHUTDOWN_GRACE_MS`
   ([ADR-FS1H](entries/FS1H-exit-notice-and-shutdown.md)).

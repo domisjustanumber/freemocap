@@ -152,7 +152,7 @@ export const cameraSlice = createSlice({
             .addCase(detectCameras.rejected, (state, action) => {
                 state.isLoading = false;
                 state.error = action.error.message || 'Failed to detect cameras';
-                state.errorCode = null;
+                state.errorCode = action.error.code ?? null;
             })
 
             // ========== Recommend Exposure Sent ==========
@@ -209,8 +209,11 @@ export const cameraSlice = createSlice({
             // ========== Server state snapshot (authoritative) ==========
             // Reconcile observed connection state from the pushed snapshot.
             .addCase(serverStateReceived, (state, action) => {
-                // A refusal for the required start check goes once the server no longer requires it; it never gates.
-                if (state.errorCode === 'start-check-required' && action.payload.state.certification?.start_required !== true) {
+                // A refusal for the required start check or a running check goes once the server no longer requires or
+                // runs it; it never gates.
+                const certification = action.payload.state.certification;
+                if ((state.errorCode === 'start-check-required' && certification?.start_required !== true)
+                    || (state.errorCode === 'quick-check-running' && !certification?.run)) {
                     state.error = null;
                     state.errorCode = null;
                 }

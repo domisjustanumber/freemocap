@@ -4,7 +4,8 @@ The backend sends. A file goes out only after the person viewed it and chose "se
 reports, the note and the SHA-256 of the file the person saw, and the file is rebuilt and must match. The
 accepted bytes go to `<base data folder>/certify/outbox/` before the network call, and only those bytes are ever
 sent. A relay error with `retry: true` keeps the file for the next backend start; after the first send and 3
-retries failed, or on `retry: false` (413, 422 and the app-bug codes), the issue form is offered instead. A 200
+retries failed, or on `retry: false` (413, 422 and the app-bug codes), the issue form is offered instead. A network
+failure (no connection, TLS, proxy) offers the issue form at once, and the file still waits for the next start. A 200
 marks the reports covered with the issue address and deletes the outbox copy. A relay that is
 switched off (`GET /health` gives `enabled: false`, or the POST answers `relay-off`) is `HandInError("relay-off")`:
 the issue form at once, no new outbox copy, and no retry counted.
@@ -167,9 +168,11 @@ def outbox_entries() -> list[dict]:
             continue
         error, failed = meta.get("last_error"), int(meta.get("failed_attempts") or 0)
         gave_up = error is not None and (not error.get("retry") or failed >= MAX_FAILED_ATTEMPTS)
+        # A network failure (no connection, TLS, proxy) offers the issue form at once; the retry still waits (ADR-5BZG).
+        network = error is not None and error.get("error") == "network"
         entries.append({"sha256": path.stem, "file_name": str(meta.get("file_name")),
                         "report_ids": [str(i) for i in meta.get("report_ids") or ()], "failed_attempts": failed,
-                        "last_error": error, "retry_pending": not gave_up, "offer_issue_form": gave_up})
+                        "last_error": error, "retry_pending": not gave_up, "offer_issue_form": gave_up or network})
     return sorted(entries, key=lambda entry: (entry["file_name"], entry["sha256"]))
 
 
@@ -255,7 +258,8 @@ def send_entry(sha256: str) -> dict:
         logger.warning("Certify report %s not handed in: %s %s (retry %s)", sha256[:12], failure["status"],
                        failure["error"], failure["retry"])
         gave_up = not failure["retry"] or meta["failed_attempts"] >= MAX_FAILED_ATTEMPTS
-        return _outcome("kept" if failure["retry"] else "refused", error=failure, offer=gave_up)
+        return _outcome("kept" if failure["retry"] else "refused", error=failure,
+                        offer=gave_up or failure["error"] == "network")
 
 
 def send_report(report_ids: list[str], note: str | None, sha256: str) -> dict:

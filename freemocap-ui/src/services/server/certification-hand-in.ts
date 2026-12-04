@@ -173,11 +173,13 @@ const relayErrorText = (error: RelayError | null) => !error ? 'unknown error'
     : error.error === 'privacy-rule' ? `privacy rule ${error.detail ?? '?'}`
         : `${error.error}${error.detail ? ` (${error.detail})` : ''}`;
 
-/** A kept file's line (F20): waiting to be sent again, or given up with the issue form offered. */
+/** A kept file's line (F20): waiting to be sent again (after a network failure with the issue form offered too,
+ * ADR-5BZG), or given up with the issue form offered. */
 export function outboxLine(entry: HandInList['outbox'][number]): string {
     const error = relayErrorText(entry.last_error);
-    return entry.offer_issue_form ? `Not shared: ${entry.file_name} (${error}). Use the issue form.`
-        : `Waiting to be sent again at the next backend start: ${entry.file_name} (${plural(entry.failed_attempts, 'failed attempt')}; last: ${error}).`;
+    return entry.offer_issue_form && !entry.retry_pending ? `Not shared: ${entry.file_name} (${error}). Use the issue form.`
+        : `Waiting to be sent again at the next backend start: ${entry.file_name} (${plural(entry.failed_attempts, 'failed attempt')}; last: ${error}).`
+            + (entry.offer_issue_form ? ' You can also use the issue form.' : '');
 }
 
 /** The answer to one request of this window, shown until the next view, a new server or a closed dialog. */

@@ -1,6 +1,7 @@
 """The relay hand-in against a fake relay on 127.0.0.1 (skellycertify relay/README.md, "Answers for the app developers").
 
-The relay's test mode is off: an accepted report files a real public issue. These tests fail closed: every
+The relay is in test mode until the owner ends it, and an accepted report still files a real public issue (issues #3
+to #6 of 2026-11-20; ADR-5BZG). These tests fail closed: every
 connection that is not to 127.0.0.1 raises, and every POST whose address is not the fake raises before it starts.
 """
 
@@ -177,11 +178,14 @@ def test_a_malformed_or_untrusted_answer_keeps_the_file_and_marks_nothing(fake_r
     assert fake_relay.marks == [] and relay.outbox_entries()[0]["retry_pending"]
 
 
-def test_a_timeout_and_a_refused_connection_keep_the_file(fake_relay, monkeypatch):
+def test_a_timeout_and_a_refused_connection_keep_the_file_and_offer_the_issue_form_at_once(fake_relay, monkeypatch):
     monkeypatch.setattr(relay, "TIMEOUT_SECONDS", (2, 0.3))
     fake_relay.answer(200, {"issue_url": ISSUE, "issue_number": 7, "duplicate": False}, delay=1.0)
     outcome = relay.send_report(*_viewed()[:3])
     assert (outcome["state"], outcome["error"]["error"], outcome["error"]["detail"]) == ("kept", "network", "ReadTimeout")
+    assert outcome["offer_issue_form"], "a network failure offers the issue form at once (ADR-5BZG)"
+    [entry] = relay.outbox_entries()
+    assert (entry["retry_pending"], entry["offer_issue_form"]) == (True, True), "and the retry at the next start stays"
     with socket.socket() as closed:
         closed.bind(("127.0.0.1", 0))
         port = closed.getsockname()[1]

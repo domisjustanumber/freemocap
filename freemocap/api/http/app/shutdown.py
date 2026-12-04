@@ -28,7 +28,7 @@ async def close_cameras_before_exit(app: FastAPI) -> None:
 @shutdown_router.post(
     "/shutdown",
     summary="Gracefully shutdown the server",
-    response_model=dict[str, str]
+    response_model=dict[str, str | float]
 )
 async def shutdown_server(
         request: Request,
@@ -40,7 +40,8 @@ async def shutdown_server(
     including all camera groups and the server itself.
 
     Returns:
-        JSON response confirming shutdown initiation
+        JSON response confirming shutdown initiation; with `camera_close_seconds` while skellycam's part of a check
+        runs, the longest time the exit can take to close its cameras (a kill loses their restore)
     """
     logger.info(f"Shutdown requested via API - {request.url}")
     from skellytracker import note_exit_requested
@@ -49,12 +50,18 @@ async def shutdown_server(
 
     # The server supervisor observes this flag and runs graceful shutdown.
     await close_cameras_before_exit(request.app)
+    from freemocap.app.freemocap_application import get_freemocap_app
+    try:
+        camera_close_seconds = get_freemocap_app().quick_checks.camera_close_seconds
+    except RuntimeError:  # no application, so no check (the router served on its own, as in tests)
+        camera_close_seconds = None
     request.app.state.global_kill_flag.value = True
     logger.info("Requested server shutdown")
     return JSONResponse(
         content={
             "status": "shutdown_initiated",
-            "message": "Server shutting down. Goodbye! 👋"
+            "message": "Server shutting down. Goodbye! 👋",
+            **({} if camera_close_seconds is None else {"camera_close_seconds": camera_close_seconds}),
         },
         status_code=200
     )

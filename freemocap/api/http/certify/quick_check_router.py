@@ -48,8 +48,21 @@ def admitted(kind: str):
     return _admission(lambda request: kind)
 
 
-# The skellycam routes that start work; closing, stopping, pausing and detecting stay allowed.
-_CAMERA_STARTS = {"/camera/group/apply": "cameras", "/camera/group/all/record/start": "recording"}
+# The skellycam routes that start work; closing, stopping and pausing stay allowed. A Detect activates the cameras, so
+# the start check and the full benchmark refuse it (ADR-D5NG; `QuickCheckManager.refuse_pipeline_start`).
+_CAMERA_STARTS = {"/camera/group/apply": "cameras", "/camera/group/all/record/start": "recording",
+                  "/camera/detect": "detect"}
+
+
+def _refuse_hung_cameras(app) -> None:
+    """ADR-D5NG: refuse the start check and the full benchmark while skellycam keeps a camera whose mode read hung. The only
+    read of `hung_camera_ids`, a plain field of skellycam's manager and not a decided host API field: read, never set."""
+    hung = sorted(str(camera_id) for camera_id in app.camera_group_manager.hung_camera_ids)
+    if hung:
+        raise HTTPException(status_code=409, detail={
+            "code": "camera-not-responding", "camera_ids": hung,
+            "message": f"A camera stopped responding ({', '.join(hung)}). Replug it. If the check is still refused, "
+                       "start FreeMoCap again."})
 camera_starts_admitted = _admission(lambda request: next(
     (kind for path, kind in _CAMERA_STARTS.items() if request.url.path.endswith(path)), None))
 
@@ -214,7 +227,8 @@ class StartCheckRequest(BaseModel):
 
 
 @quick_check_router.post("/start_check", status_code=202, responses={
-    409: {"description": "`pipelines-running` (with `gpu_held_by`: any work, not only pipelines) or `quick-check-running`"}})
+    409: {"description": "`pipelines-running` (with `gpu_held_by`: any work, not only pipelines), `quick-check-running` "
+                         "or `camera-not-responding` (with `camera_ids`)"}})
 def start_start_check(request: Request, body: StartCheckRequest | None = None) -> QuickCheckRunState:
     """Start the quick check of this machine: skellycam's camera check, freemocap's own checks, then skellytracker's
     quick check of every GPU EP with no reviewed row (field-test EPs included), in a child process. Refused like a quick check; stop it with
@@ -224,6 +238,7 @@ def start_start_check(request: Request, body: StartCheckRequest | None = None) -
     seconds = sum(plan.seconds_estimate for plan in _plans())
     client = request.client.host if request.client else None
     app = get_freemocap_app()
+    _refuse_hung_cameras(app)
     try:
         run = app.quick_checks.start(pair=None, detector_type=_DEFAULTS.detector_type, rtmpose_model_name=None,
                                      seconds_estimate=seconds, holds=app.pipeline_holds,
@@ -252,8 +267,8 @@ class FullBenchmarkRequest(BaseModel):
 
 
 @quick_check_router.post("/full_benchmark", status_code=202, responses={
-    409: {"description": "`downloads-changed`, `start-check-not-passed`, `pipelines-running` (with `gpu_held_by`) or "
-                         "`quick-check-running`"}})
+    409: {"description": "`downloads-changed`, `start-check-not-passed`, `pipelines-running` (with `gpu_held_by`), "
+                         "`quick-check-running` or `camera-not-responding` (with `camera_ids`)"}})
 def start_full_benchmark(body: FullBenchmarkRequest) -> QuickCheckRunState:
     """Start every package's level full in a child process, once the start check passed on this system. Refused like the
     start check, and every start of work is refused while it runs; stop it with `DELETE /certify/quick_check`. Follow it
@@ -269,6 +284,7 @@ def start_full_benchmark(body: FullBenchmarkRequest) -> QuickCheckRunState:
         raise HTTPException(status_code=409, detail={
             "code": "downloads-changed", "message": f"The full benchmark now needs a download you did not agree to "
                                                    f"({', '.join(unlisted)}); check the downloads and start again."})
+    _refuse_hung_cameras(app)
     try:
         run = app.quick_checks.start(pair=None, detector_type=_DEFAULTS.detector_type, rtmpose_model_name=None,
                                      seconds_estimate=sum(plan["seconds_estimate"] for plan in plans),

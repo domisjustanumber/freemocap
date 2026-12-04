@@ -42,6 +42,7 @@ These entries are `accepted`.
 | [W3V7](entries/W3V7-other-systems-only-through-certify.md) | Other systems only through certify: rule, skill `verify-on-other-systems`, check `check_other_systems.py` | accepted |
 | [J8XF](entries/J8XF-hands-only-realtime-pipeline.md) | Hands-only realtime pipeline: hand type, `{side}_hand/` names, hand-only mapping, pairing across track breaks | accepted |
 | [2VH5](entries/2VH5-pr-target-development-and-one-pr-for-the-sidecar-branch.md) | PR target is `development`; the branch `dom/sidecars-pipelines-jpegs` is one PR | accepted |
+| [VW2S](entries/VW2S-upright-images-for-calibration-and-tracking-and-no-v2-alpha-takes.md) | Upright images for calibration and tracking in both paths; no v2 alpha takes | accepted |
 
 ### Evidence
 

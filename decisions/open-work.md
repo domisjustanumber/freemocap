@@ -146,7 +146,8 @@ records.
       the new ring starts at frame 0. The stop text "Start real-time processing again" is then wrong. The repair
       waits for `first_group_frame` or `ring_generation` of skellycam;
     - the UI shows "<node> exited with code 1" and not the advice;
-  - the reader of the new take for the posthoc pipelines and the playback bundle, which skellycam will give;
+  - the reader of the new take for the posthoc pipelines and the playback bundle, which skellycam will give.
+    With it: upright reads and no v2 alpha code ([ADR-VW2S](entries/VW2S-upright-images-for-calibration-and-tracking-and-no-v2-alpha-takes.md));
   - the play of a new take in the UI with the player engine of skellycam, as a shared package;
   - a camera restart ends realtime processing until the user starts it again (owner, 2026-12-02). An automatic
     rebuild is possible when skellycam publishes its ring generation;

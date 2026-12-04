@@ -59,7 +59,7 @@ freemocap-stream = { path = "packages/freemocap-stream", editable = true }
 [tool.freemocap.workspace.sources]
 skellycam = { git = "https://github.com/domisjustanumber/skellycam", branch = "dom/native-jpeg" }
 skellytracker = { git = "https://github.com/domisjustanumber/skellytracker", branch = "dom/sidecars-pipelines-jpegs" }
-skellyforge = { git = "https://github.com/freemocap/skellyforge", branch = "development" }
+skellyforge = { git = "https://github.com/domisjustanumber/skellyforge", branch = "dom/deps-bump" }
 freemocap_blender_addon = { git = "https://github.com/freemocap/freemocap_blender_addon", branch = "development" }
 skellylogs = { git = "https://github.com/freemocap/skellylogs" }
 skellypings = { git = "https://github.com/freemocap/skellypings" }

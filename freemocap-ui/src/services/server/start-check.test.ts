@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {CERTIFICATION_TEXT} from './certification-hand-in';
 import {quickCheckProgressText} from './execution-providers';
-import {planLines, requestStartCheck, requestStartCheckPlan, START_CHECK_TEXT, startCheckRowStatus, startResultLines} from './start-check';
+import {planLines, requestStartCheck, requestStartCheckPlan, START_CHECK_PACKAGES, START_CHECK_TEXT, startCheckRowStatus, startResultLines} from './start-check';
 
 test('each package\'s plan is one line with its checks, estimate, downloads and changes', () => {
     assert.deepEqual(planLines([
@@ -74,6 +74,17 @@ test("each package's status cell follows the current run, else how its part of t
     // An EP pair's quick check (a run with items) is not the start check: the rows keep the last start check's results.
     assert.deepEqual(startCheckRowStatus(packages, {...run, items: [{execution_provider: 'dml'}]}, []).map(row => row.text), ['Waiting', 'Waiting']);
     assert.ok(Object.values(START_CHECK_TEXT).every(text => !/machine/.test(text)), 'this dialog says "system"');
+});
+
+test('skellycam runs first: its row runs before the others wait, and a failed row names the raw check', () => {
+    const run = {level: 'quick', items: [], state: 'running', done: 0, total: 3, package: 'skellycam'};
+    assert.deepEqual(startCheckRowStatus(START_CHECK_PACKAGES, run, []).map(row => row.kind), ['running', 'waiting', 'waiting']);
+    assert.deepEqual(startCheckRowStatus(START_CHECK_PACKAGES, {...run, package: 'freemocap'}, []).map(row => row.kind),
+        ['done', 'running', 'waiting']);
+    assert.deepEqual(startCheckRowStatus(START_CHECK_PACKAGES, undefined, [
+        {package: 'skellycam', result: 'fail', reason: 'cam.media-foundation.046d-085c.0:rate'},
+        {package: 'freemocap', result: 'pass'}, {package: 'skellytracker', result: 'pass'}]).map(row => row.text),
+    ['Failed: cam.media-foundation.046d-085c.0:rate', 'Passed', 'Passed']);
 });
 
 test('a running full benchmark is named as such in its progress and the record line; the quick wording stays', () => {

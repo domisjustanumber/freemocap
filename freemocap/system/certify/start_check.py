@@ -3,14 +3,15 @@
 The UI needs it while freemocap's OS-level item has no reviewed row and no local quick pass for the current version set
 (freemocap, skellycam, skellytracker), some package's quick plan has a check to run (report format 2.6: `total` above 0),
 and no start check finished in this server session (decision 14: any finished check, pass or fail, releases the UI; a
-cancel does not). skellycam's `certify()` is not built, so only freemocap's item
-counts; GPU EPs never do (decision 15).
+cancel does not). Only freemocap's item counts; skellycam's and skellytracker's results never keep the UI locked, and
+GPU EPs never do (decision 15).
 
-`run_start_check` runs in the quick check's spawn child: freemocap's own checks, then skellytracker's `certify("quick")`
-with no EP named (every GPU EP with no reviewed row, the field-test ones included: a pass is their opt-in, decision 17).
-A pass of freemocap's checks is recorded under `<base data folder>/certify/start-check.json`, and so is a start check
-that crashed in freemocap's own part (`crash_record.recover`). `run_full_check` runs the
-full benchmark in the same child, every package's level full in turn.
+`run_start_check` runs in the quick check's spawn child: skellycam's `certify("quick")` (it opens each detected camera
+and records a test take), freemocap's own checks, then skellytracker's `certify("quick")` with no EP named (every GPU EP
+with no reviewed row, the field-test ones included: a pass is their opt-in, decision 17). A pass of freemocap's checks is
+recorded under `<base data folder>/certify/start-check.json`, and so is a start check that crashed in freemocap's own
+part (`crash_record.recover`). `run_full_check` runs the full benchmark in the same child, every package's level full in
+turn. skellycam keeps no reports, so freemocap keeps them in its hand-in list (`keep_report`).
 """
 import importlib.metadata
 import json
@@ -114,27 +115,41 @@ def _write_record(entry: dict) -> None:
 
 
 def run_start_check(progress, cancel, *, ui_remote: bool | None, blender_exe_path: str | None = None, own_certify=None,
-                    certify=None) -> tuple:
+                    certify=None, camera_certify=None) -> tuple:
     """Each package's quick check in turn; `("start", ((package, result, reason), ...))`. A module that raises is
-    `error` with the exception class name; after a cancel the next module is `not-run` with `cancelled`. Both get the
+    `error` with the exception class name; after a cancel the next module is `not-run` with `cancelled`. Each gets the
     shared test media folder; the quick level downloads and writes nothing in it, and skellytracker reads its own frames
-    file when the folder does not hold it (format 2.8)."""
-    from freemocap.certification import certify as freemocap_certify, module_result
+    file when the folder does not hold it (format 2.8). skellycam's test takes go to `<base data folder>/certify`."""
+    from freemocap.certification import certify as freemocap_certify, keep_report, module_result
+    from freemocap.system.certify.relay import certify_folder
     from freemocap.system.default_paths import get_test_media_dir
     media = get_test_media_dir()
     results = []
-    try:
-        report = (own_certify or freemocap_certify)("quick", progress, cancel, ui_remote=ui_remote,
-                                                 blender_exe_path=blender_exe_path, test_media_dir=media)
-        results.append(("freemocap", *module_result(report)))
-        if results[0][1] == "pass":
-            record_pass(report)
-        elif results[0][1] == "fail":  # its first failed check (owner, Q80); skellytracker's failures write no marker
-            record_crash(results[0][2])
+    try:  # skellycam's result writes no marker and keeps no lock, as skellytracker's (ADR-7RFY)
+        if camera_certify is None:
+            from skellycam import certify as camera_certify
+        report = camera_certify("quick", progress, cancel, test_media_dir=media, recording_folder=str(certify_folder()))
+        keep_report(report)
+        results.append(("skellycam", *module_result(report)))
     except Exception as error:  # noqa: BLE001 - the class name only: an error text can hold a path
-        logger.exception("freemocap's own quick check raised")
-        results.append(("freemocap", "error", type(error).__name__))
-        record_crash(type(error).__name__)  # as a `fail` (coordinator's reading of Q80)
+        logger.exception("skellycam's quick check raised")
+        results.append(("skellycam", "error", type(error).__name__))
+    if cancel.is_set():
+        results.append(("freemocap", "not-run", "cancelled"))
+    else:
+        try:
+            report = (own_certify or freemocap_certify)("quick", progress, cancel, ui_remote=ui_remote,
+                                                     blender_exe_path=blender_exe_path, test_media_dir=media)
+            own = module_result(report)
+            results.append(("freemocap", *own))
+            if own[0] == "pass":
+                record_pass(report)
+            elif own[0] == "fail":  # its first failed check (owner, Q80); the other packages' failures write no marker
+                record_crash(own[1])
+        except Exception as error:  # noqa: BLE001 - the class name only: an error text can hold a path
+            logger.exception("freemocap's own quick check raised")
+            results.append(("freemocap", "error", type(error).__name__))
+            record_crash(type(error).__name__)  # as a `fail` (coordinator's reading of Q80)
     if cancel.is_set():
         results.append(("skellytracker", "not-run", "cancelled"))
     else:
@@ -167,17 +182,25 @@ def full_result(report: dict) -> tuple[str, str | None, tuple[str, ...]]:
 
 
 def run_full_check(progress, cancel, *, remove_data: bool, blender_exe_path: str | None = None, own_certify=None,
-                   certify=None) -> tuple:
-    """Each package's level full in the run order (fifth grilling): skellycam (not built; it will run first), skellytracker,
-    then freemocap; `("full", ((package, result, reason, reported_only), ...))` (`full_result`). Each gets the shared test media folder and nothing that
+                   certify=None, camera_certify=None) -> tuple:
+    """Each package's level full in the run order (fifth grilling): skellycam, skellytracker, then freemocap;
+    `("full", ((package, result, reason, reported_only), ...))` (`full_result`). Each gets the shared test media folder and nothing that
     overrides its own staging. A package whose full plan has no check does not run; after a cancel each later package is
     `not-run` with `cancelled`. `remove_data`: the person's choice to remove the benchmark data after a successful run;
     freemocap, which runs last, gets it only when every earlier package succeeded (skellytracker downloads and keeps
     nothing, and reads its own frames file when the shared folder does not hold one). `blender_exe_path`: the path chosen in Blender settings, for
     freemocap's Blender export (None: the best guess)."""
-    from freemocap.certification import certify as freemocap_certify, certify_plan
+    from freemocap.certification import certify as freemocap_certify, certify_plan, keep_report
+    from freemocap.system.certify.relay import certify_folder
     from freemocap.system.default_paths import get_test_media_dir
     media = get_test_media_dir()
+
+    def camera(level, progress, cancel):
+        from skellycam import certify as skellycam_certify
+        report = (camera_certify or skellycam_certify)(level, progress, cancel, test_media_dir=media,
+                                                        recording_folder=str(certify_folder()))
+        keep_report(report)
+        return report
 
     def tracker(level, progress, cancel):
         from skellytracker import certify as skellytracker_certify
@@ -189,7 +212,7 @@ def run_full_check(progress, cancel, *, remove_data: bool, blender_exe_path: str
                                                   blender_exe_path=blender_exe_path, remove_data=remove_data and succeeded)
 
     results = []
-    for package, run in (("skellytracker", tracker), ("freemocap", own)):
+    for package, run in (("skellycam", camera), ("skellytracker", tracker), ("freemocap", own)):
         if cancel.is_set():
             results.append((package, "not-run", "cancelled"))
             continue

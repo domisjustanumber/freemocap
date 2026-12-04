@@ -52,6 +52,11 @@ logger = logging.getLogger(__name__)
 
 STATUS_REFRESH_SECONDS = 5.0  # the store can also change outside a check (a CLI check, an install, unclean exits)
 CANCEL_GRACE_SECONDS = 5.0  # a set cancel stops certify()'s own child within about a second, then it writes its report
+# While skellycam's certify() runs, a stop waits for its return: it restores the camera controls in the calling process,
+# and a kill loses that restore. skellycam's bound is 38 s + 14.5 s for each checked camera; shortcut: sized for 8
+# cameras, as the camera count is not known here. The kill after it stays as the last resort; the owner decides it
+# (ADR-7RFY).
+CAMERA_CANCEL_GRACE_SECONDS = 38 + 14.5 * 8
 # The starts refused while the start check is required (claim kinds), with their words in the refusal.
 START_CHECK_GATED = {"cameras": "cameras", "realtime": "processing", "posthoc": "processing"}
 
@@ -181,7 +186,7 @@ def _report_result(report: dict) -> tuple[str, str | None]:
 def _end_orphan() -> None:
     """The backend died: end now with certify()'s own children and write no report. The backend's crash record becomes
     the run's one report at the next launch; a cancel here would write a second, `cancelled` one. A running certify()
-    of either package got `abandon` first (`_abandonable`), so its clean-up ran unless it outlived the grace."""
+    of each package got `abandon` first (`_abandonable`), so its clean-up ran unless it outlived the grace."""
     import psutil
     try:
         for child in psutil.Process().children(recursive=True):
@@ -191,15 +196,18 @@ def _end_orphan() -> None:
     os._exit(1)
 
 
-def _abandonable(certify, abandon: threading.Event, running: threading.Event):
+def _abandonable(certify, abandon: threading.Event, *running: threading.Event):
     """`certify` given `abandon` (format 1.6.0, 2.4): while it runs, a backend's death sets `abandon` instead of ending the
-    child at once, so the run stops its sessions as for a cancel and writes nothing; then the child ends."""
+    child at once, so the run stops its sessions as for a cancel and writes nothing; then the child ends. Each of
+    `running` is set while it runs."""
     def run(*args, **options):
-        running.set()
+        for event in running:
+            event.set()
         try:
             return certify(*args, abandon=abandon, **options)
         finally:
-            running.clear()
+            for event in running:
+                event.clear()
             if abandon.is_set():
                 _end_orphan()
     return run
@@ -216,14 +224,15 @@ class QuickCheckJob(BaseNode):
     level: str = "quick"
     packages: dict = field(default_factory=dict)  # level full: each package's newest progress message
     cancelled: dict = field(default_factory=dict)  # level full: each package's checks that had not ended at the cancel
+    package: str | None = None  # the package of the newest progress message taken
 
     @classmethod
     def create(cls, *, pair: CertificationPair | None, detector_type: str, rtmpose_model_name: str | None,
                worker_registry: WorkerRegistry, global_kill_flag: Synchronized, certify=None, own_certify=None,
-               ui_remote: bool | None = None, blender_exe_path: str | None = None, level: str = "quick",
-               remove_data: bool = False) -> "QuickCheckJob":
-        """`certify` and `own_certify` replace `skellytracker.certify` and freemocap's own in the child (module-level
-        functions, for tests)."""
+               camera_certify=None, ui_remote: bool | None = None, blender_exe_path: str | None = None,
+               level: str = "quick", remove_data: bool = False) -> "QuickCheckJob":
+        """`certify`, `own_certify` and `camera_certify` replace `skellytracker.certify`, freemocap's own and
+        `skellycam.certify` in the child (module-level functions, for tests)."""
         ipc = PipelineIPC.create(global_kill_flag=global_kill_flag, heartbeat_timestamp=worker_registry.heartbeat_timestamp)
         progress_queue: multiprocessing.queues.Queue = multiprocessing.Queue()
         result_queue: multiprocessing.queues.Queue = multiprocessing.Queue()
@@ -236,7 +245,8 @@ class QuickCheckJob(BaseNode):
             kwargs=dict(ipc=ipc, execution_provider=pair and pair.execution_provider, device_key=pair and pair.device_key,
                         detector_type=detector_type, rtmpose_model_name=rtmpose_model_name,
                         progress_pub=progress_queue, result_pub=result_queue, cancel=cancel, certify=certify,
-                        own_certify=own_certify, ui_remote=ui_remote, blender_exe_path=blender_exe_path, level=level,
+                        own_certify=own_certify, camera_certify=camera_certify, ui_remote=ui_remote,
+                        blender_exe_path=blender_exe_path, level=level,
                         remove_data=remove_data))
         return cls(shutdown_self_flag=shutdown_self_flag, worker=worker, pair=pair, progress_subscription=progress_queue,
                    result_subscription=result_queue, cancel=cancel, level=level)
@@ -244,14 +254,20 @@ class QuickCheckJob(BaseNode):
     @staticmethod
     def _run(*, ipc: PipelineIPC, execution_provider: str | None, device_key: str | None, detector_type: str,
              rtmpose_model_name: str | None, progress_pub, result_pub, cancel, shutdown_self_flag: Synchronized,
-             certify=None, own_certify=None, ui_remote: bool | None = None, blender_exe_path: str | None = None,
-             level: str = "quick", remove_data: bool = False) -> None:
-        abandon, running = threading.Event(), threading.Event()
+             certify=None, own_certify=None, camera_certify=None, ui_remote: bool | None = None,
+             blender_exe_path: str | None = None, level: str = "quick", remove_data: bool = False) -> None:
+        # skellycam's camera processes refuse a fork, and a spawn child takes this method from its parent; this child
+        # itself forks on Linux (see `create`)
+        multiprocessing.set_start_method("spawn", force=True)
+        abandon, running, cameras = threading.Event(), threading.Event(), threading.Event()  # cameras: skellycam's runs
         from freemocap.certification import certify as freemocap_certify
         own_certify = _abandonable(own_certify or freemocap_certify, abandon, running)
         if certify is None:
             from skellytracker import certify
         certify = _abandonable(certify, abandon, running)
+        if camera_certify is None:
+            from skellycam import certify as camera_certify
+        camera_certify = _abandonable(camera_certify, abandon, running, cameras)
 
         def watch() -> None:  # a stop or the backend's exit sets the cancel that certify() polls; its death abandons the run
             parent = multiprocessing.parent_process()
@@ -263,7 +279,8 @@ class QuickCheckJob(BaseNode):
                     abandoned = time.monotonic()
                     abandon.set()
                 # with no certify() running (between packages) it ends at once; a running one gets the cancel's grace
-                if abandoned is not None and (not running.is_set() or time.monotonic() - abandoned > CANCEL_GRACE_SECONDS):
+                grace = CAMERA_CANCEL_GRACE_SECONDS if cameras.is_set() else CANCEL_GRACE_SECONDS
+                if abandoned is not None and (not running.is_set() or time.monotonic() - abandoned > grace):
                     _end_orphan()
                 if not cancel.is_set() and (shutdown_self_flag.value or not ipc.should_continue):
                     cancel.set()
@@ -282,12 +299,13 @@ class QuickCheckJob(BaseNode):
             if level == "full":
                 from freemocap.system.certify.start_check import run_full_check
                 publish(run_full_check(progress_pub.put, cancel, remove_data=remove_data,
-                                       blender_exe_path=blender_exe_path, own_certify=own_certify, certify=certify))
+                                       blender_exe_path=blender_exe_path, own_certify=own_certify, certify=certify,
+                                       camera_certify=camera_certify))
                 return
             if execution_provider is None:
                 from freemocap.system.certify.start_check import run_start_check
                 publish(run_start_check(progress_pub.put, cancel, ui_remote=ui_remote, blender_exe_path=blender_exe_path,
-                                        own_certify=own_certify, certify=certify))
+                                        own_certify=own_certify, certify=certify, camera_certify=camera_certify))
                 return
             from freemocap.core.tracking.pipeline_runs import load_detector_pipeline
             report = certify("quick", progress_pub.put, cancel, execution_providers=[execution_provider],
@@ -307,6 +325,7 @@ class QuickCheckJob(BaseNode):
             except (Empty, OSError, ValueError):
                 return latest
             self.progress_received += 1
+            self.package = latest.get("package")
             if self.level == "full":
                 self.packages[latest.get("package")] = latest
 
@@ -317,12 +336,14 @@ class QuickCheckJob(BaseNode):
             return None
 
     def end(self) -> None:
-        """Cancel, give certify() time to stop its own children and write its report, then end the process tree."""
+        """Cancel, give certify() time to stop its own children and write its report, then end the process tree. skellycam
+        runs first, so before another package's progress its part can run, with its longer grace."""
         # A child that died while its watch thread held the Event's lock makes `set()` block forever; a dead child needs
         # no cancel. shortcut: a death between this check and `set()` can still block; a timed lock would close that gap.
         if self.worker.is_alive():
             self.cancel.set()
-        self.worker.join(timeout=CANCEL_GRACE_SECONDS)
+        cameras = self.pair is None and self.package in (None, "skellycam")
+        self.worker.join(timeout=CAMERA_CANCEL_GRACE_SECONDS if cameras else CANCEL_GRACE_SECONDS)
         if self.worker.is_alive() and self.worker.pid is not None:
             import psutil
             try:
@@ -373,6 +394,7 @@ class QuickCheckManager:
     read_status: object = read_status_parts
     certify: object = None  # tests only: a module-level stand-in for `skellytracker.certify`
     own_certify: object = None  # tests only: a module-level stand-in for freemocap's own `certify`
+    camera_certify: object = None  # tests only: a module-level stand-in for `skellycam.certify`
     start_results: tuple[StartCheckResult, ...] = ()  # how the last start check of this server session ended
     start_released: bool = False  # a start check ended other than by a cancel in this server session (decision 14)
     full_results: tuple[StartCheckResult, ...] = ()  # how the last full benchmark of this server session ended
@@ -520,7 +542,8 @@ class QuickCheckManager:
             try:  # the spawn is outside the admission lock; the run set above refuses other starts meanwhile
                 job = QuickCheckJob.create(pair=pair, detector_type=detector_type, rtmpose_model_name=rtmpose_model_name,
                                            worker_registry=self.worker_registry, global_kill_flag=self.global_kill_flag,
-                                           certify=self.certify, own_certify=self.own_certify, ui_remote=ui_remote,
+                                           certify=self.certify, own_certify=self.own_certify,
+                                           camera_certify=self.camera_certify, ui_remote=ui_remote,
                                            blender_exe_path=blender_exe_path, level=level, remove_data=remove_data)
                 job.start()
             except BaseException:

@@ -192,7 +192,14 @@ def test_the_benchmark_session_reads_the_post_hoc_timings_as_the_dataset_tools_d
 
 
 def test_the_full_check_passes_the_test_media_folder_and_the_clean_up_choice_only_after_earlier_success(bench):
+    from freemocap.system.certify.relay import certify_folder
     calls = []
+
+    def camera(result="pass"):  # skellycam's level full runs first (ADR-7RFY); a stand-in, so that no camera opens
+        def certify(level, progress, cancel, **options):
+            calls.append(("skellycam", options))
+            return {"checks": [{"name": "detect", "result": result}], "evidence": {"reasons": []}}
+        return certify
 
     def tracker(result):
         def certify(level, progress, cancel, **options):
@@ -205,11 +212,13 @@ def test_the_full_check_passes_the_test_media_folder_and_the_clean_up_choice_onl
         return {"checks": [{"name": "recording", "result": "pass"}], "evidence": {"reasons": []}}
 
     media = str(bench.media)
-    for result, removes in (("pass", True), ("fail", False)):
+    for camera_result, result, removes in (("pass", "pass", True), ("pass", "fail", False), ("fail", "pass", False)):
         calls.clear()
         start_check.run_full_check(lambda message: None, multiprocessing.Event(), remove_data=True, own_certify=own,
-                                   certify=tracker(result), blender_exe_path="C:/chosen/blender.exe")
-        assert calls == [("skellytracker", {"test_media_dir": media}),  # the Blender path chosen in settings is freemocap's
+                                   certify=tracker(result), camera_certify=camera(camera_result),
+                                   blender_exe_path="C:/chosen/blender.exe")
+        assert calls == [("skellycam", {"test_media_dir": media, "recording_folder": str(certify_folder())}),
+                         ("skellytracker", {"test_media_dir": media}),  # the Blender path chosen in settings is freemocap's
                          ("freemocap", {"test_media_dir": media, "blender_exe_path": "C:/chosen/blender.exe",
                                         "remove_data": removes})]
     assert not any(bench.media.glob("*.zip")), "nothing copied there: skellytracker reads its own frames file instead"
@@ -226,13 +235,13 @@ def test_the_full_check_passes_the_test_media_folder_and_the_clean_up_choice_onl
 
     calls.clear()
     assert start_check.run_full_check(lambda message: None, multiprocessing.Event(), remove_data=True, own_certify=own,
-                                      certify=reported) == ("full", (
-        ("skellytracker", "pass", None, ("cpu:pipeline-6", "dml@1-2-0:jpeg", "dml@1-2-0:jpeg:gpu_decode.baseline_420")),
+                                      certify=reported, camera_certify=camera()) == ("full", (
+        ("skellycam", "pass", None, ()), ("skellytracker", "pass", None, ("cpu:pipeline-6", "dml@1-2-0:jpeg", "dml@1-2-0:jpeg:gpu_decode.baseline_420")),
         ("freemocap", "pass", None, ())))
     assert calls[-1][0] == "freemocap" and calls[-1][1]["remove_data"] is True
     # a failed video check still fails the package, which then lists no check apart
     assert start_check.run_full_check(lambda message: None, multiprocessing.Event(), remove_data=True, own_certify=own,
-                                      certify=video)[1][0] == ("skellytracker", "fail", "dml@1-2-0:video", ())
+                                      certify=video, camera_certify=camera())[1][1] == ("skellytracker", "fail", "dml@1-2-0:video", ())
 
 
 class _Response:

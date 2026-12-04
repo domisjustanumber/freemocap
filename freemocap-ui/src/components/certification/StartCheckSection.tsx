@@ -84,6 +84,7 @@ export function StartCheckSection() {
             })}
             </tbody>
         </table>
+        <p className="text sm text-gray">{START_CHECK_TEXT.cameras}</p>
         <div className="flex flex-row gap-2">
             <ButtonSm text={CERTIFICATION_TEXT.startNow} textColor="text-white" className="primary accent" onClick={run}/>
             <span style={{visibility: running ? 'visible' : 'hidden'}}>

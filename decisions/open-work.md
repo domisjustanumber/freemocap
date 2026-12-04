@@ -91,9 +91,9 @@ records.
   terminal; and the renderer ignores the Electron menu actions while `appLocked`. The owner must choose
   ([ADR-YZC3](entries/YZC3-start-check-required-run-and-lock.md) item 5).
 - **Q60 and Q70** are open. The checkpoint does not record their text.
-- **Duties from the overlap list of skellycam**, accepted by the coordinator only: close the camera groups before
-  each certify run; ask for the macOS camera permission before the run; show "Camera <name>: wedged, please
-  replug" from a `cleanup` row `release:<camera>`. None is built.
+- **Duties from the overlap list of skellycam**, accepted by the coordinator only: ask for the macOS camera
+  permission before the run; show "Camera <name>: wedged, please replug" from a `cleanup` row `release:<camera>`.
+  Neither is built. An open camera group refuses the check ([ADR-7RFY](entries/7RFY-skellycam-checkout-and-its-certify-in-the-start-check.md)).
 - **Test isolation.** The owner decides items 2 to 6 of
   [ADR-ENY6](entries/ENY6-test-isolation-for-certification.md).
 - **Smaller choices of the sessions.** The name `FREEMOCAP_TEST_MEDIA_DIR`; the value 300 of `BENCHMARK_FRAMES`,
@@ -120,7 +120,7 @@ records.
   - nothing goes to a recording. A posthoc hands-only path does not exist;
   - two hands of one side can swap when both tracks break in the same frame.
 - **Migration to the new skellycam.** freemocap installs the new skellycam
-  ([ADR-7QDQ](entries/7QDQ-skellycam-from-the-integration-checkout.md)) and reads its frame rings. The fast suite passes. Not done:
+  ([ADR-7RFY](entries/7RFY-skellycam-checkout-and-its-certify-in-the-start-check.md)) and reads its frame rings. The fast suite passes. Not done:
   - the first run with real cameras passed on 2026-12-02 (3 cameras, preview, realtime processing, one recording,
     skellycam `ecd397795`, skellytracker `899b52f3`). Nobody was in view, so it did not check a skeleton. It found
     these faults of freemocap:
@@ -168,9 +168,15 @@ records.
     and 8 changed schemas of skellycam, and each needs an entry in the operations ledger;
   - `test_pipeline_timing.py::test_maybe_flush_publishes_and_clears` failed one time in a full run and passed
     alone (a timing race of a queue).
-- **skellycam's part**: its quick and full checks, the camera check for each model and the check at the first open
-  of an unchecked camera ([ADR-WKC0](entries/WKC0-quick-level-budget-and-session-checks.md) item 8). It waits for a
-  green skellycam commit with `skellycam.certify`.
+- **skellycam's part** ([ADR-7RFY](entries/7RFY-skellycam-checkout-and-its-certify-in-the-start-check.md)) is built.
+  Not done:
+  - the first start check with real cameras (owner), and a green skellycam commit (4TK3 item 8);
+  - the check at the first open of an unchecked camera (6YY0 item 8); the questions after the run (`answers`);
+  - the owner decides the kill after `CAMERA_CANCEL_GRACE_SECONDS`, and the Electron kill at 10 s during the run;
+  - a Detect of the server during a check activates the cameras that certify streams (skellycam S5, [NV]);
+  - certify does not know the hung cameras of the server (skellycam S3);
+  - the certify child forks on Linux; only its children use `spawn` [NV];
+  - the texts of the reasons `not-built` and `cameras-busy`; a skellycam report in a report file is not tested.
 - **Passive record** (evidence from normal use). The owner wants it in the pre-release. freemocap's part (the opt-in
   question, the run at idle after a recording, the idle notice) waits until skellycertify defines the record and
   skellytracker has an interface. The disagreement warning with the CPU re-run waits for it too.

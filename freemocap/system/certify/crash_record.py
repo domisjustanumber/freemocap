@@ -107,7 +107,8 @@ def recover(record: dict, exit_code: int | None = None) -> str | None:
         if crashed is not None and (record.get("level") == "quick" or crashed.endswith((":probe", ":video"))):
             record_provider_failure(crashed)
         message = record.get("message") if isinstance(record.get("message"), dict) else {}
-        if record.get("level") == "quick" and record.get("pair") is None and                 (message.get("package") or "freemocap") == "freemocap":  # the start check, in freemocap's own part
+        # the start check, in freemocap's own part; with no message yet it was in skellycam's, which runs first
+        if record.get("level") == "quick" and record.get("pair") is None and message.get("package") == "freemocap":
             from freemocap.system.certify.start_check import record_crash
             record_crash(crashed)
     except Exception:  # noqa: BLE001

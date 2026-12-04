@@ -173,22 +173,25 @@ class PackagePlan(BaseModel):
     risks: list[str] = Field(description="One fixed sentence for each thing the run can do to a device; empty at quick.")
     downloads: list[dict]
     system_changes: list[str]
-    checks: list[str] = Field(description="The checks it runs: freemocap's check names, skellytracker's EP check names.")
+    checks: list[str] = Field(description="The checks it runs: skellycam's camera check names, freemocap's check names, "
+                              "skellytracker's EP check names.")
 
 
 class StartCheckPlan(BaseModel):
-    packages: list[PackagePlan] = Field(description="Each package's plan in its run order (skellycam's are not built).")
+    packages: list[PackagePlan] = Field(description="Each package's plan in its run order.")
 
 
 def _raw_plans(level: str, blender_exe_path: str | None = None) -> tuple[dict, ...]:
-    """Each package's plan in its run order: freemocap then skellytracker at quick, skellytracker then freemocap at full."""
+    """Each package's plan in its run order: skellycam, freemocap, then skellytracker at quick; skellycam, skellytracker,
+    then freemocap at full."""
+    import skellycam
     import skellytracker
     from freemocap.certification import certify_plan
     if level == "quick":
-        return certify_plan(level), skellytracker.certify_plan(level)
+        return skellycam.certify_plan(level), certify_plan(level), skellytracker.certify_plan(level)
     from freemocap.system.default_paths import get_test_media_dir
     media = get_test_media_dir()  # the full run's shared test media folder (format 2.8)
-    return (skellytracker.certify_plan(level, test_media_dir=media),
+    return (skellycam.certify_plan(level), skellytracker.certify_plan(level, test_media_dir=media),
             certify_plan(level, test_media_dir=media, blender_exe_path=blender_exe_path))
 
 
@@ -213,8 +216,8 @@ class StartCheckRequest(BaseModel):
 @quick_check_router.post("/start_check", status_code=202, responses={
     409: {"description": "`pipelines-running` (with `gpu_held_by`: any work, not only pipelines) or `quick-check-running`"}})
 def start_start_check(request: Request, body: StartCheckRequest | None = None) -> QuickCheckRunState:
-    """Start the quick check of this machine: freemocap's own checks, then skellytracker's quick check of every GPU EP
-    with no reviewed row (field-test EPs included), in a child process. Refused like a quick check; stop it with
+    """Start the quick check of this machine: skellycam's camera check, freemocap's own checks, then skellytracker's
+    quick check of every GPU EP with no reviewed row (field-test EPs included), in a child process. Refused like a quick check; stop it with
     `DELETE /certify/quick_check`. Follow it in `app_state.certification.run` (no `items`); `start_results` says how it
     ended, and `start_required` turns false once it ended other than by a cancel."""
     from freemocap.app.freemocap_application import get_freemocap_app

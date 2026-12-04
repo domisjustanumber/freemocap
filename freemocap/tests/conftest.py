@@ -83,6 +83,27 @@ def no_real_download(request, monkeypatch):
     monkeypatch.setattr(catalog, "download", guarded)
 
 
+def camera_certify_refused(level, progress=None, cancel=None, **options):
+    """The stand-in for `skellycam.certify` and `certify_plan` that no test gave its own: the real ones open or list the
+    cameras of this system (ADR-7RFY). Module-level, so that a certify job's spawn child can import it."""
+    raise AssertionError("a test reached skellycam's real certify; give it a camera stand-in")
+
+
+@pytest.fixture(autouse=True)
+def no_real_camera_certify(monkeypatch):
+    """No test opens a camera through skellycam's certify, e2e and slow tests included. In this process
+    `skellycam.certify` and `skellycam.certify_plan` refuse, and each certify job that a test starts here gets the
+    refusing stand-in when the test gave no `camera_certify`. shortcut: a process that a test starts itself, which then
+    creates a job, must pass its own stand-in (see `backend_that_dies` of test_full_benchmark.py)."""
+    import skellycam
+    from freemocap.system.certify.quick_check import QuickCheckJob
+    monkeypatch.setattr(skellycam, "certify", camera_certify_refused)
+    monkeypatch.setattr(skellycam, "certify_plan", camera_certify_refused)
+    create = QuickCheckJob.create.__func__
+    monkeypatch.setattr(QuickCheckJob, "create", classmethod(lambda cls, *, camera_certify=None, **options: create(
+        cls, camera_certify=camera_certify or camera_certify_refused, **options)))
+
+
 def pytest_sessionfinish(session, exitstatus):
     """Prevent leftover multiprocessing.Queue feeder threads from hanging exit.
 

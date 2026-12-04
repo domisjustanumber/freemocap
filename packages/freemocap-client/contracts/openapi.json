@@ -3337,7 +3337,7 @@
           "Certification"
         ],
         "summary": "Start Start Check",
-        "description": "Start the quick check of this machine: freemocap's own checks, then skellytracker's quick check of every GPU EP\nwith no reviewed row (field-test EPs included), in a child process. Refused like a quick check; stop it with\n`DELETE /certify/quick_check`. Follow it in `app_state.certification.run` (no `items`); `start_results` says how it\nended, and `start_required` turns false once it ended other than by a cancel.",
+        "description": "Start the quick check of this machine: skellycam's camera check, freemocap's own checks, then skellytracker's\nquick check of every GPU EP with no reviewed row (field-test EPs included), in a child process. Refused like a quick check; stop it with\n`DELETE /certify/quick_check`. Follow it in `app_state.certification.run` (no `items`); `start_results` says how it\nended, and `start_required` turns false once it ended other than by a cancel.",
         "operationId": "start_start_check_freemocap_certify_start_check_post",
         "responses": {
           "202": {
@@ -7445,7 +7445,7 @@
             },
             "type": "array",
             "title": "Checks",
-            "description": "The checks it runs: freemocap's check names, skellytracker's EP check names."
+            "description": "The checks it runs: skellycam's camera check names, freemocap's check names, skellytracker's EP check names."
           },
           "total": {
             "type": "integer",
@@ -9530,7 +9530,7 @@
             },
             "type": "array",
             "title": "Packages",
-            "description": "Each package's plan in its run order (skellycam's are not built)."
+            "description": "Each package's plan in its run order."
           }
         },
         "type": "object",

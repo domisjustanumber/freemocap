@@ -1235,8 +1235,8 @@ export interface paths {
         put?: never;
         /**
          * Start Start Check
-         * @description Start the quick check of this machine: freemocap's own checks, then skellytracker's quick check of every GPU EP
-         *     with no reviewed row (field-test EPs included), in a child process. Refused like a quick check; stop it with
+         * @description Start the quick check of this machine: skellycam's camera check, freemocap's own checks, then skellytracker's
+         *     quick check of every GPU EP with no reviewed row (field-test EPs included), in a child process. Refused like a quick check; stop it with
          *     `DELETE /certify/quick_check`. Follow it in `app_state.certification.run` (no `items`); `start_results` says how it
          *     ended, and `start_required` turns false once it ended other than by a cancel.
          */
@@ -3106,7 +3106,7 @@ export interface components {
             system_changes: string[];
             /**
              * Checks
-             * @description The checks it runs: freemocap's check names, skellytracker's EP check names.
+             * @description The checks it runs: skellycam's camera check names, freemocap's check names, skellytracker's EP check names.
              */
             checks: string[];
             /**
@@ -4153,7 +4153,7 @@ export interface components {
         StartCheckPlan: {
             /**
              * Packages
-             * @description Each package's plan in its run order (skellycam's are not built).
+             * @description Each package's plan in its run order.
              */
             packages: components["schemas"]["PackagePlan"][];
         };

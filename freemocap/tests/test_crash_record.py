@@ -154,10 +154,22 @@ def test_a_start_check_found_at_launch_releases_the_gated_starts(failures):
     assert start_check.start_check_needed() is start_check._has_checks()  # a new version set: asked for again
 
 
-def test_a_start_check_that_crashed_in_skellytrackers_part_is_asked_for_again(failures):
-    crash_record.write({"level": "quick", "pair": None, "created_utc": "2026-11-20T10:00:00Z", "message": RUNNING})
-    _manager()
+CAMERA = {"package": "skellycam", "kind": "quick", "state": "running", "step": {"section": None, "name": "detect"},
+          "checks": [{"section": None, "name": "detect", "result": None}], "done": 0, "total": 3, "seconds_left": None}
+
+
+@pytest.mark.parametrize("message", [RUNNING, CAMERA, None], ids=["skellytracker", "skellycam", "no-message"])
+def test_a_start_check_that_crashed_in_another_packages_part_is_asked_for_again(failures, message):
+    """skellycam runs first: a crash before any progress message is in its part, and writes no marker (ADR-7RFY)."""
+    before = _crashed_reports()
+    crash_record.write({"level": "quick", "pair": None, "created_utc": "2026-11-20T10:00:00Z", "message": message})
+    manager = _manager()
     assert not start_check.record_path().exists()
+    assert manager.start_released and not manager.start_required
+    if message is CAMERA:
+        report = _new_report(before)
+        assert report["package"]["name"] == "skellycam" and report["checks"] == [
+            {"name": "detect", "result": "fail", "reason": "crashed"}]
 
 
 def test_a_crashed_gpu_check_is_skellytrackers_failed_quick_check_of_that_pair(monkeypatch):

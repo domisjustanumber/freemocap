@@ -1,7 +1,7 @@
 """The full benchmark (fifth grilling, "Full benchmark"): its plan route for the consent step, its refusal before the start
 check passed, the lock of every start while it runs, a cancel that leaves an incomplete report in the share list, and its
-crash record at level full. Both packages' `certify` are stand-ins: nothing is downloaded and the real level full never
-runs."""
+crash record at level full. Each package's `certify` is a stand-in: nothing is downloaded, no camera opens and the real
+level full never runs."""
 import contextlib
 import multiprocessing
 import os
@@ -19,7 +19,9 @@ from skellycam.core.ipc.process_management.worker_registry import WorkerRegistry
 from freemocap import certification
 from freemocap.core.streaming.message_model import CertificationHost, CertificationItem, CertificationRun, StartCheckResult
 from freemocap.system.certify import crash_record
-from freemocap.system.certify.quick_check import CANCEL_GRACE_SECONDS, QuickCheckJob, QuickCheckManager, StartRefused, _counted, _ended, _full_rows
+from freemocap.core.streaming.message_model import CertificationPair
+from freemocap.system.certify.quick_check import (CAMERA_CANCEL_GRACE_SECONDS, CANCEL_GRACE_SECONDS, QuickCheckJob, QuickCheckManager,
+                                                  StartRefused, _counted, _ended, _full_rows)
 from freemocap.system.certify.relay import hand_in_reports, report_file_for, report_incomplete
 
 EP, DEVICE = "fake-ep", "gpu:10de:2484:0"
@@ -65,6 +67,13 @@ def tracker_marks_its_report(level, progress, cancel, **options):
         time.sleep(0.05)
     (Path(os.environ["FREEMOCAP_BASE_FOLDER"]) / "cancelled-report").write_text("written")
     return {}
+
+
+def camera_passes(level, progress, cancel, **options):
+    """skellycam's level full, which runs first: a stand-in, so that no test opens a camera (ADR-7RFY). It sends no
+    progress, so the rows stay skellytracker's and freemocap's."""
+    assert level == "full" and set(options) == {"test_media_dir", "recording_folder", "abandon"}
+    return {"checks": [{"name": "detect", "result": "pass"}], "evidence": {"reasons": []}}
 
 
 def own_stand_in(level, progress, cancel, **options):
@@ -125,7 +134,7 @@ def backend_that_dies(pids, certify=tracker_marks_its_report, own_certify=own_st
     flag = multiprocessing.Value("b", False)
     job = QuickCheckJob.create(pair=None, detector_type="rtmpose", rtmpose_model_name=None, global_kill_flag=flag,
                                worker_registry=WorkerRegistry(global_kill_flag=flag, worker_mode=WorkerMode.PROCESS),
-                               certify=certify, own_certify=own_certify, level="full")
+                               certify=certify, own_certify=own_certify, camera_certify=camera_passes, level="full")
     job.start()
     while job.progress_subscription.get(timeout=120).get("package") != package:  # that certify() runs
         pass
@@ -154,7 +163,7 @@ def _manager(certify, needed=False):
     items = (CertificationItem(execution_provider=EP, label="Fake EP", device_key=DEVICE, device_name="GPU 1"),)
     return QuickCheckManager(global_kill_flag=flag, worker_registry=WorkerRegistry(global_kill_flag=flag, worker_mode=WorkerMode.PROCESS),
                              read_status=lambda: (CertificationHost(), items, None, ()), read_start_needed=lambda: needed,
-                             certify=certify, own_certify=own_stand_in)
+                             certify=certify, own_certify=own_stand_in, camera_certify=camera_passes)
 
 
 def _start(manager, remove_data=True):
@@ -193,6 +202,11 @@ def test_the_progress_has_one_row_per_ep_and_gpu_with_its_state_and_result():
         ("freemocap", f"posthoc:{LABEL}", EP, DEVICE, "done", "pass"), ("freemocap", "posthoc:cpu", "cpu", None, "running", None),
         ("freemocap", "blender", None, None, "waiting", None)]
     assert len(own) == _counted({"checks": [{"name": name} for name in names]})[1], "a row for each counted check"
+    camera = _full_rows({"package": "skellycam", "state": "running", "step": {"name": "detect"}, "checks": [
+        {"name": "detect", "result": "pass"}, {"name": "cam.media-foundation.046d-085c.0:rate", "result": None},
+        {"name": "session:exit", "result": None}]}, items)  # skellycam's checks: one row, named by the package
+    assert [(row.package, row.name, row.execution_provider, row.state) for row in camera] == [
+        ("skellycam", "skellycam", None, "running")]
 
 
 def test_the_count_of_checks_counts_what_the_plan_counts_and_never_passes_its_total():
@@ -276,7 +290,8 @@ def test_every_start_is_refused_while_it_runs_and_a_cancel_leaves_an_incomplete_
         assert [(row.name, row.state) for row in snapshot.run.rows] == [("cpu", "partly-done"), (LABEL, "running")]
         assert manager.cancel().state == "cancelling"  # the UI's lock ends at once
         _wait(manager, lambda: not manager.running)
-        assert manager.full_results == (StartCheckResult("skellytracker", "not-run", "cancelled"),
+        assert manager.full_results == (StartCheckResult("skellycam", "pass", None),
+                                        StartCheckResult("skellytracker", "not-run", "cancelled"),
                                         StartCheckResult("freemocap", "not-run", "cancelled"))  # its benchmark did not start
         assert manager.snapshot(()).full_results == manager.full_results and manager.start_results == ()
         # The rows stay as the run ended, each done, in the server's state until the next full benchmark starts; the
@@ -303,7 +318,8 @@ def test_a_finished_run_keeps_every_counted_check_finished_in_its_rows(base, fai
         manager.refresh()
         _start(manager)
         _wait(manager, lambda: not manager.running)
-        assert manager.full_results == (StartCheckResult("skellytracker", "pass", None), StartCheckResult("freemocap", "pass", None))
+        assert manager.full_results == (StartCheckResult("skellycam", "pass", None), StartCheckResult("skellytracker", "pass", None),
+                                        StartCheckResult("freemocap", "pass", None))
         assert [(row.package, row.name, row.state, row.result) for row in manager.full_rows] == [
             ("skellytracker", "cpu", "done", "pass"), ("skellytracker", LABEL, "done", "pass"),
             *(("freemocap", name, "done", "pass") for name in OWN_CHECKS)]
@@ -344,6 +360,7 @@ def test_a_full_benchmark_found_at_launch_fails_its_pair_only_for_a_probe_or_vid
 
 
 def test_the_full_benchmark_routes_give_the_plans_in_run_order_and_start_with_the_clean_up_choice(monkeypatch, tmp_path):
+    import skellycam
     import skellytracker
     from freemocap.api.http.certify import quick_check_router as module
     download = {"name": "test-video.mp4", "bytes": 12_000_000, "source": "https://media.example/v.mp4", "sha256": "ab" * 32}
@@ -355,6 +372,9 @@ def test_the_full_benchmark_routes_give_the_plans_in_run_order_and_start_with_th
         "package": "skellytracker", "kind": level, "seconds_estimate": 333, "total": 38, "risks": [], "downloads": [download],
         "system_changes": [], "questions": [], "details": {"checks": [LABEL, "openvino@8086-a780-0"],
                                                            "not_run": {"openvino@8086-a780-0": "ep-not-installed"}}})
+    monkeypatch.setattr(skellycam, "certify_plan", lambda level: {  # a stand-in: the real plan lists the cameras
+        "package": "skellycam", "kind": level, "seconds_estimate": 390, "total": 14, "risks": ["A camera can stop."],
+        "downloads": [], "system_changes": [], "questions": [], "details": {"checks": ["detect"]}})
     started = []
 
     def start(**kwargs):
@@ -372,8 +392,9 @@ def test_the_full_benchmark_routes_give_the_plans_in_run_order_and_start_with_th
     plan = client.get("/certify/full_benchmark/plan", params={"blenderExePath": "C:/chosen/blender.exe"}).json()["packages"]
     own = certification.certify_plan("full", test_media_dir=str(tmp_path))  # no pair: data-folder, recording, blender
     assert [(row["package"], row["total"], row["seconds_estimate"]) for row in plan] == [
-        ("skellytracker", 38, 333), ("freemocap", 3, own["seconds_estimate"])]
-    assert plan[0]["downloads"] == [download] and plan[1]["downloads"] == own["downloads"] == [certification._download_item()]
+        ("skellycam", 14, 390), ("skellytracker", 38, 333), ("freemocap", 3, own["seconds_estimate"])]
+    assert plan[0]["risks"] == ["A camera can stop."] and plan[0]["downloads"] == []
+    assert plan[1]["downloads"] == [download] and plan[2]["downloads"] == own["downloads"] == [certification._download_item()]
     assert client.post("/certify/full_benchmark", json={}).status_code == 422  # the clean-up choice is always sent
     consented = [download["name"], own["downloads"][0]["name"]]
     application.holds = ("work",)
@@ -389,8 +410,21 @@ def test_the_full_benchmark_routes_give_the_plans_in_run_order_and_start_with_th
                                                             "downloads": consented})
     assert accepted.status_code == 202 and accepted.json()["level"] == "full" and accepted.json()["rows"] == []
     assert (started[0]["level"], started[0]["remove_data"], started[0]["seconds_estimate"], started[0]["pair"]) == (
-        "full", False, 333 + own["seconds_estimate"], None)  # the total of the plans' estimates
+        "full", False, 390 + 333 + own["seconds_estimate"], None)  # the total of the plans' estimates
     assert started[0]["blender_exe_path"] == "C:/chosen/blender.exe" and blender_paths[0] == blender_paths[-1] ==         "C:/chosen/blender.exe", "the plan and the run use the Blender path chosen in settings"
+
+
+def test_a_stop_waits_for_skellycams_part_with_its_own_grace():
+    """skellycam restores the camera controls in the calling process: no kill before its bound (ADR-7RFY). It runs
+    first, so with no progress yet its part can run."""
+    joins = []
+    worker = SimpleNamespace(name="w", pid=None, is_alive=lambda: False, join=lambda timeout=None: joins.append(timeout),
+                             mark_stopping=lambda: None, _reap=lambda: None)
+    for pair, package in ((None, None), (None, "skellycam"), (None, "freemocap"), (CertificationPair(EP, DEVICE), None)):
+        job = object.__new__(QuickCheckJob)  # no child: __init__ checks for a real worker
+        job.__dict__.update(shutdown_self_flag=multiprocessing.Value("b", False), worker=worker, pair=pair, package=package)
+        job.end()
+    assert joins == [CAMERA_CANCEL_GRACE_SECONDS, CAMERA_CANCEL_GRACE_SECONDS, CANCEL_GRACE_SECONDS, CANCEL_GRACE_SECONDS]
 
 
 def test_a_child_whose_backend_died_ends_by_itself_after_the_grace_and_writes_no_report(base):

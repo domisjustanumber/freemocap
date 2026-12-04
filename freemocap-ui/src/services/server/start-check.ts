@@ -10,7 +10,8 @@ export type StartCheckResult = NonNullable<Certification['start_results']>[numbe
 export const START_CHECK_TEXT = {
     heading: 'Quick system checks to run:',
     required: 'FreeMoCap has not run on this type of system before, so we need to run some checks to confirm things work before launching.',
-    optional: "freemocap's own checks and every GPU execution provider that has no reviewed result on this system.",
+    optional: "The cameras, freemocap's own checks and every GPU execution provider that has no reviewed result on this system.",
+    cameras: 'The camera check opens each connected camera, records a 3-second test clip and then deletes it. Close other camera apps (for example LogiTune, Razer Synapse, Teams, browser tabs) first.',
     loadingPlan: 'Reading what the check runs…',
     couldNotReadPlan: 'Could not read what the check runs: ',
     progressName: 'this system',
@@ -32,7 +33,7 @@ export function planDetail(plan: PackagePlan): string {
 export const planLines = (plans: readonly PackagePlan[]): string[] => plans.map(plan => `${plan.package}: ${planDetail(plan)}`);
 
 /** The start check's packages, in the order they run; the table shows them before the plan arrives. */
-export const START_CHECK_PACKAGES = ['freemocap', 'skellytracker'] as const;
+export const START_CHECK_PACKAGES = ['skellycam', 'freemocap', 'skellytracker'] as const;
 
 export type RowStatus = {kind: 'waiting' | 'running' | 'done' | 'passed' | 'failed' | 'cancelled' | 'not-run'; text: string};
 

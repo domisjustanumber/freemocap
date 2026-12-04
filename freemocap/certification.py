@@ -1116,14 +1116,23 @@ def certify(level: str, progress=None, cancel=None, *, ui_remote: bool | None = 
               "test_media": media,
               "evidence": {"valid": not reasons, "reasons": reasons},
               "summary": _component_items(checks) + (_benchmark_items(checks, pairs, BENCHMARK_FRAMES) if level == "full" else [])}
-    if any(row["result"] in ("pass", "fail") for row in checks) and not abandoned():  # only those reach the hand-in list
-        try:
-            _write_json(reports_dir() / f"{report['id']}.json", report)
-            _prune_reports()
-        except OSError:  # a data folder that cannot be written is the `data-folder` check's result, not a crash
-            logger.warning("freemocap's certify report could not be kept", exc_info=True)
+    if not abandoned():
+        keep_report(report)
     send("done", None)
     return report
+
+
+def keep_report(report: dict) -> None:
+    """Keep a module report with a `pass` or `fail` check in freemocap's hand-in list, unchanged. skellycam's reports
+    are kept here too, until skellycam has its own store; a report with no `id` gets a new file name."""
+    if not any(isinstance(row, dict) and row.get("result") in ("pass", "fail") for row in report.get("checks") or ()):
+        return
+    try:
+        _write_json(reports_dir() / f"{report.get('id') or uuid.uuid4()}.json", report)
+        _prune_reports()
+    except OSError:  # a data folder that cannot be written is the `data-folder` check's result, not a crash
+        logger.warning("The certify report of %s could not be kept", (report.get("package") or {}).get("name"),
+                       exc_info=True)
 
 
 # - The hand-in list (the shapes of skellytracker's `pending_reports`, `read_report` and `mark_reports`) -

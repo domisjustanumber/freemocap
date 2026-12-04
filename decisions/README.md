@@ -31,7 +31,7 @@ These entries are `accepted`.
 | [8BP8](entries/8BP8-report-file-and-format-1-10-0.md) | Report file: format 1.10.0, built at hand-in, components, test media, note cleaning, privacy | accepted |
 | [5XXN](entries/5XXN-hand-in-relay-and-test-mode.md) | Hand-in: report stores, send after view, outbox and retry, relay off, issue form, test mode | accepted |
 | [D2VX](entries/D2VX-skellytracker-from-the-working-checkout.md) | skellytracker comes from the working checkout `../skellytracker`; no pin clone | accepted |
-| [7QDQ](entries/7QDQ-skellycam-from-the-integration-checkout.md) | skellycam comes from the working checkout `../skellycam`; no certify run until both packages are ready | accepted |
+| [7RFY](entries/7RFY-skellycam-checkout-and-its-certify-in-the-start-check.md) | skellycam from `../skellycam`; its certify runs first, never locks, waits on a stop, keeps reports with freemocap | accepted |
 | [SF47](entries/SF47-no-camera-pause.md) | No camera pause: no button, shortcut, menu entry, state field or client operation | accepted |
 | [2X7F](entries/2X7F-one-camera-backend-in-the-validation-tools.md) | Validation tools: one camera backend; `workload.backend` stays `python` | accepted |
 | [R5WP](entries/R5WP-camera-rows-follow-the-skellycam-ui.md) | Camera rows as in the UI of skellycam: failures, warnings, untick, retry, virtual cameras, stop text | accepted |

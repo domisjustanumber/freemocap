@@ -1,6 +1,7 @@
 # 7QDQ — freemocap takes skellycam from the integration checkout
 
-**Status:** accepted, 2026-12-02 (owner: "Point to their respective folders now, so you can keep up").
+**Status:** superseded by [7RFY](7RFY-skellycam-checkout-and-its-certify-in-the-start-check.md), 2026-12-04 (owner;
+PR: pending). It was accepted on 2026-12-02 (owner: "Point to their respective folders now, so you can keep up").
 
 ## Decision
 

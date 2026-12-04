@@ -42,7 +42,7 @@ dependencies = [
 
 [tool.uv.sources]
 # Development uses the sibling checkouts managed by the project workspace.
-# The working checkout of the new skellycam (owner, 2026-12-02), on dom/native-jpeg (ADR-7QDQ).
+# The working checkout of the new skellycam (owner, 2026-12-02), on dom/native-jpeg (ADR-7RFY).
 skellycam = { path = "../skellycam", editable = true }
 # The working checkout (owner, 2026-12-02), on dom/sidecars-pipelines-jpegs; the separate pin clone is not used.
 skellytracker = { path = "../skellytracker", editable = true }

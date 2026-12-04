@@ -50,9 +50,6 @@ export const cameraSlice = createSlice({
             if (camera && !camera.deviceInfo.virtual) {  // the server refuses a virtual camera
                 camera.selected = !camera.selected;
                 camera.desiredConfig.use_this_camera = camera.selected;
-                if (!camera.selected) {
-                    camera.realtimeEnabled = false;
-                }
             }
             persistAllCameraSettings(state);
         },

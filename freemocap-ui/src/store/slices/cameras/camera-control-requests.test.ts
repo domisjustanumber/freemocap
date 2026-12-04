@@ -3,7 +3,8 @@ import {store} from '../../index';
 import type {CameraStatus, Certification} from '@freemocap/client';
 import {camerasConnectOrUpdate, detectCameras} from './cameras-thunks';
 import {createDefaultCameraConfig} from './cameras-types';
-import {cameraSelectionToggled} from './cameras-slice';
+import {cameraRealtimeToggled, cameraSelectionToggled} from './cameras-slice';
+import {selectRealtimeEnabledCameraConfigs} from './cameras-selectors';
 import {pipelineErrorCleared} from '../realtime/realtime-slice';
 import {stopRecording} from '../recording/recording-thunks';
 import {serverStateReceived} from '../connection/connection-slice';
@@ -35,7 +36,7 @@ async function checkStartCheckRefusal() {
     let answer = () => new Response(JSON.stringify({detail: {code: 'start-check-required', message: sentence}}), {status: 409});
     try {
         globalThis.fetch = async () => answer();
-        store.dispatch(serverStateReceived({server_pid: 1, state: {camera_groups: {group: {id: 'group', 
+        store.dispatch(serverStateReceived({server_pid: 1, state: {camera_groups: {group: {id: 'group',
             configs: {'camera-A': createDefaultCameraConfig('camera-A', 0, 'Camera')}, cameras: {}, alive: true,
             recording_in_progress: false}}, realtime_pipelines: []}}));
         store.dispatch(snapshot(true));
@@ -142,5 +143,17 @@ async function checkVirtualCamera() {
         globalThis.fetch = original;
     }
 }
+/** Untick then tick keeps the camera in the realtime request, unless its own realtime switch is off. */
+function checkRetickKeepsRealtime() {
+    store.dispatch(groupState({A: {state: 'ready'}, B: {state: 'ready'}, C: {state: 'ready'}}));
+    const ids = () => Object.keys(selectRealtimeEnabledCameraConfigs(store.getState())).filter(id => ['A', 'B', 'C'].includes(id));
+    store.dispatch(cameraRealtimeToggled('B'));
+    store.dispatch(cameraSelectionToggled('A'));
+    store.dispatch(cameraSelectionToggled('B'));
+    store.dispatch(cameraSelectionToggled('A'));
+    store.dispatch(cameraSelectionToggled('B'));
+    assert.deepEqual(ids().sort(), ['A', 'C'], 'a re-ticked camera is in the realtime request; a deliberate realtime off stays off');
+    console.log('Re-tick realtime passed');
+}
 void checkControls().then(checkStartCheckRefusal).then(checkServerStatus).then(checkCloseAndRetry)
-    .then(checkRealtimeStopReason).then(checkVirtualCamera).catch(error => {console.error(error); process.exitCode = 1;});
+    .then(checkRealtimeStopReason).then(checkVirtualCamera).then(checkRetickKeepsRealtime).catch(error => {console.error(error); process.exitCode = 1;});

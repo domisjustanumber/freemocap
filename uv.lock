@@ -1612,6 +1612,7 @@ requires-dist = [
     { name = "matplotlib", specifier = ">=3.8.2,<4" },
     { name = "numpy", specifier = "==2.5.5" },
     { name = "opencv-contrib-python", specifier = "==5.1.0.95" },
+    { name = "opentelemetry-api", marker = "extra == 'api'", specifier = "<1.46" },
     { name = "pip-tools", marker = "extra == 'dev'" },
     { name = "poethepoet", marker = "extra == 'dev'" },
     { name = "pydantic", specifier = "==2.14.3" },

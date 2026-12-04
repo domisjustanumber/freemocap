@@ -5,42 +5,78 @@ Recording storage and processing work starts with the maintained
 [Recording contract](RECORDING_CONTRACT.md): folder ownership, per-run settings,
 retention, compatibility, and reproducible validation.
 
-## Installation
-### Python server
-0. Install `uv`
-   - https://github.com/astral-sh/uv?tab=readme-ov-file#installation
-1. clone the repo
-   - `git clone https://github.com/freemocap/freemocap`
-2. Change directory to the repo:
-   - `cd freemocap`
-3. **Change to the `development` branch:**
-   - `git switch development`
-4. Create virtual environment:
-   - `uv venv`
-5. Activate virtual environment
-   - Windows: `.venv\Scripts\activate`
-   - Mac/Linux: `source .venv/bin/activate`
-6. Install dependencies
-  - `uv sync` — one install for every system: skellytracker with the CPU ONNX Runtime; GPU execution providers come from skellytracker's EP packs at runtime (the in-app EP menu and `skellytracker-eps status` list this computer's)
-### React GUI
-0. Install Node.js
-   - https://nodejs.org/en/download/
-1. Change directory to the `freemocap-ui` folder
-   - `cd freemocap-ui`
-2. Install dependencies
-   - `npm install`
-   - This also installs and builds the local `@freemocap/client` package in
-     `packages/freemocap-client`. `npm run dev`, `npm run build` and the UI test
-     scripts rebuild it first when its sources change, so no separate client
-     step is needed.
+## Run the prerelease from source and send the certify reports
 
-## Run the FreeMoCap application in development mode
-1. Start the Python Server:
-   - `python -m freemocap`
-   - The server should start on `http://localhost:53117`
-2. Start the React GUI:
-   - `npm run dev`
-   - An Electron window should pop up with the FreeMoCap GUI
+These steps install the 2.0.0 prerelease from source. Then you send the certify reports of your system to us.
+The systems are Windows x64, macOS on Apple Silicon (arm64) and Linux x86_64.
+Each step for macOS and Linux is not verified [NV]
+([ADR-W3V7](decisions/entries/W3V7-other-systems-only-through-certify.md)).
+
+### 1. Install the tools
+
+- [git](https://git-scm.com/downloads)
+- [uv](https://github.com/astral-sh/uv?tab=readme-ov-file#installation). uv installs Python 3.13.18 itself.
+- [Node.js](https://nodejs.org/en/download/) 22 with npm. CI uses Node.js 22.
+
+### 2. Clone the repositories
+
+Put all repositories in one folder, next to each other. Run these commands in that folder:
+
+```bash
+git clone -b dom/sidecars-pipelines-jpegs https://github.com/domisjustanumber/freemocap
+git clone -b dom/native-jpeg https://github.com/domisjustanumber/skellycam
+git clone -b dom/sidecars-pipelines-jpegs https://github.com/domisjustanumber/skellytracker
+git clone -b dom/deps-bump https://github.com/domisjustanumber/skellyforge
+git clone -b dom/deps-bump https://github.com/domisjustanumber/skellysync
+git clone -b development https://github.com/freemocap/freemocap_blender_addon
+git clone https://github.com/freemocap/skellylogs utils/skellylogs
+git clone https://github.com/freemocap/skellypings utils/skellypings
+```
+
+**[not yet published]** The branch `dom/deps-bump` of `skellysync` is not on the fork yet. Its clone fails until
+it is published.
+
+### 3. Install
+
+```bash
+cd freemocap
+uv sync --locked
+cd freemocap-ui
+npm ci
+```
+
+Do not use `uv lock`, `uv sync` without `--locked` or `npm install`. They can change `uv.lock` or
+`package-lock.json`. A changed lock file makes the certify report not valid as evidence.
+
+### 4. Start the server and the UI
+
+In a terminal, in the `freemocap` folder:
+
+```bash
+uv run --no-sync freemocap
+```
+
+The server starts on `http://localhost:53117`.
+In a second terminal, in the `freemocap/freemocap-ui` folder:
+
+```bash
+npm run dev
+```
+
+An Electron window opens.
+
+### 5. The first start
+
+On a new system, the Certification dialog opens and locks the app. Click **Start now** to run the start check.
+
+- Windows: the camera check opens each connected camera, records a 3-second test clip and then deletes it. Close
+  other camera apps first.
+- macOS and Linux [NV]: the quick level opens no camera.
+
+### 6. Send the report
+
+In the Certification dialog, click **Submit report**. To see the file before it goes, click **View report** first.
+If the app offers **Save file and open issue form**, click it. Then attach the saved file to the issue form.
 
 
 ### Intel Mac
@@ -136,6 +172,9 @@ freemocap
 
 ___
 ## Install/run from source code (i.e. the code in this repo)
+
+For the 2.0.0 prerelease, use the steps in
+[Run the prerelease from source and send the certify reports](#run-the-prerelease-from-source-and-send-the-certify-reports).
 
 This repo's dependencies (`skellytracker`, `skellycam`, etc.) are pulled from
 private git repos via [`uv`](https://github.com/astral-sh/uv), so `conda` +

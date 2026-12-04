@@ -29,7 +29,7 @@ export const CameraHeaderActions: React.FC = () => {
     }, [isStoppingCameras, connectedCameras.length]);
 
     const handleDetect = useCallback(() => {
-        dispatch(detectCameras({filterVirtual: filterVirtualCameras}));
+        dispatch(detectCameras({filterVirtual: filterVirtualCameras, userAct: true}));
     }, [dispatch, filterVirtualCameras]);
 
     const handleUpdate = useCallback(() => {

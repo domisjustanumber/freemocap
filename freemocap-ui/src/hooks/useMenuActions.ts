@@ -134,7 +134,7 @@ export function useMenuActions({ onToggleSidebar }: UseMenuActionsParams): void 
 
                 // Camera actions
                 case 'detect-cameras':
-                    dispatch(detectCameras());
+                    dispatch(detectCameras({filterVirtual: true, userAct: true}));
                     break;
                 case 'connect-cameras':
                     dispatch(camerasConnectOrUpdate());

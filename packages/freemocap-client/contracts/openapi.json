@@ -3580,6 +3580,16 @@
               ],
               "title": "Backend Id"
             }
+          },
+          {
+            "name": "user_act",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "User Act"
+            }
           }
         ],
         "responses": {

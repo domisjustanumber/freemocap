@@ -32,7 +32,7 @@ export const detectCameras = createAsyncThunk<
 >(
     'cameras/detect',
     async (request = { filterVirtual: true }, {getState}) => {
-        const response = await serverClient().responses.cameras_detect_endpoint_skellycam_camera_detect_post({query:{filter_virtual:request.filterVirtual},});
+        const response = await serverClient().responses.cameras_detect_endpoint_skellycam_camera_detect_post({query:{filter_virtual:request.filterVirtual, ...(request.userAct ? {user_act: true} : {})},});
 
         if (!response.ok) {
             throw new Error(`Failed to detect cameras: ${response.statusText}`);

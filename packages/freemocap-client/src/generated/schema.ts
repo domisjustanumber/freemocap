@@ -7713,6 +7713,7 @@ export interface operations {
             query?: {
                 filter_virtual?: boolean;
                 backend_id?: number | null;
+                user_act?: boolean;
             };
             header?: never;
             path?: never;

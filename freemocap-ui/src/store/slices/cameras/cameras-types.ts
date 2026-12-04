@@ -114,6 +114,8 @@ export interface CamerasState {
 // ==================== API Types ====================
 export interface DetectCamerasRequest {
     filterVirtual?: boolean;
+    /** true only when a click of the user started this detect (R5WP; skellycam 31CX 1). */
+    userAct?: boolean;
 }
 
 export interface DetectCamerasResponse {

@@ -30,7 +30,7 @@ export const CameraConfigTreeViewHeader: React.FC<CameraConfigTreeViewHeaderProp
         e.stopPropagation();
         setIsActionInProgress(true);
         try {
-            await dispatch(detectCameras({filterVirtual: filterVirtualCameras})).unwrap();
+            await dispatch(detectCameras({filterVirtual: filterVirtualCameras, userAct: true})).unwrap();
         } catch (error) {
             console.error('Error detecting cameras:', error);
         } finally {

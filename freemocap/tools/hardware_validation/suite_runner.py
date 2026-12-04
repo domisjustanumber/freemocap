@@ -154,7 +154,7 @@ def run_suite(output_directory: Path, suite_name: str, only_cases: tuple[str, ..
     session = ServerSession(output_directory)
     try:
         with session:
-            devices = session.api_client.request('POST', '/skellycam/camera/detect')['cameras']
+            devices = session.api_client.request('POST', '/skellycam/camera/detect?user_act=true')['cameras']
             save_json(output_directory / 'camera-inventory.json', devices)
             cases = selected_cases(tuple(device['camera_id'] for device in devices), suite_name)
             if only_cases:

@@ -143,6 +143,26 @@ async function checkVirtualCamera() {
         globalThis.fetch = original;
     }
 }
+/** A detect that a click started sends user_act=true; the automatic detect sends no user_act (R5WP, skellycam 31CX 1). */
+async function checkDetectUserAct() {
+    const original = globalThis.fetch;
+    const urls: string[] = [];
+    try {
+        globalThis.fetch = async (input) => {
+            urls.push(String(input));
+            return new Response(JSON.stringify({cameras: []}));
+        };
+        await store.dispatch(detectCameras({filterVirtual: true}));
+        await store.dispatch(detectCameras());
+        await store.dispatch(detectCameras({filterVirtual: true, userAct: true}));
+        assert.ok(!urls[0].includes('user_act'), 'an automatic detect sends no user_act');
+        assert.ok(!urls[1].includes('user_act'), 'a default detect sends no user_act');
+        assert.equal(new URL(urls[2]).searchParams.get('user_act'), 'true', 'a click-started detect sends user_act=true');
+        console.log('Detect user_act passed');
+    } finally {
+        globalThis.fetch = original;
+    }
+}
 /** Untick then tick keeps the camera in the realtime request, unless its own realtime switch is off. */
 function checkRetickKeepsRealtime() {
     store.dispatch(groupState({A: {state: 'ready'}, B: {state: 'ready'}, C: {state: 'ready'}}));
@@ -156,4 +176,4 @@ function checkRetickKeepsRealtime() {
     console.log('Re-tick realtime passed');
 }
 void checkControls().then(checkStartCheckRefusal).then(checkServerStatus).then(checkCloseAndRetry)
-    .then(checkRealtimeStopReason).then(checkVirtualCamera).then(checkRetickKeepsRealtime).catch(error => {console.error(error); process.exitCode = 1;});
+    .then(checkRealtimeStopReason).then(checkVirtualCamera).then(checkDetectUserAct).then(checkRetickKeepsRealtime).catch(error => {console.error(error); process.exitCode = 1;});

@@ -79,7 +79,7 @@ def run_baseline(output_directory: Path, selected_ids: tuple[str, ...] | None = 
     try:
         with session:
             api = session.api_client
-            devices = api.request('POST', '/skellycam/camera/detect')['cameras']
+            devices = api.request('POST', '/skellycam/camera/detect?user_act=true')['cameras']
             save_json(output_directory / 'camera-inventory.json', devices)
             selected = tuple(device['camera_id'] for device in devices) if selected_ids is None else selected_ids
             if not selected or not set(selected) <= {device['camera_id'] for device in devices}:

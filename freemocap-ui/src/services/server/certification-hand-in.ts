@@ -39,6 +39,7 @@ export const CERTIFICATION_TEXT = {
     relayOff: 'The relay is off. Use the issue form.',
     fileChanged: 'The report changed after you viewed it. View it again.',
     couldNotView: 'Could not build the report: ',
+    leftOut: 'Left out of this report file: ',
     couldNotSend: 'Could not send: ',
     couldNotMark: 'Could not record that the report was shared: ',
     issueFormOpened: 'Issue form opened',
@@ -208,6 +209,10 @@ export function sendAnswerMessage(status: number, body: unknown): HandInMessage 
     if (code === 'file-changed') return {text: CERTIFICATION_TEXT.fileChanged, error: true, offerIssueForm: false, viewAgain: true};
     return {text: CERTIFICATION_TEXT.couldNotSend + (describeError(body) || `HTTP ${status}`), error: true, offerIssueForm: false};
 }
+
+/** One line for each report the server left out of this file (ADR-4ZPY): the server's sentence names the report, the
+ * place and the kind, never the value. The report stays pending. */
+export const leftOutLines = (file: ReportFile): string[] => file.left_out.map(row => CERTIFICATION_TEXT.leftOut + row.detail);
 
 /** The file the person viewed, for these reports and this note; a send or the issue form uses only this file (R1). */
 export interface ViewedReport {reportIds: string[]; note: string; file: ReportFile}

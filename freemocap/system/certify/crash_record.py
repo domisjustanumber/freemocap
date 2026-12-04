@@ -11,7 +11,9 @@ quick check of that pair, so Auto never chooses it; at level full only a crashed
 that crashed in freemocap's own part is recorded in `start-check.json` for the current version set, so it is not asked
 for again until a package version changes (owner, Q59). Nothing runs again by itself.
 """
+import json
 import logging
+import time
 import uuid
 from pathlib import Path
 
@@ -34,16 +36,30 @@ def write(record: dict) -> None:
 
 
 def remove() -> None:
+    """Remove the record of an ended run. Another program (backup, sync, indexing, antivirus) can hold the file open for
+    a moment, so it tries again for about 1 s; then it writes `{"ended": true}` into the file in place, which `read()`
+    ignores, so the next start does not record the ended run as interrupted. The callers run off the event loop (the
+    server's refresh thread, the shutdown and the start-up)."""
+    for delay in (0.1, 0.2, 0.3, 0.4, None):
+        try:
+            path().unlink(missing_ok=True)
+            return
+        except OSError:
+            if delay is None:
+                break
+            time.sleep(delay)
     try:
-        path().unlink(missing_ok=True)
+        path().write_text(json.dumps({"ended": True}), encoding="utf-8")  # in place: a held file may still take a write
+        logger.warning("The crash record of the ended check could not be removed; it is marked as ended")
     except OSError:
         logger.warning("The crash record of the ended check could not be removed", exc_info=True)
 
 
 def read() -> dict | None:
+    """The record of a run that did not end, or None (no file, or a file that `remove()` marked as ended)."""
     from freemocap.certification import _read_json
     record = _read_json(path())
-    return record if isinstance(record, dict) else None
+    return record if isinstance(record, dict) and not record.get("ended") else None
 
 
 def interrupted_report(record: dict, exit_code: int | None = None) -> tuple[dict | None, str | None]:

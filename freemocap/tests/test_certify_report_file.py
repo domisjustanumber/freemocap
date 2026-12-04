@@ -284,7 +284,8 @@ def test_the_note_and_the_privacy_rules_refuse_a_file():
     assert long_note.value.code == "bad-note"
     with pytest.raises(ReportFileError) as mac:  # the cleaning keeps ":" and digits, so a MAC address is still refused
         build_report_file(data["modules"], "adapter 00:1a:2b:3c:4d:5e", data["app"])
-    assert (mac.value.code, mac.value.detail) == ("privacy-rule", "4")
+    assert (mac.value.code, mac.value.rule) == ("privacy-rule", 4)
+    assert mac.value.detail == "The note holds a MAC address. The relay does not accept it (privacy rule 4)."
     _, refused = _sample("refused-privacy.md")
     assert privacy_rule([], refused) == 1
     assert privacy_rule(["![image](x)"], data) == 8
@@ -497,7 +498,7 @@ def test_a_kept_skellycam_report_reaches_the_hand_in_list_and_the_built_file(tmp
     certification.keep_report(component["modules"][0])  # freemocap's own quick module, with its `id`
     rows = {row["package"]: row for row in relay.hand_in_reports()}
     assert sorted(rows) == ["freemocap", "skellycam"] and rows["skellycam"]["has_failure"]
-    _, body = relay.report_file_for([row["report_id"] for row in rows.values()], None)
+    _, body, _ = relay.report_file_for([row["report_id"] for row in rows.values()], None)
     text = body.decode("utf-8")
     assert SKELLYCAM_QUICK in json.loads(text.split("```json\n")[1].rsplit("```", 1)[0])["modules"]
     assert "| Camera | Result |\n|---|---|\n| Logitech C930e | pass |\n| USB Camera | fail |\n" in text
@@ -573,10 +574,13 @@ def test_private_data_in_a_skellycam_report_refuses_the_file_or_passes_through_u
     if rule:
         with pytest.raises(ReportFileError) as refused:
             build_report_file([report], None, report_file.app_block())
-        if isinstance(rule, int):
-            assert (refused.value.code, refused.value.detail) == ("privacy-rule", str(rule))
-            return
         where = re.sub(r"\.(\d+)", r"[\1]", path)
+        if isinstance(rule, int):  # a sentence that names the report, the place and the kind, never the value
+            assert (refused.value.code, refused.value.rule) == ("privacy-rule", rule)
+            assert refused.value.detail == (f"The skellycam report holds {report_file.RULE_KINDS[rule]} at {where}. The "
+                                            f"relay does not accept it (privacy rule {rule}), so the report stays on "
+                                            "this system.")
+            return
         assert refused.value.code == "private-data" and value not in refused.value.detail
         assert refused.value.detail.startswith(f"The skellycam report holds {rule} at {where}. ")
         return
@@ -604,6 +608,40 @@ def test_the_name_guard_takes_short_names_as_whole_words_and_skips_generic_names
     assert report_file.private_value([{"package": {"name": value}, "x": value}]) == (
         "Module report 1 holds this system's user name or host name at package.name. FreeMoCap does not share it, "
         "because the report becomes a public issue. The report stays on this system." if refused else None)
+
+
+def test_a_place_never_names_a_key_that_breaks_a_rule_or_the_second_guard(fake_host_names):
+    """Below a key that breaks a rule or holds a private value, the place stops at `a key of <parent>`."""
+    for key in ("fake.user@example.com", "fakeuser-cam"):
+        report = _with("details.extra", {key: {"folder": "C:\\Us" "ers\\someone\\x"}})
+        with pytest.raises(ReportFileError) as refused:
+            build_report_file([report], None, None)
+        assert refused.value.detail.startswith("The skellycam report holds a file path at a key of details.extra. ")
+        assert key not in refused.value.detail
+
+
+def test_the_shareable_file_leaves_out_each_refused_report_and_builds_from_the_others(fake_host_names):
+    """ADR-4ZPY: one refused report does not block the others; it is left out with its sentence, never its value."""
+    rule_report = _with("details.cameras.1.contact", "fake.user@example.com")
+    guard_report = _with("summary.2.name", "Webcam of fakeuser")
+    good = copy.deepcopy(SKELLYCAM_QUICK)
+    name, body, left_out = report_file.build_shareable_report_file([rule_report, good, guard_report], None,
+                                                                   report_file.app_block())
+    assert (name, body) == build_report_file([good], None, report_file.app_block())
+    assert [(index, error.code, error.rule) for index, error in left_out] == [(0, "privacy-rule", 5), (2, "private-data", None)]
+    assert left_out[0][1].detail == ("The skellycam report holds an email address at details.cameras[1].contact. The relay "
+                                     "does not accept it (privacy rule 5), so the report stays on this system.")
+    assert b"fakeuser" not in body and "fakeuser" not in left_out[1][1].detail
+    with pytest.raises(ReportFileError) as all_refused:  # each report refused: the build is refused, with each reason
+        report_file.build_shareable_report_file([rule_report, guard_report], None, None)
+    assert (all_refused.value.code, all_refused.value.rule) == ("privacy-rule", 5)
+    assert all_refused.value.detail == f"{left_out[0][1].detail} {left_out[1][1].detail}"
+    with pytest.raises(ReportFileError) as note:  # the note concerns the whole file: it still refuses the whole file
+        report_file.build_shareable_report_file([rule_report, good], "adapter 00:1a:2b:3c:4d:5e", None)
+    assert (note.value.code, note.value.rule) == ("privacy-rule", 4) and note.value.detail.startswith("The note holds ")
+    with pytest.raises(ReportFileError) as bad:  # a module that is not a report refuses the whole file, as before
+        report_file.build_shareable_report_file([good, {**good, "created_utc": "yesterday"}], None, None)
+    assert bad.value.code == "bad-module"
 
 
 def test_freemocaps_host_gives_each_memory_value_rounded_down_to_a_whole_mib(monkeypatch):

@@ -4892,6 +4892,29 @@ export interface components {
             note?: string | null;
         };
         /**
+         * LeftOutReport
+         * @description A report that stays on this system: privacy rules 1 to 11 or the second guard refuse it (ADR-4ZPY).
+         */
+        LeftOutReport: {
+            /** Report Id */
+            report_id: string;
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "privacy-rule" | "private-data";
+            /**
+             * Rule
+             * @description The privacy rule number for `privacy-rule`.
+             */
+            rule: number | null;
+            /**
+             * Detail
+             * @description A sentence for the person: the report, the place and the kind, never the value.
+             */
+            detail: string;
+        };
+        /**
          * OutboxEntry
          * @description A file the person chose to send that the relay has not accepted yet.
          */
@@ -4945,6 +4968,11 @@ export interface components {
             fits_relay: boolean;
             /** Content */
             content: string;
+            /**
+             * Left Out
+             * @description The reports left out of this file; they stay pending.
+             */
+            left_out: components["schemas"]["LeftOutReport"][];
         };
         /** ReportIds */
         ReportIds: {

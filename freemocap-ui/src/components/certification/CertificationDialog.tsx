@@ -6,7 +6,7 @@ import {serverUrls} from '@/services';
 import {useAppSelector} from '@/store';
 import {useHandIn} from '@/hooks/useHandIn';
 import {
-    bottomButtonLabel, certificationButtonSuffix, cleanNote, footerActionText, reportFooterAction, reportsReady, sendAndOpenLabel, submitText, CERTIFICATION_TEXT, handedIn, ISSUE_FORM_URL, issueFormProminent, issueLabel, isLocalHost,
+    bottomButtonLabel, certificationButtonSuffix, cleanNote, footerActionText, leftOutLines, reportFooterAction, reportsReady, sendAndOpenLabel, submitText, CERTIFICATION_TEXT, handedIn, ISSUE_FORM_URL, issueFormProminent, issueLabel, isLocalHost,
     openCertification, outboxLine, pendingRows, pendingSummary, REPORTS_SECTION_ID, submitLabel,
 } from '@/services/server/certification-hand-in';
 import {START_CHECK_TEXT} from '@/services/server/start-check';
@@ -132,6 +132,7 @@ export function CertificationDialog({open, onClose, required = false}: {open: bo
                     </>}
                     {message && <p className={`text sm ${message.error ? 'settings-note-error' : 'text-white'}`} role="status">
                         {message.text}{message.issueUrl && <>: {link(message.issueUrl, message.issueUrl)}</>}</p>}
+                    {shown && leftOutLines(shown.file).map(line => <p key={line} className="text sm settings-note-error">{line}</p>)}
                     {view && !showReport && message?.offerIssueForm && <div className="flex flex-row">
                         <ButtonSm text={CERTIFICATION_TEXT.issueForm} textColor="text-white" className="primary accent" onClick={handIn.issueForm}/>
                     </div>}
@@ -178,6 +179,7 @@ export function CertificationDialog({open, onClose, required = false}: {open: bo
                             <p className="text sm text-white"><strong>{CERTIFICATION_TEXT.reports}</strong></p>
                             <p className="text sm text-gray">{footerActionText(footer, pending.length)}</p>
                         </div>}
+                        {leftOutLines(shown.file).map(line => <p key={line} className="text sm settings-note-error">{line}</p>)}
                         <p className={`text sm ${message?.error ? 'settings-note-error' : 'text-white'}`} role="status" style={{minHeight: '3em'}}>
                             {message ? <>{message.text}{message.issueUrl && <>: {link(message.issueUrl, message.issueUrl)}</>}</>
                                 : footer === 'issue-form' ? (list?.relay_enabled === false ? CERTIFICATION_TEXT.relayNotSetUp

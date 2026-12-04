@@ -70,12 +70,21 @@ class AcceptedHandIn(HandInSelection):
     sha256: str = Field(pattern=r"^[0-9a-f]{64}$", description="The SHA-256 of the file the person viewed.")
 
 
+class LeftOutReport(BaseModel):
+    """A report that stays on this system: privacy rules 1 to 11 or the second guard refuse it (ADR-4ZPY)."""
+    report_id: str
+    code: Literal["privacy-rule", "private-data"]
+    rule: int | None = Field(description="The privacy rule number for `privacy-rule`.")
+    detail: str = Field(description="A sentence for the person: the report, the place and the kind, never the value.")
+
+
 class ReportFile(BaseModel):
     file_name: str
     sha256: str
     size_bytes: int
     fits_relay: bool
     content: str
+    left_out: list[LeftOutReport] = Field(description="The reports left out of this file; they stay pending.")
 
 
 class SendOutcome(BaseModel):
@@ -88,7 +97,9 @@ class SendOutcome(BaseModel):
 
 
 def _refused(error: HandInError | ReportFileError) -> HTTPException:
-    return HTTPException(status_code=ERROR_STATUS.get(error.code, 422), detail={"code": error.code, "detail": error.detail})
+    rule = getattr(error, "rule", None)  # the privacy rule number of a `privacy-rule` refusal, for tests and logs
+    return HTTPException(status_code=ERROR_STATUS.get(error.code, 422),
+                         detail={"code": error.code, "detail": error.detail, **({"rule": rule} if rule else {})})
 
 
 @certify_router.get("/hand_in")
@@ -107,11 +118,12 @@ def get_hand_in() -> HandInList:
 def get_hand_in_file(selection: HandInSelection) -> ReportFile:
     """The exact report file that "send" or the issue form hands in for these reports and this note."""
     try:
-        name, body = relay.report_file_for(selection.report_ids, selection.note)
+        name, body, left_out = relay.report_file_for(selection.report_ids, selection.note)
     except (HandInError, ReportFileError) as error:
         raise _refused(error) from None
     return ReportFile(file_name=name, sha256=hashlib.sha256(body).hexdigest(), size_bytes=len(body),
-                      fits_relay=len(body) <= relay.RELAY_MAX_BYTES, content=body.decode("utf-8"))
+                      fits_relay=len(body) <= relay.RELAY_MAX_BYTES, content=body.decode("utf-8"),
+                      left_out=[LeftOutReport(**row) for row in left_out])
 
 
 @certify_router.post("/hand_in/send")

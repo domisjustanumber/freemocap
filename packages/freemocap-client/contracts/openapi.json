@@ -11666,6 +11666,48 @@
         ],
         "title": "HandInSelection"
       },
+      "LeftOutReport": {
+        "properties": {
+          "report_id": {
+            "type": "string",
+            "title": "Report Id"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "privacy-rule",
+              "private-data"
+            ],
+            "title": "Code"
+          },
+          "rule": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule",
+            "description": "The privacy rule number for `privacy-rule`."
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail",
+            "description": "A sentence for the person: the report, the place and the kind, never the value."
+          }
+        },
+        "type": "object",
+        "required": [
+          "report_id",
+          "code",
+          "rule",
+          "detail"
+        ],
+        "title": "LeftOutReport",
+        "description": "A report that stays on this system: privacy rules 1 to 11 or the second guard refuse it (ADR-4ZPY)."
+      },
       "OutboxEntry": {
         "properties": {
           "sha256": {
@@ -11786,6 +11828,14 @@
           "content": {
             "type": "string",
             "title": "Content"
+          },
+          "left_out": {
+            "items": {
+              "$ref": "#/components/schemas/LeftOutReport"
+            },
+            "type": "array",
+            "title": "Left Out",
+            "description": "The reports left out of this file; they stay pending."
           }
         },
         "type": "object",
@@ -11794,7 +11844,8 @@
           "sha256",
           "size_bytes",
           "fits_relay",
-          "content"
+          "content",
+          "left_out"
         ],
         "title": "ReportFile"
       },

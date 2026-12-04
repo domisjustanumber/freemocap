@@ -4,7 +4,8 @@
 person views is the file that is sent. It refuses a file that breaks privacy rules 1 to 11 of section 6, the rules
 the relay checks, and a file that `private_value()`, freemocap's second guard, refuses (ADR-7E3C); `scrub_note()`
 applies rules 12 and 13 to the person's note before the file is built, and `clean_note()` (rules 18 and 20) cleans
-whatever note reaches `build_report_file()`.
+whatever note reaches `build_report_file()`. At hand-in, `build_shareable_report_file()` leaves out each module report
+that these checks refuse alone and builds the file from the others (ADR-4ZPY).
 
 The file declares 1.10.0, the format of its layout. Each module report keeps its own schema id: a module of an older
 1.x report (one kept from an earlier version of a package) is a module the reader of major version 1 accepts (spec 8),
@@ -62,13 +63,15 @@ NOT_PRIVATE_NAMES = frozenset({"localhost", "user", "admin", "administrator", "t
 
 
 class ReportFileError(ValueError):
-    """The file cannot be made: `code` is `bad-note`, `bad-module`, `privacy-rule` (with the rule number) or
-    `private-data` (with a sentence for the person that names the report, the place and the kind, not the value)."""
+    """The file cannot be made: `code` is `bad-note`, `bad-module`, `privacy-rule` (`rule` holds the rule number) or
+    `private-data`. For the last two, `detail` is a sentence for the person that names the report (or the note), the
+    place and the kind, never the value."""
 
-    def __init__(self, code: str, detail: str):
+    def __init__(self, code: str, detail: str, rule: int | None = None):
         super().__init__(f"{code}: {detail}")
         self.code = code
         self.detail = detail
+        self.rule = rule
 
 
 @cache
@@ -120,13 +123,9 @@ def scrub_note(note: str | None) -> str | None:
     return note
 
 
-def private_value(modules: list[dict]) -> str | None:
-    """The sentence for the first key or string value of a module report that freemocap's second guard refuses, or None
-    (ADR-7E3C). It refuses this host's user or host name (case ignored; also inside a longer word when the name has at
-    least `NAME_INSIDE_MIN` characters, else as a whole word; never a name of `NOT_PRIVATE_NAMES`), a Windows device
-    instance id with its instance part, a device location path, a home folder path in any case, and an IPv4 address
-    (`ADDRESS_RE`, not in the value of a key that holds `version`). The sentence names the report and the place, never
-    the value. It never changes a report: the file of another package's report is refused, not rewritten."""
+def _private_kind():
+    """The test of freemocap's second guard (ADR-7E3C): `kind(text, key)` gives the kind of private value in `text`, or
+    None."""
     names = [rf"(?<!\w){re.escape(name)}(?!\w)" if len(name) < NAME_INSIDE_MIN else re.escape(name)
              for name in _host_names() if name.lower() not in NOT_PRIVATE_NAMES]
     names_re = re.compile("|".join(names), re.IGNORECASE) if names else None
@@ -143,6 +142,25 @@ def private_value(modules: list[dict]) -> str | None:
         if "version" not in key.lower() and ADDRESS_RE.search(text):
             return "an IPv4 address"
         return None
+    return kind
+
+
+def _report_name(module: object, index: int) -> str:
+    """"The <package> report", or "Module report <n>" when the package name is not a plain name or is private."""
+    package = module.get("package") if isinstance(module, dict) else None
+    name = package.get("name") if isinstance(package, dict) else None
+    plain = isinstance(name, str) and REASON_RE.match(name) and not _private_kind()(name, "")
+    return f"The {name} report" if plain else f"Module report {index + 1}"
+
+
+def private_value(modules: list[dict]) -> str | None:
+    """The sentence for the first key or string value of a module report that freemocap's second guard refuses, or None
+    (ADR-7E3C). It refuses this host's user or host name (case ignored; also inside a longer word when the name has at
+    least `NAME_INSIDE_MIN` characters, else as a whole word; never a name of `NOT_PRIVATE_NAMES`), a Windows device
+    instance id with its instance part, a device location path, a home folder path in any case, and an IPv4 address
+    (`ADDRESS_RE`, not in the value of a key that holds `version`). The sentence names the report and the place, never
+    the value. It never changes a report: the file of another package's report is refused, not rewritten."""
+    kind = _private_kind()
 
     def walk(value: object, where: str, key: str) -> tuple[str, str] | None:
         if isinstance(value, str):
@@ -160,10 +178,7 @@ def private_value(modules: list[dict]) -> str | None:
 
     for index, module in enumerate(modules):
         if hit := walk(module, "", ""):
-            package = (module.get("package") or {}).get("name") if isinstance(module, dict) else None
-            known = isinstance(package, str) and REASON_RE.match(package) and not kind(package, "")
-            report = f"the {package} report" if known else f"module report {index + 1}"
-            return (f"{report[0].upper()}{report[1:]} holds {hit[1]} at {hit[0]}. FreeMoCap does not share it, because "
+            return (f"{_report_name(module, index)} holds {hit[1]} at {hit[0]}. FreeMoCap does not share it, because "
                     "the report becomes a public issue. The report stays on this system.")
     return None
 
@@ -206,42 +221,83 @@ def _string_rule(text: str, media_name: bool = False) -> int:
     return 0
 
 
-def privacy_rule(markdown_lines: list[str], data: dict) -> int:
-    """The lowest privacy rule (1 to 11) that the file breaks, or 0, as the relay computes it."""
+RULE_KINDS = {1: "a file path", 2: "a field for a host name, user name, email, serial number, hardware id or network address",
+              3: "a PCI bus address", 4: "a MAC address", 5: "an email address",
+              6: f"a text of more than {NOTE_MAX_CHARS} characters", 7: "a media file name", 8: "an image link",
+              9: "a reason that is not a short code", 10: "a Python traceback",
+              11: f"a note of more than {NOTE_MAX_CHARS} characters"}
+SUMMARY_PART = "the summary part"  # the place of a hit in the Markdown lines
+MODULE_PLACE = re.compile(r"^(a key of )?modules\[(\d+)\]\.?")
+
+
+def _privacy_hit(markdown_lines: list[str], data: dict) -> tuple[int, str] | None:
+    """The lowest privacy rule (1 to 11) that the file breaks, as the relay computes it, and the first place that breaks
+    it (`modules[1].summary[2].name`, `a key of modules[0].details`, `note` or `SUMMARY_PART`), or None. A place never
+    holds a key that breaks a rule or the second guard: below such a key the place stops at `a key of <parent>`."""
     found = []
+    private = _private_kind()
     # The items directly in the `test_media` list of a module, as the relay finds them (by identity, not by value).
     media_items = {id(item) for module in data.get("modules") or () if isinstance(module, dict)
                    and isinstance(module.get("test_media"), list) for item in module["test_media"]}
 
-    def walk(value: object) -> None:
+    def walk(value: object, where: str, fixed: bool = False) -> None:
         if isinstance(value, str):
-            found.append(_string_rule(value))
+            found.append((_string_rule(value), where))
         elif isinstance(value, list):
-            for item in value:
-                walk(item)
+            for index, item in enumerate(value):
+                walk(item, where if fixed else f"{where}[{index}]", fixed)
         elif isinstance(value, dict):
             for key, child in value.items():
-                found.append(2 if key.lower() in PRIVATE_KEYS else _string_rule(key))
+                rule = _string_rule(key)
+                hidden = fixed or bool(rule) or bool(private(key, ""))
+                place = (where if fixed else f"a key of {where or 'the report'}") if hidden \
+                    else f"{where}.{key}" if where else key
+                found.append((2, place) if key.lower() in PRIVATE_KEYS else (rule, place))
                 if key == "reason" and child is not None and not (isinstance(child, str) and REASON_RE.match(child)):
-                    found.append(9)
+                    found.append((9, place))
                 if key == "name" and isinstance(child, str) and id(value) in media_items:
-                    found.append(_string_rule(child, media_name=True))
+                    found.append((_string_rule(child, media_name=True), place))
                 else:
-                    walk(child)
+                    walk(child, place, hidden)
 
-    for line in markdown_lines:
-        found.append(_string_rule(line))
-        if "![" in line:
-            found.append(8)
-    walk(data)
-    for module in data.get("modules") or ():
+    walk(data, "")
+    for index, module in enumerate(data.get("modules") or ()):
         reasons = (module.get("evidence") or {}).get("reasons") if isinstance(module, dict) else None
         if isinstance(reasons, list) and not all(isinstance(r, str) and REASON_RE.match(r) for r in reasons):
-            found.append(9)
+            found.append((9, f"modules[{index}].evidence.reasons"))
     note = data.get("note")
     if not (note is None or (isinstance(note, str) and len(note) <= NOTE_MAX_CHARS)):
-        found.append(11)
-    return min((rule for rule in found if rule), default=0)
+        found.append((11, "note"))
+    for line in markdown_lines:
+        found.append((_string_rule(line), SUMMARY_PART))
+        if "![" in line:
+            found.append((8, SUMMARY_PART))
+    return min((hit for hit in found if hit[0]), key=lambda hit: hit[0], default=None)
+
+
+def privacy_rule(markdown_lines: list[str], data: dict) -> int:
+    """The lowest privacy rule (1 to 11) that the file breaks, or 0, as the relay computes it."""
+    hit = _privacy_hit(markdown_lines, data)
+    return hit[0] if hit else 0
+
+
+def _privacy_refusal(hit: tuple[int, str], modules: list[dict]) -> ReportFileError:
+    """The `privacy-rule` refusal of `hit`, with a sentence that names the report (or the note), the place and the kind
+    of content, never the value."""
+    rule, place = hit
+    kind, tail = RULE_KINDS[rule], f"The relay does not accept it (privacy rule {rule})"
+    if match := MODULE_PLACE.match(place):
+        index = int(match.group(2))
+        where = f"at {match.group(1) or ''}{place[match.end():] or 'the report'}"
+        return ReportFileError("privacy-rule", f"{_report_name(modules[index], index)} holds {kind} {where}. {tail}, "
+                                               "so the report stays on this system.", rule)
+    if place == SUMMARY_PART and len(modules) == 1:
+        return ReportFileError("privacy-rule", f"{_report_name(modules[0], 0)} holds {kind} in its summary part. "
+                                               f"{tail}, so the report stays on this system.", rule)
+    if place == "note":
+        return ReportFileError("privacy-rule", f"The note holds {kind}. {tail}.", rule)
+    where = "in its summary part" if place == SUMMARY_PART else f"at {place}"
+    return ReportFileError("privacy-rule", f"The report file holds {kind} {where}. {tail}.", rule)
 
 
 def _harmless(line: str) -> str:
@@ -434,9 +490,8 @@ def build_report_file(modules: list[dict], note: str | None, app: dict | None) -
     created = min(times)
     lines = _markdown(modules, note, app, created)
     data = {"schema": SCHEMA, "app": app, "modules": modules, "note": note}
-    rule = privacy_rule(lines, data)
-    if rule:
-        raise ReportFileError("privacy-rule", str(rule))
+    if hit := _privacy_hit(lines, data):
+        raise _privacy_refusal(hit, modules)
     if found := private_value(modules):
         raise ReportFileError("private-data", found)
     text = _json_text(data)
@@ -444,3 +499,25 @@ def build_report_file(modules: list[dict], note: str | None, app: dict | None) -
     lines += ["", "## Data", "", f"{fence}json", text, fence]
     year, month, day, hour, minute, second = CREATED_UTC.match(created).groups()
     return f"certify-report-{year}{month}{day}T{hour}{minute}{second}Z.md", ("\n".join(lines) + "\n").encode("utf-8")
+
+
+def build_shareable_report_file(modules: list[dict], note: str | None, app: dict | None) \
+        -> tuple[str, bytes, list[tuple[int, ReportFileError]]]:
+    """`build_report_file()` of the module reports that can be shared, and the index and refusal of each one left out
+    (ADR-4ZPY). A module report that alone breaks privacy rules 1 to 11 or the second guard stays on this system; the
+    others make the file. It is refused as a whole when each module report is left out (the detail holds each reason),
+    and as before for the note, the `app` block or a rule of the whole file. Pure, as `build_report_file()` is."""
+    left_out = []
+    for index, module in enumerate(modules):
+        try:
+            build_report_file([module], None, None)
+        except ReportFileError as error:
+            if error.code not in ("privacy-rule", "private-data"):
+                raise
+            left_out.append((index, error))
+    if modules and len(left_out) == len(modules):
+        first = left_out[0][1]
+        raise ReportFileError(first.code, " ".join(error.detail for _, error in left_out), first.rule)
+    gone = {index for index, _ in left_out}
+    return (*build_report_file([module for index, module in enumerate(modules) if index not in gone], note, app),
+            left_out)

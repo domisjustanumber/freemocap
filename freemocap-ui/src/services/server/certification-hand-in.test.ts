@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import type {Certification} from '@freemocap/client';
 import {
-    bottomButtonLabel, certificationButtonSuffix, cleanNote, footerActionText, reportFooterAction, reportsReady, sendAndOpenLabel, submitLabel, submitText, handedIn, type HandInList, isLocalHost, issueFormProminent, outboxLine, pendingRows, pendingSummary,
+    bottomButtonLabel, certificationButtonSuffix, cleanNote, footerActionText, reportFooterAction, reportsReady, sendAndOpenLabel, submitLabel, submitText, handedIn, type HandInList, isLocalHost, issueFormProminent, leftOutLines, outboxLine, pendingRows, pendingSummary,
     requestHandIn, requestNotSent, requestOpened, requestReportFile, requestSend, safeIssueUrl, sendAnswerMessage, viewIsCurrent,
     type ViewedReport,
 } from './certification-hand-in';
@@ -16,7 +16,7 @@ const report = (report_id: string, state: 'pending' | 'opened' | 'covered', refe
     ({report_id, package: 'freemocap', kind: 'quick', created_utc: `2026-11-19T12:0${report_id.slice(1)}:00Z`, has_failure: false, evidence_valid: true,
         incomplete: false, state, reference});
 const LIST: HandInList = {relay_enabled: true, reports: [], outbox: []};
-const FILE = {file_name: 'certify-report-x.md', sha256: 'a'.repeat(64), size_bytes: 10, fits_relay: true, content: '# report'};
+const FILE = {file_name: 'certify-report-x.md', sha256: 'a'.repeat(64), size_bytes: 10, fits_relay: true, content: '# report', left_out: []};
 const VIEW: ViewedReport = {reportIds: ['r0', 'r1'], note: '', file: FILE};
 
 test('the button suffix follows the server state: progress, then failures, then the count, and a remote host', () => {
@@ -85,6 +85,14 @@ test('each answer to "send" gives its message: accepted, kept, given up, refused
     assert.equal(sendAnswerMessage(422, {detail: {code: 'unknown-report', detail: "'r9' is not a report of this host"}}).text,
         "Could not send: 'r9' is not a report of this host");
     assert.equal(sendAnswerMessage(502, null).text, 'Could not send: HTTP 502');
+});
+
+test('each report the server left out of the file gets one line with the server sentence', () => {
+    assert.deepEqual(leftOutLines(FILE), []);
+    const detail = 'The skellycam report holds a home folder path at details.recording_folder. FreeMoCap does not share it, '
+        + 'because the report becomes a public issue. The report stays on this system.';
+    assert.deepEqual(leftOutLines({...FILE, left_out: [{report_id: 'r1', code: 'private-data', rule: null, detail}]}),
+        [`Left out of this report file: ${detail}`]);
 });
 
 test('the viewed file counts only for the same pending reports and note', () => {

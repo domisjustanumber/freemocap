@@ -6,7 +6,8 @@ accepted bytes go to `<base data folder>/certify/outbox/` before the network cal
 sent. A relay error with `retry: true` keeps the file for the next backend start; after the first send and 3
 retries failed, or on `retry: false` (413, 422 and the app-bug codes), the issue form is offered instead. A network
 failure (no connection, TLS, proxy) offers the issue form at once, and the file still waits for the next start. A 200
-marks the reports covered with the issue address and deletes the outbox copy. A relay that is
+marks the reports covered with the issue address and deletes the outbox copy. A report that the builder leaves out of
+the file (ADR-4ZPY) is not in the outbox entry, so no answer marks it: it stays pending. A relay that is
 switched off (`GET /health` gives `enabled: false`, or the POST answers `relay-off`) is `HandInError("relay-off")`:
 the issue form at once, no new outbox copy, and no retry counted.
 
@@ -25,7 +26,7 @@ from pathlib import Path
 
 import requests
 
-from freemocap.system.certify.report_file import ReportFileError, app_block, build_report_file, incomplete, scrub_note
+from freemocap.system.certify.report_file import ReportFileError, app_block, build_shareable_report_file, incomplete, scrub_note
 from freemocap.system.default_paths import get_default_freemocap_base_folder_path
 
 logger = logging.getLogger(__name__)
@@ -115,15 +116,24 @@ def _mark(report_ids: list[str], state: str, reference: str | None = None) -> No
         store.mark_reports(ids, state, reference=reference)
 
 
-def report_file_for(report_ids: list[str], note: str | None) -> tuple[str, bytes]:
-    """The file name and bytes of the report file that would be sent for these reports and this note."""
+def report_file_for(report_ids: list[str], note: str | None) -> tuple[str, bytes, list[dict]]:
+    """The file name and bytes of the report file that would be sent for these reports and this note, and each report
+    left out of it (`report_id`, `code`, `rule`, `detail`; ADR-4ZPY). A left-out report stays pending."""
     modules = []
     for report_id in dict.fromkeys(report_ids):
         module = _store_of(report_id)[1]
         modules.append((str(module.get("created_utc") or ""), report_id, module))
     # The relay finds duplicates by the file's SHA-256: the same reports give the same bytes in any caller order.
     modules.sort(key=lambda row: row[:2])
-    return build_report_file([row[2] for row in modules], scrub_note(note), app_block())
+    name, body, left_out = build_shareable_report_file([row[2] for row in modules], scrub_note(note), app_block())
+    return name, body, [{"report_id": modules[index][1], "code": error.code, "rule": error.rule, "detail": error.detail}
+                        for index, error in left_out]
+
+
+def _in_file(report_ids: list[str], left_out: list[dict]) -> list[str]:
+    """These reports less the ones left out of the file: only these are marked or kept in the outbox."""
+    gone = {row["report_id"] for row in left_out}
+    return [report_id for report_id in dict.fromkeys(report_ids) if report_id not in gone]
 
 
 def _write(path: Path, data: bytes) -> None:
@@ -133,13 +143,14 @@ def _write(path: Path, data: bytes) -> None:
     os.replace(temporary, path)
 
 
-def _accept(report_ids: list[str], note: str | None, sha256: str) -> tuple[str, bytes]:
-    """The file the person viewed, rebuilt; it is kept as the local record (decision 10)."""
-    name, body = report_file_for(report_ids, note)
+def _accept(report_ids: list[str], note: str | None, sha256: str) -> tuple[str, bytes, list[str]]:
+    """The file the person viewed, rebuilt, and the ids of the reports in it; it is kept as the local record
+    (decision 10)."""
+    name, body, left_out = report_file_for(report_ids, note)
     if hashlib.sha256(body).hexdigest() != sha256:
         raise HandInError("file-changed", "the report file is not the file that was viewed; view it again")
     _write(certify_folder() / name, body)
-    return name, body
+    return name, body, _in_file(report_ids, left_out)
 
 
 def _read_entry(sha256: str) -> dict | None:
@@ -267,13 +278,12 @@ def send_report(report_ids: list[str], note: str | None, sha256: str) -> dict:
     url = relay_url()
     if not url:
         raise HandInError("relay-off", RELAY_OFF_DETAIL)
-    name, body = _accept(report_ids, note, sha256)
+    name, body, ids = _accept(report_ids, note, sha256)
     if len(body) > RELAY_MAX_BYTES:
         return _outcome("refused", offer=True, error={"status": None, "error": "too-large", "retry": False,
                                                       "detail": f"the limit is {RELAY_MAX_BYTES} bytes"})
     if _switched_off(url):
         raise HandInError("relay-off", RELAY_OFF_DETAIL)
-    ids = list(dict.fromkeys(report_ids))
     _drop_entries(ids, keep=sha256)
     created = _read_entry(sha256) is None
     if created:
@@ -292,8 +302,7 @@ def send_report(report_ids: list[str], note: str | None, sha256: str) -> dict:
 
 def mark_opened(report_ids: list[str], note: str | None, sha256: str) -> None:
     """The person saved this file and opened the issue form: the reports are handed in, with no link."""
-    _accept(report_ids, note, sha256)
-    ids = list(dict.fromkeys(report_ids))
+    ids = _accept(report_ids, note, sha256)[2]
     _drop_entries(ids)
     _mark(ids, "opened")
 

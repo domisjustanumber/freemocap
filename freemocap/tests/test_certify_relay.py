@@ -106,7 +106,7 @@ def fake_relay(tmp_path, monkeypatch):
 
 
 def _viewed(ids=(ID_1,), note=None) -> tuple[list[str], str | None, str, bytes]:
-    _, body = relay.report_file_for(list(ids), note)
+    _, body, _ = relay.report_file_for(list(ids), note)
     return list(ids), note, hashlib.sha256(body).hexdigest(), body
 
 
@@ -327,7 +327,9 @@ def test_the_routes_view_send_and_list_the_hand_in(fake_relay, monkeypatch):
     assert viewed["file_name"] == "certify-report-20261119T100000Z.md" and viewed["fits_relay"]
     assert hashlib.sha256(viewed["content"].encode()).hexdigest() == viewed["sha256"]
     refused = client.post("/certify/hand_in/file", json={**selection, "note": "adapter 00:1a:2b:3c:4d:5e"})
-    assert (refused.status_code, refused.json()["detail"]) == (422, {"code": "privacy-rule", "detail": "4"})
+    assert (refused.status_code, refused.json()["detail"]) == (422, {
+        "code": "privacy-rule", "rule": 4,
+        "detail": "The note holds a MAC address. The relay does not accept it (privacy rule 4)."})
     changed = client.post("/certify/hand_in/send", json={**selection, "note": "edited", "sha256": viewed["sha256"]})
     assert (changed.status_code, changed.json()["detail"]["code"]) == (409, "file-changed")
     fake_relay.answer(422, {"error": "privacy-rule", "retry": False, "detail": 3})
@@ -342,6 +344,40 @@ def test_the_routes_view_send_and_list_the_hand_in(fake_relay, monkeypatch):
     assert listed["outbox"][0]["last_error"]["error"] == "privacy-rule" and listed["outbox"][0]["offer_issue_form"]
     opened = client.post("/certify/hand_in/opened", json={**selection, "sha256": viewed["sha256"]}).json()
     assert opened["outbox"] == [] and fake_relay.marks[-1] == ([ID_1], "opened", None)
+
+
+def test_a_refused_report_is_left_out_stays_pending_and_is_never_marked(fake_relay, monkeypatch):
+    """ADR-4ZPY: the view, the send, the outbox entry, the retry and the issue form use the file without the refused
+    report; only the reports in the file are marked covered or opened."""
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from freemocap.api.http.certify.certify_router import certify_router
+
+    store = {ID_1: dict(MODULE), ID_2: dict(MODULE, created_utc="2026-11-20T10:00:00Z"),
+             ID_9: dict(MODULE, created_utc="2026-11-19T09:00:00Z", host={"os": {"name": "Windows"}, "hostname": "x"})}
+    monkeypatch.setattr(skellytracker, "read_report", lambda report_id: dict(store[report_id]))
+    monkeypatch.setattr(skellytracker, "pending_reports", lambda include_handed_in=False: [{"report_id": i} for i in store])
+    client = TestClient(FastAPI(routes=certify_router.routes))
+    viewed = client.post("/certify/hand_in/file", json={"report_ids": [ID_9, ID_1, ID_2], "note": None}).json()
+    sentence = ("The skellytracker report holds a field for a host name, user name, email, serial number, hardware id or "
+                "network address at host.hostname. The relay does not accept it (privacy rule 2), so the report stays "
+                "on this system.")
+    assert viewed["left_out"] == [{"report_id": ID_9, "code": "privacy-rule", "rule": 2, "detail": sentence}]
+    _, without, _ = relay.report_file_for([ID_1, ID_2], None)
+    assert viewed["content"].encode() == without, "the file is the file of the other reports"
+    ids = [ID_9, ID_1, ID_2]
+    fake_relay.answer(429, {"error": "busy", "retry": True, "detail": "the relay is busy"})
+    assert relay.send_report(ids, None, viewed["sha256"])["state"] == "kept"
+    [entry] = relay.outbox_entries()
+    assert entry["report_ids"] == [ID_1, ID_2], "the outbox entry holds only the reports in the file"
+    fake_relay.answer(200, {"issue_url": ISSUE, "issue_number": 7, "duplicate": False})
+    relay.retry_outbox()
+    assert fake_relay.marks == [([ID_1, ID_2], "covered", ISSUE)], "the left-out report is not marked: it stays pending"
+    relay.mark_opened(ids, None, viewed["sha256"])  # the issue form with the same file
+    assert fake_relay.marks[-1] == ([ID_1, ID_2], "opened", None)
+    refused = client.post("/certify/hand_in/file", json={"report_ids": [ID_9], "note": None})
+    assert (refused.status_code, refused.json()["detail"]) == (422, {"code": "privacy-rule", "rule": 2, "detail": sentence})
 
 
 def test_not_sent_makes_reports_pending_again_and_deletes_the_kept_files(fake_relay, tmp_path):
@@ -418,7 +454,7 @@ def _own_states() -> list[tuple]:
 def test_the_hand_in_list_and_the_file_merge_both_packages_and_keep_each_module(own_report):
     assert [(row["package"], row["report_id"]) for row in relay.hand_in_reports()] == [
         ("skellytracker", ID_1), ("freemocap", OWN), ("skellytracker", ID_2)]
-    _, body = relay.report_file_for([OWN, ID_1], None)
+    _, body, _ = relay.report_file_for([OWN, ID_1], None)
     data = json.loads(body.decode("utf-8").split("```json\n")[1].rsplit("```", 1)[0])
     assert data["schema"] == "skellycertify.report/1.10.0" and data["modules"] == [MODULE, own_report]
     assert "| freemocap | | data-folder | fail | PermissionError |" in body.decode("utf-8")

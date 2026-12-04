@@ -125,7 +125,7 @@ def test_a_record_found_at_launch_is_an_incomplete_report_and_a_failure_of_its_p
         (f"{LABEL}:video", "fail", "crashed"), (f"{LABEL}:live", "not-run", "interrupted"), (LABEL, "not-run", "interrupted")]
     assert report["package"]["name"] == "skellytracker" and report["evidence"]["valid"] is False
     assert "test_media" not in report  # skellytracker's progress does not tell which file its checks read
-    _, data = report_file_for([report["id"]], None)
+    _, data, _ = report_file_for([report["id"]], None)
     text = data.decode("utf-8")
     assert "skellytracker" in text and "quick run · incomplete · not valid as evidence:" in text
     assert f"| skellytracker | | {LABEL}:video | fail | crashed |" in text
@@ -152,6 +152,48 @@ def test_a_start_check_found_at_launch_releases_the_gated_starts(failures):
     start_check.record_path().write_text(json.dumps({**record, "versions": {**record["versions"], "freemocap": "0.0.0"}}),
                                          encoding="utf-8")
     assert start_check.start_check_needed() is start_check._has_checks()  # a new version set: asked for again
+
+
+def test_a_held_record_is_removed_after_a_short_retry_or_else_marked_as_ended(tmp_path, monkeypatch):
+    """Another program (backup, sync, antivirus) can hold the file at the end of a check: `remove()` tries again for at
+    most about 1 s, then marks the file as ended in place, so the next start records no interrupted run."""
+    record = tmp_path / "running-check.json"
+    monkeypatch.setattr(crash_record, "path", lambda: record)
+    sleeps = []
+    monkeypatch.setattr(crash_record.time, "sleep", sleeps.append)
+    real_unlink, calls = type(record).unlink, []
+
+    def unlink_held(self, missing_ok=False, fails=2):
+        calls.append(self)
+        if len(calls) <= fails:
+            raise PermissionError(32, "The process cannot access the file because it is being used by another process")
+        return real_unlink(self, missing_ok=missing_ok)
+
+    crash_record.write({"level": "quick", "pair": None, "created_utc": "2026-11-20T10:00:00Z", "message": RUNNING})
+    monkeypatch.setattr(type(record), "unlink", unlink_held)
+    crash_record.remove()
+    assert not record.exists() and sleeps == [0.1, 0.2]
+
+    crash_record.write({"level": "quick", "pair": None, "created_utc": "2026-11-20T10:00:00Z", "message": RUNNING})
+    calls.clear()
+    sleeps.clear()
+    monkeypatch.setattr(type(record), "unlink", lambda self, missing_ok=False: unlink_held(self, missing_ok, fails=99))
+    crash_record.remove()
+    assert len(calls) == 5 and sum(sleeps) <= 1.0
+    assert json.loads(record.read_text(encoding="utf-8")) == {"ended": True} and crash_record.read() is None
+    before = _crashed_reports()
+    manager = _manager()  # the next start
+    assert manager.start_results == () and manager.last_result is None and _crashed_reports().keys() == before.keys()
+    manager.shutdown()
+    crash_record.write({"level": "quick", "pair": None, "created_utc": "2026-11-20T10:00:00Z", "message": None})
+    assert crash_record.read() is not None, "the next check writes its record over the ended one"
+
+    monkeypatch.setattr(type(record), "unlink", real_unlink)
+    with open(record, encoding="utf-8"):  # a real open handle: on Windows it refuses a delete, not a write
+        crash_record.remove()
+        assert crash_record.read() is None
+    crash_record.remove()
+    assert not record.exists()
 
 
 CAMERA = {"package": "skellycam", "kind": "quick", "state": "running", "step": {"section": None, "name": "detect"},

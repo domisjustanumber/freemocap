@@ -1,0 +1,105 @@
+{
+  "schema_version": "ui-camera-run-1",
+  "record_kind": "ui_driven_camera_run",
+  "run_number": 4,
+  "date": "2026-12-04",
+  "machine": "windows-rtx3070",
+  "os": "Windows 11",
+  "gpu": "NVIDIA GeForce RTX 3070, 8 GiB",
+  "scope": "The start check from the Certification dialog with four real cameras. Headless browser. The check ran from the click on Start now until the three package rows ended.",
+  "conditions": "Shared desktop. No person in view was required. Four virtual NDI camera rows were skipped by the check. GPU memory use before the run was not recorded.",
+  "revisions": {
+    "freemocap": "4bfe155e (the run came after this commit and before 98fb8074, by commit time)",
+    "skellycam": "a24cd9824",
+    "skellytracker": "e131cde6 (newest commit of the sibling checkout before the run; the run did not log it)"
+  },
+  "cameras": [
+    {"model": "Logitech Webcam C930e", "usb_vid_pid": "046d:0843", "checked": "1280x720, 30 fps, MJPG", "result": "11 pass, 2 record-only"},
+    {"model": "Logitech c922 Pro Stream Webcam", "usb_vid_pid": "046d:085c", "checked": "1280x720, 30 fps, MJPG", "result": "11 pass, 2 record-only"},
+    {"model": "Razer Kiyo Pro", "usb_vid_pid": "1532:0e05", "checked": "1280x720, 30 fps, MJPG", "result": "11 pass, 2 record-only"},
+    {"model": "25 fps USB camera", "usb_vid_pid": "4c4a:4a55", "checked": "declared 30.00 fps", "result": "3 pass, 1 fail (rate-low), 1 not-run (prior-check-failed), 2 record-only"}
+  ],
+  "measured_at": "The UI rows of the Certification dialog (0.5 to 1 s polling), the server log and the kept skellycam report.",
+  "check_seconds": 84.6,
+  "check_seconds_estimate_by_server": 103,
+  "packages": {
+    "skellycam": {
+      "planned_checks": 61,
+      "report_rows": 55,
+      "report_format": "skellycertify.report/1.7.0",
+      "pass": 42,
+      "record_only": 11,
+      "fail": 1,
+      "not_run": 1,
+      "first_progress_check_s": 3.6,
+      "done_row_check_s": 35.3,
+      "part_seconds_from_first_progress": 31.7,
+      "seconds_from_click": 34,
+      "result": "Failed: cam.media-foundation.4c4a-4a55.0:rate",
+      "report_bytes": 18646,
+      "evidence_valid": false,
+      "evidence_reasons": ["no-commit", "modified-tree"]
+    },
+    "freemocap": {"checks": 9, "result": "Passed", "seconds": 21.1, "row_from_check_s": 35.3, "row_to_check_s": 56.4},
+    "skellytracker": {"checks": 11, "result": "Passed", "seconds": 27.7, "row_from_check_s": 56.4, "row_to_check_s": 84.1},
+    "row_resolution_note": "The part times come from rows read every 0.5 to 1 s. They carry that error."
+  },
+  "skellycam_camera_timeline": {
+    "clock_note": "Server log times of 2026-12-04 in seconds of the minute 14:57. The click on Start now was at 14:57:05.505.",
+    "camera_manager_started_s": 14.037,
+    "camera_reader_created_s": {"c930e": 15.121, "failed_25fps": 15.438, "c922": 15.767, "kiyo_pro": 16.081},
+    "frame_rings_created_s": 16.987,
+    "rate_check_failed_s": 19.032,
+    "failed_camera_closed_s": 19.293,
+    "take_start_s": 26.922,
+    "take_end_s": 30.058,
+    "take_seconds": 3.1,
+    "take": {"cameras": 3, "rows_per_camera": 91, "missing": 0, "queue_high_water": "1 of 90", "give_waits": 0},
+    "close_requested_s": 31.198,
+    "reader_release_ms": {"c930e": 380.4, "c922": 334.3, "kiyo_pro": 1285.6},
+    "cameras_closed_s": "31.58 to 32.49",
+    "camera_manager_closed_s": 32.642,
+    "rings_unlinked_s": 32.643,
+    "failed_camera_rate": {"declared_fps": 30.0, "measured_fps": 25.73}
+  },
+  "one_time_costs_s": {
+    "server_ready": 6.2,
+    "camera_manager_start_to_first_reader": 1.1,
+    "start_check_total": 84.6,
+    "server_exit_after_shutdown_request": 3.5,
+    "total_run": 127.7
+  },
+  "detect_during_skellycam_part": {"check_s": 2.1, "status": 409, "code": "quick-check-running", "answer_ms": 0.9},
+  "hand_in": {
+    "status": 200,
+    "relay_enabled": false,
+    "sent": false,
+    "note": "The run notes say the hand-in file builder accepted the report (a 16405-byte file). The kept logs do not show this size; it is not verified here."
+  },
+  "rows": [
+    {"row": "Start check with four real cameras ends", "result": "pass", "note": "All three package rows ended after 84.6 s. Server estimate: 103 s."},
+    {"row": "Skellycam part: three cameras", "result": "pass", "note": "11 pass and 2 record-only for each of the three 30 fps cameras. The 3 s take had 91 rows per camera and 0 missing. The take folder was deleted."},
+    {"row": "Skellycam part: 25 fps USB camera", "result": "failed", "note": "cam.media-foundation.4c4a-4a55.0:rate, reason rate-low, declared 30.00 fps, measured 25.73 fps. One check was not run (prior-check-failed)."},
+    {"row": "Freemocap part", "result": "pass", "note": "9 checks passed in about 21 s."},
+    {"row": "Skellytracker part", "result": "pass", "note": "11 checks passed in about 28 s."},
+    {"row": "Detect during the skellycam part", "result": "pass", "note": "The server answered 409 quick-check-running. No automatic Detect ran after the check."},
+    {"row": "Cameras closed and rings unlinked", "result": "pass", "note": "Closed 31.5 to 32.5 s (26.0 to 27.0 s from the click), rings unlinked 32.64 s. No take folder was left."},
+    {"row": "Server stop", "result": "pass", "note": "The server exited 3.5 s after POST /shutdown. No process was left."}
+  ],
+  "failures": [
+    "Camera 4c4a:4a55 failed the rate check: declared 30.00 fps, measured 25.73 fps (rate-low). The camera has a 25 fps cap.",
+    "Record-only row session:exit with reason hung-at-exit. Known skellycam fault: its check process waits 5 s for a logging thread at exit. All cameras were closed before it.",
+    "WARNING in the server log: the crash record of the running check could not be written (PermissionError, access denied on rename of the temporary file). The check went on and ended normally.",
+    "The kept skellycam report has evidence that is not valid (no-commit, modified-tree)."
+  ],
+  "not_measured": [
+    "Camera frame rate, ms per frame, p99 and synchronization of the 3 s take (the log has only row counts and missing counts).",
+    "Time of each single check inside a package (only the package rows were timed).",
+    "GPU memory use before the run.",
+    "The skellytracker revision (not logged by the run).",
+    "Other systems: this run is a fact of this system only. Mark it not verified for each other system."
+  ],
+  "no_camera_hang": true,
+  "plot": "benchmarks/figures/2026-12-04-windows-rtx3070-ui-cameras-04.png",
+  "raw_evidence": "The raw logs and screenshots stayed on the test system. A screenshot can show a camera image, so none is stored here."
+}

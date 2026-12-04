@@ -1,0 +1,238 @@
+{
+  "schema_version": "ui-camera-run-1",
+  "record_kind": "ui_driven_camera_run",
+  "run_number": 3,
+  "date": "2026-12-04",
+  "machine": "windows-rtx3070",
+  "os": "Windows 11",
+  "gpu": "NVIDIA GeForce RTX 3070, 8 GiB",
+  "conditions": "Shared desktop. One person in view of the cameras. Models were cached. Four virtual NDI camera rows and one 25 fps USB camera were left out of the capture group. GPU memory use before the run: 3563 of 8192 MiB.",
+  "revisions": {
+    "freemocap": "0105aaca",
+    "skellycam": "a7a4b9a90",
+    "skellytracker": "e131cde6 (branch dom/sidecars-pipelines-jpegs)"
+  },
+  "cameras": [
+    {
+      "model": "Logitech Webcam C930e",
+      "opened": "1280x720, 30 fps, MJPG, exposure -7"
+    },
+    {
+      "model": "Logitech c922 Pro Stream Webcam",
+      "opened": "1280x720, 30 fps, MJPG, exposure -7"
+    },
+    {
+      "model": "Razer Kiyo Pro",
+      "opened": "1280x720, 30 fps, MJPG, exposure -7"
+    }
+  ],
+  "detectors": {
+    "body": "rtmpose, model rtmw-x-l_256x192, provider requested auto, chosen trt-rtx (GPU device)",
+    "hands": "mediapipe_hands, the log names no provider"
+  },
+  "measured_at": "The UI side (Playwright WebSocket frame times) and the server log.",
+  "matched_comparison_run2_run3": {
+    "scope": "Real-time processing, body detector, three cameras. A start is one click of Real-time processing with the preview running.",
+    "run2": {
+      "date": "2026-12-02",
+      "starts": 2,
+      "revisions": "freemocap 2433a59a (dirty), skellycam ecd397795, skellytracker 28c777d2"
+    },
+    "run3": {
+      "starts": 3
+    },
+    "longest_preview_gap_s": {
+      "run2": [
+        1.392,
+        1.372
+      ],
+      "run3_body": [
+        1.33,
+        1.386,
+        1.395
+      ]
+    },
+    "longest_preview_gap_at_s_after_click": {
+      "run2": [
+        7.132,
+        6.306
+      ],
+      "run3_body": [
+        7.674,
+        6.702,
+        6.839
+      ]
+    },
+    "click_to_first_pipeline_frame_s": {
+      "run2": [
+        9.128,
+        8.271
+      ],
+      "run3_body": [
+        9.0,
+        8.1,
+        8.2
+      ]
+    },
+    "note": "Run 2 kept only the longest gap of each start. Run 3 kept every gap of 150 ms or more. Run 2 first-pipeline times come from the server send log. Run 3 times are inferred from the UI frame messages (end of the last long gap and the payload size step), so the two methods differ."
+  },
+  "one_time_start_costs": {
+    "server_ready_s": 9,
+    "start_check_s": 53,
+    "start_check_note": "Server log: started 10:41:52, ended 10:42:44. freemocap 9 checks and skellytracker 11 checks passed. The UI blocked all controls during the check.",
+    "connect_answer_s": 5.381,
+    "connect_to_three_cameras_preview_s": 7.388,
+    "body_execution_provider_choice_ms": [
+      3758,
+      3682,
+      1974
+    ]
+  },
+  "control_times_s": {
+    "realtime_on": {
+      "body_1": 2.366,
+      "hands": 1.849,
+      "body_2": 1.837,
+      "body_3": 1.846,
+      "after_untick_tick": 1.585
+    },
+    "realtime_off": [
+      0.31,
+      0.308,
+      0.306,
+      0.291
+    ]
+  },
+  "rates": {
+    "preview_before_realtime": {
+      "ui_fps": "29-31",
+      "server_fps": "28.8-30.0"
+    },
+    "body_realtime": {
+      "ui_fps": "29-31",
+      "server_delivery_fps": "29.4-30.1",
+      "ms_per_frame_set": 33,
+      "source_wait_mean_ms": 15,
+      "payload_kib": "389-420"
+    },
+    "hands_only_realtime": {
+      "ui_fps": "10-11",
+      "server_delivery_fps": "10.3-10.6",
+      "ms_per_frame_set": 95,
+      "source_wait_ms": "80-84",
+      "payload_kib": "327-330"
+    }
+  },
+  "realtime_start_gaps_ms": {
+    "body_1": [
+      {
+        "gap": 507,
+        "at_ms_after_click": 37
+      },
+      {
+        "gap": 1297,
+        "at_ms_after_click": 6268
+      },
+      {
+        "gap": 1330,
+        "at_ms_after_click": 7674
+      },
+      {
+        "gap": 157,
+        "at_ms_after_click": 9240
+      }
+    ],
+    "hands": [],
+    "hands_note": "Two gaps of 154 and 161 ms; none reached 170 ms.",
+    "body_2": [
+      {
+        "gap": 1032,
+        "at_ms_after_click": 5506
+      },
+      {
+        "gap": 1386,
+        "at_ms_after_click": 6702
+      }
+    ],
+    "body_3": [
+      {
+        "gap": 180,
+        "at_ms_after_click": 4962
+      },
+      {
+        "gap": 1050,
+        "at_ms_after_click": 5647
+      },
+      {
+        "gap": 1395,
+        "at_ms_after_click": 6839
+      }
+    ],
+    "after_untick_tick": []
+  },
+  "click_to_first_pipeline_frame_s_inferred": {
+    "body_1": 9.0,
+    "body_2": 8.1,
+    "body_3": 8.2,
+    "hands": 4.0
+  },
+  "rows": [
+    {
+      "row": "Repair: skeleton build off the event loop",
+      "result": "partial",
+      "note": "The preview stops 1.3 to 1.4 s, twice per body start, at about 6 to 8 s after the click."
+    },
+    {
+      "row": "Error banner does not cover the control pass",
+      "result": "pass",
+      "note": "The banner was shown. Its boxes were at y 657 to 813 and the Real-time processing control was at y 14. A trial click on the control worked. In run 2 the banner blocked the click."
+    },
+    {
+      "row": "Pipeline error goes at close",
+      "result": "pass",
+      "note": "Close all returned 200. No alert was left."
+    },
+    {
+      "row": "Body 2D skeleton on all three views",
+      "result": "pass",
+      "note": "No 3D skeleton: there is no calibration, so triangulation is off. Frames with a skeleton were not counted."
+    },
+    {
+      "row": "Hands on all three cameras with the correct sides",
+      "result": "pass",
+      "note": "A hand-N and right/left label showed on each hand. The frames with hands and the hand identity changes were not counted. The c922 label read about hand-11, so identity changes are suspected and not verified."
+    },
+    {
+      "row": "Untick and tick a camera",
+      "result": "pass",
+      "note": "Untick returned 200 with 2 cameras streaming. Tick returned 200 with 3 cameras at 29.5 fps."
+    },
+    {
+      "row": "Real-time processing after untick and tick",
+      "result": "failed",
+      "note": "Control on in 1.585 s. The UI applied only 2 of 3 cameras and left the re-ticked camera out. Two camera nodes read frame 291 as LAPPED and exited with code 1. The pipeline ended. Commits 17cbfc1a and 8796dd8b repair both faults after this run. No camera run has shown the repair."
+    },
+    {
+      "row": "Close and stop",
+      "result": "pass",
+      "note": "Close all returned 200. The server shut down on request. Ports were free. No process of the test was left."
+    }
+  ],
+  "failures": [
+    "Real-time processing after untick and tick failed with LAPPED reads (see rows).",
+    "The UI left the re-ticked camera out of the real-time start (see rows)."
+  ],
+  "not_measured": [
+    "Server event loop lag.",
+    "The count of frames with a skeleton.",
+    "The count of frames with hands.",
+    "The count of hand identity changes.",
+    "The MediaPipe execution provider (the log names none).",
+    "The p99 of the frame intervals. The run kept only the UI frame count of each second and the gaps of 150 ms or more.",
+    "3D reconstruction (no calibration)."
+  ],
+  "no_camera_hang": true,
+  "no_skellycam_fault": true,
+  "plot": "benchmarks/figures/2026-12-04-windows-rtx3070-ui-cameras-03.png",
+  "raw_evidence": "The raw logs and screenshots stayed on the test system. Screenshots show camera images and are not stored here."
+}

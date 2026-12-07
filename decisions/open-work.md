@@ -140,8 +140,6 @@ records.
   - the owner decides the kill of the server after `CAMERA_CANCEL_GRACE_SECONDS`;
   - `hung_camera_ids` of skellycam is a candidate for its host API list; the owner decides
     ([ADR-D5NG](entries/D5NG-camera-safety-around-a-check.md));
-  - a skellycam module from a dev run has `no-commit` until skellycam reads git in a checkout (accepted for the
-    prerelease);
   - the certify child forks on Linux; only its children use `spawn` [NV];
   - the texts of the reasons `not-built` and `cameras-busy`.
 - **Passive record** (evidence from normal use). The owner wants it in the pre-release. freemocap's part (the opt-in
@@ -154,14 +152,16 @@ records.
 - **Frozen build.** The start mode `--certify-realtime`, `sys.executable`, the stdin pipe and `PeekNamedPipe` are not
   tested in a frozen build. A frozen build from editable sibling installs does not start (skellycam and skellylogs
   are not visible to PyInstaller); this blocks release builds
-  ([ADR-FJ53](entries/FJ53-build-identity-from-git-in-a-source-checkout.md)).
+  ([ADR-NAN5](entries/NAN5-build-identity-by-the-shared-tree-rule.md)).
 - **Linux and macOS.** No run. Not covered: the `select` branch of the realtime stop, `coreml` in the full benchmark
   pairs, a `coreml` pair failure after a crash. Linux runs the check with the `fork` start method until the
-  `ManagedProcess` of skellycam takes a context. [NV]: the build identity from git in a checkout
-  ([ADR-FJ53](entries/FJ53-build-identity-from-git-in-a-source-checkout.md)) on Linux and macOS.
-- **The modified-tree rule of the kit.** freemocap uses the one rule of the kit (an unknown untracked file counts;
-  classes A and B) when the kit has the list and its test cases. A new entry then supersedes "untracked files do not
-  count" of [ADR-FJ53](entries/FJ53-build-identity-from-git-in-a-source-checkout.md).
+  `ManagedProcess` of skellycam takes a context. [NV] on Linux and macOS: the git read of a checkout, the kill of
+  its process tree and the time of its calls ([ADR-NAN5](entries/NAN5-build-identity-by-the-shared-tree-rule.md)).
+- **The tree rule of the kit** ([ADR-NAN5](entries/NAN5-build-identity-by-the-shared-tree-rule.md)). The CI build
+  sets `BUILD_TREE_MODIFIED` from `git status --untracked-files=no`, not by the rule, and writes no `tree_rule`.
+  freemocap has no `tools/kit_sync.py`, no `kit.toml` and no kit line-ends block in `.gitattributes`: the two units
+  are a byte copy of kit 5d041d8. The owner checks the classes of `benchmarks/`, `current-work-plans/`,
+  `experiments/`, the module logs and the UI build output.
 - **Real runs.** The end of the relay test mode (owner). A whole full benchmark in the real
   window with a real download. A Windows ML install, cancel and remove on Windows 11 with an AMD GPU. A real crash.
   The manual checklists of the checkpoint. A shutdown measurement with cameras, to set `SHUTDOWN_GRACE_MS`

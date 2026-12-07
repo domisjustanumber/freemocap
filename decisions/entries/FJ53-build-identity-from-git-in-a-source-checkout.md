@@ -1,6 +1,7 @@
 # FJ53 — ONNX Runtime and hardware facts come from skellytracker; the version; the build identity from git in a checkout
 
-**Status:** accepted, 2026-12-04 (owner: yes to "a dev run from a clean git checkout writes its real commit into the
+**Status:** superseded by [NAN5](NAN5-build-identity-by-the-shared-tree-rule.md), 2026-12-07 (owner; PR: pending).
+It was accepted on 2026-12-04 (owner: yes to "a dev run from a clean git checkout writes its real commit into the
 report, so that its reports count; a changed tree is still marked `modified-tree`"). It supersedes
 [H3ZJ](H3ZJ-onnx-runtime-hardware-facts-and-build-identity.md) in full.
 

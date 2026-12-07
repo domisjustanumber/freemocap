@@ -46,6 +46,8 @@ npm ci
 
 Do not use `uv lock`, `uv sync` without `--locked` or `npm install`. They can change `uv.lock` or
 `package-lock.json`. A changed lock file makes the certify report not valid as evidence.
+A new file of your own in the `freemocap` folder or in one of its code folders also makes the report not valid.
+Put your own files in `plans/` or `research/`.
 
 ### 4. Start the server and the UI
 

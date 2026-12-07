@@ -84,14 +84,15 @@ def interrupted_report(record: dict, exit_code: int | None = None) -> tuple[dict
             checks.append({"name": row["name"], "result": "not-run", "reason": "interrupted"})
     name = message.get("package") or "freemocap"
     media = certification.interrupted_media(checks) if name == "freemocap" else []
+    details = None
     if name == "freemocap":
-        package, reasons = certification._identity()
+        package, reasons, details = certification._identity()
     else:  # the package's own commit and tree state are not in its progress
         package, reasons = ({"name": name, "version": version_set().get(name), "commit": None, "tree_modified": None},
                             ["no-commit", "modified-tree"])
     return {"schema": certification.SCHEMA, "id": str(uuid.uuid4()), "package": package, "kind": record.get("level"),
             "created_utc": record.get("created_utc"), "host": certification._host(), "checks": checks,
-            **({"test_media": media} if media else {}), "evidence": {"valid": False, "reasons": [*reasons, "interrupted"]}}, crashed
+            **({"test_media": media} if media else {}), **({"details": details} if details else {}), "evidence": {"valid": False, "reasons": [*reasons, "interrupted"]}}, crashed
 
 
 def record_provider_failure(check: str) -> None:

@@ -84,7 +84,8 @@ The hand-in list, with the shapes of skellytracker's (`pending_reports`, `read_r
 keeps each report with a check that ended `pass` or `fail` in `<base data folder>/certify/reports/<id>.json`, and its
 hand-in state in `<base data folder>/certify/hand-in.json`. A new quick report deletes each older report of a pass that
 it repeats, when the person did not hand that report in. `package.commit` and `package.tree_modified` come from
-`report_file.source_identity()`: the values that CI wrote, else git's in a source checkout (ADR-FJ53). Until the commit of a freemocap build is on a pushed branch of
+`report_file.source_read()`: the values that CI wrote, else git's in a source checkout under the shared tree rule
+(ADR-NAN5), with `details.tree_rule` and `details.tree_read`. Until the commit of a freemocap build is on a pushed branch of
 freemocap's public repository (report format 9), the reviewer treats its module as a record only (`commit-not-public`).
 """
 import importlib
@@ -914,14 +915,16 @@ def remove_benchmark_data(downloaded: bool, test_media_dir) -> list[dict]:
     return rows
 
 
-def _identity() -> tuple[dict, list[str]]:
+def _identity() -> tuple[dict, list[str], dict]:
+    """`package`, the reasons it gives and `details` with `tree_rule` and `tree_read` (ADR-NAN5; the format has no
+    `package.tree_rule` yet)."""
     from freemocap.system.certify import report_file
-    commit, modified = report_file.source_identity()
+    commit, modified, tree_rule, tree_read = report_file.source_read()
     package = {"name": "freemocap", "version": freemocap.__version__, "commit": commit, "tree_modified": modified}
     reasons = [code for code, bad in (("no-version", not SEMVER.match(str(package["version"]))),
                                       ("no-commit", not COMMIT.match(str(package["commit"]))),
                                       ("modified-tree", modified is not False)) if bad]
-    return package, reasons
+    return package, reasons, {"tree_rule": tree_rule, "tree_read": tree_read}
 
 
 def _host() -> dict:
@@ -1003,7 +1006,7 @@ def certify(level: str, progress=None, cancel=None, *, ui_remote: bool | None = 
     _check_level(level)
     begun = time.monotonic()
     created = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-    package, reasons = _identity()
+    package, reasons, details = _identity()
     pairs = _pairs() if level == "full" else []
     by_name = {f"posthoc:{label}": (label, key, device_key, module) for label, key, device_key, module in pairs}
     names = QUICK_CHECKS if level == "quick" else _full_names(pairs)
@@ -1113,7 +1116,7 @@ def certify(level: str, progress=None, cancel=None, *, ui_remote: bool | None = 
         cleanup += remove_benchmark_data(bool(numbers_of.get("recording", {}).get("downloaded")), test_media_dir)
     report = {"schema": SCHEMA, "id": str(uuid.uuid4()), "package": package, "kind": level, "created_utc": created,
               "seconds": round(time.monotonic() - begun, 1), "host": _host(), "checks": checks, "cleanup": cleanup,
-              "test_media": media,
+              "test_media": media, "details": details,
               "evidence": {"valid": not reasons, "reasons": reasons},
               "summary": _component_items(checks) + (_benchmark_items(checks, pairs, BENCHMARK_FRAMES) if level == "full" else [])}
     if not abandoned():

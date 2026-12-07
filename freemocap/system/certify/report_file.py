@@ -16,7 +16,6 @@ import getpass
 import json
 import re
 import socket
-import subprocess
 import sys
 import textwrap
 import unicodedata
@@ -25,6 +24,7 @@ from pathlib import Path
 
 import freemocap
 from freemocap.build_info import BUILD_GIT_SHA, BUILD_TREE_MODIFIED
+from freemocap.system.certify import source_tree
 
 SCHEMA = "skellycertify.report/1.10.0"  # the file declares the format of its Markdown layout (spec 4.1, 4.2)
 NOTE_MAX_CHARS = 2000
@@ -75,24 +75,21 @@ class ReportFileError(ValueError):
 
 
 @cache
-def source_identity() -> tuple[str | None, bool | None]:
-    """(commit, tree_modified) of freemocap (ADR-FJ53): the values CI wrote in `build_info.py`; else, in a git checkout
-    that is not frozen (a `.git` beside the package folder), `git rev-parse HEAD` and CI's own test of the tree,
-    `git status --porcelain --untracked-files=no` (a change to a tracked file; untracked files do not count); else
-    `(None, None)`. Read once, at the first call."""
+def source_read() -> tuple[str | None, bool | None, str | None, str]:
+    """(commit, tree_modified, tree_rule, tree_read) of freemocap (ADR-NAN5): the values CI wrote in `build_info.py`
+    (`build-file`, no rule); else, when frozen or with no `.git` beside the package folder, no values (`build-file`);
+    else `source_tree.read()` of the checkout, the shared tree rule of `certify-tree-rule.toml`. Read once."""
     if COMMIT.match(BUILD_GIT_SHA):
-        return BUILD_GIT_SHA, BUILD_TREE_MODIFIED
+        return BUILD_GIT_SHA, BUILD_TREE_MODIFIED, None, "build-file"
     root = Path(freemocap.__file__).resolve().parents[1]
     if getattr(sys, "frozen", False) or not (root / ".git").exists():
-        return None, None
-    try:
-        head, status = (subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, errors="replace",
-                                       timeout=5, stdin=subprocess.DEVNULL, check=True).stdout
-                        for args in (("rev-parse", "HEAD"), ("status", "--porcelain", "--untracked-files=no")))
-    except (OSError, subprocess.SubprocessError):
-        return None, None
-    head = head.strip()
-    return (head, bool(status.strip())) if COMMIT.match(head) else (None, None)
+        return None, None, None, "build-file"
+    return source_tree.read(root)
+
+
+def source_identity() -> tuple[str | None, bool | None]:
+    """(commit, tree_modified) of `source_read()`."""
+    return source_read()[:2]
 
 
 @cache

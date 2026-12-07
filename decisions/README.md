@@ -39,7 +39,7 @@ These entries are `accepted`.
 | [2VH5](entries/2VH5-pr-target-development-and-one-pr-for-the-sidecar-branch.md) | PR target is `development`; the branch `dom/sidecars-pipelines-jpegs` is one PR | accepted |
 | [VW2S](entries/VW2S-upright-images-for-calibration-and-tracking-and-no-v2-alpha-takes.md) | Upright images for calibration and tracking in both paths; no v2 alpha takes | accepted |
 | [0QFM](entries/0QFM-realtime-reads-by-group-frame-ring-generation-and-close-result.md) | Realtime reads by group frame; ring generation stop; a camera not closed at exit is fatal | accepted |
-| [FJ53](entries/FJ53-build-identity-from-git-in-a-source-checkout.md) | Facts through skellytracker; SemVer; build identity from git; UTF-8 output | accepted |
+| [NAN5](entries/NAN5-build-identity-by-the-shared-tree-rule.md) | Facts through skellytracker; SemVer; build identity by the shared tree rule of the kit | accepted |
 | [D5NG](entries/D5NG-camera-safety-around-a-check.md) | Camera part of a check: wait for the close, no Detect, a hung camera refuses | accepted |
 | [5BZG](entries/5BZG-hand-in-offered-file-network-fallback-first-send-and-public-fork.md) | Hand-in: exact file, issue form after a network failure, first send, fork | accepted |
 | [7E3C](entries/7E3C-second-privacy-guard-in-the-report-file.md) | Report file: second privacy guard for names, device ids, home paths, IPv4 | accepted |

@@ -371,7 +371,9 @@ def test_freemocaps_own_modules_obey_the_privacy_rules_and_the_relay_validator_b
     monkeypatch.setattr(certification, "_benchmark", lambda *args: ("pass", None, {"frames": 300, "stages": {
         "graph.load_and_track": {"total_s": 24.6, "ms_per_frame": 82.0, "fps": 12.2}}}))
     monkeypatch.setattr(certification, "_blender_path", lambda path: None)
+    monkeypatch.setattr(report_file, "source_read", lambda: ("a" * 40, False, "1.1", "git"))  # "1.1" is not an IPv4
     quick, full = certification.certify("quick", ui_remote=False, setups=[]), certification.certify("full")
+    assert quick["details"] == full["details"] == {"tree_rule": "1.1", "tree_read": "git"}
     # format 1.8.0, 2.6: freemocap has no setup check, so each plan has an empty `setups` list whatever the option
     assert certification.certify_plan("quick", setups=["lamp"])["setups"] == []
     assert full["summary"] == [{"group": "component", "name": "Data folder", "device": None, "result": "pass"},
@@ -663,12 +665,14 @@ def test_freemocaps_host_gives_each_memory_value_rounded_down_to_a_whole_mib(mon
 
 
 def _checkout(tmp_path, monkeypatch) -> Path:
-    """A git repository with one commit that holds `freemocap/__init__.py`, as the package of a source checkout."""
+    """A git repository with one commit that holds `freemocap/__init__.py` and this repository's rule file, as a source
+    checkout."""
     from types import SimpleNamespace
 
     package = tmp_path / "freemocap"
     package.mkdir()
     (package / "__init__.py").write_text("x = 1\n", encoding="utf-8")
+    shutil.copyfile(Path(__file__).parents[2] / "certify-tree-rule.toml", tmp_path / "certify-tree-rule.toml")
     for args in (("init", "-q"), ("add", "."),
                  ("-c", "user.name=test", "-c", "user.email=test@example.com", "commit", "-q", "-m", "one")):
         subprocess.run(["git", *args], cwd=tmp_path, check=True, capture_output=True)
@@ -677,58 +681,52 @@ def _checkout(tmp_path, monkeypatch) -> Path:
 
 
 @pytest.mark.skipif(shutil.which("git") is None, reason="needs git")
-def test_a_checkout_gives_its_commit_and_its_tracked_tree_state(tmp_path, monkeypatch):
-    """ADR-FJ53: a clean checkout gives its HEAD and `False`; a change to a tracked file gives `True`; an untracked file
-    does not count, as in CI's `git status --porcelain --untracked-files=no`."""
+def test_a_checkout_gives_its_commit_and_its_tree_state_by_the_shared_rule(tmp_path, monkeypatch):
+    """ADR-NAN5: a clean checkout gives its HEAD, `False`, the rule version and `git`; an untracked file in the code
+    counts, as a change to a tracked file does."""
     package = _checkout(tmp_path, monkeypatch)
     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=tmp_path, check=True, capture_output=True, text=True).stdout.strip()
-    assert report_file.source_identity.__wrapped__() == (head, False)
+    assert report_file.source_read.__wrapped__() == (head, False, "1.1", "git")
     (package / "new.py").write_text("y = 2\n", encoding="utf-8")
-    assert report_file.source_identity.__wrapped__() == (head, False)
+    assert report_file.source_read.__wrapped__() == (head, True, "1.1", "git")
+    (package / "new.py").unlink()
     (package / "__init__.py").write_text("x = 2\n", encoding="utf-8")
-    assert report_file.source_identity.__wrapped__() == (head, True)
-
-
-@pytest.mark.parametrize("error", [FileNotFoundError("git"), subprocess.TimeoutExpired("git", 5),
-                                   subprocess.CalledProcessError(128, "git")])
-def test_a_git_that_fails_gives_no_identity_and_no_exception(tmp_path, monkeypatch, error):
-    """ADR-FJ53: no git, a git that times out and a git that fails each give `(None, None)`, as before."""
-    package = tmp_path / "freemocap"
-    package.mkdir()
-    (tmp_path / ".git").mkdir()
-    monkeypatch.setattr(report_file, "freemocap", type("M", (), {"__file__": str(package / "__init__.py")}))
-
-    def fail(*args, **kwargs):
-        raise error
-
-    monkeypatch.setattr(report_file.subprocess, "run", fail)
-    assert report_file.source_identity.__wrapped__() == (None, None)
+    assert report_file.source_read.__wrapped__() == (head, True, "1.1", "git")
+    report_file.source_read.cache_clear()
+    try:
+        assert report_file.source_identity() == (head, True)
+    finally:
+        report_file.source_read.cache_clear()
 
 
 def test_no_checkout_a_frozen_app_and_a_ci_build_never_call_git(tmp_path, monkeypatch):
-    """ADR-FJ53: with no `.git` beside the package, or in a frozen app, there is no identity; a CI build gives the
-    values that CI wrote in `build_info.py`. None of the three calls git."""
+    """ADR-NAN5: with no `.git` beside the package, or in a frozen app, there are no values and `build-file`; a CI build
+    gives the values that CI wrote in `build_info.py`, no rule and `build-file`. None of the three calls git."""
     package = tmp_path / "freemocap"
     package.mkdir()
     monkeypatch.setattr(report_file, "freemocap", type("M", (), {"__file__": str(package / "__init__.py")}))
-    monkeypatch.setattr(report_file.subprocess, "run", lambda *args, **kwargs: pytest.fail("git was called"))
-    assert report_file.source_identity.__wrapped__() == (None, None)
+    monkeypatch.setattr(report_file.source_tree, "read", lambda root: pytest.fail("git was called"))
+    assert report_file.source_read.__wrapped__() == (None, None, None, "build-file")
     (tmp_path / ".git").mkdir()
     monkeypatch.setattr(report_file.sys, "frozen", True, raising=False)
-    assert report_file.source_identity.__wrapped__() == (None, None)
+    assert report_file.source_read.__wrapped__() == (None, None, None, "build-file")
     monkeypatch.setattr(report_file, "BUILD_GIT_SHA", "a" * 40)
     monkeypatch.setattr(report_file, "BUILD_TREE_MODIFIED", False)
-    assert report_file.source_identity.__wrapped__() == ("a" * 40, False)
+    assert report_file.source_read.__wrapped__() == ("a" * 40, False, None, "build-file")
 
 
-@pytest.mark.parametrize("identity, reasons", [(("a" * 40, False), []), (("a" * 40, True), ["modified-tree"]),
-                                               ((None, None), ["no-commit", "modified-tree"])])
-def test_the_build_identity_reasons_follow_the_source_identity(monkeypatch, identity, reasons):
-    """ADR-FJ53: `package.commit` and `package.tree_modified` come from `source_identity()`; only a known commit and a
-    tree with no tracked change give neither `no-commit` nor `modified-tree`."""
+@pytest.mark.parametrize("read, reasons", [(("a" * 40, False, "1.1", "git"), []),
+                                           (("a" * 40, True, "1.1", "git"), ["modified-tree"]),
+                                           (("a" * 40, True, None, "git"), ["modified-tree"]),
+                                           ((None, None, None, "not-top"), ["no-commit", "modified-tree"])])
+def test_the_build_identity_reasons_and_details_follow_the_source_read(monkeypatch, read, reasons):
+    """ADR-NAN5: `package.commit` and `package.tree_modified` come from `source_read()`, and `details` gives
+    `tree_rule` and `tree_read`; only a known commit and an unmodified tree give neither `no-commit` nor
+    `modified-tree`."""
     from freemocap import certification
 
-    monkeypatch.setattr(report_file, "source_identity", lambda: identity)
+    monkeypatch.setattr(report_file, "source_read", lambda: read)
     monkeypatch.setattr(certification.freemocap, "__version__", "2.0.0")
-    package, found = certification._identity()
-    assert (package["commit"], package["tree_modified"], found) == (*identity, reasons)
+    package, found, details = certification._identity()
+    assert (package["commit"], package["tree_modified"], found) == (*read[:2], reasons)
+    assert details == {"tree_rule": read[2], "tree_read": read[3]}

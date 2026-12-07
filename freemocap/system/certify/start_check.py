@@ -189,8 +189,9 @@ def run_full_check(progress, cancel, *, remove_data: bool, blender_exe_path: str
     `not-run` with `cancelled`. `remove_data`: the person's choice to remove the benchmark data after a successful run;
     freemocap, which runs last, gets it only when every earlier package succeeded (skellytracker downloads and keeps
     nothing, and reads its own frames file when the shared folder does not hold one). `blender_exe_path`: the path chosen in Blender settings, for
-    freemocap's Blender export (None: the best guess)."""
-    from freemocap.certification import certify as freemocap_certify, certify_plan, keep_report
+    freemocap's Blender export (None: the best guess). skellycam's run gets `opencv_checks=opencv_checks_requested()`, as
+    its plan does (ADR-Z7EQ)."""
+    from freemocap.certification import certify as freemocap_certify, certify_plan, keep_report, opencv_checks_requested
     from freemocap.system.certify.relay import certify_folder
     from freemocap.system.default_paths import get_test_media_dir
     media = get_test_media_dir()
@@ -198,7 +199,8 @@ def run_full_check(progress, cancel, *, remove_data: bool, blender_exe_path: str
     def camera(level, progress, cancel):
         from skellycam import certify as skellycam_certify
         report = (camera_certify or skellycam_certify)(level, progress, cancel, test_media_dir=media,
-                                                        recording_folder=str(certify_folder()))
+                                                        recording_folder=str(certify_folder()),
+                                                        opencv_checks=opencv_checks_requested())
         keep_report(report)
         return report
 

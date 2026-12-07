@@ -167,6 +167,12 @@ def _check_level(level: str) -> None:
         raise ValueError(f"level must be 'quick' or 'full', not {level!r}")
 
 
+def opencv_checks_requested() -> bool:
+    """The one value that the full benchmark gives skellycam's `certify_plan` and `certify` as `opencv_checks` (ADR-Z7EQ):
+    True on macOS and Linux, False on Windows. The start check (quick) never requests the OpenCV checks."""
+    return sys.platform != "win32"
+
+
 def certify_plan(level: str, *, ui_remote: bool | None = None, blender_exe_path: str | None = None,
                  test_media_dir: str | os.PathLike | None = None, remove_data: bool = False, setups=None) -> dict:
     """What `certify(level)` runs: no change outside freemocap's data folder and the test media folder, no question, no

@@ -199,12 +199,13 @@ def _raw_plans(level: str, blender_exe_path: str | None = None) -> tuple[dict, .
     then freemocap at full."""
     import skellycam
     import skellytracker
-    from freemocap.certification import certify_plan
+    from freemocap.certification import certify_plan, opencv_checks_requested
     if level == "quick":
         return skellycam.certify_plan(level), certify_plan(level), skellytracker.certify_plan(level)
     from freemocap.system.default_paths import get_test_media_dir
     media = get_test_media_dir()  # the full run's shared test media folder (format 2.8)
-    return (skellycam.certify_plan(level), skellytracker.certify_plan(level, test_media_dir=media),
+    return (skellycam.certify_plan(level, opencv_checks=opencv_checks_requested()),
+            skellytracker.certify_plan(level, test_media_dir=media),
             certify_plan(level, test_media_dir=media, blender_exe_path=blender_exe_path))
 
 

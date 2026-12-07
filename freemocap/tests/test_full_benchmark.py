@@ -72,7 +72,7 @@ def tracker_marks_its_report(level, progress, cancel, **options):
 def camera_passes(level, progress, cancel, **options):
     """skellycam's level full, which runs first: a stand-in, so that no test opens a camera (ADR-7RFY). It sends no
     progress, so the rows stay skellytracker's and freemocap's."""
-    assert level == "full" and set(options) == {"test_media_dir", "recording_folder", "abandon"}
+    assert level == "full" and set(options) == {"test_media_dir", "recording_folder", "abandon", "opencv_checks"}
     return {"checks": [{"name": "detect", "result": "pass"}], "evidence": {"reasons": []}}
 
 
@@ -372,7 +372,7 @@ def test_the_full_benchmark_routes_give_the_plans_in_run_order_and_start_with_th
         "package": "skellytracker", "kind": level, "seconds_estimate": 333, "total": 38, "risks": [], "downloads": [download],
         "system_changes": [], "questions": [], "details": {"checks": [LABEL, "openvino@8086-a780-0"],
                                                            "not_run": {"openvino@8086-a780-0": "ep-not-installed"}}})
-    monkeypatch.setattr(skellycam, "certify_plan", lambda level: {  # a stand-in: the real plan lists the cameras
+    monkeypatch.setattr(skellycam, "certify_plan", lambda level, **options: {  # a stand-in: the real plan lists the cameras
         "package": "skellycam", "kind": level, "seconds_estimate": 390, "total": 14, "risks": ["A camera can stop."],
         "downloads": [], "system_changes": [], "questions": [], "details": {"checks": ["detect"]}})
     started = []
@@ -474,3 +474,32 @@ def _orphan(base, options: tuple, seconds: float) -> None:
         except psutil.TimeoutExpired:
             child.kill()
             pytest.fail("the orphaned child did not end by itself")
+
+
+@pytest.mark.parametrize(("platform", "requested"), [("linux", True), ("darwin", True), ("win32", False)])
+def test_the_full_plan_and_run_of_skellycam_get_the_same_opencv_checks_request(monkeypatch, tmp_path, platform, requested):
+    """ADR-Z7EQ: macOS and Linux request skellycam's OpenCV checks, Windows does not; the plan and the run agree."""
+    import sys
+    import threading  # not multiprocessing: it needs the real platform
+    import skellycam
+    import skellytracker
+    from freemocap.api.http.certify import quick_check_router as module
+    from freemocap.system.certify import start_check
+    monkeypatch.setattr(sys, "platform", platform)
+    monkeypatch.setenv("FREEMOCAP_TEST_MEDIA_DIR", str(tmp_path))
+    monkeypatch.setenv("FREEMOCAP_BASE_FOLDER", str(tmp_path))
+    plan_calls, run_calls = [], []
+    monkeypatch.setattr(skellycam, "certify_plan", lambda level, **options: plan_calls.append((level, options)) or {})
+    monkeypatch.setattr(skellytracker, "certify_plan", lambda level, **options: {})
+    monkeypatch.setattr(certification, "certify_plan", lambda level, **options: {"total": 0})  # no freemocap part
+    module._raw_plans("full")
+    module._raw_plans("quick")
+    assert plan_calls == [("full", {"opencv_checks": requested}), ("quick", {})]
+
+    def camera(level, progress, cancel, **options):
+        run_calls.append((level, options.get("opencv_checks")))
+        return {"checks": [], "evidence": {"reasons": []}}
+
+    start_check.run_full_check(lambda message: None, threading.Event(), remove_data=False, camera_certify=camera,
+                              certify=tracker_passes, own_certify=own_stand_in)
+    assert run_calls == [("full", requested)]

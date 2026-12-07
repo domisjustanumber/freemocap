@@ -28,6 +28,7 @@ COMMON = ["--no-optional-locks", "--no-replace-objects", "-c", "core.fsmonitor=f
 KEEP_ENV = {"GIT_CONFIG_GLOBAL", "GIT_CONFIG_SYSTEM", "GIT_CONFIG_NOSYSTEM"}
 ROOT_PATTERNS = [":(top,glob)*.py", ":(top,glob)*.pyc", ":(top,glob)*.pyd", ":(top,glob)*.so",
                  ":(top,glob)*/__init__.py"]
+IGNORE_FILES = ":(top,glob,icase)**/.gitignore"  # an ignored untracked `.gitignore` anywhere: call 2 does not list it
 FILE_MODES = {"100644", "100755"}
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)  # a windowed app on Windows must not flash a console
 
@@ -43,7 +44,7 @@ def calls(code_roots: list[str]) -> list[list[str]]:
             ["-c", "core.fileMode=false", "-c", "diff.autoRefreshIndex=false", "diff", "HEAD", "--raw", "--numstat",
              "-z", "--no-renames", "--no-abbrev", "--ignore-submodules=none"],
             ["ls-files", "-z", "--others", "--ignored", "--exclude-per-directory=.gitignore", "--", *code_roots,
-             *ROOT_PATTERNS]]
+             *ROOT_PATTERNS, IGNORE_FILES]]
 
 
 def _env() -> dict:
@@ -167,7 +168,9 @@ def judge(listing: str, changes: str, ignored: str, rule: dict | None) -> bool:
     if any(not _mode_only(raw.get(path), added, deleted) and class_a(path, allowed) for added, deleted, path in numstat):
         return True
     in_code = shared["ignored_in_code"] + repo["ignored_in_code"]
-    return any(class_a(path, in_code) for path in filter(None, ignored.split("\0")))
+    # an ignored `.gitignore` counts unless `allowed` matches it, also outside a code root
+    return any(class_a(path, allowed if PurePosixPath(path).name.casefold() == ".gitignore" else in_code)
+               for path in filter(None, ignored.split("\0")))
 
 
 def read(root: Path) -> tuple[str | None, bool | None, str | None, str]:

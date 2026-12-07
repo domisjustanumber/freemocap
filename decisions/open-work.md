@@ -157,10 +157,11 @@ records.
   pairs, a `coreml` pair failure after a crash. Linux runs the check with the `fork` start method until the
   `ManagedProcess` of skellycam takes a context. [NV] on Linux and macOS: the git read of a checkout, the kill of
   its process tree and the time of its calls ([ADR-NAN5](entries/NAN5-build-identity-by-the-shared-tree-rule.md)).
-- **The tree rule of the kit** ([ADR-NAN5](entries/NAN5-build-identity-by-the-shared-tree-rule.md)). The CI build
+- **The tree rule of the kit** ([ADR-NAN5](entries/NAN5-build-identity-by-the-shared-tree-rule.md),
+  [ADR-S7CX](entries/S7CX-tree-rule-version-2-and-gitignore.md)). The CI build
   sets `BUILD_TREE_MODIFIED` from `git status --untracked-files=no`, not by the rule, and writes no `tree_rule`.
   freemocap has no `tools/kit_sync.py`, no `kit.toml` and no kit line-ends block in `.gitattributes`: the two units
-  are a byte copy of kit 5d041d8. The owner checks the classes of `benchmarks/`, `current-work-plans/`,
+  are a byte copy of kit f143f41. The owner checks the classes of `benchmarks/`, `current-work-plans/`,
   `experiments/`, the module logs and the UI build output.
 - **Real runs.** The end of the relay test mode (owner). A whole full benchmark in the real
   window with a real download. A Windows ML install, cancel and remove on Windows 11 with an AMD GPU. A real crash.

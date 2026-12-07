@@ -2,12 +2,12 @@
 # The shared part of the tree rule of certify. A change of a path that matches no pattern of `allowed`
 # makes the tree modified. A change goes through the kit, with a decision entry, and adds 1 to `version`.
 [shared]
-version = 1
+version = 2
 allowed = [
   # noise of tools and systems
   "**/__pycache__/**", "**/.DS_Store", "**/._*", "**/Thumbs.db", "**/desktop.ini", ".venv*/**",
   "**/node_modules/**", ".pytest_cache/**", ".ruff_cache/**", ".mypy_cache/**", "*.egg-info/**", "*.log",
-  "plans/**", ".private-terms", "certify-report-*.md", ".certify-work/**",
+  "plans/**", ".private-terms", "certify-report-*.md", ".certify-work/**", "dist/.gitignore",
   # editors
   ".vscode/**", ".idea/**", ".cursor/**", ".claude/**",
   # docs

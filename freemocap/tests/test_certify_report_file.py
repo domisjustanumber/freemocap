@@ -686,12 +686,12 @@ def test_a_checkout_gives_its_commit_and_its_tree_state_by_the_shared_rule(tmp_p
     counts, as a change to a tracked file does."""
     package = _checkout(tmp_path, monkeypatch)
     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=tmp_path, check=True, capture_output=True, text=True).stdout.strip()
-    assert report_file.source_read.__wrapped__() == (head, False, "1.1", "git")
+    assert report_file.source_read.__wrapped__() == (head, False, "2.1", "git")
     (package / "new.py").write_text("y = 2\n", encoding="utf-8")
-    assert report_file.source_read.__wrapped__() == (head, True, "1.1", "git")
+    assert report_file.source_read.__wrapped__() == (head, True, "2.1", "git")
     (package / "new.py").unlink()
     (package / "__init__.py").write_text("x = 2\n", encoding="utf-8")
-    assert report_file.source_read.__wrapped__() == (head, True, "1.1", "git")
+    assert report_file.source_read.__wrapped__() == (head, True, "2.1", "git")
     report_file.source_read.cache_clear()
     try:
         assert report_file.source_identity() == (head, True)

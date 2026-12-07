@@ -13,7 +13,7 @@
 # - `repo`: the keys of `[repo]` that replace or add to the keys of the table `[repo]` below.
 # - `rule = false`: no valid rule file.
 # - `expected`: the expected `tree_modified`.
-version = 1
+version = 2
 
 [repo]
 version = 1
@@ -247,6 +247,57 @@ expected = true
 [[case]]
 name = "ignored-importable-in-root"
 ignored = ["foo/__init__.py"]
+expected = true
+
+[[case]]
+name = "untracked-gitignore"
+listing = ["? tools/.gitignore"]
+expected = true
+
+[[case]]
+name = "untracked-gitignore"
+ignored = ["tools/.gitignore"]
+expected = true
+
+[[case]]
+name = "untracked-gitignore"
+ignored = ["tools/.GITIGNORE"]
+expected = true
+
+[[case]]
+name = "untracked-gitignore"
+ignored = ["pkg/.gitignore"]
+expected = true
+
+[[case]]
+name = "untracked-gitignore"
+listing = ["? docs/.gitignore"]
+ignored = [".venv/.gitignore", "docs/x/.gitignore", "pkg/__pycache__/.gitignore"]
+expected = false
+
+[[case]]
+name = "untracked-gitignore"
+listing = ["? .gitignore"]
+expected = true
+
+[[case]]
+name = "untracked-gitignore"
+ignored = [".gitignore"]
+expected = true
+
+[[case]]
+name = "build-output-marker"
+ignored = ["dist/.gitignore"]
+expected = false
+
+[[case]]
+name = "build-output-marker"
+ignored = ["pkg/dist/.gitignore"]
+expected = true
+
+[[case]]
+name = "build-output-marker"
+listing = ["? dist/new.py"]
 expected = true
 
 [[case]]

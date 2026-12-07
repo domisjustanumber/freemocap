@@ -44,6 +44,7 @@ These entries are `accepted`.
 | [5BZG](entries/5BZG-hand-in-offered-file-network-fallback-first-send-and-public-fork.md) | Hand-in: exact file, issue form after a network failure, first send, fork | accepted |
 | [7E3C](entries/7E3C-second-privacy-guard-in-the-report-file.md) | Report file: second privacy guard for names, device ids, home paths, IPv4 | accepted |
 | [4ZPY](entries/4ZPY-hand-in-leaves-out-a-refused-report.md) | Hand-in: leave out a refused report; mark only the reports in the file | accepted |
+| [S7CX](entries/S7CX-tree-rule-version-2-and-gitignore.md) | Tree rule 2: an untracked `.gitignore` counts; `dist/.gitignore` allowed | accepted |
 
 ### Evidence
 

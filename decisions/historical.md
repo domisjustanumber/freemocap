@@ -1,9 +1,11 @@
 # Decision log: historical entries
 
+<!-- kit:historical-intro -->
 These entries are `rejected`, `superseded by XXXX`, `absorbed into <path>#<anchor>`,
-`evidence; used by XXXX` or `done`. They are not in the read path. Read an entry here only to find
+`evidence; used by XXXX`, `evidence; replaced by XXXX` or `done`. They are not in the read path. Read an entry here only to find
 the reason for a decision. The [index](README.md) has the Active and Proposed entries and the
 [Rules](README.md#rules).
+<!-- /kit -->
 
 ### Historical
 
@@ -19,3 +21,4 @@ the reason for a decision. The [index](README.md) has the Active and Proposed en
 | [H3ZJ](entries/H3ZJ-onnx-runtime-hardware-facts-and-build-identity.md) | ONNX Runtime and hardware facts through skellytracker; SemVer version; build commit; UTF-8 output | superseded by FJ53 |
 | [FJ53](entries/FJ53-build-identity-from-git-in-a-source-checkout.md) | Facts through skellytracker; SemVer; build identity from git; untracked files do not count | superseded by NAN5 |
 | [44ZC](entries/44ZC-stop-and-cancel-times-evidence.md) | Shutdown, cancel and stop times; a kill left unclean-exit markers, a 1.5 s stop grace leaves none | evidence; used by FS1H |
+| [0001](entries/0001-decision-log-agents-md-and-private-data.md) | Decision log rules; `AGENTS.md` instructions; local `plans/`; no private data | superseded by J18H |

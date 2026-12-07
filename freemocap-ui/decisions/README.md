@@ -16,14 +16,6 @@ These entries are `accepted`.
 |---|----------|--------|
 | [JDH9](entries/JDH9-certification-dialog-layout-and-owner-texts.md) | Certification button and dialog: place, fixed labels, the owner's texts, view-report pop-up, footer, sending | accepted |
 
-### Evidence
-
-These entries are `evidence`: measurements. They are not in the read path. Scan these rows before
-you make a measurement.
-
-| # | Decision | Status |
-|---|----------|--------|
-
 ### Proposed
 
 These entries wait for a decision of the user. Section is the section or area of the change, or
@@ -33,7 +25,8 @@ These entries wait for a decision of the user. Section is the section or area of
 |---|----------|---------|--------|
 
 The entries that are `rejected`, `superseded by XXXX`, `absorbed into <path>#<anchor>`,
-`evidence; used by XXXX` or `done` are in [historical.md](historical.md).
+`evidence; used by XXXX`, `evidence; replaced by XXXX` or `done` are in [historical.md](historical.md).
+The entries that are `evidence` are in [evidence.md](evidence.md).
 
 ## Open work
 

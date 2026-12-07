@@ -1,6 +1,6 @@
 # 0001 — Decision log, `AGENTS.md`, `plans/` and private data
 
-**Status:** accepted, 2026-11-21 (user).
+**Status:** superseded by [J18H](J18H-kit-adoption-with-kit-sync-and-kit-toml.md), 2026-12-07 (commit to dom/sidecars-pipelines-jpegs; was accepted, 2026-11-21 (user)).
 
 ## Decision
 

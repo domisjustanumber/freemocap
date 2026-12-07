@@ -1,4 +1,8 @@
-"""Offline validation of the repository's documented braced BibTeX subset."""
+"""Offline validation of the repository's documented braced BibTeX subset.
+
+The walk skips each folder whose name is in ``SKIP`` or in ``skipped_folders`` of the table
+``[check_references]`` of ``kit.toml`` (decision 0001).
+"""
 from __future__ import annotations
 
 import datetime as dt
@@ -8,10 +12,13 @@ import re
 import sys
 from urllib.parse import urlsplit
 
+from kit_config import kit_values
+
 KEY = r"[A-Za-z][A-Za-z0-9_:.+-]*"
-SKIP = {'.git', '.venv', 'venv', 'node_modules', '__pycache__', '.test-artifacts',
+SKIP = {'repos', '.agents', '.codex', '.git', '.venv', 'venv', 'node_modules', '__pycache__', '.test-artifacts',
         '.pytest_cache', '.mypy_cache', '.ruff_cache', '.docusaurus', 'build',
-        'dist', 'target', 'generated', 'evidence'}
+        'dist', 'target', 'generated', 'evidence'} | set(
+    kit_values(Path(__file__).resolve().parents[1], 'check_references', {'skipped_folders': 'list[str]'}).get('skipped_folders', []))
 EXTENSIONS = {'.md', '.mdx', '.py', '.rs', '.ts', '.tsx', '.js', '.jsx',
               '.yaml', '.yml', '.json', '.tex'}
 

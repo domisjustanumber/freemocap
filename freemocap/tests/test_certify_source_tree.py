@@ -1,4 +1,4 @@
-"""The shared tree rule of certify and the git read of a source checkout (ADR-NAN5, ADR-S7CX).
+"""The shared tree rule of certify and the git read of a source checkout (ADR-NAN5, ADR-S7CX, ADR-BW3J).
 
 Each case of `certify-tree-rule-cases.toml` goes through `source_tree.judge`. The git tests use a temporary repository
 with a clean git configuration and this repository's rule file. No test reads git in the real work tree.
@@ -48,14 +48,15 @@ def test_the_rule_file_of_this_repository_is_valid_and_holds_the_kit_block():
     text = (REPO / "certify-tree-rule.toml").read_text(encoding="utf-8")
     assert text.startswith("# kit:certify-tree-rule\n") and "\n# /kit\n" in text
     rule = source_tree.load_rule(REPO)
-    assert rule is not None and (rule["shared"]["version"], rule["repo"]["version"]) == (2, 1)
+    assert rule is not None and (rule["shared"]["version"], rule["repo"]["version"]) == (2, 2)
     assert CASES["version"] == 2 and len({case["name"] for case in CASES["case"]}) == 41
 
 
 @pytest.mark.parametrize("path, expected", [
     ("uv.lock", True), ("freemocap-ui/package-lock.json", True), ("pyproject.toml", True), (".python-version", True),
-    ("packages/freemocap-client/contracts/openapi.json", True), ("benchmarks/results/a.json", True),
-    ("current-work-plans/a.md", True), ("freemocap/AGENTS.md", True), ("freemocap-docs/package-lock.json", False),
+    ("packages/freemocap-client/contracts/openapi.json", True), ("benchmarks/results/a.json", False),
+    ("benchmarks/camera-runs/run-4/summary.csv", False), ("current-work-plans/a.md", False),
+    ("current-work-plans/02-pipeline/plan.json", False), ("experiments/lab/a.py", True), ("freemocap/AGENTS.md", True), ("freemocap-docs/package-lock.json", False),
     ("decisions/a.md", False), ("freemocap/decisions/a.md", False), ("freemocap-ui/decisions/a.md", False),
     ("research/a.md", False), ("plans/a.md", False), (".github/workflows/a.yml", False), ("README.md", False)])
 def test_this_repositorys_table_classes(path, expected):
@@ -138,9 +139,9 @@ def restore(root):
 @needs_git
 def test_a_clean_clone_gives_its_commit_and_not_modified(repo, clean_git):
     root, head = repo
-    assert source_tree.read(root) == (head, False, "2.1", "git")
+    assert source_tree.read(root) == (head, False, "2.2", "git")
     git(clean_git, "clone", "-q", root.as_uri(), "clone")
-    assert source_tree.read(clean_git / "clone") == (head, False, "2.1", "git")
+    assert source_tree.read(clean_git / "clone") == (head, False, "2.2", "git")
 
 
 @needs_git
@@ -157,9 +158,9 @@ def test_one_change_from_a_clean_checkout(repo, files, expected):
     """A tracked change, an untracked file and an ignored file, each by its class."""
     root, head = repo
     write(root, files)
-    assert source_tree.read(root) == (head, expected, "2.1", "git")
+    assert source_tree.read(root) == (head, expected, "2.2", "git")
     restore(root)
-    assert source_tree.read(root) == (head, False, "2.1", "git")
+    assert source_tree.read(root) == (head, False, "2.2", "git")
 
 
 @needs_git
@@ -175,7 +176,7 @@ def test_an_untracked_or_ignored_gitignore(repo, files, expected):
     git(root, "commit", "-q", "-am", "b")
     head = git(root, "rev-parse", "HEAD")
     write(root, files)
-    assert source_tree.read(root) == (head, expected, "2.1", "git")
+    assert source_tree.read(root) == (head, expected, "2.2", "git")
 
 
 @needs_git
@@ -183,7 +184,7 @@ def test_a_mode_bit_change_never_counts_and_a_content_change_does(repo):
     root, head = repo
     for name in ("freemocap/a.py", "freemocap/x.bin"):
         git(root, "update-index", "--chmod=+x", name)
-        assert source_tree.read(root) == (head, False, "2.1", "git"), name
+        assert source_tree.read(root) == (head, False, "2.2", "git"), name
     write(root, {"freemocap/a.py": "a = 3\n"})
     assert source_tree.read(root)[1] is True
 
@@ -214,7 +215,7 @@ def test_a_git_variable_of_the_caller_changes_nothing(repo, clean_git, monkeypat
     root, head = repo
     monkeypatch.setenv("GIT_DIR", str(clean_git / "nowhere"))
     monkeypatch.setenv("GIT_INDEX_FILE", str(clean_git / "nowhere-index"))
-    assert source_tree.read(root) == (head, False, "2.1", "git")
+    assert source_tree.read(root) == (head, False, "2.2", "git")
 
 
 def test_no_git_on_path(tmp_path, monkeypatch):
@@ -253,7 +254,7 @@ def test_each_call_is_read_only_with_no_console_window_and_one_deadline(tmp_path
     clock = iter([0.0, 1.0, 2.0, 3.0, 4.0])
     monkeypatch.setattr(source_tree, "CLOCK", lambda: next(clock))
     monkeypatch.setattr(source_tree.subprocess, "Popen", Process)
-    assert source_tree.read(tmp_path) == ("a" * 40, False, "2.1", "git")
+    assert source_tree.read(tmp_path) == ("a" * 40, False, "2.2", "git")
     starts = [item for item in seen if isinstance(item, tuple)]
     assert [args[1:5] for args, _ in starts] == [source_tree.COMMON] * 4
     assert all(flags == (0x08000000 if os.name == "nt" else 0) for _, flags in starts)

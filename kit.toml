@@ -1,0 +1,106 @@
+# The values of this repository for the kit tools of the agents and ADR kit of freemocap/project
+# (ADR-J18H). This repository owns this file, except the table [kit] at its end.
+# tools/kit_sync.py fills each placeholder of the kit text with a value of [values]. The check tools
+# read their tables. Keep each table, also when it is empty: a tool stops when its table is missing,
+# when a key is unknown, or when a value has the wrong type.
+
+[sync]
+skip = [
+    # Each of these units waits for a decision of the owner (ADR-J18H). The files stay repo-owned.
+    ".github/workflows/doc-checks.yml",
+    "CITATIONS.md",
+    "AGENTS.md#sources",
+    # The kit copy holds the check names of skellycam. This repository keeps its own copy (ADR-W3V7).
+    "tools/check_other_systems.py",
+    "tools/tests/test_other_systems.py",
+    # The kept test of the copy checks that the hook runs `uv run --no-project` (ADR-W3V7).
+    ".pre-commit-config.yaml#other-systems-hook",
+]
+# kit = "../project"  # The path of the freemocap/project checkout.
+
+[values]
+DEFAULT_BRANCH_TEXT = "`development`"  # The branch that PRs target (ADR-2VH5).
+AREAS = "code, a normative document, a workflow"  # What an agent must not change before it reads the decision log.
+NORMATIVE_DOCS = "`RECORDING_CONTRACT.md`, `TRACKER_COMPOSITION_INTEGRATION.md`, `CITATIONS.md`, and in `current-work-plans/` the ontology (`01-data-model/ontology.md`), the conventions (`00-foundation/conventions.md`), the tensor contract (`01-data-model/tensor-contract.md`) and the message protocol (`03-transport/message-protocol.md`)"
+SIBLING_PATH = "../skellytracker/"  # A path relative to the repository, as an example in AGENTS.md.
+SECRET_SCAN_BRANCHES = "[development]"  # The branches of a PR that the secret scan checks.
+PYTHON_VERSION = "3.13.18"  # The Python of the doc checks in CI (.python-version).
+SELF_TEST = "freemocap.certify"  # The self-test of the project (ADR-W3V7).
+CERTIFY_SPEC = "freemocap/certification.py"  # Its docstring holds the certify check names.
+CERTIFY_REPO = "skellycertify"  # The repository of the certify contract report-format.md.
+RULES_ENTRY_LINK = "[ADR-J18H](decisions/entries/J18H-kit-adoption-with-kit-sync-and-kit-toml.md)"  # The entry of the rules of the log, of plans/ and of private data.
+
+[check_decision_log]
+module_logs = ["freemocap/decisions", "freemocap-ui/decisions"]
+# old_log_dirs = []  # A folder where a log was before a move.
+target_branch = "development"  # The PR branch (ADR-2VH5). --new ranks the entry IDs with it.
+# A PR that raises a limit must add an entry.
+# index_limit = 14_000
+# entry_limit = 6_000
+# read_path_limit = 220_000
+# last_unlimited_entry = 0
+
+[check_private_data]
+allowed_emails = ["info@freemocap.org"]  # The public contact address of the project.
+
+[check_links]
+doc_paths = ["specs/", "notes/"]  # The docs that the link check covers. The same as the kit default.
+skipped_folders = []  # This repository has no folder of frozen copies.
+
+[check_references]
+skipped_folders = []  # The walk skips only the folders of the tool.
+
+[check_camera_media]
+golden_paths = []  # This repository has no golden reference files yet, so nothing is allowed.
+
+# The table [kit] is written by tools/kit_sync.py pull and propose. Do not edit it.
+[kit]
+commit = "f143f41162175c12d1089c6f8dbc691ce3223785"
+values = "0c661176bc0bf44c41593050816076dc7fb0b28734a9f895181ca0930b411afd"
+
+[kit.hashes]
+".claude/skills/change-decision-log/SKILL.md#log-change-rules" = "9fdb10ca6f1c07c9e5a8742ab1578f87e2ac15b687a97e997ba81c3451339b7c"
+".claude/skills/change-decision-log/SKILL.md#log-change-steps" = "434a452001eb0602ba754a6b4a1d2e34ba671938d6c9ba9bc8c590ae6644ea78"
+".claude/skills/commit-files/SKILL.md" = "e30cd83155ed46be265dff34cd26c76ce5b2a53dcb8597c6f0d75bb09c52a920"
+".claude/skills/verify-on-other-systems/SKILL.md" = "a2eeddb7bd41d5e8e0b67bc4fec4efae665754f54dfd0b39aad582e278ebc5fa"
+".gitattributes#line-ends" = "5ff3ed9bd1a535220169721be60a4fd39e4625386cfc880d8416a465ed5e931e"
+".github/workflows/secrets.yml" = "c6c6aea8f3eba3fcc7435e6071c5eef5ceb4aa34bd48d2b71cf1a88ace4b3e8f"
+".gitignore#ignores" = "811e062ad60ff16c09ca32a9d316fb8f96e6a8adca8c7253fe6e2dd2346df033"
+".gitleaks.toml#gitleaks-config" = "b68c7b85f94590da2631cc3bf62b667163aa0d943460e0c19010b58b08b6637e"
+".pre-commit-config.yaml#gitleaks-hook" = "66032979eaa023970680af93b12e7e1fafb08aa41e0eda660b56fac9213e789f"
+".pre-commit-config.yaml#local-hooks" = "000d530c2ec851d36e6f00f25f8966b4d6b81fde8a550cef416e1db902e9eebf"
+"AGENTS.md#decision-log" = "582301d344c4d3e22bae8c77cb4fa2fe6f95043d330c3810a162750b81d7490f"
+"AGENTS.md#kit-text" = "14778b6220fe852d0ebfacc07030544f2c47c937f96a98f0c7cdaf09cade77ac"
+"AGENTS.md#line-ends" = "efd65fe70060456f6329529f4f48bb8aa9e216fe54e1bf33d07d963918c80a48"
+"AGENTS.md#other-systems" = "82d0ddf73ab54bb5b54df9bc597c92eb188c257cc86d879b32621a269700d519"
+"AGENTS.md#plans-folder" = "7117fe820260a4686ce9ae0b1a48a11a2019e261263722ee791dc2e56b9c04c5"
+"AGENTS.md#private-data" = "58482526b1d07b5fe3a81d8607cf09c397e4d3df9327878beb33e55c2c5faf7c"
+"AGENTS.md#push-and-attribution" = "4b558027814228f23ca2e368faaf6f6adee0ca65830559477062c24effe2ecab"
+"AGENTS.md#skills" = "335384096aeb7c85b3ff96277e9f652787fae6db7953b631dc4429f0092adbe1"
+"AGENTS.md#tool-calls" = "9952d10d703cd9e1c93a8ac57809adb428db46e7afd85c3ef486f04ac79186a3"
+"AGENTS.md#writing-rules" = "abbd8c642d92191178e2305ba75a462de3b001a53365e5b5316aa004284cf879"
+"certify-tree-rule-cases.toml" = "7f862f21f13766482cd45a64c97b075cc79991074441f72c45d6c11eee25a203"
+"certify-tree-rule.toml#certify-tree-rule" = "2ff7cf6f1a2c20c02ff9eb958433ddfe00476b1f6dedd9fb70fa76cf32fec6d5"
+"decisions/README.md#reading-rules" = "e3626a0190ff72885a529700b7166dc301f9cc336940c002a02fadc23b790fc4"
+"decisions/evidence.md#evidence-intro" = "b59149330913b70baf3ef90ed1702dfc262f0766bf2850b84d2e608f266c7cdd"
+"decisions/historical.md#historical-intro" = "01d42a29ca311bb750f0bf614b79de414cf96cd039dc1349bab394db7040e2d1"
+"decisions/template.md" = "fc2c1882f20ab407304019056dc2cd042b717897c2fdfcc5e2bc3a380a2dcb3d"
+"tools/check_ai_attribution.py" = "84f333261878045d7060e6bed5d530ba95ec561b0063a1a55cf48d85523b6253"
+"tools/check_camera_media.py" = "56a00c42fcc6edd277bc5cdc67165e170b356eeb5d28d78b9abf0bf37dc4c170"
+"tools/check_decision_log.py" = "de5e316c5ce67a744add75db6494fffea9671cc9c2cecbcf0d2ef72af11dc737"
+"tools/check_line_ends.py" = "c8ddfb6cf72133c6f3d6691ff919a0ae4504b6891c308b17e32d6b16a1edddd2"
+"tools/check_links.py" = "cb32fa8513010058711ecee52ac5b0ddd1688878393cddda31eeb44223b53969"
+"tools/check_private_data.py" = "efb2f18b02f6cca2df80ab304e531c9d9dd6760536dbfe0962fbb21baa5a43a5"
+"tools/check_references.py" = "ed17d107818e4baef6029729556ad5c4c7b1b4c41296917d47cfbd386ec1112d"
+"tools/kit_config.py" = "d030e5614f1ae4209438b7ca8581defa952b7fc9b018638c5e065228455746c7"
+"tools/kit_sync.py" = "9f14084b82b0e8f5b58992d6e6a9b6c832db640e072c94ae95207b5917a2fc1e"
+"tools/test_references.py" = "f70f71805bacc4525a32222fb5e18e0f48e18aec48c36a8acc318e9b0ca8b194"
+"tools/tests/conftest.py" = "c75d4f61e97a6b96e3ce9b67641621459e51ff29ddaf0095282ce0d77d2d11ee"
+"tools/tests/test_camera_media.py" = "f5296c9f74bd054eb9799313315d1c2517cf21a836348b8406418df641ef711b"
+"tools/tests/test_check_ai_attribution.py" = "f197963b5b68005e7949d5e553a098e3f23ce7bbf2944a19f7b178bbdece45da"
+"tools/tests/test_decision_log.py" = "b4b485035407d07052b8859d8e7242eab6f4664fbc0576e32ada8e490d381b3a"
+"tools/tests/test_kit_sync.py" = "be8657f108adddc118d5e733120d9998a07f3a733bf4de803d24e1e2f9946e9c"
+"tools/tests/test_line_ends.py" = "da6929899ad275bfb756c37afa39e5c0e8ce7fd82af4ff493bff1ecd6373dbce"
+"tools/tests/test_links.py" = "3261f5ea4f46120a0fc0e111836f9e72cd2fcc7d5e9b8d0f207569015a1a3bce"
+"tools/tests/test_private_data.py" = "554941bd3fdab2507cb03d1bb2089e2e43769950f0a783d753527067f28ffd82"
+"tools/tests/test_references_repo.py" = "c23c8899be0fff1d764ee962280543d6ffaf790854615219b8ffc802fdeb3f0b"

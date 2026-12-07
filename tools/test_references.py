@@ -5,7 +5,7 @@ from unittest.mock import patch
 from check_references import check, citation_keys, parse_bib, validate_entries
 
 VALID = r'''@misc{example,
-  author = {{Example Project}}, title = {A {GPU} guide with \{escaped\} braces},
+  author = {Example Project}, title = {A {GPU} guide with \{escaped\} braces},
   url = {https://example.org/guide}, urldate = {2026-10-10},
   review = {excerpt}, note = {Selected sections read}, claim = {Describes a graph}
 }'''
@@ -55,7 +55,7 @@ class ReferencesTests(unittest.TestCase):
 
     def test_repository_check_reports_unknown_key_and_skips_dependency_directories(self):
         root = Path('/repository')
-        directories = ['node_modules', 'docs']
+        directories = ['node_modules', 'repos', '.agents', '.codex', 'docs']
         def read(path, **kwargs):
             return VALID if path.name == 'references.bib' else 'Known [@example]; unknown [@missing]'
         with patch('check_references.os.walk', return_value=[(str(root), directories, ['note.md'])]), \

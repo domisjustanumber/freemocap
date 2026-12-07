@@ -4,8 +4,8 @@ This is a target binding, not another skeleton or pose solver. Source names and
 world-rest frames come from the composed Forge model; target original rig frames
 come from the reference glTF shipped beside Forge's authored rest_pose.yaml.
 VRM0 receivers use normalized T-pose axes; the original reference rig remains an
-explicit option. [@vmcProtocolSpecification; @evmc4uOriginalRigReceiver;
-@vseeFacePreviewNormalizer; @vseeFacePreviewReceiver]
+explicit option. [@vmcProtocolSpecification; @evmc4uOriginalRigReceiver]
+[@vseeFacePreviewNormalizer; @vseeFacePreviewReceiver]
 """
 from __future__ import annotations
 

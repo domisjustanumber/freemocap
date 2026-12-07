@@ -4,8 +4,8 @@ One fixed-shape numerical outlet per channel identity; one string provenance
 outlet per pipeline preserves source nanoseconds without float32/JSON-number
 rounding. All outlets for a frame receive the same mapped acquisition instant.
 Schema changes fail this output explicitly rather than silently changing columns.
-[@lslIntroduction; @lslInternalsOverview; @lslTimeSynchronizationGuide;
- @pylslOutletSource; @pylslInfoSource]
+[@lslIntroduction; @lslInternalsOverview; @lslTimeSynchronizationGuide]
+[@pylslOutletSource; @pylslInfoSource]
 """
 from __future__ import annotations
 

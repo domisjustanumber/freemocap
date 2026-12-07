@@ -176,17 +176,20 @@ freemocap-ui/tsconfig.node.tsbuildinfo
 /freemocap.egg-info/
 /build/
 
+# kit:ignores
 # Local working notes (decision 0001)
 plans/
-# Tracked documentation pages, not local working notes.
-!freemocap-docs/docs/proposals/*/plans/
 
 # Claude Code: track only the skills. Local settings and worktrees stay out of git.
 .claude/*
 !.claude/skills/
 
-# Secrets and private data (decision 0001). Never commit them. (.env* is above.)
+# Secrets and private data (decision 0001). Never commit them.
+.env*
 *.pem
 *.key
 .private-terms
+# /kit
+# Tracked documentation pages, not local working notes. This line must come after plans/ of the kit block.
+!freemocap-docs/docs/proposals/*/plans/
 /experiments/executable_graph_lab/evidence/

@@ -23,9 +23,10 @@ ignored_in_code = ["**/__pycache__/**", "**/*.log"]
 # The table of this repository. A change of it adds 1 to `version` and needs a decision entry.
 # The UI build output and the node_modules folders do not count. All other ignored files of a code root count.
 [repo]
-version = 1
+version = 2
 code_roots = ["freemocap/", "freemocap-ui/", "packages/", "shared/", "tools/"]
-allowed = ["freemocap/decisions/**", "freemocap-ui/decisions/**"]
+# The benchmark records and the work plans are docs and data, not code (ADR-BW3J).
+allowed = ["freemocap/decisions/**", "freemocap-ui/decisions/**", "benchmarks/**", "current-work-plans/**"]
 ignored_in_code = [
   "**/node_modules/**", "**/.test-artifacts/**", "freemocap-ui/dist/**", "freemocap-ui/dist-electron/**",
   "freemocap-ui/release/**", "freemocap-ui/test-results/**", "freemocap-ui/*.tsbuildinfo",

@@ -951,6 +951,9 @@ class PipelineTimingStreamMessage:
     stale_nodes: tuple[str, ...] = ()
     live_load: LiveLoad | None = None
     """The newest host and backend-process load, the same in every pipeline's message; None before the first sample."""
+    capture_steps: dict[str, dict[str, dict]] | None = None
+    """Camera id -> skellycam step id -> skellycam step entry (`kind`, `cadence`, `where`, `n`, `p50_ms`, `p95_ms`,
+    `max_ms`) of the newest capture window of about 1 s; empty when skellycam has no summary; None for a posthoc run."""
 
 
 # - Serialization -

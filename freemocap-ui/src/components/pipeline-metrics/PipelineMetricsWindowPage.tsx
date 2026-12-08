@@ -42,6 +42,8 @@ export function StateNotice({state, run}: {state: Exclude<MetricsState, 'ready'>
 }
 
 const ms = (value: number) => value.toFixed(value >= 100 ? 0 : 1);
+// Most capture steps take well under 0.1 ms, so they keep the 3 decimals that skellycam gives.
+const captureMs = (value: number | null) => value == null ? '–' : value >= 1 ? ms(value) : value.toFixed(3);
 
 // Measured on skellytracker 0a50c719 (pipeline-metrics-port-plan.md, PM state): CPU within noise, cuda 0.0 %, trt-rtx +0.08 ms.
 const SPAN_COST = 'Its spans cost under 0.1 ms per frame (within noise on CPU).';
@@ -185,7 +187,7 @@ export function RunSummary({run}: {run: RunTimingSnapshot}): React.ReactElement 
                 {run.mode === 'realtime' && lag.map(([kind, frames]) => <span key={kind} style={{color: frames <= 3 ? 'var(--warning-300)' : 'var(--red-300)'}}> · {kind} +{frames}</span>)}
                 {run.mode === 'realtime' && run.staleNodes.length > 0 && <span style={{color: 'var(--red-400)'}}> · stalled: {run.staleNodes.join(', ')}</span>}
             </p>
-            {run.stages.length > 0 && <table className="text sm" style={{borderCollapse: 'collapse', maxWidth: 760}}>
+            {(run.stages.length > 0 || Object.keys(run.captureSteps).length > 0) && <table className="text sm" style={{borderCollapse: 'collapse', maxWidth: 760}}>
                 <thead>
                     <tr style={{color: 'var(--gray-500)', textAlign: 'left'}}>
                         <th>Stage</th><th>Engine</th><th style={{textAlign: 'right'}}>ms/frame</th><th style={{textAlign: 'right'}}>FPS</th>
@@ -203,11 +205,24 @@ export function RunSummary({run}: {run: RunTimingSnapshot}): React.ReactElement 
                             <td style={{textAlign: 'right'}}>{stage.frames}</td>
                         </tr>
                     ))}
+                    {/* One row for each camera and each step that skellycam sends: its p50 as ms/frame, its p95 and max as range. */}
+                    {Object.entries(run.captureSteps).flatMap(([cameraId, steps]) => Object.entries(steps).map(([step, entry]) => (
+                        <tr key={`capture:${cameraId}:${step}`}>
+                            <td style={{paddingRight: 12}}>{cameraId} {step}</td>
+                            <td>skellycam</td>
+                            <td style={{textAlign: 'right'}}>{captureMs(entry.p50_ms)}</td>
+                            <td style={{textAlign: 'right'}}>{entry.cadence === 'frame' && entry.p50_ms ? (1000 / entry.p50_ms).toFixed(1) : '–'}</td>
+                            <td style={{textAlign: 'right'}}>p95 {captureMs(entry.p95_ms)}, max {captureMs(entry.max_ms)}</td>
+                            <td style={{textAlign: 'right'}}>{entry.n}</td>
+                        </tr>
+                    )))}
                 </tbody>
             </table>}
             <p className="text sm" style={{color: 'var(--gray-500)'}}>
                 FPS is 1000 ÷ the stage's mean ms/frame: the rate that stage alone would allow, not the pipeline's frame rate.
                 The timeline shows the newest {PIPELINE_TIMELINE_FRAME_WINDOW} frames and hides bars shorter than {TIMELINE_MIN_BAR_MS} ms.
+                A skellycam row is a capture step of one camera over its last second: ms/frame is its p50, range is its p95 and max,
+                frames is its sample count, and FPS is shown only for a step that runs once per frame.
             </p>
         </div>
     );

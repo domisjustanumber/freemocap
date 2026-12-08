@@ -73,7 +73,7 @@ class FreemocapApplication:
     quick_checks: QuickCheckManager
     ep_packs: EpPackManager = field(init=False)
     streaming_outputs: StreamingOutputManager = field(init=False)
-    pipeline_timing_relay: PipelineTimingRelay = field(default_factory=PipelineTimingRelay, init=False)
+    pipeline_timing_relay: PipelineTimingRelay = field(init=False)
     startup_status: RealtimeStartupStatus = field(default_factory=RealtimeStartupStatus, init=False)
     _realtime_lifecycle_lock: asyncio.Lock = field(default_factory=asyncio.Lock, init=False, repr=False)
     _realtime_startup_operation: asyncio.Task | None = field(default=None, init=False, repr=False)
@@ -87,6 +87,7 @@ class FreemocapApplication:
         self.streaming_outputs = StreamingOutputManager(
             source=RuntimeOutputSource(self), protocols=builtin_protocols())
         self.ep_packs = EpPackManager(quick_checks=self.quick_checks)
+        self.pipeline_timing_relay = PipelineTimingRelay(camera_group_manager=self.camera_group_manager)
 
     @classmethod
     def create(cls, fastapi_app: FastAPI) -> "FreemocapApplication":

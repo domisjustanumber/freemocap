@@ -51,6 +51,7 @@ These entries are `accepted`.
 | [S7CX](entries/S7CX-tree-rule-version-2-and-gitignore.md) | Tree rule 2: an untracked `.gitignore` counts; `dist/.gitignore` allowed | accepted |
 | [J18H](entries/J18H-kit-adoption-with-kit-sync-and-kit-toml.md) | The full agents and ADR kit with `kit_sync.py` and `kit.toml`; five units wait for the owner | accepted |
 | [BW3J](entries/BW3J-repo-table-version-2-of-the-tree-rule.md) | Tree rule `[repo]` 2: `benchmarks/` and `current-work-plans/` allowed | accepted |
+| [T295](entries/T295-capture-step-times-in-the-pipeline-metrics-window.md) | Capture step times of skellycam in the metrics window; switch follows the window | accepted |
 
 ### Proposed
 

@@ -508,6 +508,11 @@ export const LiveLoadSchema = z.object({
   cpu_utilization: Ratio, process_cpu_utilization: Ratio, process_rss_bytes: OptionalBytes, process_vram_used_bytes: OptionalBytes,
   gpus: z.array(LiveGpuLoadSchema), sample_errors: z.array(z.string()),
 });
+/** One capture step entry of skellycam's newest window of about 1 s; the values are null when `n` is 0. */
+export const CaptureStepSchema = z.object({
+  kind: z.string(), cadence: z.string(), where: z.string(), n: z.number().int().nonnegative(),
+  p50_ms: z.number().nullable(), p95_ms: z.number().nullable(), max_ms: z.number().nullable(),
+});
 /** One pipeline's timing, usable on its own; sent only to a connection that asked for it. */
 export const PipelineTimingMessageSchema = z.object({
   kind: z.literal('pipeline_timing'), ...ENVELOPE,
@@ -529,10 +534,13 @@ export const PipelineTimingMessageSchema = z.object({
   incomplete_frames: z.array(z.number().int()), stale_nodes: z.array(z.string()),
   /** The newest live load, the same in every pipeline's message; null before the first sample. */
   live_load: LiveLoadSchema.nullable().default(null),
+  /** Camera id to skellycam step id to step entry; each step that skellycam measured, with no fixed list. Empty for a posthoc run. */
+  capture_steps: z.record(z.string(), z.record(z.string(), CaptureStepSchema)).nullable().default(null).transform(steps => steps ?? {}),
 });
 export type PipelineTimingEvent = z.infer<typeof PipelineTimingEventSchema>;
 export type LiveLoad = z.infer<typeof LiveLoadSchema>;
 export type LiveGpuLoad = z.infer<typeof LiveGpuLoadSchema>;
+export type CaptureStep = z.infer<typeof CaptureStepSchema>;
 export type PipelineTimingMessage = z.infer<typeof PipelineTimingMessageSchema>;
 
 export type CoordinateConvention = z.infer<typeof CoordinateConventionSchema>;

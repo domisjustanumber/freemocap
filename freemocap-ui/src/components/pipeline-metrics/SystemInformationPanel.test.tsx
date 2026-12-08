@@ -35,7 +35,7 @@ const INFO: SystemInformation = {
 function run(overrides: Partial<RunTimingSnapshot> = {}): RunTimingSnapshot {
     return {key: 'realtime:p1', mode: 'realtime', pipelineId: 'p1', cameraGroupId: 'group1', recordingName: null, active: true,
         timingEnabled: true, configuredCameraFpsHz: 30, events: [], incompleteFrames: [], nodeLag: {}, staleNodes: [],
-        droppedInLastMessage: 0, droppedSinceOpened: 0, endToEnd: null, stages: [], liveLoad: null, receivedAtMs: 0, ...overrides};
+        droppedInLastMessage: 0, droppedSinceOpened: 0, endToEnd: null, stages: [], liveLoad: null, captureSteps: {}, receivedAtMs: 0, ...overrides};
 }
 
 function load(overrides: Partial<LiveLoad> = {}): LiveLoad {

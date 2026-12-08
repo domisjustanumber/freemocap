@@ -74,7 +74,7 @@ and never decodes wrongly.
 | framerate | camera_group_id, backend_framerate, frontend_framerate | on emit | FramerateStore (fast) |
 | app_state | server_pid, state | connect + on change | connection slice (replace) |
 | progress | snapshot of shared task registry, with server identity and revision | on change | task subscribers (replace) |
-| pipeline_timing | mode, pipeline_id, camera_group_id (realtime), recording_name (posthoc), clock_domain, relay_perf_counter_ns, the task events of the newest complete frames, the stage samples and dropped-event count since the previous build, node lag, live_load | ~4 Hz, only to connections that asked | timing subscribers (replace) |
+| pipeline_timing | mode, pipeline_id, camera_group_id (realtime), recording_name (posthoc), clock_domain, relay_perf_counter_ns, the task events of the newest complete frames, the stage samples and dropped-event count since the previous build, node lag, live_load, capture_steps (realtime) | ~4 Hz, only to connections that asked | timing subscribers (replace) |
 
 `pipeline_timing` is sent only to a connection that sent `{"pipelineTiming": true}`. The declaration
 belongs to that connection: the client sends it again on every connect, so a restarted server serves it
@@ -96,6 +96,14 @@ and the backend process (the inference service is a thread in it); each message 
 null). It rides the pipeline messages, so live load needs a pipeline; no other kind carries it. The static
 system information (host, GPUs, runtime, EP status, the models of each live run) is HTTP
 (`GET /freemocap/onnx/system_information`), fetched by the window on every connect.
+While at least one connection asks for timing, the server sets skellycam's capture timings switch
+(`log_capture_times`) on. When the last such connection ends, the server sets it off. There is no UI setting for
+it. Each realtime message carries `capture_steps`: camera id to skellycam step id to the step entry (`kind`,
+`cadence`, `where`, `n`, `p50_ms`, `p95_ms`, `max_ms`) of skellycam's newest summary of each camera of its group
+(`CameraGroupManager.capture_timings()`). The server and the window have no list of step names: each step that
+arrives gets one row, labelled with the camera id and the step id. When skellycam has no summary, or its `version`
+is not 1, the set is empty and the window shows no capture row. A posthoc message has no `capture_steps`
+([ADR-T295](../../decisions/entries/T295-capture-step-times-in-the-pipeline-metrics-window.md)).
 
 On connect the relay sends the current value of the replace kinds (app_state), then streams frames. A
 later change sends a fresh full replacement. Calibration is NOT a websocket kind: the frontend loads it

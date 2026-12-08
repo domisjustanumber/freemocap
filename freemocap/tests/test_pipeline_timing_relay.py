@@ -5,12 +5,17 @@ import threading
 import time
 from queue import Queue
 from types import SimpleNamespace
+from unittest.mock import MagicMock
 
 import cbor2
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+
+from skellycam.core import capture_timings
 from skellycam.core.camera.config.camera_config import CameraConfig
+from skellycam.core.camera_group.camera_group_manager import CameraGroupManager
+from skellycam.core.ipc.process_management.worker_registry import WorkerRegistry
 
 from freemocap.api.websocket import websocket_connect
 from freemocap.api.websocket.frame_relay import FrameRelay
@@ -149,6 +154,50 @@ def test_the_last_interest_ending_releases_the_subscription_and_a_new_one_resubs
     _publish(pubsub, _event(3))
     (message,) = _decoded_until(relay, pipelines, lambda decoded: decoded and decoded[0]["events"])
     assert [event["frame_number"] for event in message["events"]] == [3]
+
+
+def _camera_summary(group_id: str, camera_id: str, windows: dict) -> tuple[dict, int]:
+    """A summary as skellycam's camera process makes it, kept with its receipt time (capture-timings.md 6.1, 6.2)."""
+    summary = capture_timings.build_summary(
+        source="camera", camera_group_id=group_id, camera_id=camera_id, clock="perf_counter_ns", seq=0,
+        window_end_ns=10**12, window_ns=10**9, step_ids=windows, windows=windows)
+    return summary, capture_timings.main_clock_ns()
+
+
+def test_capture_timings_follow_the_interest_and_each_step_that_arrives_goes_to_its_group(pubsub):
+    cameras = CameraGroupManager(global_kill_flag=multiprocessing.Value("b", False),
+                                 worker_registry=MagicMock(spec=WorkerRegistry))
+    statuses = SimpleNamespace(orchestrator=SimpleNamespace(camera_statuses={}), removed_statuses={})
+    group1 = SimpleNamespace(id="group1", camera_timings={}, _closing=False, cameras=statuses)
+    group2 = SimpleNamespace(id="group2", camera_timings={}, _closing=False, cameras=statuses)
+    cameras.camera_groups = {"group1": group1, "group2": group2}
+    relay, pipeline = PipelineTimingRelay(interval_s=0.0, camera_group_manager=cameras), _pipeline(pubsub)
+    pipelines = {pipeline.id: pipeline}
+    first, second = object(), object()
+    relay.add_interest(first)
+    relay.add_interest(second)
+    assert cameras.log_capture_times, "the first interest turns the switch on"
+    # No summary yet (a camera in its start-up): an empty set, no error.
+    assert cbor2.loads(relay.latest(pipelines)[1][0])["capture_steps"] == {}
+    # OpenCV steps on cam0, a Media Foundation step and a step with no sample on cam1, a camera of another group.
+    ms = 1_000_000
+    opencv = {"opencv_retrieve": (30, [4 * ms] * 30), "jpeg_encode": (30, [ms + ms // 2] * 30)}
+    group1.camera_timings = {"cam0": _camera_summary("group1", "cam0", opencv),
+                             "cam1": _camera_summary("group1", "cam1", {"camera_sample_copy": (30, [41_000] * 30),
+                                                                        "fsync": (0, [])})}
+    group2.camera_timings = {"cam9": _camera_summary("group2", "cam9", opencv)}
+    steps = cbor2.loads(relay.latest(pipelines)[1][0])["capture_steps"]
+    assert {camera: list(entries) for camera, entries in steps.items()} == {
+        "cam0": ["opencv_retrieve", "jpeg_encode"], "cam1": ["camera_sample_copy", "fsync"]}
+    assert steps["cam0"]["opencv_retrieve"] == {"kind": "work", "cadence": "frame", "where": "camera_loop", "n": 30,
+                                                "p50_ms": 4.0, "p95_ms": 4.0, "max_ms": 4.0}
+    assert steps["cam1"]["camera_sample_copy"]["p50_ms"] == 0.041 and steps["cam1"]["fsync"]["p50_ms"] is None
+    relay.remove_interest(first)
+    assert cameras.log_capture_times, "a connection that still wants timing keeps the switch on"
+    relay.remove_interest(second)
+    assert not cameras.log_capture_times, "the last interest turns the switch off"
+    relay.add_interest(object())
+    assert cameras.log_capture_times, "a new window (a reconnect) turns it on again"
 
 
 def _timing_app(pipeline: RealtimePipeline, relay: PipelineTimingRelay):

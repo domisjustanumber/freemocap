@@ -119,7 +119,7 @@ The bottom panel (`BottomPanelContent`) shows different content depending on the
 
 ### StreamingViewPage
 
-The main workspace. Shows live camera feeds in a responsive grid (`CameraViewsGrid`) with optional 3D viewport (`ThreeJsCanvas`). The camera grid uses `react-grid-layout` for drag-to-reorder and resize. Each camera tile is a `<canvas>` element rendered by the `CanvasManager` service — not a `<video>` element.
+The main workspace. Shows live camera feeds in a responsive grid (`CameraViewsGrid`) with optional 3D viewport (`ThreeJsCanvas`). The camera grid uses `react-grid-layout` for drag-to-reorder and resize. Each camera tile is a `<canvas>` element. The shared tile of the skellycam player copy (`src/player/`) draws the camera image and its overlay on it. It is not a `<video>` element.
 
 ### PlaybackPage
 
@@ -220,7 +220,7 @@ src/
 │   ├── server/
 │   │   ├── ServerContextProvider.tsx  WebSocket lifecycle, rAF loop, frame processing, overlays
 │   │   ├── server-context.ts         ServerContext interface + useServer hook
-│   │   └── server-helpers/           canvas-manager, frame-processor, image-overlay, log-store, websocket-connection, console-log-bridge, framerate-store, offscreen-renderer.worker, tracked-object-definition, websocket-message-types
+│   │   └── server-helpers/           live-tiles, image-overlay, log-store, websocket-connection, console-log-bridge, framerate-store, tracked-object-definition, websocket-message-types
 │   └── electron-ipc/                  tRPC proxy over Electron IPC
 │
 ├── store/             Redux state management

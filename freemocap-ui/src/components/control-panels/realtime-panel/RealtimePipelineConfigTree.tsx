@@ -8,7 +8,7 @@ import {PosthocFilterConfigPanel} from "@/components/control-panels/mocap-contro
 import {useMocap} from "@/hooks/useMocap";
 import {useExecutionProviderOptions} from "@/hooks/useExecutionProviderOptions";
 import {useRealtimePipelineSync} from "@/hooks/useRealtimePipelineSync";
-import {DetectorType, ExecutionProviderName, RTMPOSE_MODELS} from "@/store/slices/mocap";
+import {DetectorType, ExecutionProviderName} from "@/store/slices/mocap";
 import {useAppDispatch, useAppSelector} from "@/store/hooks";
 import {RTMW_CONFIDENCE_THRESHOLD} from '@/types/rtmw-confidence';
 import {pipelineConfigUpdated, resetSkeletonFitter} from "@/store/slices/realtime";
@@ -57,12 +57,10 @@ export const RealtimePipelineConfigTree: React.FC<PipelineConfigTreeProps> = ({
     // ── Posthoc (mocap slice) config (for context="posthoc") ──────────────────
     const {
         detectorType: posthocDetectorType,
-        rtmPoseModelName,
         rtmPoseConfidenceThreshold,
         executionProvider: posthocExecutionProvider,
         setExecutionProvider: setPosthocExecutionProvider,
         setDetectorType: setPosThocDetectorType,
-        setRtmPoseModelName,
         setRtmPoseConfidenceThreshold,
     } = useMocap();
 
@@ -205,20 +203,6 @@ export const RealtimePipelineConfigTree: React.FC<PipelineConfigTreeProps> = ({
                                 <p className="text-sm text-gray">
                                     133 keypoints (body, hands, face) via YOLOX person detection + RTMPose estimation.
                                 </p>
-                                <div className="flex flex-row gap-1 items-center justify-content-space-between">
-                                    <span className="text-sm">Model</span>
-                                    <div className="flex flex-row gap-1">
-                                        {RTMPOSE_MODELS.map(({ label, value }) => (
-                                            <button
-                                                key={value}
-                                                className={`button sm br-1 ${(rtmPoseModelName ?? "rtmw-x-l_256x192") === value ? "primary accent" : "quaternary"}`}
-                                                onClick={() => setRtmPoseModelName(value)}
-                                            >
-                                                {label}
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
                                 <div className="flex flex-row gap-1 items-center justify-content-space-between">
                                     <span className="text-sm">Confidence threshold</span>
                                     <ValueSelector

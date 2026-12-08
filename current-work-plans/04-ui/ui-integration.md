@@ -34,7 +34,9 @@ origins, and every index-keyed row got labelled from `models[0]`'s symbol table 
 instance it came from.
 
 TransportService owns the frame decode + kind dispatch; ServerContextProvider wires the subscriber sets
-and the canvas/worker rendering. The frame's overlay + image are handled by the canvas workers.
+and the camera tiles. Each camera view draws through the shared tile of the skellycam player copy: the
+tile gets the frame's JPEG view and, as its draw data, the overlay of the same frame, and draws both on
+the main thread ([ADR-783D](../../freemocap-ui/decisions/entries/783D-live-preview-draws-through-the-shared-tile.md)).
 
 Overlay observations are **accumulated, not assigned**: several detectors overlay the same camera in one
 frame, so `points` and `landmarks` union rather than overwrite. A reprojection overlay carries the

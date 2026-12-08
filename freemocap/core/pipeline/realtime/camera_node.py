@@ -179,13 +179,17 @@ class CameraNode(SourceNode):
                 if read.result is ReadResult.CLOSED:
                     logger.debug(f"RealtimeCameraNode [{camera_id}] frame ring closed, exiting")
                     break
+                # The ring no longer has the frame: a late request, or this ring is far ahead (frame-ring.md 6.3).
+                if read.result in (ReadResult.LAPPED, ReadResult.MISSING):
+                    logger.debug(f"RealtimeCameraNode [{camera_id}]: group frame {frame_msg.frame_number} "
+                                 f"read {read.result.name}, dropped")
+                    camera_output_pub.put(CameraNodeOutputMessage(
+                        camera_id=camera_id, frame_number=frame_msg.frame_number, dropped=True))
+                    continue
                 # A flagged or oversize frame has its times but no image (frame-ring.md 6.3).
                 if read.result not in (ReadResult.OK, ReadResult.FLAGGED, ReadResult.OVERSIZE):
-                    # The requested group frame is the newest of the slowest ring: lapped means this ring is far ahead.
-                    hint = (" (older than this camera's ring history: processing stalled)"
-                            if read.result is ReadResult.LAPPED else "")
                     raise RuntimeError(f"RealtimeCameraNode [{camera_id}]: group frame {frame_msg.frame_number} "
-                                       f"read {read.result.name}{hint}")
+                                       f"read {read.result.name}")
                 image = upright_bgr(read) if read.result is ReadResult.OK else None
                 actual_frame_number: int = frame_msg.frame_number  # the group frame; read.frame_number is the ring's
                 charuco_observation = None

@@ -147,7 +147,6 @@ class RealtimeSkeletonInferenceNode(SourceNode):
             client = inference_service.register(InferenceRegistration(
                 pipeline_id=ipc.pipeline_id, mode=InferenceMode.REALTIME,
                 detector_type=settings.detector_type, camera_ids=tuple(camera_ids),
-                rtmpose_model_name=settings.rtmpose_model_name,
                 rtmpose_confidence_threshold=settings.rtmpose_confidence_threshold,
                 execution_provider=pipeline_config.skeleton_inference_node_config.execution_provider,
                 execution_device=pipeline_config.skeleton_inference_node_config.execution_device,

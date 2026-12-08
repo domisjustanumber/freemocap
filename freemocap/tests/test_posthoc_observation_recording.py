@@ -234,18 +234,18 @@ def test_detector_boxes_are_published_beside_the_points_they_cropped(tmp_path: P
             camera_geometry=(), recording=info, spatial_series=(),
             group=ObservationGroup(name=group, frames=frames, videos=videos),
             tracker=TrackerRecordingDefinition(
-                name="keypoint_model:rtmw-x-l_256x192",
+                name="keypoint_model:rtmw-wholebody133-m",
                 point_names=("body.wrist",), configuration={},
             ),
             detector=DetectorRecordingDefinition(
-                name="object_detector:yolox-m", box_names=("body",), configuration={},
+                name="object_detector:yolox-person-m", box_names=("body",), configuration={},
             ),
         )
     )
     run = metadata.runs[0]
-    assert "object_detector:yolox-m" in run.sources
+    assert "object_detector:yolox-person-m" in run.sources
     box_channels = [c for c in run.channels if c.kind == ChannelKind.BOXES_2D]
-    assert [c.source for c in box_channels] == ["object_detector:yolox-m"]
+    assert [c.source for c in box_channels] == ["object_detector:yolox-person-m"]
     assert box_channels[0].names == ("body",)
 
     structure = RecordingStructure(base_directory=tmp_path, recording_name="recording")
@@ -254,7 +254,7 @@ def test_detector_boxes_are_published_beside_the_points_they_cropped(tmp_path: P
     ).to_pylist()
     boxes = [row for row in rows if row["channel"] == "BOXES_2D"]
     assert len(boxes) == 2 * len(BOX_COMPONENTS)
-    assert {row["source"] for row in boxes} == {"object_detector:yolox-m"}
+    assert {row["source"] for row in boxes} == {"object_detector:yolox-person-m"}
     assert {row["reference_frame"] for row in boxes} == {"camera:a:image"}
     corners = {
         row["component"]: row["value"] for row in boxes if row["frame_number"] == 0

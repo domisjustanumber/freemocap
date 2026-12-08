@@ -6,6 +6,7 @@ mismatch as a triangulation failure until it destroyed the calibration.
 """
 
 import logging
+import os
 
 import numpy as np
 import pytest
@@ -229,3 +230,33 @@ def test_one_camera_that_the_calibration_does_not_describe_gets_planar_points() 
     tracker.bind_live_cameras(live_camera_indices={"d441": 9, "2ea4": 8})
     assert tracker.try_angulate(frame_number=0, max_reprojection_error_px=10.0,
                                 frame_observations_by_camera={"d441": observation, "2ea4": observation}) is None
+
+
+def test_a_cleared_calibration_loads_nothing_until_the_clear_ends(tmp_path, monkeypatch) -> None:
+    """A clear uses no calibration and no hot reload; one camera keeps its planar points."""
+    from skellytracker.core.data_primitives.keypoints import Keypoints
+    from skellytracker.core.data_primitives.observation import StageObservation
+    from freemocap.core.tasks.calibration.shared import calibration_paths
+
+    latest = tmp_path / "last_successful_camera_calibration.toml"
+    build_loaded_tracker()._calibration.save_toml(latest)
+    monkeypatch.setattr(calibration_paths, "get_last_successful_calibration_toml_path", lambda: latest)
+    assert CalibrationStateTracker.create_and_try_load().is_valid is True  # no clear: as before
+
+    tracker = CalibrationStateTracker.create_and_try_load(cleared=True)
+    tracker.bind_live_cameras(live_camera_indices=FITTING_CAMERAS)
+    assert tracker.is_valid is False and tracker.calibration is None
+    keypoints = Keypoints(names=("nose",), xyz=np.array([[100.0, 200.0, 0.0]]), visibility=np.array([1.0]))
+    observation = Observation(frame_number=0, image_size=(720, 1280),
+                              stages={"body": StageObservation(name="body", keypoints=keypoints)})
+    assert tracker.try_angulate(frame_number=0, max_reprojection_error_px=10.0,
+                                frame_observations_by_camera={"cam0": observation, "cam1": observation}) is None
+    planar = tracker.try_angulate(frame_number=0, max_reprojection_error_px=10.0,
+                                  frame_observations_by_camera={"cam0": observation})
+    assert planar is not None and planar.errors_px is None and planar.points.names == ("nose",)
+    build_loaded_tracker()._calibration.save_toml(latest)
+    os.utime(latest, (latest.stat().st_atime, latest.stat().st_mtime + 10))
+    assert tracker.check_for_update() is False and tracker.is_valid is False
+
+    assert tracker.set_source_path(None, cleared=False) is True
+    assert tracker.is_valid is True and tracker.calibration_path == latest

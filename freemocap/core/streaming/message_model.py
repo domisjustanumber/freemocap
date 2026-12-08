@@ -841,6 +841,9 @@ class AppStateSnapshot:
     realtime_pipelines: tuple[RealtimePipelineSnapshot, ...] = ()
     certification: CertificationSnapshot | None = None
     """None until the backend has read skellytracker's status once."""
+    calibration_cleared: bool = False
+    """The user cleared the live calibration: the server uses none until a calibration is selected or made. It
+    holds also with no realtime pipeline; a new pipeline starts with it."""
 
     @classmethod
     def from_state_dict(cls, state: dict[str, Any]) -> "AppStateSnapshot":
@@ -865,7 +868,8 @@ class AppStateSnapshot:
             for pipeline in state.get("realtime_pipelines", [])
         )
         return cls(camera_groups=camera_groups, realtime_pipelines=realtime_pipelines,
-                   certification=state.get("certification"))
+                   certification=state.get("certification"),
+                   calibration_cleared=bool(state.get("calibration_cleared", False)))
 
 
 @dataclass(frozen=True, slots=True)

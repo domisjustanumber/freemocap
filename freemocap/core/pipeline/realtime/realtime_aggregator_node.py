@@ -128,6 +128,8 @@ _SKELETON_RESULT_POLL_SECONDS: float = 0.005
 
 Small enough to keep frame pickup responsive, big enough that waiting costs
 ~nothing instead of burning the loop's core at 100%."""
+_DROPPED_FRAME_LOG_INTERVAL_SECONDS: float = 1.0
+"""At most one warning per interval for frames that a camera dropped; each warning gives the run total."""
 
 from skellyforge.core.math.geometry.spatial_vectors import Point
 from freemocap.core.reconstruction.coordinate_conventions import (
@@ -380,6 +382,7 @@ class RealtimeAggregatorNode(AggregatorNode):
             calibration_toml_path=Path(_configured_calib_path)
             if _configured_calib_path
             else None,
+            cleared=aggregator_config.calibration_cleared,
         )
         calibration.set_reference_transform(reference_transform=aggregator_config.reference_transform)
         # The live camera set this pipeline owns, with the structured index each
@@ -436,6 +439,10 @@ class RealtimeAggregatorNode(AggregatorNode):
         skeleton_wait_started_at: float | None = None
         latest_requested_frame: int = -1
         last_received_frame: int = -1
+        # The newest group frame that a camera dropped (its ring no longer had it), and the run total.
+        last_dropped_frame: int = -1
+        dropped_frame_count: int = 0
+        last_dropped_frame_log: float = -_DROPPED_FRAME_LOG_INTERVAL_SECONDS
         newest_frame_numbers = dict.fromkeys(readers, -1)
         last_calibration_poll: float = time.perf_counter()
 
@@ -525,7 +532,8 @@ class RealtimeAggregatorNode(AggregatorNode):
                     # Honor a live change to the calibration source path.
                     _updated_calib_path = aggregator_config.calibration_toml_path
                     if calibration.set_source_path(
-                        Path(_updated_calib_path) if _updated_calib_path else None
+                        Path(_updated_calib_path) if _updated_calib_path else None,
+                        cleared=aggregator_config.calibration_cleared,
                     ):
                         temporal_pipeline.reset()
                         skeleton_set.reset()
@@ -693,6 +701,8 @@ class RealtimeAggregatorNode(AggregatorNode):
                             f"Camera ID {cam_output.camera_id} not in "
                             f"camera IDs {list(camera_ids)}"
                         )
+                    if cam_output.frame_number <= last_dropped_frame:
+                        continue  # a late output of another camera for a dropped frame
                     if cam_output.frame_number != latest_requested_frame:
                         raise RuntimeError(
                             f"WRONG FRAME from camera {cam_output.camera_id}: "
@@ -700,6 +710,23 @@ class RealtimeAggregatorNode(AggregatorNode):
                             f"{latest_requested_frame} (last_received={last_received_frame}). "
                             f"Camera processed the wrong frame — same frame sent twice?"
                         )
+                    if cam_output.dropped:
+                        # Discard the frame. Marking it received lets the bootstrap above request the newest
+                        # group frame; its `> latest_requested_frame` test allows one request per new frame.
+                        last_dropped_frame = last_received_frame = latest_requested_frame
+                        camera_node_outputs = {cam_id: None for cam_id in camera_ids}
+                        dropped_frame_count += 1
+                        if timer is not None:
+                            timer.record("dropped_frames", 1.0)
+                        now = time.perf_counter()
+                        if now - last_dropped_frame_log >= _DROPPED_FRAME_LOG_INTERVAL_SECONDS:
+                            last_dropped_frame_log = now
+                            logger.warning(
+                                f"Camera {cam_output.camera_id} dropped group frame {latest_requested_frame} "
+                                f"in group {camera_group_id} (its frame ring no longer had it); "
+                                f"{dropped_frame_count} frame(s) dropped in this run; requesting the newest frame"
+                            )
+                        continue
                     camera_node_outputs[cam_output.camera_id] = cam_output
 
                     if not all(

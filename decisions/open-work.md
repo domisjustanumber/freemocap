@@ -24,6 +24,9 @@ task. Delete an item when its work is done. The PR that closes an item records t
   The `<video>` player of freemocap-ui stays for the older recordings and the imported mp4 files. The copy of the
   skellycam player in `freemocap-ui/src/player/` is for the preview tile and the new recordings. To use one player for
   all files, the player of skellycam must read the older files. This work depends on the legacy reader of skellycam.
+- **Release notes: the whole-body model** ([ADR-HMA1](entries/HMA1-the-pipeline-file-of-skellytracker-sets-the-whole-body-model.md)).
+  The release notes of the prerelease must say that the whole-body model is RTMW-m for each user. They must also say
+  that the "High Res" choice is gone for now. The owner agreed.
 
 ## Certification
 

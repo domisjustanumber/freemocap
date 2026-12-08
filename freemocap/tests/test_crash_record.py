@@ -55,7 +55,7 @@ def _manager(**options):
 
 def _run_until_ended(manager, certify, until=lambda manager: False):
     manager.certify = certify
-    manager.start(pair=CertificationPair(EP, DEVICE), detector_type="rtmpose", rtmpose_model_name=None,
+    manager.start(pair=CertificationPair(EP, DEVICE), detector_type="rtmpose",
                   seconds_estimate=None, holds=lambda: ())
     assert crash_record.read()["message"] is None  # written before the first check
     deadline = time.monotonic() + 60

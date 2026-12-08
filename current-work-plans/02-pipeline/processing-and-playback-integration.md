@@ -37,11 +37,13 @@ Both embed the selected run's metadata and native-rate data. Keep creates anothe
 overwrite replaces the selected run's artifacts after successful temporary-file completion.
 Never use a previously annotated image as the source for rendering another result.
 
-Use the existing TypeScript `OverlayManager`, `SkeletonOverlayRenderer` and
-`CharucoOverlayRenderer` in `freemocap-ui/src/services/server/server-helpers/image-overlay/`.
-They draw through OffscreenCanvas and ImageBitmap, independently of React components. A dedicated
+Use the existing TypeScript `SkeletonOverlayRenderer` in
+`freemocap-ui/src/services/server/server-helpers/image-overlay/`. It draws on a 2D context that it
+is given, in upright image pixels, independently of React components. The live preview calls it in
+the draw callback of the shared tile ([ADR-783D](../../freemocap-ui/decisions/entries/783D-live-preview-draws-through-the-shared-tile.md)).
+It also draws the Charuco points, which arrive as detection layers. A dedicated
 browser rendering worker/page should accept original frames and selected observations, compose
-overlays through the same manager, then assemble grid tiles. Do not reproduce drawing rules in Python.
+overlays through the same renderer, then assemble grid tiles. Do not reproduce drawing rules in Python.
 The canonical-reader adapter must produce the same observation types used by the live UI.
 
 Before connecting encoding, verify identical UI/export pixels for the same frame, data and settings,

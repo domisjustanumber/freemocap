@@ -8,7 +8,7 @@ import {subscribeToStreamErrors} from './stream-errors';
 // CBOR decode, and the kind-keyed dispatch; this provider subscribes to it and
 // owns the Redux dispatch + frame/image rendering. It retains:
 //   - the inbound frameAcknowledgment (displayImageSizes) send loop;
-//   - the FrameProcessor / CanvasManager wiring (per-camera image + overlay);
+//   - the LiveTiles wiring (each camera view's shared tile: image + overlay);
 //   - the subscriber-hook surface (now backed by TransportService subscribers);
 
 import React, {ReactNode, useCallback, useEffect, useMemo, useRef, useState} from 'react';
@@ -16,8 +16,8 @@ import { ServerContext, type ServerContextValue } from './server-context';
 export { useServer, useServerOptional, ServerContext, type ServerContextValue } from './server-context';
 
 import {ConnectionState} from "@/services/server/server-helpers/websocket-connection";
-import {FrameProcessor} from "@/services/server/server-helpers/frame-processor/frame-processor";
-import {CanvasManager} from "@/services/server/server-helpers/canvas-manager";
+import {LiveTiles} from "@/services/server/server-helpers/live-tiles";
+import type {Tile} from "@/player/index.ts";
 import {serverUrls} from "@/services";
 import {FramerateStore} from "@/services/server/server-helpers/framerate-store";
 import {LogStore} from "@/services/server/server-helpers/log-store";
@@ -62,8 +62,7 @@ export const ServerContextProvider: React.FC<{ children: ReactNode }> = ({childr
     // Service instances
     const transportRef = useRef<TransportService | null>(null);
     const connectionRequestedRef = useRef(false);
-    const frameProcessorRef = useRef<FrameProcessor | null>(null);
-    const canvasManagerRef = useRef<CanvasManager | null>(null);
+    const [liveTiles] = useState(() => new LiveTiles());
     const framerateStoreRef = useRef<FramerateStore>(new FramerateStore());
     const [logStore] = useState(() => new LogStore());
     const logStoreRef = useRef<LogStore>(logStore);
@@ -85,7 +84,6 @@ export const ServerContextProvider: React.FC<{ children: ReactNode }> = ({childr
     const modelFramesSubscribersRef = useRef<Set<ModelFramesCallback>>(new Set());
 
     const pendingPayloadRef = useRef<ArrayBuffer | null>(null);
-    const processingFrameRef = useRef<boolean>(false);
     const pendingAckFrameNumberRef = useRef<number | null>(null);
     const frameLoopRef = useRef<number | null>(null);
     const pendingOverlaysRef = useRef<Map<number, Map<string, SkeletonObservation>>>(new Map());
@@ -99,8 +97,6 @@ export const ServerContextProvider: React.FC<{ children: ReactNode }> = ({childr
         transportRef.current = new TransportService({
             url: serverUrls.getWebSocketUrl(),
         });
-        frameProcessorRef.current = new FrameProcessor();
-        canvasManagerRef.current = new CanvasManager();
 
         const subs: (() => void)[] = [];
         const transport = transportRef.current;
@@ -186,10 +182,7 @@ export const ServerContextProvider: React.FC<{ children: ReactNode }> = ({childr
 
             if (newState === ConnectionState.DISCONNECTED || newState === ConnectionState.FAILED) {
 
-                canvasManagerRef.current?.terminateAllWorkers();
-                frameProcessorRef.current?.reset();
                 serverFpsRef.current = null;
-                processingFrameRef.current = false;
                 pendingPayloadRef.current = null;
                 pendingAckFrameNumberRef.current = null;
                 pendingOverlaysRef.current.clear();
@@ -205,15 +198,18 @@ export const ServerContextProvider: React.FC<{ children: ReactNode }> = ({childr
             }
         };
 
-        const dispatchFrames = (
-            result: Awaited<ReturnType<FrameProcessor['processFramePayload']>>,
-        ): void => {
-            if (!result) return;
+        const recordDrawn = (frameNumber: number): void => {
+            if (!disposed) framerateStoreRef.current.recordFrontendFrame(frameNumber);
+        };
 
-            const {frames, cameraIds} = result;
-            if (frames.length > 0) {
-                framerateStoreRef.current.recordFrontendFrame(frames[0].frameNumber);
+        // Each camera's tile gets the JPEG view of its image and the overlay of the SAME frame. The tile keeps
+        // only the newest update whose decode has not started (newest wins), so no in-flight flag is needed here.
+        const presentPayload = (payload: ArrayBuffer): void => {
+            const {frameNumber, cameraIds: payloadIds} = liveTiles.present(payload, pendingOverlaysRef.current, recordDrawn);
+            for (const key of pendingOverlaysRef.current.keys()) {
+                if (key < frameNumber - 5) pendingOverlaysRef.current.delete(key);
             }
+            const cameraIds = new Set(payloadIds);
 
             const lastIds = lastCameraIdsRef.current;
             let cameraListChanged = lastIds.length !== cameraIds.size;
@@ -230,30 +226,8 @@ export const ServerContextProvider: React.FC<{ children: ReactNode }> = ({childr
                 const newIds = Array.from(cameraIds).sort();
                 lastCameraIdsRef.current = newIds;
 
-                setConnectedCameraIds(prevIds => {
-                    if (!sortedArraysEqual(prevIds, newIds)) {
-                        const removedCameras = prevIds.filter(id => !cameraIds.has(id));
-                        for (const cameraId of removedCameras) {
-                            canvasManagerRef.current?.terminateWorker(cameraId);
-                        }
-                        return newIds;
-                    }
-                    return prevIds;
-                });
-            }
-
-            for (const frameData of frames) {
-                const overlay = pendingOverlaysRef.current.get(frameData.frameNumber)?.get(frameData.cameraId) ?? null;
-                for (const key of pendingOverlaysRef.current.keys()) {
-                    if (key < frameData.frameNumber - 5) pendingOverlaysRef.current.delete(key);
-                }
-                canvasManagerRef.current?.sendFrameToWorker(
-                    frameData.cameraId,
-                    frameData.pixelBuffer,
-                    frameData.width,
-                    frameData.height,
-                    overlay,
-                );
+                // A removed camera's view unmounts and closes its tile.
+                setConnectedCameraIds(prevIds => sortedArraysEqual(prevIds, newIds) ? prevIds : newIds);
             }
         };
 
@@ -267,19 +241,19 @@ export const ServerContextProvider: React.FC<{ children: ReactNode }> = ({childr
                 transport.send({
                     type: 'frameAcknowledgment',
                     frameNumber: pendingAckFrameNumberRef.current,
-                    displayImageSizes: canvasManagerRef.current?.getDisplaySizes(),
+                    displayImageSizes: liveTiles.getDisplaySizes(),
                 });
                 pendingAckFrameNumberRef.current = null;
             }
 
-            if (!processingFrameRef.current && pendingPayloadRef.current !== null) {
+            if (pendingPayloadRef.current !== null) {
                 const payload = pendingPayloadRef.current;
                 pendingPayloadRef.current = null;
-                processingFrameRef.current = true;
-                frameProcessorRef.current!.processFramePayload(payload)
-                    .then(result => { if (!disposed) dispatchFrames(result); })
-                    .catch(err => { if (!disposed) console.error('Error processing frame:', err); })
-                    .finally(() => { if (!disposed) processingFrameRef.current = false; });
+                try {
+                    presentPayload(payload);
+                } catch (err) {
+                    console.error('Error processing frame:', err);
+                }
             }
 
             frameLoopRef.current = requestAnimationFrame(processFrameLoop);
@@ -297,9 +271,6 @@ export const ServerContextProvider: React.FC<{ children: ReactNode }> = ({childr
             transport.off('state-change', handleStateChange);
             transport.disconnect();
             transportRef.current = null;
-            canvasManagerRef.current?.terminateAllWorkers();
-            frameProcessorRef.current?.close();
-            processingFrameRef.current = false;
             pendingPayloadRef.current = null;
             pendingAckFrameNumberRef.current = null;
             pendingOverlaysRef.current.clear();
@@ -309,7 +280,7 @@ export const ServerContextProvider: React.FC<{ children: ReactNode }> = ({childr
                 frameLoopRef.current = null;
             }
         };
-    }, []);
+    }, [liveTiles]);
 
     const connect = useCallback((): void => {
         connectionRequestedRef.current = true;
@@ -325,13 +296,13 @@ export const ServerContextProvider: React.FC<{ children: ReactNode }> = ({childr
         transportRef.current?.send(data);
     }, []);
 
-    const setCanvasForCamera = useCallback((cameraId: string, canvas: HTMLCanvasElement): void => {
-        canvasManagerRef.current?.setCanvasForCamera(cameraId, canvas);
-    }, []);
+    const attachTile = useCallback((cameraId: string, tile: Tile, canvas: HTMLCanvasElement): () => void => {
+        return liveTiles.attach(cameraId, tile, canvas);
+    }, [liveTiles]);
 
     const getFps = useCallback((cameraId: string): number | null => {
-        return frameProcessorRef.current?.getFps(cameraId) ?? null;
-    }, []);
+        return liveTiles.getFps(cameraId);
+    }, [liveTiles]);
 
     const getServerFps = useCallback((): number | null => {
         return serverFpsRef.current;
@@ -388,9 +359,10 @@ export const ServerContextProvider: React.FC<{ children: ReactNode }> = ({childr
         return keypointsRef.current;
     }, []);
 
-    const setOverlayVisibility = useCallback((charuco: boolean, skeleton: boolean): void => {
-        canvasManagerRef.current?.setOverlayVisibility(charuco, skeleton);
-    }, []);
+    // Only the skeleton flag is applied: the Charuco points are detection layers of the same overlay.
+    const setOverlayVisibility = useCallback((_charuco: boolean, skeleton: boolean): void => {
+        liveTiles.setSkeletonVisible(skeleton);
+    }, [liveTiles]);
 
     const updateServerConnection = useCallback((host: string, port: number): void => {
         const currentUrl = serverUrls.getWebSocketUrl();
@@ -411,7 +383,7 @@ export const ServerContextProvider: React.FC<{ children: ReactNode }> = ({childr
         connect,
         disconnect,
         sendWebsocketMessage,
-        setCanvasForCamera,
+        attachTile,
         getFps,
         getServerFps,
         getFramerateStore,
@@ -426,7 +398,7 @@ export const ServerContextProvider: React.FC<{ children: ReactNode }> = ({childr
         subscribeToModelFrames,
         getLatestModelFrames, subscribeToDiagnostics, getLatestDiagnostics,
     }), [isConnected, isFailed, connectedCameraIds, connect, disconnect, sendWebsocketMessage,
-        setCanvasForCamera, getFps, getServerFps, getFramerateStore, getLogStore,
+        attachTile, getFps, getServerFps, getFramerateStore, getLogStore,
         updateServerConnection, subscribeToKeypoints, getLatestKeypoints, setOverlayVisibility,
         subscribeToModels, getModels, subscribeToModelFrames, getLatestModelFrames, subscribeToDiagnostics, getLatestDiagnostics]);
 

@@ -116,6 +116,16 @@ export const restoreCalibrationSelection = createAsyncThunk<
     },
 );
 
+/** The explicit clear of the live calibration, or its end when the user loads or selects one (ADR-3C92). */
+export const setCalibrationCleared = createAsyncThunk<{cleared: boolean}, boolean>(
+    'calibration/setCleared',
+    async (cleared) => {
+        const response = await serverClient().responses.set_calibration_clear({body: {cleared}});
+        if (!response.ok) throw new Error(await getDetailedErrorMessage(response));
+        return await response.json();
+    },
+);
+
 export const loadMostRecentCalibration = createAsyncThunk<
     LoadedCalibration | null, void, {state: RootState; rejectValue: string}
 >(

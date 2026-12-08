@@ -95,11 +95,11 @@ test('child auto-connect survives provider initialization and delivers calibrati
                     send(): void {} updateUrl(): void {} getState(): string {return this.connected ? 'connected' : 'disconnected';}
                 }
             `}));
-            builder.onLoad({filter: /(?:frame-processor|canvas-manager|framerate-store|log-store)\.ts$/}, () => ({loader: 'ts', contents: `
+            builder.onLoad({filter: /(?:framerate-store|log-store)\.ts$/}, () => ({loader: 'ts', contents: `
                 import {z} from 'zod';
                 export const LogRecordSchema = z.object({});
-                class Service {start(): void {} dispose(): void {} close(): void {} clear(): void {} reset(): void {} terminateAllWorkers(): void {}}
-                export {Service as FrameProcessor, Service as CanvasManager, Service as FramerateStore, Service as LogStore};
+                class Service {start(): void {} dispose(): void {} close(): void {} clear(): void {} reset(): void {}}
+                export {Service as FramerateStore, Service as LogStore};
             `}));
         }}],
     });

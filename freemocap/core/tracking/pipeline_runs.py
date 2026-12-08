@@ -20,13 +20,8 @@ PIPELINE_KEYS: dict[str, str] = {
     "mediapipe_hands": "mediapipe-hands-tasks@skellytracker",
 }
 """`mediapipe_hands` is realtime only: the posthoc settings do not offer it."""
-RTMW_SIZES: dict[str, str] = {
-    "rtmw-l-m_256x192": "m",
-    "rtmw-x-l_256x192": "l-256",
-    "rtmw-x-l_384x288": "l-384",
-}
-"""The old RTMW model names of the UI and of saved settings, mapped to the sizes of the sidecar."""
 RTMW_NODE = "wholebody"
+PERSON_NODE = "person"
 BOXES_OUTPUT = "boxes"
 HOLISTIC_NODE = "holistic"
 HANDS_OUTPUT = "hands"
@@ -43,16 +38,20 @@ STAGE = "body"
 RUNNING_MODES = {"realtime": "live", "posthoc": "video"}
 
 
-def load_detector_pipeline(detector_type: str, rtmpose_model_name: str | None = None):
-    """The pipeline config of a detector choice, with the RTMW size of the model name."""
+def load_detector_pipeline(detector_type: str):
+    """The pipeline config of a detector choice, as skellytracker gives it: its file sets each model and size."""
     from skellytracker.core.pipelines import load_pipeline
-    config = load_pipeline(PIPELINE_KEYS[detector_type])
-    if detector_type == "rtmpose" and rtmpose_model_name is not None:
-        size = RTMW_SIZES[rtmpose_model_name]
-        nodes = [node.model_copy(update={"params": node.params.model_copy(update={"size": size})})
-                 if node.id == RTMW_NODE else node for node in config.nodes]
-        config = config.model_copy(update={"nodes": nodes})
-    return config
+    return load_pipeline(PIPELINE_KEYS[detector_type])
+
+
+@cache
+def detector_model_name(detector_type: str, node_id: str) -> str:
+    """The model that a node of the pipeline of a detector choice runs, from skellytracker's resolved config:
+    the catalog key without its source, and the size, e.g. `rtmw-wholebody133-m`."""
+    from skellytracker.core.pipelines import export_pipeline
+    params = next(node["params"] for node in export_pipeline(load_detector_pipeline(detector_type), resolved=True)["nodes"]
+                  if node["id"] == node_id)
+    return f"{params['key'].split('@')[0]}-{params['size']}"
 
 
 def run_ep_choice(requested: str | None, device: str | None = None) -> tuple[str, dict[str, str] | None, str | None]:
@@ -84,9 +83,8 @@ def _with_every_timing_span(config):
 
 
 def start_detector_run(*, detector_type: str, camera_ids: Sequence[str], running_mode: str,
-                       rtmpose_model_name: str | None = None, execution_provider: str | None = None,
-                       execution_device: str | None = None, timing_sink: Callable[[dict], None] | None = None,
-                       preprocess: str = "auto"):
+                       execution_provider: str | None = None, execution_device: str | None = None,
+                       timing_sink: Callable[[dict], None] | None = None, preprocess: str = "auto"):
     """Start the run of a detector choice; return it with its record. Give an EP only when the pipeline needs one.
 
     Auto passes the recommendation's EP options and device too (a precision such as fp16 can need its options).
@@ -97,7 +95,7 @@ def start_detector_run(*, detector_type: str, camera_ids: Sequence[str], running
     `preprocess` is skellytracker's place of the frame preprocessing (`auto`, `cpu` or `gpu`); the record keeps it.
     """
     from skellytracker.core.pipelines import check_pipeline, export_pipeline, start_pipeline
-    config = load_detector_pipeline(detector_type, rtmpose_model_name)
+    config = load_detector_pipeline(detector_type)
     provider, options, device = (run_ep_choice(execution_provider, execution_device) if check_pipeline(config).needs_execution_provider
                                  else (None, None, None))
     run = start_pipeline(config if timing_sink is None else _with_every_timing_span(config), camera_ids=list(camera_ids),

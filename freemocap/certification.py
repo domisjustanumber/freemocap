@@ -335,11 +335,11 @@ def _kill(pid: int, kill) -> None:
 
 # - The post-hoc session check, on skellytracker's test frames -
 
-def _models_missing(detector_type: str, rtmpose_model_name: str | None) -> bool:
+def _models_missing(detector_type: str) -> bool:
     """skellytracker's rule for its own `models-missing`: the pipeline check warns of a missing dependency."""
     from skellytracker.core.pipelines import check_pipeline
     from freemocap.core.tracking.pipeline_runs import load_detector_pipeline
-    check = check_pipeline(load_detector_pipeline(detector_type, rtmpose_model_name))
+    check = check_pipeline(load_detector_pipeline(detector_type))
     return any(warning.code == "missing_dependency" for warning in check.warnings)
 
 
@@ -350,7 +350,7 @@ def _posthoc_session(frames: list[bytes], work: Path) -> dict:
     import numpy as np
     from freemocap.core.tasks.mocap.mocap_task_config import PosthocMocapPipelineConfig
     config = PosthocMocapPipelineConfig(stop_stage="observations")  # the app's defaults otherwise
-    if _models_missing(config.detector_type, config.rtmpose_model_name):
+    if _models_missing(config.detector_type):
         return {"result": "not-run", "reason": "models-missing"}
     recording = work / "certify_recording"
     (recording / "synchronized_videos").mkdir(parents=True)
@@ -508,7 +508,7 @@ def _realtime_session(frames: list[bytes], stopping) -> dict:
     from freemocap.core.pipeline.realtime.realtime_pipeline_manager import RealtimePipelineManager
     from freemocap.system.certify.stand_in_cameras import StandInCameraGroup
     config = RealtimePipelineConfig()  # the app's defaults
-    if _models_missing(config.camera_node_config.detector_type, config.camera_node_config.rtmpose_model_name):
+    if _models_missing(config.camera_node_config.detector_type):
         return {"result": "not-run", "reason": "models-missing"}
     height, width = cv2.imdecode(np.frombuffer(frames[0], np.uint8), cv2.IMREAD_COLOR).shape[:2]
     create_websocket_log_queue()  # each pipeline's IPC takes the app's log queue; nothing reads it in this copy
@@ -803,7 +803,7 @@ def _benchmark_session(recording: Path, execution_provider: str, device_key: str
     from freemocap.tools.datasets.reporting import normalized_stages, parse_performance
     config = PosthocMocapPipelineConfig(execution_provider=execution_provider, execution_device=device_key,
                                         calibration_toml_path=str(next(recording.glob("*.toml"))), export_to_blender=False)
-    if _models_missing(config.detector_type, config.rtmpose_model_name):
+    if _models_missing(config.detector_type):
         return {"result": "not-run", "reason": "models-missing"}
     lines: list[str] = []
     handler = logging.Handler(logging.INFO)

@@ -1,8 +1,8 @@
-// Test-only instrumentation around the real application and its production workers.
+// Test-only instrumentation around the real application, its production workers and its camera tiles.
 // This entry is never imported by the normal application build.
 import {TransportService} from '../src/services/server/transport/TransportService';
-import {FrameProcessor} from '../src/services/server/server-helpers/frame-processor/frame-processor';
-import {CanvasManager} from '../src/services/server/server-helpers/canvas-manager';
+import {LiveTiles} from '../src/services/server/server-helpers/live-tiles';
+import type {TileUpdate} from '../src/player/index.ts';
 import {store} from '../src/store';
 
 const probe: any = (window as any).__hardwareProbe;
@@ -41,28 +41,35 @@ const handleFrame = (TransportService.prototype as any).handleFrame;
         instanceCount: frame.instances.length});
     return handleFrame.call(this, frame);
 };
-const processFrame = FrameProcessor.prototype.processFramePayload;
-FrameProcessor.prototype.processFramePayload = async function (payload: ArrayBuffer) {
-    const started = performance.now();
-    probe.decodeActive++;
-    probe.decodeMaximum = Math.max(probe.decodeMaximum, probe.decodeActive);
-    try {
-        const result = await processFrame.call(this, payload);
-        probe.sample('decodeRoundTripMs', performance.now() - started);
-        for (const frame of result?.frames ?? []) {
-            probe.decodedFrames.push({cameraId: frame.cameraId, frameNumber: frame.frameNumber,
-                width: frame.width, height: frame.height, completedMs: performance.now()});
-        }
-        return result;
-    } finally { probe.decodeActive--; }
+// Each camera tile update: from the payload to its decode and draw on the main thread ('drawn'), or 'superseded'.
+let presented: {frameNumber: number | null}[] = [];
+const present = LiveTiles.prototype.present;
+LiveTiles.prototype.present = function (...args: Parameters<typeof present>) {
+    presented = [];
+    const result = present.apply(this, args);
+    for (const update of presented) update.frameNumber = result.frameNumber;
+    return result;
 };
-const sendFrame = CanvasManager.prototype.sendFrameToWorker;
-CanvasManager.prototype.sendFrameToWorker = function (cameraId, ...args) {
-    const worker = (this as any).workers.get(cameraId)?.worker;
-    if (worker) worker.hardwareCameraId = cameraId;
-    const accepted = sendFrame.call(this, cameraId, ...args);
-    probe.canvasSubmissions.push({cameraId, accepted, submittedMs: performance.now()});
-    return accepted;
+const attach = LiveTiles.prototype.attach;
+LiveTiles.prototype.attach = function (cameraId, tile, canvas) {
+    const update = tile.update.bind(tile);
+    tile.update = async (u: TileUpdate) => {
+        const record = {frameNumber: null as number | null};
+        presented.push(record);
+        const started = performance.now();
+        probe.canvasSubmissions.push({cameraId, accepted: true, submittedMs: started});
+        probe.decodeActive++;
+        probe.decodeMaximum = Math.max(probe.decodeMaximum, probe.decodeActive);
+        try {
+            const result = await update(u);
+            if (result === 'drawn') {
+                probe.sample('decodeRoundTripMs', performance.now() - started);
+                probe.decodedFrames.push({cameraId, frameNumber: record.frameNumber, completedMs: performance.now()});
+            }
+            return result;
+        } finally { probe.decodeActive--; }
+    };
+    return attach.call(this, cameraId, tile, canvas);
 };
 
 await import('../src/main');

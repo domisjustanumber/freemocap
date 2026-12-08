@@ -32,7 +32,9 @@
    one block for each row and pads each camera to the same row count. The server counts the same frames.
    `getRecordingTime` gives `timestamps_s[k]` of the leader timeline, with k from `player.state.frame` at each
    call.
-8. Accepted limits: the buffer bar is empty and the display rate shows "—" for a take. The text that the tile draws
+8. The display rate of a take is the count of the changes of `player.state.frame` that a screen refresh sees, for
+   each 500 ms of play. It shows "—" while the player does not play.
+   Accepted limits: the buffer bar is empty for a take. The text that the tile draws
    zooms with the image. A tile can show the row one later than frame k, because the player selects the image by
    time. There are no overlays in the playback of a take.
 

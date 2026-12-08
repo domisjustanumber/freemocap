@@ -232,7 +232,7 @@ test('the check start sends one pair with the detector; a refusal is the server\
         return response;
     }) as typeof fetch;
     const pairKeys = {execution_provider: 'gpu-ep', device_key: 'gpu:0'};
-    const detector = {detector_type: 'rtmpose' as const, rtmpose_model_name: 'rtmw-x-l_256x192' as const};
+    const detector = {detector_type: 'rtmpose' as const};  // skellytracker's pipeline file sets the model: no model name
     assert.equal(await requestQuickCheck('http://server.invalid', pairKeys, detector, undefined,
         answer(Response.json({level: 'quick'}, {status: 202}))), null);
     assert.deepEqual(requests[0], {url: 'http://server.invalid/freemocap/certify/quick_check', method: 'POST', body: {...pairKeys, ...detector}});

@@ -3,13 +3,13 @@ import {createSelector, createSlice, isAnyOf, PayloadAction} from '@reduxjs/tool
 import {RootState} from '../../root-state-types';
 import {loadFromStorage} from '@/store/persistence';
 import {saveCalibrationTransform} from './calibration-save';
-import {serverDisconnected} from '@/store/slices/connection/connection-slice';
+import {serverDisconnected, serverStateReceived} from '@/store/slices/connection/connection-slice';
 import {
     calibrateRecording,
     loadCalibrationForRecording,
     loadRecordingCalibrationDefault,
     loadCalibrationToml,
-    loadMostRecentCalibration, loadRealtimeCalibrationDefault, restoreCalibrationSelection,
+    loadMostRecentCalibration, loadRealtimeCalibrationDefault, restoreCalibrationSelection, setCalibrationCleared,
     startCalibrationRecording,
     stopCalibrationRecording,
 } from '@/store/slices/calibration/calibration-thunks';
@@ -50,6 +50,8 @@ export interface CalibrationState {
     defaultRecordingPath: string | null;
     mostRecentLoadAttempted: boolean;
     dismissedCalibrationPath: string | null;
+    /** The last observation of the server: the user cleared the live calibration (ADR-3C92). */
+    serverCalibrationCleared: boolean;
 }
 
 const DEFAULT_CALIBRATION_CONFIG: CalibrationConfig = {
@@ -88,6 +90,7 @@ const initialState: CalibrationState = {
     defaultRecordingPath: null,
     mostRecentLoadAttempted: false,
     dismissedCalibrationPath: null,
+    serverCalibrationCleared: false,
 };
 
 export const calibrationSlice = createSlice({
@@ -201,7 +204,9 @@ export const calibrationSlice = createSlice({
             .addMatcher(isAnyOf(loadRecordingCalibrationDefault.fulfilled, loadCalibrationToml.fulfilled, loadCalibrationForRecording.fulfilled, loadMostRecentCalibration.fulfilled, loadRealtimeCalibrationDefault.fulfilled, restoreCalibrationSelection.fulfilled), (state, action) => {
                 if (state.loadRequestId !== action.meta.requestId) return;
                 state.loadRequestId = null;
-                state.loadedCalibration = action.payload;
+                // A default or a restored selection never shows while the server reports a clear.
+                const isDefault = isAnyOf(loadRealtimeCalibrationDefault.fulfilled, restoreCalibrationSelection.fulfilled)(action);
+                state.loadedCalibration = isDefault && state.serverCalibrationCleared ? null : action.payload;
                 state.dismissedCalibrationPath = null;
             })
             .addMatcher(isAnyOf(loadRecordingCalibrationDefault.rejected, loadCalibrationToml.rejected, loadCalibrationForRecording.rejected, loadMostRecentCalibration.rejected, loadRealtimeCalibrationDefault.rejected, restoreCalibrationSelection.rejected), (state, action) => {
@@ -211,6 +216,12 @@ export const calibrationSlice = createSlice({
                 state.loadedCalibration = null;
                 state.error = action.payload || action.error.message || 'Failed to load calibration';
             });
+        // The server holds the clear: no calibration shows while it reports one.
+        builder.addMatcher(isAnyOf(serverStateReceived, setCalibrationCleared.fulfilled), (state, action) => {
+            state.serverCalibrationCleared = serverStateReceived.match(action)
+                ? action.payload.state.calibration_cleared ?? false : action.payload.cleared;
+            if (state.serverCalibrationCleared && !state.loadRequestId) state.loadedCalibration = null;
+        });
     },
 });
 

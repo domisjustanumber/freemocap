@@ -93,7 +93,7 @@ def test_usable_eps_follow_the_per_gpu_checks_not_the_ep_wide_flag(checks, offer
         assert usable_execution_providers() == (['some-ep'] if offered else [])
 
 
-@pytest.mark.parametrize('change', ['provider', 'model', 'filter', 'timing'])
+@pytest.mark.parametrize('change', ['provider', 'detector', 'filter', 'timing'])
 def test_live_changes_rebuild_only_affected_inference(change):
     pipeline = object.__new__(live.RealtimePipeline)
     pipeline.id = 'live'
@@ -112,8 +112,8 @@ def test_live_changes_rebuild_only_affected_inference(change):
     updated = pipeline.config.model_copy(deep=True)
     if change == 'provider':
         updated.skeleton_inference_node_config.execution_provider = 'cpu'
-    elif change == 'model':
-        updated.camera_node_config.rtmpose_model_name = 'rtmw-l-m_256x192'
+    elif change == 'detector':
+        updated.camera_node_config.detector_type = 'mediapipe'
     elif change == 'filter':
         updated.aggregator_config.realtime_filter_config = updated.aggregator_config.realtime_filter_config.model_copy(update={'gap_duration_s': .6})
     else:

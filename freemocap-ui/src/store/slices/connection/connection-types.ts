@@ -24,6 +24,8 @@ export interface RealtimePipelineSnapshot {
 export interface AppStateSnapshot {
     camera_groups: Record<string, CameraGroupSnapshot>;
     realtime_pipelines: RealtimePipelineSnapshot[];
+    /** The user cleared the live calibration: the server uses none until a calibration is selected or made. */
+    calibration_cleared?: boolean;
     /** EP certification state; absent until the backend has read skellytracker's status once. */
     certification?: Certification;
 }

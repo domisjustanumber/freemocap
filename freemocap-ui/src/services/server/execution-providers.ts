@@ -255,7 +255,7 @@ export function quickCheckResultShows(certification: Certification | null, dismi
 
 /** Start the quick check of one pair with the person's detector (F9). Null when accepted, else the server's reason. */
 export async function requestQuickCheck(baseUrl: string, pair: {execution_provider: string; device_key: string},
-    detector: {detector_type: 'rtmpose' | 'mediapipe'; rtmpose_model_name: 'rtmw-x-l_256x192' | 'rtmw-x-l_384x288' | 'rtmw-l-m_256x192'},
+    detector: {detector_type: 'rtmpose' | 'mediapipe'},
     signal?: AbortSignal, request: typeof fetch = fetch): Promise<string | null> {
     const response = await createHttpClient({baseUrl, fetch: request}).responses
         .start_quick_check_freemocap_certify_quick_check_post({body: {...pair, ...detector}, signal});

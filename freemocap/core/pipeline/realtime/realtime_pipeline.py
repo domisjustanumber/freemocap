@@ -54,6 +54,11 @@ RINGS_CHANGED_STOP = ("Real-time processing stopped because a camera was opened 
                       "Start real-time processing again.")
 
 
+def with_calibration_cleared(config: RealtimePipelineConfig, cleared: bool) -> RealtimePipelineConfig:
+    return config.model_copy(update={"aggregator_config": config.aggregator_config.model_copy(
+        update={"calibration_cleared": cleared})})
+
+
 class RealtimePipelineState(BaseModel):
     """Serializable snapshot of pipeline state (for API responses)."""
     model_config = ConfigDict(validate_assignment=True, frozen=True)
@@ -386,10 +391,15 @@ class RealtimePipeline:
         finally:
             self.camera_group.close_transport()
 
-    def update_config(self, new_config: RealtimePipelineConfig) -> None:
-        """Keep inference subscribed while paused; create its worker before enabling it."""
+    def update_config(self, new_config: RealtimePipelineConfig, *, calibration_cleared: bool | None = None) -> None:
+        """Keep inference subscribed while paused; create its worker before enabling it.
+
+        Settings from a client never change the clear of the calibration: only ``set_calibration_cleared`` does.
+        """
         if self.calibration_update_pending:
             raise ValueError("Wait for the calibration save before changing pipeline settings.")
+        new_config = with_calibration_cleared(new_config, self.config.aggregator_config.calibration_cleared
+                                              if calibration_cleared is None else calibration_cleared)
         if new_config.log_pipeline_times != self.config.log_pipeline_times:
             # Timers and spans are fixed at start; the running config keeps saying what the nodes do.
             logger.info(f"RealtimePipeline [{self.id}]: log_pipeline_times={new_config.log_pipeline_times} "
@@ -428,6 +438,11 @@ class RealtimePipeline:
             message=PipelineConfigUpdateMessage(pipeline_config=new_config),
         )
         self.config = new_config
+
+    def set_calibration_cleared(self, cleared: bool) -> None:
+        """Take the clear of the application (ADR-3C92). The settings that a calibration recording restores keep it."""
+        if cleared != self.config.aggregator_config.calibration_cleared:
+            self.update_config(self.config, calibration_cleared=cleared)
 
     def enter_calibration_charuco_only_mode(self) -> None:
         """Pause skeleton inference for the duration of a calibration recording.

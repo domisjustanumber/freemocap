@@ -92,8 +92,8 @@ src/
 │   │   └── server-helpers/
 │   │       ├── server-urls.ts          # API endpoint URLs
 │   │       ├── websocket-connection.ts # WebSocket manager
-│   │       ├── canvas-manager.ts       # Canvas rendering
-│   │       └── frame-processor/        # Binary frame parsing
+│   │       ├── live-tiles.ts           # Camera tiles of the live preview
+│   │       └── image-overlay/          # Overlay renderer of the camera tiles
 │   └── electron-ipc/                   # Electron main ↔ renderer IPC
 │
 ├── store/

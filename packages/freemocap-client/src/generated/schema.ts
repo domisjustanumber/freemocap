@@ -1541,6 +1541,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/skellycam/camera/group/exposure/auto": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run the exposure search
+         * @description The button "Auto-set exposure (all cameras)" and "Search again" (camera-requests.md 1.5) [A11, G5].
+         */
+        post: operations["camera_group_exposure_auto_skellycam_camera_group_exposure_auto_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/skellycam/camera/group/state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The live state of the camera groups
+         * @description The state that the `app_state` message of the websocket sends (camera-requests.md 1.5) [B15].
+         */
+        get: operations["camera_group_state_skellycam_camera_group_state_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/skellycam/camera/timings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Switch the capture timings on or off
+         * @description One switch for each group and camera (capture-timings.md 2). A change takes effect at the next summary of each
+         *     camera, normally within 1 s.
+         */
+        post: operations["capture_timings_switch_skellycam_camera_timings_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/freemocap/realtime/calibration-clear": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Calibration Clear
+         * @description Clear the live calibration, or end the clear when the user loads or selects a calibration (ADR-3C92).
+         *
+         *     The server holds the clear also with no running pipeline, and a new pipeline starts with it. A new successful
+         *     calibration and a server restart also end it. The `app_state` message reports it.
+         */
+        put: operations["set_calibration_clear"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1875,8 +1959,8 @@ export interface components {
             pixel_format?: string;
             /**
              * Exposure Mode
-             * @description The exposure mode to use for the camera, AUTO for device automatic exposure, MANUAL to set the exposure manually, or RECOMMENDED to use the find the setting that puts mean pixel intensity at 128 (255/2).
-             * @default MANUAL
+             * @description MANUAL sets `exposure`. AUTO: skellycam finds a manual value with its exposure search at each open, at a rate change and on request, and holds it in `exposure` (specs/camera-requests.md 1.1). The camera's own auto exposure is never a mode. RECOMMEND is read as AUTO.
+             * @default AUTO
              */
             exposure_mode?: string;
             /**
@@ -1908,6 +1992,24 @@ export interface components {
              * @default X264
              */
             writer_fourcc?: string;
+            /**
+             * Exposure Found At Fps
+             * @description The mode rate at which an exposure search found the held value of AUTO; None: no search found a value yet (specs/camera-requests.md 1.3a).
+             */
+            exposure_found_at_fps?: number | null;
+            /**
+             * Bgr Ring
+             * @description Whether this camera also gets a BGR frame ring (specs/frame-ring.md, section 8.1)
+             * @default false
+             */
+            bgr_ring?: boolean;
+            /**
+             * Input Range
+             * @description The input range of a YUY2 or NV12 mode (specs/windows-capture.md, section 13.3)
+             * @default auto
+             * @enum {string}
+             */
+            input_range?: "auto" | "limited" | "full";
         };
         /** CameraConfig */
         "CameraConfig-Output": {
@@ -1957,8 +2059,8 @@ export interface components {
             pixel_format?: string;
             /**
              * Exposure Mode
-             * @description The exposure mode to use for the camera, AUTO for device automatic exposure, MANUAL to set the exposure manually, or RECOMMENDED to use the find the setting that puts mean pixel intensity at 128 (255/2).
-             * @default MANUAL
+             * @description MANUAL sets `exposure`. AUTO: skellycam finds a manual value with its exposure search at each open, at a rate change and on request, and holds it in `exposure` (specs/camera-requests.md 1.1). The camera's own auto exposure is never a mode. RECOMMEND is read as AUTO.
+             * @default AUTO
              */
             exposure_mode?: string;
             /**
@@ -1987,6 +2089,24 @@ export interface components {
              * @default X264
              */
             writer_fourcc?: string;
+            /**
+             * Exposure Found At Fps
+             * @description The mode rate at which an exposure search found the held value of AUTO; None: no search found a value yet (specs/camera-requests.md 1.3a).
+             */
+            exposure_found_at_fps?: number | null;
+            /**
+             * Bgr Ring
+             * @description Whether this camera also gets a BGR frame ring (specs/frame-ring.md, section 8.1)
+             * @default false
+             */
+            bgr_ring?: boolean;
+            /**
+             * Input Range
+             * @description The input range of a YUY2 or NV12 mode (specs/windows-capture.md, section 13.3)
+             * @default auto
+             * @enum {string}
+             */
+            input_range?: "auto" | "limited" | "full";
         };
         /** CameraDeviceInfo */
         CameraDeviceInfo: {
@@ -2008,19 +2128,55 @@ export interface components {
             readonly camera_id: string;
             /**
              * Supported Modes
-             * @description MJPEG capture modes from native detection, largest resolution first. Empty when no natively detected device has this device's path.
+             * @default []
              */
             supported_modes?: components["schemas"]["CaptureMode"][];
-            /**
-             * Usb Version
-             * @description USB generation the camera is connected through ('USB 3', 'USB 2' or 'USB 1'); None when it cannot be determined (non-USB cameras, unsupported platforms).
-             */
-            usb_version?: string | null;
             /**
              * Virtual
              * @default false
              */
             virtual?: boolean;
+            /**
+             * Capture Modes
+             * @default []
+             */
+            capture_modes?: components["schemas"]["CaptureModeEntry"][];
+            /**
+             * Modes Read
+             * @default false
+             */
+            modes_read?: boolean;
+            /**
+             * Needs Detect
+             * @default false
+             */
+            needs_detect?: boolean;
+            /**
+             * Hung
+             * @default false
+             */
+            hung?: boolean;
+            /**
+             * Usb Link
+             * @default unknown
+             */
+            usb_link?: string;
+            /** Backend */
+            backend?: string | null;
+            /** Id Source */
+            id_source?: string | null;
+            /** Has Serial */
+            has_serial?: boolean | null;
+            /**
+             * Evidence
+             * @default unknown
+             */
+            evidence?: string;
+            /**
+             * Checked
+             * @default false
+             */
+            checked?: boolean;
         };
         /**
          * CameraExtrinsics
@@ -2037,16 +2193,16 @@ export interface components {
                 [key: string]: components["schemas"]["CameraConfig-Input"];
             };
             /**
-             * Backend
-             * @default python
-             * @enum {string}
-             */
-            backend?: "python" | "rust";
-            /**
              * Retry Camera Ids
              * @description The failed or dead cameras of camera_configs that this request opens again. No other apply restarts a failed camera; the answer names each one that it left alone (warning camera_not_retried). An ID that is unknown, not failed or dead, or not in camera_configs is ignored.
              */
             retry_camera_ids?: string[];
+            /**
+             * Carry Failures
+             * @description For a request that makes a group: each selected camera that was failed or dead in the group that the last close ended joins the new group in that state, with its failure and no process, unless retry_camera_ids names it. The server decides from its own memory of that group.
+             * @default false
+             */
+            carry_failures?: boolean;
         };
         /**
          * CameraIntrinsics
@@ -2177,12 +2333,6 @@ export interface components {
              */
             detector_type?: "rtmpose" | "mediapipe" | "mediapipe_hands";
             /**
-             * Rtmpose Model Name
-             * @default rtmw-x-l_256x192
-             * @enum {string}
-             */
-            rtmpose_model_name?: "rtmw-x-l_256x192" | "rtmw-x-l_384x288" | "rtmw-l-m_256x192";
-            /**
              * Rtmpose Confidence Threshold
              * @default 0.5
              */
@@ -2220,12 +2370,6 @@ export interface components {
              * @enum {string}
              */
             detector_type?: "rtmpose" | "mediapipe" | "mediapipe_hands";
-            /**
-             * Rtmpose Model Name
-             * @default rtmw-x-l_256x192
-             * @enum {string}
-             */
-            rtmpose_model_name?: "rtmw-x-l_256x192" | "rtmw-x-l_384x288" | "rtmw-l-m_256x192";
             /**
              * Rtmpose Confidence Threshold
              * @default 0.5
@@ -3294,13 +3438,6 @@ export interface components {
              */
             detectorType?: "rtmpose" | "mediapipe";
             /**
-             * Rtmposemodelname
-             * @description RTMPose wholebody model variant. Only used when detector_type='rtmpose'.
-             * @default rtmw-x-l_256x192
-             * @enum {string}
-             */
-            rtmPoseModelName?: "rtmw-x-l_256x192" | "rtmw-x-l_384x288" | "rtmw-l-m_256x192";
-            /**
              * Rtmposeconfidencethreshold
              * @description Keypoint confidence threshold for RTMPose. The score is skellytracker's calibrated value in [0, 1]; 0.5 means even odds that the point is present and close to its true position. Only used when detector_type='rtmpose'.
              * @default 0.5
@@ -3436,6 +3573,12 @@ export interface components {
             skeleton_fitting_enabled?: boolean;
             realtime_filter_config?: components["schemas"]["RealtimeFilterConfig"];
             triangulation_config?: components["schemas"]["TriangulationConfig"];
+            /**
+             * Calibration Cleared
+             * @description True: use no calibration and ignore calibration_toml_path (2D results; one camera keeps its planar points). The server sets it from PUT /realtime/calibration-clear; a value in a request has no effect.
+             * @default false
+             */
+            calibration_cleared?: boolean;
         };
         /** RealtimeFilterConfig */
         RealtimeFilterConfig: {
@@ -3783,7 +3926,10 @@ export interface components {
              */
             runs?: components["schemas"]["ExportRunOption"][];
         };
-        /** RecordingInfo */
+        /**
+         * RecordingInfo
+         * @description The fields of a record start request. The take recorder writes the files (recorder.md 8.3).
+         */
         RecordingInfo: {
             /** Recording Name */
             recording_name: string;
@@ -4249,10 +4395,14 @@ export interface components {
             number_of_frames: number;
             /** Total Duration Sec */
             total_duration_sec: number;
-            /** Mean Framerate */
+            /**
+             * Mean Framerate
+             * @description The frame rate of the take: frames divided by the elapsed time (sum of the frames of the cameras over the sum of their times)
+             */
             mean_framerate: number;
             /** Mean Inter Camera Sync Ms */
             mean_inter_camera_sync_ms: number;
+            /** @description The rate of each frame interval (1 / the median over the cameras of the interval); not the rate of the take */
             framerate_stats: components["schemas"]["StatsSummary"];
             frame_duration_stats: components["schemas"]["StatsSummary"];
             inter_camera_grab_range_ms_stats: components["schemas"]["StatsSummary"];
@@ -5041,12 +5191,6 @@ export interface components {
              * @enum {string}
              */
             detector_type?: "rtmpose" | "mediapipe";
-            /**
-             * Rtmpose Model Name
-             * @default rtmw-x-l_256x192
-             * @enum {string}
-             */
-            rtmpose_model_name?: "rtmw-x-l_256x192" | "rtmw-x-l_384x288" | "rtmw-l-m_256x192";
         };
         /** QuickCheckPairState */
         QuickCheckPairState: {
@@ -5112,7 +5256,9 @@ export interface components {
         };
         /**
          * CaptureMode
-         * @description One MJPEG capture resolution and every frame rate the camera reports for it.
+         * @description One item of `CameraDeviceInfo.supported_modes` (7.3): one MJPG size and its rates.
+         *
+         *     `detect_cameras_devices.py` imports it from here (ADR-HP7D item 3).
          */
         CaptureMode: {
             /** Width */
@@ -5170,6 +5316,57 @@ export interface components {
              * @description `cancelled` for a check that a cancel stopped, else the reason that its progress gave (freemocap's), or null.
              */
             reason?: string | null;
+        };
+        /**
+         * CaptureModeEntry
+         * @description One item of `CameraDeviceInfo.capture_modes` (7.4, 22.2 [V1, 3WCA 1]), with the fields in the order of its JSON.
+         */
+        CaptureModeEntry: {
+            /** Width */
+            width: number;
+            /** Height */
+            height: number;
+            /** Fps Num */
+            fps_num: number;
+            /** Fps Den */
+            fps_den: number;
+            /** Framerate */
+            framerate: number;
+            /** Format */
+            format: string;
+            /** Uncompressed */
+            uncompressed: boolean;
+            /** Selectable */
+            selectable: boolean;
+            /** Reason */
+            reason: string | null;
+        };
+        /** CaptureTimingsSwitch */
+        CaptureTimingsSwitch: {
+            /** Log Capture Times */
+            log_capture_times: boolean;
+        };
+        /** ExposureSearchRequest */
+        ExposureSearchRequest: {
+            /** Camera Ids */
+            camera_ids?: string[] | null;
+        };
+        /** StartRecordingResponse */
+        StartRecordingResponse: {
+            /** Started */
+            started: boolean;
+            /** Warnings */
+            warnings: {
+                [key: string]: unknown;
+            }[];
+        };
+        /** CalibrationClear */
+        CalibrationClear: {
+            /**
+             * Cleared
+             * @description True: the live calibration is cleared; the server uses no calibration.
+             */
+            cleared: boolean;
         };
     };
     responses: never;
@@ -7742,6 +7939,7 @@ export interface operations {
             query?: {
                 filter_virtual?: boolean;
                 backend_id?: number | null;
+                new_only?: boolean;
                 user_act?: boolean;
             };
             header?: never;
@@ -7842,7 +8040,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": boolean;
+                    "application/json": components["schemas"]["StartRecordingResponse"];
                 };
             };
             /** @description Validation Error */
@@ -8033,6 +8231,129 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    camera_group_exposure_auto_skellycam_camera_group_exposure_auto_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ExposureSearchRequest"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    camera_group_state_skellycam_camera_group_state_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    capture_timings_switch_skellycam_camera_timings_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CaptureTimingsSwitch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaptureTimingsSwitch"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_calibration_clear: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalibrationClear"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalibrationClear"];
+                };
             };
             /** @description Validation Error */
             422: {

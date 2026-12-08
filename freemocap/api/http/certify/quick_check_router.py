@@ -79,7 +79,7 @@ class QuickCheckRequest(BaseModel):
     execution_provider: str = Field(description="skellytracker's EP key.")
     device_key: str = Field(description="skellytracker's device key of the GPU (the Device row's choice).")
     detector_type: Literal["rtmpose", "mediapipe"] = _DEFAULTS.detector_type
-    rtmpose_model_name: Literal["rtmw-x-l_256x192", "rtmw-x-l_384x288", "rtmw-l-m_256x192"] = _DEFAULTS.rtmpose_model_name
+    # An old client's `rtmpose_model_name` is an unknown field, which pydantic's default `extra="ignore"` drops.
 
 
 class QuickCheckPairState(BaseModel):
@@ -160,8 +160,7 @@ def start_quick_check(request: QuickCheckRequest) -> QuickCheckRunState:
             "message": f"{app.quick_checks.describe(pair)} cannot run here: {reason_code}."})
     try:
         run = app.quick_checks.start(
-            pair=pair, detector_type=request.detector_type,
-            rtmpose_model_name=request.rtmpose_model_name, seconds_estimate=plan.get("seconds_estimate"),
+            pair=pair, detector_type=request.detector_type, seconds_estimate=plan.get("seconds_estimate"),
             holds=app.pipeline_holds)
     except StartRefused as error:
         raise HTTPException(status_code=error.status, detail=error.detail) from None
@@ -241,7 +240,7 @@ def start_start_check(request: Request, body: StartCheckRequest | None = None) -
     app = get_freemocap_app()
     _refuse_hung_cameras(app)
     try:
-        run = app.quick_checks.start(pair=None, detector_type=_DEFAULTS.detector_type, rtmpose_model_name=None,
+        run = app.quick_checks.start(pair=None, detector_type=_DEFAULTS.detector_type,
                                      seconds_estimate=seconds, holds=app.pipeline_holds,
                                      blender_exe_path=body.blender_exe_path if body else None,
                                      ui_remote=None if client is None else client not in ("127.0.0.1", "::1", "localhost"))
@@ -287,7 +286,7 @@ def start_full_benchmark(body: FullBenchmarkRequest) -> QuickCheckRunState:
                                                    f"({', '.join(unlisted)}); check the downloads and start again."})
     _refuse_hung_cameras(app)
     try:
-        run = app.quick_checks.start(pair=None, detector_type=_DEFAULTS.detector_type, rtmpose_model_name=None,
+        run = app.quick_checks.start(pair=None, detector_type=_DEFAULTS.detector_type,
                                      seconds_estimate=sum(plan["seconds_estimate"] for plan in plans),
                                      holds=app.pipeline_holds, level="full", remove_data=body.remove_data,
                                      blender_exe_path=body.blender_exe_path)

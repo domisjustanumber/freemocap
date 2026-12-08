@@ -44,6 +44,7 @@ errors, aborts, cancellation and asset ownership; compatibility records list act
 | GET | `/freemocap/realtime/filter-config` | `temporal_config_status_freemocap_realtime_filter_config_get` | Core integration |
 | PUT | `/freemocap/realtime/filter-config` | `update_temporal_config_freemocap_realtime_filter_config_put` | Core integration |
 | GET | `/freemocap/realtime/config` | `running_pipeline_config_freemocap_realtime_config_get` | Core integration |
+| PUT | `/freemocap/realtime/calibration-clear` | `set_calibration_clear` | Core integration |
 | POST | `/freemocap/realtime/apply` | `pipeline_apply_endpoint_freemocap_realtime_apply_post` | Core integration |
 | POST | `/freemocap/realtime/reset-skeleton-fitter` | `reset_skeleton_fitter_endpoint_freemocap_realtime_reset_skeleton_fitter_post` | Core integration |
 | DELETE | `/freemocap/realtime/pipelines/{pipeline_id}` | `stop_realtime_pipeline` | Core integration |
@@ -83,6 +84,9 @@ errors, aborts, cancellation and asset ownership; compatibility records list act
 | POST | `/skellycam/camera/group/all/record/start` | `start_recording_skellycam_camera_group_all_record_start_post` | SkellyCam |
 | POST | `/skellycam/camera/group/all/record/stop` | `stop_recording_skellycam_camera_group_all_record_stop_post` | SkellyCam |
 | DELETE | `/skellycam/camera/group/close/all` | `close_all_camera_groups_skellycam_camera_group_close_all_delete` | SkellyCam |
+| POST | `/skellycam/camera/group/exposure/auto` | `camera_group_exposure_auto_skellycam_camera_group_exposure_auto_post` | SkellyCam |
+| GET | `/skellycam/camera/group/state` | `camera_group_state_skellycam_camera_group_state_get` | SkellyCam |
+| POST | `/skellycam/camera/timings` | `capture_timings_switch_skellycam_camera_timings_post` | SkellyCam |
 | DELETE | `/freemocap/streaming/outputs/{output_id}` | `streaming_stop_output` | Core integration |
 | GET | `/freemocap/streaming/outputs` | `streaming_list_outputs` | Core integration |
 | GET | `/freemocap/streaming/outputs/{output_id}` | `streaming_get_output` | Core integration |

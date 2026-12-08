@@ -35,17 +35,10 @@ export interface PosthocFilterConfig {
 }
 
 export type DetectorType = "rtmpose" | "mediapipe";
-export type RTMPoseModelName = "rtmw-x-l_256x192" | "rtmw-x-l_384x288" | "rtmw-l-m_256x192";
 export type {ExecutionProviderName} from '@/types/execution-provider';
 
 /** Exported after processing unless turned off; the recording's Parquet file is always written. */
 const DEFAULT_EXPORT_FORMATS: ExportFormat[] = ['npz', 'wide_csv', 'notebook'];
-
-export const RTMPOSE_MODELS: { label: string; value: RTMPoseModelName }[] = [
-    { label: "Default", value: "rtmw-x-l_256x192" },
-    { label: "High Res", value: "rtmw-x-l_384x288" },
-    { label: "Fast", value: "rtmw-l-m_256x192" },
-];
 
 /**
  * Mirrors backend MocapPipelineConfig.
@@ -56,7 +49,6 @@ export interface MocapConfig {
     triangulation: TriangulationConfig;
     posthoc_filter: PosthocFilterConfig;
     detectorType: DetectorType;
-    rtmPoseModelName: RTMPoseModelName;
     rtmPoseConfidenceThreshold: number;
     executionProvider: ExecutionProviderName | null;
     /** A skellytracker device key of the chosen EP; null = skellytracker's choice. */
@@ -93,7 +85,7 @@ export const DEFAULT_POSTHOC_FILTER_CONFIG: PosthocFilterConfig ={
 };
 
 
- 
+
 export interface MocapDirectoryInfo {
     exists: boolean;
     canRecord: boolean;
@@ -136,7 +128,6 @@ const DEFAULT_MOCAP_CONFIG: MocapConfig = {
 
     charucoTrackingEnabled: true,
     detectorType: "rtmpose",
-    rtmPoseModelName: "rtmw-x-l_256x192",
     rtmPoseConfidenceThreshold: RTMW_CONFIDENCE_THRESHOLD,
     executionProvider: null,
     executionDevice: null,
@@ -245,11 +236,6 @@ export const mocapSlice = createSlice({
         /** Switch between rtmpose and mediapipe detector backends. */
         mocapDetectorTypeChanged: (state, action: PayloadAction<DetectorType>) => {
             state.config.detectorType = action.payload;
-        },
-
-        /** Change the RTMPose model variant. */
-        mocapRtmPoseModelNameChanged: (state, action: PayloadAction<RTMPoseModelName>) => {
-            state.config.rtmPoseModelName = action.payload;
         },
 
         /** Change the ONNX execution provider (null = auto). */
@@ -384,7 +370,6 @@ export const selectPosthocFilterConfig = (state: RootState) => state.mocap.confi
 export const selectReferenceTransform = (state: RootState) => state.mocap.config.referenceTransform;
 export const selectReferenceTransformEnabled = (state: RootState) => state.mocap.config.referenceTransformEnabled;
 export const selectMocapDetectorType = (state: RootState) => state.mocap.config.detectorType;
-export const selectMocapRtmPoseModelName = (state: RootState) => state.mocap.config.rtmPoseModelName;
 export const selectMocapExecutionProvider = (state: RootState) => state.mocap.config.executionProvider;
 export const selectMocapExecutionDevice = (state: RootState) => state.mocap.config.executionDevice;
 export const selectMocapRtmPoseConfidenceThreshold = (state: RootState) => state.mocap.config.rtmPoseConfidenceThreshold;
@@ -440,7 +425,6 @@ export const {
     cameraMatchingUpdated,
     mocapCharucoTrackingChanged,
     mocapDetectorTypeChanged,
-    mocapRtmPoseModelNameChanged,
     mocapRtmPoseConfidenceThresholdChanged,
     oldConfidenceThresholdAnswered,
     mocapExecutionProviderChanged,

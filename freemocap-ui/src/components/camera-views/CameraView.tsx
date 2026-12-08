@@ -2,6 +2,7 @@ import React, {memo, useEffect, useMemo, useRef} from 'react';
 import {useServer} from '@/services/server/ServerContextProvider';
 import {backendColor, frontendColor} from '@/components/framerate-viewer/FrameRateViewer';
 import {useZoomTransform} from '@/hooks/useZoomTransform';
+import {Tile} from '@/player/index.ts';
 
 interface CameraViewProps {
     cameraIndex: number;
@@ -14,7 +15,9 @@ interface CameraViewProps {
 const FPS_UPDATE_INTERVAL_MS = 1000;
 
 /**
- * CameraView component - renders a canvas for a single camera feed.
+ * CameraView component - the shared tile of the skellycam player on a canvas, for a single camera feed.
+ * The tile draws the image and the overlay; its own texts stay off, because this view shows the camera
+ * name and the rates.
  * Wrapped in memo to prevent re-renders when props haven't changed.
  * FPS display uses direct DOM manipulation via a low-frequency setInterval
  * instead of a per-component requestAnimationFrame loop.
@@ -26,17 +29,17 @@ export const CameraView: React.FC<CameraViewProps> = memo(({cameraIndex, cameraI
     const displayFpsRef = useRef<HTMLSpanElement>(null);
     const serverFpsRef = useRef<HTMLSpanElement>(null);
     const containerRef = useRef<HTMLDivElement>(null);
-    const { setCanvasForCamera, getFps, getServerFps } = useServer();
+    const { attachTile, getFps, getServerFps } = useServer();
 
     const { zoomWrapperStyle, cursor, containerHandlers } = useZoomTransform(containerRef);
 
     useEffect(() => {
         const canvas = canvasRef.current;
-
-        if (canvas && cameraId) {
-            setCanvasForCamera(cameraId, canvas);
-        }
-    }, [cameraId, setCanvasForCamera]);
+        if (!canvas || !cameraId) return;
+        const tile = new Tile(canvas);
+        const detach = attachTile(cameraId, tile, canvas);
+        return () => {detach(); tile.close();};
+    }, [cameraId, attachTile]);
 
     // Update FPS displays at a low frequency via setInterval
     useEffect(() => {
@@ -59,14 +62,12 @@ export const CameraView: React.FC<CameraViewProps> = memo(({cameraIndex, cameraI
         return () => clearInterval(intervalId);
     }, [cameraId, getFps, getServerFps]);
 
+    // The tile sizes the canvas buffer to this CSS size and fits the image in it (contain).
     const canvasStyle = useMemo((): React.CSSProperties => {
-        if (maxWidth) {
-            return { width: '100%', height: '100%', objectFit: 'contain' };
+        if (!maxWidth && scale !== undefined && scale !== 1.0) {
+            return { width: `${scale * 100}%`, height: `${scale * 100}%`, display: 'block' };
         }
-        if (scale !== undefined && scale !== 1.0) {
-            return { width: `${scale * 100}%`, height: `${scale * 100}%`, objectFit: 'contain' };
-        }
-        return { width: '100%', height: '100%', objectFit: 'contain' };
+        return { width: '100%', height: '100%', display: 'block' };
     }, [scale, maxWidth]);
 
     return (

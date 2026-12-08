@@ -22,12 +22,10 @@ export default function MocapDetectorSettings() {
     const oldThreshold = useAppSelector(selectOldConfidenceThreshold);
     const {
         detectorType,
-        rtmPoseModelName,
         rtmPoseConfidenceThreshold,
         executionProvider,
         executionDevice,
         setDetectorType,
-        setRtmPoseModelName,
         setRtmPoseConfidenceThreshold,
         setExecutionProvider,
         setExecutionDevice,
@@ -37,7 +35,6 @@ export default function MocapDetectorSettings() {
     const detector = detectorType ?? "rtmpose";
     const value: DetectorSettingsValue = {
         detector,
-        model: rtmPoseModelName ?? "rtmw-x-l_256x192",
         provider: executionProvider ?? null,
         device: executionDevice ?? null,
         confidence: rtmPoseConfidenceThreshold ?? RTMW_CONFIDENCE_THRESHOLD,
@@ -48,7 +45,6 @@ export default function MocapDetectorSettings() {
         if (change.detector !== undefined && change.detector !== 'mediapipe_hands') setDetectorType(change.detector);
         if (change.provider !== undefined) setExecutionProvider(change.provider);
         if (change.device !== undefined) setExecutionDevice(change.device);
-        if (change.model !== undefined) setRtmPoseModelName(change.model);
         if (change.confidence !== undefined) setRtmPoseConfidenceThreshold(change.confidence);
     };
 

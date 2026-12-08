@@ -25,7 +25,8 @@ from freemocap.core.pipeline.posthoc.posthoc_pipeline_manager import PosthocPipe
 from freemocap.core.pipeline.posthoc.sync_job import SyncJob
 from freemocap.core.pipeline.posthoc.sync_job_manager import SyncJobManager
 from freemocap.core.pipeline.realtime.realtime_aggregator_node import RealtimePipelineConfig
-from freemocap.core.pipeline.realtime.realtime_pipeline import RealtimePipeline
+from freemocap.core.pipeline.realtime.realtime_pipeline import RealtimePipeline, with_calibration_cleared
+from freemocap.core.tasks.calibration.shared.calibration_paths import get_last_successful_calibration_toml_path
 from freemocap.core.pipeline.realtime.realtime_pipeline_manager import RealtimePipelineManager
 from freemocap.core.pipeline.realtime.startup_status import RealtimeStartupStatus
 from freemocap.core.tasks.calibration.calibration_task_config import PosthocCalibrationPipelineConfig
@@ -61,6 +62,13 @@ async def _drain_realtime_operation(operation: asyncio.Task):
     return operation.result()
 
 
+def _most_recent_calibration_mtime() -> float | None:
+    try:
+        return get_last_successful_calibration_toml_path().stat().st_mtime
+    except FileNotFoundError:
+        return None
+
+
 @dataclass
 class FreemocapApplication:
     global_kill_flag: Synchronized
@@ -80,6 +88,9 @@ class FreemocapApplication:
     _realtime_stop_task: asyncio.Task | None = field(default=None, init=False, repr=False)
     _startup_pipeline_owned: bool = field(default=False, init=False, repr=False)
     _recording_info: RecordingInfo | None = field(default=None, init=False, repr=False)
+    calibration_cleared: bool = field(default=False, init=False)
+    """The user cleared the live calibration (ADR-3C92). Kept in memory only: a server restart ends it."""
+    _cleared_calibration_mtime: float | None = field(default=None, init=False, repr=False)
 
     def __post_init__(self) -> None:
         from freemocap.core.streaming.outputs.registry import builtin_protocols
@@ -141,6 +152,26 @@ class FreemocapApplication:
         # shortcut: SkellyCam returns a TakeSummary, not a RecordingInfo; give back the one passed at start until
         # SkellyCam says how a take maps to a RecordingInfo.
         return self._recording_info
+
+    def set_calibration_cleared(self, cleared: bool) -> None:
+        """The user clears the live calibration, or loads or selects one. Each running pipeline takes the value."""
+        self.calibration_cleared = cleared
+        self._cleared_calibration_mtime = _most_recent_calibration_mtime() if cleared else None
+        for pipeline in [pipeline for pipeline in list(self.realtime_pipeline_manager.pipelines.values()) if pipeline.alive]:
+            pipeline.set_calibration_cleared(cleared)
+
+    def end_calibration_clear_after_new_calibration(self) -> None:
+        """The application collector calls this: a new successful calibration ends the clear and loads by itself."""
+        if not self.calibration_cleared or _most_recent_calibration_mtime() == self._cleared_calibration_mtime:
+            return
+        logger.info("A new calibration ends the clear of the live calibration")
+        self.calibration_cleared = False
+        self._cleared_calibration_mtime = None
+        for pipeline in [pipeline for pipeline in list(self.realtime_pipeline_manager.pipelines.values()) if pipeline.alive]:
+            try:
+                pipeline.set_calibration_cleared(False)
+            except Exception:  # an error of one pipeline must not stop the collector of the server
+                logger.exception(f"RealtimePipeline [{pipeline.id}]: could not end the clear of the calibration")
 
     async def create_or_update_realtime_pipeline(
             self,
@@ -283,13 +314,15 @@ class FreemocapApplication:
             pipeline = await asyncio.to_thread(
                 self.realtime_pipeline_manager.create_pipeline,
                 camera_group=capture,
-                pipeline_config=pipeline_config,
+                pipeline_config=with_calibration_cleared(pipeline_config, self.calibration_cleared),
                 realtime_camera_ids=realtime_camera_ids,
             )
         except BaseException:
             await asyncio.to_thread(capture.close_transport)
             raise
         self._startup_pipeline_owned = True
+        # A clear or its end during the start reached no pipeline.
+        await asyncio.to_thread(pipeline.set_calibration_cleared, self.calibration_cleared)
         if self.startup_status.stop_requested.is_set():
             self.startup_status.phase("stopping_pipeline")
             await asyncio.to_thread(self.realtime_pipeline_manager.stop_pipeline, pipeline_id=pipeline.id)
@@ -364,6 +397,7 @@ class FreemocapApplication:
                 }
                 for pipeline in self.realtime_pipeline_manager.pipelines.values()
             ],
+            "calibration_cleared": self.calibration_cleared,
             "certification": self.ep_packs.add_to(self.quick_checks.snapshot(self.pipeline_holds(cameras))),
         }
 

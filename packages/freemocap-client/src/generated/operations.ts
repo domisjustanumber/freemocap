@@ -419,5 +419,25 @@ export const operationDefinitions = {
     "method": "POST",
     "path": "/freemocap/certify/full_benchmark",
     "asset": false
+  },
+  "camera_group_exposure_auto_skellycam_camera_group_exposure_auto_post": {
+    "method": "POST",
+    "path": "/skellycam/camera/group/exposure/auto",
+    "asset": false
+  },
+  "camera_group_state_skellycam_camera_group_state_get": {
+    "method": "GET",
+    "path": "/skellycam/camera/group/state",
+    "asset": false
+  },
+  "capture_timings_switch_skellycam_camera_timings_post": {
+    "method": "POST",
+    "path": "/skellycam/camera/timings",
+    "asset": false
+  },
+  "set_calibration_clear": {
+    "method": "PUT",
+    "path": "/freemocap/realtime/calibration-clear",
+    "asset": false
   }
 } as const;

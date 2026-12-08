@@ -1,4 +1,4 @@
-"""The detector choice selects a skellytracker 2.0 built-in pipeline, its RTMW size and its EP."""
+"""The detector choice selects a skellytracker 2.0 built-in pipeline and its EP; the pipeline file sets each model."""
 from types import SimpleNamespace
 
 import numpy as np
@@ -9,11 +9,31 @@ pytest.importorskip("skellytracker.core.pipelines")
 from freemocap.core.tracking import pipeline_runs
 
 
-def test_rtmw_size_follows_the_old_model_name():
-    config = pipeline_runs.load_detector_pipeline("rtmpose", "rtmw-x-l_384x288")
-    sizes = {node.id: node.params.size for node in config.nodes if node.type == "onnx_model"}
-    assert sizes[pipeline_runs.RTMW_NODE] == "l-384"
-    assert sizes["person"] == "m"  # the YOLOX size of the built-in stays
+def test_the_pipeline_is_skellytrackers_built_in_and_the_recorded_model_names_come_from_it():
+    from skellytracker.core.pipelines import load_pipeline
+    built_in = load_pipeline(pipeline_runs.PIPELINE_KEYS["rtmpose"])
+    assert pipeline_runs.load_detector_pipeline("rtmpose") == built_in  # freemocap sets no model and no size
+    params = {node.id: node.params for node in built_in.nodes if node.type == "onnx_model"}
+    for node in (pipeline_runs.RTMW_NODE, pipeline_runs.PERSON_NODE):
+        assert pipeline_runs.detector_model_name("rtmpose", node) == f"{params[node].key.split('@')[0]}-{params[node].size}"
+
+
+@pytest.mark.parametrize("old_name", ["rtmw-x-l_256x192", "rtmw-x-l_384x288", "rtmw-l-m_256x192"])
+def test_a_saved_old_model_name_loads_and_the_run_starts_the_built_in_pipeline(monkeypatch, old_name):
+    """A saved setting, recording or request that names an old model still loads; the name has no effect."""
+    import skellytracker.core.pipelines as pipelines
+    from freemocap.core.pipeline.realtime.camera_node_config import CameraNodeConfig
+    from freemocap.core.tasks.mocap.mocap_task_config import PosthocMocapPipelineConfig
+    configs = (PosthocMocapPipelineConfig.model_validate({"rtmPoseModelName": old_name}),
+               PosthocMocapPipelineConfig.model_validate({"rtmpose_model_name": old_name}),
+               CameraNodeConfig.model_validate({"rtmpose_model_name": old_name}))
+    for config in configs:
+        assert config.detector_type == "rtmpose" and "rtmpose_model_name" not in config.model_dump()
+    started = {}
+    monkeypatch.setattr(pipelines, "start_pipeline", lambda config, **kwargs: started.update(config=config) or "run")
+    pipeline_runs.start_detector_run(detector_type=configs[0].detector_type, camera_ids=["0"], running_mode="video",
+                                     execution_provider="cpu")
+    assert started["config"] == pipelines.load_pipeline(pipeline_runs.PIPELINE_KEYS["rtmpose"])
 
 
 def test_a_key_passes_unchanged_and_auto_takes_the_recommendation(monkeypatch):
@@ -193,14 +213,15 @@ def test_the_users_device_of_an_explicit_ep_reaches_the_run_and_auto_ignores_it(
 def test_the_record_of_a_real_run_is_the_exported_pipeline_and_the_ep_choice_as_data():
     import json
     run, record = pipeline_runs.start_detector_run(detector_type="rtmpose", camera_ids=["0"], running_mode="video",
-                                                   rtmpose_model_name="rtmw-l-m_256x192", execution_provider="cpu")
+                                                   execution_provider="cpu")
     with run:
         models = run.models
     assert json.loads(json.dumps(record)) == record  # JSON types only, as a recording keeps it
     assert record["pipeline"]["pipeline_id"] and record["running_mode"] == "video"
     nodes = {node["id"]: node for node in record["pipeline"]["nodes"]}
     assert all(nodes[node]["params"]["sidecar_sha256"] == model["sidecar_sha256"] for node, model in models.items())
-    assert nodes[pipeline_runs.RTMW_NODE]["params"]["size"] == pipeline_runs.RTMW_SIZES["rtmw-l-m_256x192"]
+    assert {node: model["size"] for node, model in models.items()} == {
+        node: nodes[node]["params"]["size"] for node in (pipeline_runs.RTMW_NODE, pipeline_runs.PERSON_NODE)}
     assert record["execution"] == {"selected": "cpu", "selected_device": None, "requested": "cpu", "options": None, "device": None,
                                    "preprocess": "auto"}
 

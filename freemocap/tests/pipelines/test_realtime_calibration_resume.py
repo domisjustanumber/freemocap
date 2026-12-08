@@ -121,3 +121,24 @@ def test_inference_loop_skips_paused_frames_and_resumes_without_reregistering() 
     assert [outputs.get_nowait().frame_number for _ in range(3)] == [1, 2, 3]
     service.register.assert_called_once()
     client.close.assert_called_once()
+
+
+
+def test_client_settings_never_change_the_clear_of_the_calibration() -> None:
+    """Only the application changes the clear; a settings update keeps it, so a stale client value cannot clear again."""
+    pipeline = make_pipeline(node=Mock(is_alive=True))
+    pipeline._calibration_update_task = None
+    pipeline._pre_calibration_config = None
+    pipeline.set_calibration_cleared(True)
+    assert pipeline.pubsub.publish.call_args.kwargs['message'].pipeline_config.aggregator_config.calibration_cleared
+    pipeline.update_config(new_config=RealtimePipelineConfig())  # a client update with the default False
+    assert pipeline.config.aggregator_config.calibration_cleared
+    pipeline.enter_calibration_charuco_only_mode()
+    pipeline.set_calibration_cleared(False)  # a new calibration during a calibration recording
+    pipeline.exit_calibration_charuco_only_mode()
+    assert not pipeline.config.aggregator_config.calibration_cleared, 'the restored settings do not clear again'
+    stale = RealtimePipelineConfig()
+    stale.aggregator_config.calibration_cleared = True  # a client copy from before the new calibration
+    pipeline.update_config(new_config=stale)
+    assert not pipeline.config.aggregator_config.calibration_cleared
+    assert not pipeline.pubsub.publish.call_args.kwargs['message'].pipeline_config.aggregator_config.calibration_cleared

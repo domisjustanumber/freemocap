@@ -145,3 +145,20 @@ def test_the_error_of_an_ended_pipeline_goes_when_its_camera_group_closes():
     assert app.to_state_dict()["realtime_pipelines"][0]["error"] == ended.failure
     groups.clear()  # the person closed all cameras; a later open makes a group with a new id
     assert app.to_state_dict()["realtime_pipelines"][0]["error"] is None
+
+
+def test_app_state_with_no_pipeline_reports_the_clear_of_the_calibration():
+    """The clear belongs to the application, so each app_state carries it also with no pipeline (ADR-3C92)."""
+    from freemocap.app.freemocap_application import FreemocapApplication
+    from freemocap.core.streaming.message_model import AppStateMessage
+    app = FreemocapApplication.__new__(FreemocapApplication)
+    app.camera_group_manager = SimpleNamespace(to_state_dict=lambda: {"camera_groups": {}})
+    app.realtime_pipeline_manager = SimpleNamespace(pipelines={})
+    app.pipeline_holds = lambda cameras=None: ()
+    app.quick_checks = SimpleNamespace(snapshot=lambda holds: {})
+    app.ep_packs = SimpleNamespace(add_to=lambda snapshot: snapshot)
+    assert app.to_state_dict()["calibration_cleared"] is False
+    app.set_calibration_cleared(True)
+    state = app.to_state_dict()
+    assert state["calibration_cleared"] is True and state["realtime_pipelines"] == []
+    assert AppStateMessage.from_state_dict(server_pid=1, state={**state, "certification": None}).state.calibration_cleared

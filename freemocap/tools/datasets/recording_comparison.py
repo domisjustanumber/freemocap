@@ -25,6 +25,7 @@ from freemocap.core.reconstruction.posthoc_timing import PosthocTimingReport
 from freemocap.core.recording.result_processing.observation_inputs import TrackerRecordingDefinition, DetectorRecordingDefinition
 from freemocap.core.recording.result_processing.saved_reconstruction import read_saved_channel
 from freemocap.core.recording.parquet_storage.parquet_reader import read_metadata
+from freemocap.core.tracking.pipeline_runs import PERSON_NODE, RTMW_NODE, detector_model_name
 from freemocap.core.types.channel_kind import ChannelKind
 from freemocap.system.recording_structure.recording_structure import RecordingStructure
 from freemocap.tools.datasets.preparation import file_digest, software_identity
@@ -88,7 +89,7 @@ def run_comparison(*, recording: Path, calibration: Path, output: Path, provider
         started = perf_counter()
         try:
             adapter = SkellyTrackerAdapter(inference_service=service, detector_type=config.detector_type,
-                rtmpose_model_name=config.rtmpose_model_name, performance_report=performance, execution_provider=provider)
+                performance_report=performance, execution_provider=provider)
             with closing(adapter.track_recording(sources=sources, execution_id="recording-comparison", shutdown_flag=flag)) as events:
                 result = process_recording(events=events, sources=sources, execution_id="recording-comparison",
                     calibration_cameras=cameras, matching_config=config.camera_matching, triangulation_config=config.triangulation_config)
@@ -128,12 +129,12 @@ def run_comparison(*, recording: Path, calibration: Path, output: Path, provider
             "runtime_placement_verified": False, "timestamp_policy": "relative_recording_group_milliseconds"}
         started = perf_counter()
         metadata = result.save(recording_info=RecordingInfo(recording_name=recording.name, recording_directory=str(output)),
-            tracker_definition=TrackerRecordingDefinition(name=f"keypoint_model:{config.rtmpose_model_name}",
+            tracker_definition=TrackerRecordingDefinition(name=f"keypoint_model:{detector_model_name('rtmpose', RTMW_NODE)}",
                 point_names=result.triangulation.diagnostic_point_names, configuration=configuration),
-            detector_definition=DetectorRecordingDefinition(name="object_detector:yolox-m", box_names=("body",), configuration=configuration))
+            detector_definition=DetectorRecordingDefinition(name=f"object_detector:{detector_model_name('rtmpose', PERSON_NODE)}", box_names=("body",), configuration=configuration))
         structure = RecordingStructure(base_directory=output, recording_name=recording.name)
         metadata = read_metadata(path=structure.data_parquet_path)
-        stored_assignment = metadata.runs[0].sources[f"keypoint_model:{config.rtmpose_model_name}"].definition["camera_assignment"]
+        stored_assignment = metadata.runs[0].sources[f"keypoint_model:{detector_model_name('rtmpose', RTMW_NODE)}"].definition["camera_assignment"]
         if stored_assignment["status"] != result.matching_result.status.value:
             raise ValueError("Saved camera fitness status differs from the measured result")
         report["saved_camera_assignment"] = stored_assignment

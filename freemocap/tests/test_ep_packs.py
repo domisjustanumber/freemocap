@@ -129,7 +129,7 @@ def test_while_an_install_runs_every_start_a_check_and_another_install_are_refus
         manager.start("remove", "migraphx", _holds(manager))
     assert second.value.detail["code"] == "ep-pack-running"
     with pytest.raises(StartRefused) as check:
-        checks.start(pair=CertificationPair("other-ep", "gpu:0"), detector_type="rtmpose", rtmpose_model_name=None,
+        checks.start(pair=CertificationPair("other-ep", "gpu:0"), detector_type="rtmpose",
                      seconds_estimate=None, holds=_holds(manager))
     assert check.value.detail["code"] == "pipelines-running"
     assert check.value.detail["gpu_held_by"] == [{"kind": "ep-pack", "id": KEY}]
@@ -152,7 +152,7 @@ def test_refusals_name_the_provider_pack_and_its_ep_by_name():
     assert second.value.detail["message"] == ("An install or remove of the AMD GPU EP is running; the provider pack install "
                                               "start was refused. Start again when it ends.")
     with pytest.raises(StartRefused) as check:
-        checks.start(pair=CertificationPair("other-ep", "gpu:0"), detector_type="rtmpose", rtmpose_model_name=None,
+        checks.start(pair=CertificationPair("other-ep", "gpu:0"), detector_type="rtmpose",
                      seconds_estimate=None, holds=_holds(manager))
     assert check.value.detail["message"] == ("The quick check cannot start while other work runs: the provider pack install "
                                              "or remove of AMD GPU. Stop it first.")

@@ -75,6 +75,8 @@ class CameraNodeOutputMessage(TopicMessageABC):
     charuco_observation: Observation | None = None
     skeleton_observation: Observation | None = None
     raw_skeleton_observation: Observation | None = None
+    # The ring no longer had this frame (lapped or missing, skellycam frame-ring.md 6.3): no image, no times.
+    dropped: bool = False
 
     def __post_init__(self) -> None:
         if self.frame_number < 0:

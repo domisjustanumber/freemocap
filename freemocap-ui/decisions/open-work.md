@@ -29,3 +29,15 @@ result.
   ([ADR-BDY2](entries/BDY2-new-recordings-open-in-the-shared-player-in-electron.md)). Electron registers privileged
   schemes only one time. `registerTakeScheme` of the copy registers the take scheme. A freemocap scheme must go in
   the same call, so skellycam must export the scheme entry or accept more entries.
+- **Remove the codec copy of the image field** ([ADR-783D](entries/783D-live-preview-draws-through-the-shared-tile.md)).
+  `cbor-codec.ts` of `@freemocap/client` copies the `image` bytes of each frame. The tile reads views, so the copy
+  has no consumer that needs it now. The removal needs its own decision.
+- **Overlays in the playback of a take** ([ADR-783D](entries/783D-live-preview-draws-through-the-shared-tile.md)).
+  The live preview draws its overlays in the draw callback of the tile. The playback of a take can use the same
+  renderer with `drawData` and `row`. It waits for the row item above.
+- **The live preview in a plain browser over `http` from another host**
+  ([ADR-783D](entries/783D-live-preview-draws-through-the-shared-tile.md)). `ImageDecoder` exists only in a secure
+  context, so such a page shows no camera images. Decide if this case must work.
+- **Check the live preview with real cameras** ([ADR-783D](entries/783D-live-preview-draws-through-the-shared-tile.md)).
+  Not verified `[NV]`: one camera, several cameras, a turned camera, the toggles, a resize, a server restart, and a
+  start and stop of real-time processing.

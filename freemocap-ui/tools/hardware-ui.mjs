@@ -159,8 +159,8 @@ app.on('window-all-closed',()=>app.quit());`);
     const scene = Object.values(measurements.workers).find(worker => worker.url.includes('viewport3d.worker'));
     if (scene?.renderingMode !== 'demand') throw new Error(`3D viewport switched to ${scene?.renderingMode} rendering`);
     if (options['idle-only'] && scene.sceneRenders > 2) throw new Error('Idle 3D viewport kept redrawing');
-    if (!options['idle-only'] && Object.values(measurements.workers).filter(worker=>worker.cameraId && worker.presented>0).length !== measurements.cameraState.length)
-        throw new Error('Not every camera renderer presented images');
+    if (!options['idle-only'] && new Set(measurements.decodedFrames.map(frame=>frame.cameraId)).size !== measurements.cameraState.length)
+        throw new Error('Not every camera tile drew images');
     if (measurements.rafTimes.length < measurements.frames.length * 0.8)
         throw new Error('Browser animation is throttled; this is not a valid foreground UI measurement');
     if (options['expected-configs']) {

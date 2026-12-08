@@ -72,7 +72,7 @@ def require_every_camera(batch_cameras, run_cameras, frame_number: int) -> None:
 
 class SkellyTrackerAdapter:
     def __init__(self, *, inference_service: InferenceService, detector_type: str,
-                 performance_report: PerformanceReport, rtmpose_model_name: str | None = None,
+                 performance_report: PerformanceReport,
                  execution_provider: str | None = None, execution_device: str | None = None, charuco_board=None,
                  rtmpose_confidence_threshold: float = RTMW_MIN_SCORE,
                  timing_sink: Callable[[object], None] | None = None, timing_pipeline_id: str = "") -> None:
@@ -87,7 +87,6 @@ class SkellyTrackerAdapter:
         self.detector_type = detector_type
         self.charuco_board = charuco_board
         self.rtmpose_confidence_threshold = rtmpose_confidence_threshold
-        self.rtmpose_model_name = rtmpose_model_name
         self.performance_report = performance_report
         self.execution_provider = execution_provider
         self.execution_device = execution_device
@@ -111,7 +110,7 @@ class SkellyTrackerAdapter:
         client = self.inference_service.register(InferenceRegistration(
             pipeline_id=execution_id, mode=InferenceMode.POSTHOC,
             detector_type=self.detector_type, camera_ids=tuple(active_cameras),
-            rtmpose_model_name=self.rtmpose_model_name, execution_provider=self.execution_provider,
+            execution_provider=self.execution_provider,
             execution_device=self.execution_device, rtmpose_confidence_threshold=self.rtmpose_confidence_threshold,
             shutdown_flag=client_shutdown, timing_sink=self.timing_sink,
         ))

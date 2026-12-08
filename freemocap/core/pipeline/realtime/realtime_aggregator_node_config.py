@@ -16,6 +16,12 @@ class RealtimeAggregatorNodeConfig(BaseModel):
         default=None,
         description="Path to calibration TOML. If None, the most-recent successful calibration is used (and hot-reloaded).",
     )
+    calibration_cleared: bool = Field(
+        default=False,
+        description="True: use no calibration and ignore calibration_toml_path (2D results; one camera keeps its "
+                    "planar points). The server sets it from PUT /realtime/calibration-clear; a value in a request "
+                    "has no effect.",
+    )
     triangulation_enabled: bool = True
     center_of_mass_enabled: bool = True
     skeleton_fitting_enabled: bool = False

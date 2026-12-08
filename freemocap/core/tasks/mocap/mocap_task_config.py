@@ -78,12 +78,8 @@ class PosthocMocapPipelineConfig(BaseModel):
         alias="detectorType",
         description="Tracking preset: RTMW or MediaPipe.",
     )
-    # RTMPose settings
-    rtmpose_model_name: Literal["rtmw-x-l_256x192", "rtmw-x-l_384x288", "rtmw-l-m_256x192"] = Field(
-        default="rtmw-x-l_256x192",
-        alias="rtmPoseModelName",
-        description="RTMPose wholebody model variant. Only used when detector_type='rtmpose'.",
-    )
+    # RTMPose settings. skellytracker's pipeline file sets the model and size: an old `rtmPoseModelName` in a saved
+    # setting, a recording or a request is an unknown field, which pydantic's default `extra="ignore"` drops.
     rtmpose_confidence_threshold: float = Field(
         default=RTMW_MIN_SCORE,
         alias="rtmPoseConfidenceThreshold",

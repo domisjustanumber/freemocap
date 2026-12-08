@@ -27,17 +27,19 @@ test('camera renderer reads declared columns, reuses prepared indices, and prese
     const context = new Proxy({} as Record<string, unknown>, {get(target, name: string) {
         if (name in target) return target[name];
         return (...args: unknown[]) => calls.push({name, args, color: target.strokeStyle});
-    }});
-    const previous = Object.getOwnPropertyDescriptor(globalThis, 'OffscreenCanvas');
-    Object.defineProperty(globalThis, 'OffscreenCanvas', {configurable: true, value: class {getContext() {return context;}}});
-    try {
+    }}) as unknown as CanvasRenderingContext2D;
+    {
         const renderer = new SkeletonOverlayRenderer(), value = observation();
         appendOverlay(value, points(OverlayLayer.DETECTIONS));
         appendOverlay(value, points(OverlayLayer.REPROJECTIONS), [['left_wrist', 'right_wrist']]);
         appendOverlay(value, {cameraId: 'camera', frameNumber: 8, layer: OverlayLayer.BOXES, names: ['body', 'body/right_hand', 'body/left_hand'],
             columns: ['detector_ran', 'confidence', 'y2', 'x2', 'y1', 'x1'],
             data: new Float32Array([1, 0.75, 40, 30, 20, 10, 0, 0.5, 80, 70, 60, 50, 1, NaN, NaN, NaN, NaN, NaN])});
-        renderer['drawSkeletonOverlay'](value);
+        renderer.draw(context, value, 100, 100);
+        // The tile draws the image and owns the canvas: one frame is the overlay calls only, in one save/restore.
+        assert.equal(calls[0].name, 'save'); assert.equal(calls.at(-1)!.name, 'restore');
+        assert.equal(calls.filter(call => ['drawImage', 'clearRect', 'transferToImageBitmap'].includes(call.name)).length, 0);
+        assert.equal(calls.length, 39, 'the same overlay calls as the worker renderer, minus its clearRect and drawImage');
         const arcs = calls.filter(call => call.name === 'arc');
         assert.deepEqual(arcs.slice(0, 4).map(call => call.args.slice(0, 2)), [[10, 20], [30, 40], [10, 20], [30, 40]]);
         assert.deepEqual(calls.find(call => call.name === 'moveTo')!.args, [10, 20]);
@@ -109,8 +111,18 @@ test('camera renderer reads declared columns, reuses prepared indices, and prese
         assert.deepEqual(bodyLayout.styles.map(style => style.pointRadius), [4, 1], 'a body detector keeps its anatomical radii');
         const fills = calls.map((call, index) => [call.name, calls[index + 1]?.name, calls[index + 1]?.color]).filter(([name]) => name === 'fill').slice(0, 2);
         assert.deepEqual(fills, [['fill', 'stroke', '#0044AA'], ['fill', 'stroke', '#AA9900']], 'each detection dot has its outline');
-    } finally {
-        if (previous) Object.defineProperty(globalThis, 'OffscreenCanvas', previous);
-        else Reflect.deleteProperty(globalThis, 'OffscreenCanvas');
     }
+});
+
+test('camera renderer scales the observation space to the shown image', () => {
+    const arcs: number[][] = [];
+    const context = new Proxy({} as Record<string, unknown>, {get(target, name: string) {
+        if (name in target) return target[name];
+        return (...args: number[]) => {if (name === 'arc') arcs.push(args.slice(0, 2));};
+    }}) as unknown as CanvasRenderingContext2D;
+    const value = observation(); // image_width 100, image_height 100
+    appendOverlay(value, {cameraId: 'camera', frameNumber: 8, layer: OverlayLayer.DETECTIONS, names: ['nose'],
+        columns: ['x', 'y', 'visibility'], data: Float32Array.from([10, 20, 1])});
+    new SkeletonOverlayRenderer().draw(context, value, 50, 200);
+    assert.deepEqual(arcs[0], [5, 40], 'scale = shown size / observation size, on each axis (prepareCanvas rule)');
 });

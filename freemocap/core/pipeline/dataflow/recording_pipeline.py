@@ -49,6 +49,7 @@ from freemocap.core.tasks.calibration.shared.calibration_update import Calibrati
 from freemocap.core.tasks.mocap.mocap_task_config import PosthocMocapPipelineConfig
 from freemocap.core.tasks.triangulation.helpers.reprojection_diagnostics import NamedReprojectionDiagnostics
 from freemocap.core.tracking.board_selection import CharucoBoardMode
+from freemocap.core.tracking.pipeline_runs import PERSON_NODE, RTMW_NODE, detector_model_name
 from freemocap.core.tracking.tracker_definitions import MEDIAPIPE_WHOLEBODY_DEFINITION
 from freemocap.core.types.channel_kind import ChannelKind
 from freemocap.system.recording_structure.recording_structure import RecordingStructure
@@ -99,8 +100,10 @@ def build_recording_pipeline(*, sources: RecordingVideoSources, recording: Recor
     board = config.charuco_board if config.charuco_tracking_enabled and config.board_mode == CharucoBoardMode.EXPLICIT else None
     if board is not None:
         bundles += (build_charuco_board_bundle(board=board),)
-    model_name = config.rtmpose_model_name if config.detector_type == "rtmpose" else MEDIAPIPE_WHOLEBODY_DEFINITION.name
-    tracker_source = f"keypoint_model:{model_name}"
+    # The models that run, as skellytracker's pipeline file sets them; freemocap sets no model and no size.
+    rtmw = config.detector_type == "rtmpose"
+    tracker_source = f"keypoint_model:{detector_model_name('rtmpose', RTMW_NODE) if rtmw else MEDIAPIPE_WHOLEBODY_DEFINITION.name}"
+    detector_source = f"object_detector:{detector_model_name('rtmpose', PERSON_NODE)}" if rtmw else None
     timing = RecordingGroupTiming(cameras={source.camera_id: source.camera_timing for source in sources.camera_sources},
                                   synchronized=sources.group_timing)
     videos = {source.camera_id: source.video_metadata for source in sources.camera_sources}
@@ -154,7 +157,7 @@ def build_recording_pipeline(*, sources: RecordingVideoSources, recording: Recor
             inference_started(service)
         try:
             adapter = SkellyTrackerAdapter(inference_service=service, detector_type=config.detector_type,
-                rtmpose_model_name=config.rtmpose_model_name, performance_report=performance,
+                performance_report=performance,
                 execution_provider=execution_provider, execution_device=config.execution_device, charuco_board=board,
                 rtmpose_confidence_threshold=config.rtmpose_confidence_threshold,
                 timing_sink=timing_sink, timing_pipeline_id=timing_pipeline_id)
@@ -219,6 +222,14 @@ def build_recording_pipeline(*, sources: RecordingVideoSources, recording: Recor
     def observation_request(inputs):
         collection = inputs["observations"]
         collection.require_complete()
+        # Reused observations keep the saved sources of the models that made them, also of an old model.
+        reused = config.start_stage != 'observations'
+        tracker = tracker_source
+        if reused:  # the base run's saved keypoint source, as `read_saved_observations` selects it
+            from freemocap.core.recording.parquet_storage.parquet_reader import read_metadata
+            saved = read_metadata(path=structure.data_parquet_path).runs[config.base_run_id]
+            tracker = next(channel.source for channel in saved.channels
+                           if channel.sensor_group == sources.sensor_group and channel.kind == ChannelKind.OVERLAY_2D)
         definition = config.model_dump(mode="json")
         requested = run_record["execution"]["requested"] if run_record else execution_provider
         definition["execution"] = {"requested_provider": requested, "timestamp_policy": "relative_recording_group_milliseconds"}
@@ -226,12 +237,12 @@ def build_recording_pipeline(*, sources: RecordingVideoSources, recording: Recor
             definition["skellytracker"] = run_record
         return ObservationRecordingRequest(recording=recording,
             group=ObservationGroup(name=sources.sensor_group, frames=collection.frames, videos=videos),
-            tracker=TrackerRecordingDefinition(name=tracker_source,
+            tracker=TrackerRecordingDefinition(name=tracker,
                 point_names=recording_point_names(collection.frames),
                 configuration=definition),
-            detector=DetectorRecordingDefinition(name="object_detector:yolox-m",
+            detector=DetectorRecordingDefinition(name=detector_source,
                 box_names=recording_stage_names(collection.frames), configuration=definition)
-                if config.detector_type == "rtmpose" else None,
+                if detector_source is not None and not reused else None,
             models=tuple(RecordedModel.from_bundle(bundle) for bundle in bundles),
             camera_geometry=(), spatial_series=(), filtering=None, reprojection=None, reconstructions=(),
             base_run_id=config.base_run_id, run_session=run_session, cancelled=lambda: bool(shutdown_flag.value),
@@ -256,7 +267,7 @@ def build_recording_pipeline(*, sources: RecordingVideoSources, recording: Recor
             camera_assignment=camera_assignment_metadata(science.matching_result, science.camera_geometry),
             camera_geometry=tuple(aligned.camera_geometry[source] for source in videos),
             spatial_series=tuple(SpatialPointSeries(definition=PointSeriesDefinition(kind=kind,
-                sensor_group=sources.sensor_group, source=tracker_source, names=aligned.triangulation.keypoint_names,
+                sensor_group=sources.sensor_group, source=request.tracker.name, names=aligned.triangulation.keypoint_names,
                 reference=reference), values=values) for kind, values in (
                     (ChannelKind.RAW_KEYPOINTS_3D, aligned.triangulation.reconstruction.points_3d),
                     (ChannelKind.KEYPOINTS_3D, aligned.filtered_points))),
@@ -272,7 +283,7 @@ def build_recording_pipeline(*, sources: RecordingVideoSources, recording: Recor
         request, aligned, reconstructions = (inputs[name] for name in ("request", "aligned", "reconstructions"))
         publication = replace(request,
             reconstructions=tuple(ReconstructionRecording(sensor_group=sources.sensor_group, reference=request.spatial_series[0].definition.reference,
-                definition=ReconstructionSourceDefinition.from_bundle(bundle, tracker_source=tracker_source, point_kind=ChannelKind.KEYPOINTS_3D),
+                definition=ReconstructionSourceDefinition.from_bundle(bundle, tracker_source=request.tracker.name, point_kind=ChannelKind.KEYPOINTS_3D),
                 result=reconstructions[bundle.model_id]) for bundle in bundles),
             calibration_update=CalibrationUpdateRequest(path=calibration_path, expected_mtime_ms=calibration_mtime,
                 transformations=aligned.transformations, recording_id=recording.recording_name) if aligned.transformations else None)

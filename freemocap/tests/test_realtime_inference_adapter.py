@@ -1,4 +1,5 @@
 import multiprocessing
+import threading
 import time
 import unittest
 from concurrent.futures import Future
@@ -13,8 +14,9 @@ from freemocap.core.pipeline.pipeline_stage_timer import PipelineStageTimer
 from freemocap.core.pipeline.realtime.camera_node import CameraNode
 from freemocap.core.pipeline.realtime.camera_node_config import CameraNodeConfig
 from freemocap.core.pipeline.realtime.realtime_pipeline_config import RealtimePipelineConfig
+from freemocap.core.pipeline.realtime.realtime_aggregator_node import RealtimeAggregatorNode
 from freemocap.core.pipeline.realtime.realtime_skeleton_inference_node import RealtimeSkeletonInferenceNode
-from freemocap.pubsub.pubsub_topics import ProcessFrameNumberMessage
+from freemocap.pubsub.pubsub_topics import CameraNodeOutputMessage, ProcessFrameNumberMessage
 from skellycam.core.ipc.frame_ring import CameraRingInfo
 from skellytracker.core.data_primitives.observation import Observation
 
@@ -158,6 +160,96 @@ class RealtimeTimingEventTests(unittest.TestCase):
                          ("104:left:camera:charuco_detection", "charuco_detection", "left", 104))
         self.assertGreaterEqual(event.end_time_ns, event.start_time_ns)
         self.assertEqual(message.samples["charuco_detection"], [event.duration_ms])
+
+
+class LappedReadTests(unittest.TestCase):
+    """A lapped read is a dropped frame, not an error (skellycam specs/frame-ring.md 6.3)."""
+
+    def setUp(self) -> None:
+        self.ipc = PipelineIPC(pipeline_id="live", ws_queue=multiprocessing.Queue(),
+                               global_kill_flag=multiprocessing.Value("b", False),
+                               heartbeat_timestamp=multiprocessing.Value("d", time.perf_counter()))
+
+    queues = RealtimeTimingEventTests.queues
+
+    def test_camera_node_publishes_a_dropped_output_for_a_lapped_read_and_stays_alive(self) -> None:
+        requests, configs, outputs, timings = self.queues(4)
+        stop = multiprocessing.Value("b", False)
+        with jpeg_rings(["left"]) as (_, writers, ring_infos):
+            for number in range(10):  # the test ring keeps 6 frames, so frame 0 is overwritten
+                write(writers["left"], number, jpeg(), arrival_ns=1_000_000_000 + number)
+            requests.put(ProcessFrameNumberMessage(frame_number=0))
+            requests.put(ProcessFrameNumberMessage(frame_number=9))
+            worker = threading.Thread(target=CameraNode._run, kwargs=dict(
+                camera_id="left", ipc=self.ipc, config=CameraNodeConfig(charuco_tracking_enabled=False),
+                process_frame_number_sub=requests, pipeline_config_sub=configs, camera_output_pub=outputs,
+                timing_pub=timings, shutdown_self_flag=stop, ring_info=ring_infos["left"]))
+            worker.start()
+            try:
+                dropped, frame = outputs.get(timeout=5), outputs.get(timeout=5)
+            finally:
+                stop.value = True
+                worker.join(timeout=5)
+        self.assertEqual((dropped.frame_number, dropped.dropped, dropped.capture_timestamp_ns), (0, True, None))
+        self.assertEqual((frame.frame_number, frame.dropped, frame.capture_timestamp_ns), (9, False, 1_000_000_009))
+        self.assertTrue(self.ipc.should_continue)
+
+    def test_aggregator_discards_a_dropped_frame_counts_it_and_requests_the_newest_frame(self) -> None:
+        camera_ids = ["a", "b", "c"]
+        requests, outputs, results, skeletons, configs, calibrations, timings, resets = self.queues(8)
+        consumed = multiprocessing.Event()
+        consumed.set()
+        stop = multiprocessing.Value("b", False)
+        config = RealtimePipelineConfig(camera_node_config={"charuco_tracking_enabled": False,
+                                                            "skeleton_tracking_enabled": False})
+        failures: list[Exception] = []
+
+        def output(camera_id: str, number: int, **fields) -> CameraNodeOutputMessage:
+            return CameraNodeOutputMessage(camera_id=camera_id, frame_number=number, **fields)
+
+        with jpeg_rings(camera_ids) as (_, writers, ring_infos):
+            for writer in writers.values():
+                write(writer, 5, jpeg())
+
+            def run() -> None:
+                try:
+                    RealtimeAggregatorNode._run(
+                        pipeline_config=config, camera_group_id="group", camera_ids=camera_ids, ipc=self.ipc,
+                        shutdown_self_flag=stop, ring_infos=ring_infos, camera_node_sub=outputs,
+                        skeleton_inference_sub=skeletons, pipeline_config_sub=configs,
+                        calibration_update_pub=calibrations, process_frame_number_pub=requests,
+                        aggregation_output_pub=results, timing_pub=timings, timing_sub=None,
+                        result_ready_event=multiprocessing.Event(), result_consumed_event=consumed,
+                        skeleton_fitter_reset_sub=resets)
+                except Exception as error:
+                    failures.append(error)
+
+            worker = threading.Thread(target=run)
+            with self.assertLogs("freemocap.core.pipeline.realtime.realtime_aggregator_node", "WARNING") as logs:
+                worker.start()
+                try:
+                    self.assertEqual(requests.get(timeout=10).frame_number, 5)
+                    for number in (6, 7):
+                        for writer in writers.values():
+                            write(writer, number, jpeg())
+                    # b answers frame 5, a drops it, then the answer of c for frame 5 comes late.
+                    outputs.put(output("b", 5, capture_timestamp_s=1.0))
+                    outputs.put(output("a", 5, dropped=True))
+                    outputs.put(output("c", 5, capture_timestamp_s=1.0))
+                    self.assertEqual(requests.get(timeout=5).frame_number, 7)  # the newest, not 6
+                    for camera_id in camera_ids:
+                        outputs.put(output(camera_id, 7, capture_timestamp_s=2.0))
+                    result = results.get(timeout=10)
+                finally:
+                    stop.value = True
+                    worker.join(timeout=10)
+        self.assertEqual(failures, [])
+        self.assertEqual(result.frame_number, 7)
+        self.assertEqual({camera: message.frame_number for camera, message in result.camera_node_outputs.items()},
+                         dict.fromkeys(camera_ids, 7))
+        self.assertTrue(requests.empty())
+        self.assertEqual(len(logs.records), 1)
+        self.assertIn("1 frame(s) dropped", logs.output[0])
 
 
 if __name__ == "__main__":

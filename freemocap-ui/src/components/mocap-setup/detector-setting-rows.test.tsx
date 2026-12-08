@@ -12,7 +12,7 @@ import type {QuickCheckControls} from '@/hooks/useQuickCheck';
 import {DETECTOR_OPTIONS, REALTIME_DETECTOR_OPTIONS} from './detector-options';
 import type {RealtimeDetectorType} from '@/store/slices/realtime/realtime-types';
 import {
-    CONFIDENCE_INFO, DETECTOR_INFO, DetectorSettingRows, type DetectorSettingsValue, MODEL_INFO, REALTIME_DETECTOR_NOTES,
+    CONFIDENCE_INFO, DETECTOR_INFO, DetectorSettingRows, type DetectorSettingsValue, REALTIME_DETECTOR_NOTES,
 } from './detector-setting-rows';
 import {executionProviderInfo} from './execution-provider-info';
 import {OutlierRejectionRows} from './outlier-rejection-rows';
@@ -26,7 +26,7 @@ interface RowProps {label?: ReactNode; info?: Info; control?: ReactElement<{onCh
 const DETECTORS: RealtimeDetectorType[] = ['rtmpose', 'mediapipe', 'mediapipe_hands'];
 /** The realtime pipeline's detector defaults. */
 const VALUE: DetectorSettingsValue = {
-    detector: 'rtmpose', model: 'rtmw-x-l_256x192', provider: null, confidence: 0.0025, device: null,
+    detector: 'rtmpose', provider: null, confidence: 0.0025, device: null,
 };
 const CONFIG: TriangulationConfig = {
     use_outlier_rejection: true, minimum_cameras_for_triangulation: 2, maximum_cameras_to_drop: 1, target_reprojection_error: 0.02,
@@ -101,24 +101,22 @@ const textOf = (info: Info): string => renderToStaticMarkup(<>{info.text}</>);
 
 /** The posthoc explanation of each detector row. */
 const POSTHOC_INFO: Record<string, Info> = {
-    'Skeleton detector': DETECTOR_INFO, 'Execution provider': PROVIDERS.info, 'Model': MODEL_INFO,
+    'Skeleton detector': DETECTOR_INFO, 'Execution provider': PROVIDERS.info,
     'Confidence threshold': CONFIDENCE_INFO,
 };
 /** What the realtime Skeleton Setup dialog says about the selected detector. */
 const DETECTOR_NOTES: Partial<Record<RealtimeDetectorType, string>> = REALTIME_DETECTOR_NOTES;
 
-test('key rows are the detector and its model', () => {
-    // MediaPipe Holistic has no model choice in the settings.
-    const expected: Record<RealtimeDetectorType, string[]> = {rtmpose: ['Skeleton detector', 'Model'], mediapipe: ['Skeleton detector'],
-        mediapipe_hands: ['Skeleton detector']};
-    for (const detector of DETECTORS) assert.deepEqual(labels(detectorRows(detector, 'key')), expected[detector], detector);
+test('the key row is the detector: no detector offers a model choice', () => {
+    // skellytracker's pipeline file sets the model and its size, so the settings offer no model.
+    for (const detector of DETECTORS) assert.deepEqual(labels(detectorRows(detector, 'key')), ['Skeleton detector'], detector);
     assert.deepEqual(optionsOf(rowLabelled(detectorRows('rtmpose', 'key'), 'Skeleton detector')), DETECTORS);
-    assert.deepEqual(optionsOf(rowLabelled(detectorRows('rtmpose', 'key'), 'Model')), ['rtmw-x-l_256x192', 'rtmw-x-l_384x288', 'rtmw-l-m_256x192']);
+    for (const detector of DETECTORS) assert.doesNotMatch(detectorRows(detector, 'all'), /model/i, detector);
 });
 
 test('all rows follow the detector', () => {
     const expected: Record<RealtimeDetectorType, string[]> = {
-        rtmpose: ['Skeleton detector', 'Execution provider', 'Model', 'Confidence threshold'],
+        rtmpose: ['Skeleton detector', 'Execution provider', 'Confidence threshold'],
         mediapipe: ['Skeleton detector'],
         mediapipe_hands: ['Skeleton detector'],
     };
@@ -136,7 +134,7 @@ test('a device row follows an EP with more than one device and reports the devic
     const two = [{key: 'gpu:0', name: 'Big GPU', vram_total_bytes: 24 * 2 ** 30}, {key: 'gpu:1', name: null, vram_total_bytes: null}];
     const providers = {...PROVIDERS, devicesOf: (provider: string | null) => provider === 'gpu-ep' ? two : two.slice(0, 1)};
     const html = detectorRows('rtmpose', 'all', {providers, value: {...VALUE, provider: 'gpu-ep'}});
-    assert.deepEqual(labels(html), ['Skeleton detector', 'Execution provider', 'Device', 'Model', 'Confidence threshold']);
+    assert.deepEqual(labels(html), ['Skeleton detector', 'Execution provider', 'Device', 'Confidence threshold']);
     assert.deepEqual(optionsOf(rowLabelled(html, 'Device')), ['auto', 'gpu:0', 'gpu:1']);
     assert.match(rowLabelled(html, 'Device'), /Big GPU \(24\.0 GiB\)/);
     assert.ok(!labels(detectorRows('rtmpose', 'all', {providers, value: {...VALUE, provider: 'cpu'}})).includes('Device'));
@@ -193,10 +191,9 @@ test('each control reports its own field', () => {
     const rtmw = all('rtmpose');
     handlerOf(rtmw, 'Execution provider')('cpu');
     handlerOf(rtmw, 'Execution provider')('auto');
-    handlerOf(rtmw, 'Model')('rtmw-l-m_256x192');
     handlerOf(rtmw, 'Confidence threshold')(0.3);
     handlerOf(all('mediapipe'), 'Skeleton detector')('rtmpose');
-    assert.deepEqual(changes, [{provider: 'cpu', device: null}, {provider: null, device: null}, {model: 'rtmw-l-m_256x192'}, {confidence: 0.3},
+    assert.deepEqual(changes, [{provider: 'cpu', device: null}, {provider: null, device: null}, {confidence: 0.3},
         {detector: 'rtmpose'}]);
 
     // The outlier rows report the whole configuration with the one field changed.

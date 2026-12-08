@@ -19,10 +19,12 @@ export const applyRealtimePipeline = createAsyncThunk<
     'realtime/apply',
     async (realtimeConfig, {getState, dispatch}) => {
         if (getState().calibration.loadRequestId) throw new Error('Wait for the selected calibration to finish loading.');
+        // While the server reports a clear, send no calibration; the server keeps the clear (ADR-3C92).
+        const cleared = getState().calibration.serverCalibrationCleared;
         // Null is the product's default-calibration selection. The backend also
         // resolves null independently; load it here to keep the displayed file
         // and board definition in agreement before submitting the live config.
-        if (!selectLoadedCalibration(getState())) {
+        if (!cleared && !selectLoadedCalibration(getState())) {
             const selection = await dispatch(loadRealtimeCalibrationDefault());
             if (loadRealtimeCalibrationDefault.rejected.match(selection) && !selectLoadedCalibration(getState())) {
                 throw new Error(selection.payload ?? selection.error.message ?? 'Could not load the most recent calibration.');
@@ -41,7 +43,7 @@ export const applyRealtimePipeline = createAsyncThunk<
         const realtimeCameraIds = realtimeEnabledIds.length > 0 ? realtimeEnabledIds : null;
         const calibrationConfig = selectCalibrationConfig(getState());
         if (getState().calibration.loadRequestId) throw new Error('Wait for the selected calibration to finish loading.');
-        const selectedCalibration = selectLoadedCalibration(getState());
+        const selectedCalibration = cleared ? null : selectLoadedCalibration(getState());
         const calibrationTomlPath = selectedCalibration?.path ?? null;
         // Automatic calibration may detect a different board than the editable
         // creation settings. Live detections must use the selected file's board.

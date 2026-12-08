@@ -89,7 +89,7 @@ def manager():
 
 def _start(manager, certify, holds=()):
     manager.certify = certify
-    return manager.start(pair=CertificationPair(EP, DEVICE), detector_type="rtmpose", rtmpose_model_name=None,
+    return manager.start(pair=CertificationPair(EP, DEVICE), detector_type="rtmpose",
                          seconds_estimate=42, holds=holds if callable(holds) else lambda: holds)
 
 
@@ -384,7 +384,7 @@ def test_refusals_name_the_ep_and_gpu_by_skellytrackers_labels():
     checks.job, checks.run = object(), CertificationRun(items=(CertificationPair(EP, DEVICE),))
     running = f"The quick check of Fake EP on GPU {DEVICE} is running; the "
     with pytest.raises(StartRefused) as refused:
-        checks.start(pair=CertificationPair("other-ep", DEVICE), detector_type="rtmpose", rtmpose_model_name=None,
+        checks.start(pair=CertificationPair("other-ep", DEVICE), detector_type="rtmpose",
                      seconds_estimate=None, holds=lambda: ())
     assert refused.value.detail["message"] == running + "quick check start was refused. Start again when the check ends."
     with pytest.raises(StartRefused) as refused:
@@ -456,11 +456,12 @@ def test_routes_plan_start_refuse_and_cancel(route_client):
     assert refused.json()["detail"]["message"] == f"The quick check of {EP} on {DEVICE} cannot run here: ep-not-installed."
     plans["not_run"] = {}
 
-    accepted = client.post("/certify/quick_check", json=body)
+    # An old client's model name is accepted and ignored: skellytracker's pipeline file sets the model.
+    accepted = client.post("/certify/quick_check", json={**body, "rtmpose_model_name": "rtmw-x-l_384x288"})
     assert accepted.status_code == 202
     assert accepted.json() == {"level": "quick", "items": [{"execution_provider": EP, "device_key": DEVICE}],
                                "state": "starting", "done": 0, "total": None, "seconds_estimate": 30, "rows": []}
-    assert started[0]["detector_type"] == "rtmpose" and started[0]["rtmpose_model_name"] == "rtmw-x-l_256x192"
+    assert started[0]["detector_type"] == "rtmpose" and "rtmpose_model_name" not in started[0]
     assert client.post("/certify/quick_check", json=body).json()["detail"]["code"] == "quick-check-running"
     assert client.delete("/certify/quick_check").json()["run"]["items"] == [{"execution_provider": EP, "device_key": DEVICE}]
 

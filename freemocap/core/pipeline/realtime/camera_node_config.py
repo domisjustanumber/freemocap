@@ -17,7 +17,9 @@ DEFAULT_DETECTOR_TYPE: Literal["rtmpose", "mediapipe"] = "rtmpose"
 RETIRED_REALTIME_FIELDS = frozenset({
     "skeleton_tracker_config", "charuco_tracker_config", "mediapipe_model_complexity",
     "mediapipe_detection_confidence", "mediapipe_presence_confidence", "mediapipe_tracking_confidence",
-    "mediapipe_num_faces"})
+    "mediapipe_num_faces",
+    # skellytracker's pipeline file sets the RTMW model and size; a saved choice of the three old models is ignored.
+    "rtmpose_model_name"})
 
 
 #TODO - JSM - Yee-ikes! this is awful and ugly and NEEDS FIXED
@@ -30,7 +32,6 @@ class CameraNodeConfig(BaseModel):
     # mediapipe_hands (hands only) is realtime only and saves nothing.
     detector_type: Literal["rtmpose", "mediapipe", "mediapipe_hands"] = DEFAULT_DETECTOR_TYPE
     # RTMW settings (only used when detector_type="rtmpose")
-    rtmpose_model_name: Literal["rtmw-x-l_256x192", "rtmw-x-l_384x288", "rtmw-l-m_256x192"] = "rtmw-x-l_256x192"
     rtmpose_confidence_threshold: float = RTMW_MIN_SCORE
     # MediaPipe config (only used when detector_type="mediapipe")
     mediapipe_num_hands: Literal[2] = 2
@@ -48,7 +49,7 @@ class CameraNodeConfig(BaseModel):
     @property
     def skeleton_settings(self) -> tuple:
         """Settings consumed when constructing either live skeleton tracker."""
-        return (self.detector_type, self.rtmpose_model_name, self.rtmpose_confidence_threshold,
+        return (self.detector_type, self.rtmpose_confidence_threshold,
                 self.mediapipe_num_hands)
 
     @property

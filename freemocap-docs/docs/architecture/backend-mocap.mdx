@@ -20,7 +20,7 @@ Mocap processing takes 2D pose detections from multiple camera views, triangulat
 RTMPose is a top-down pose estimation model from MMPose, running via ONNX Runtime. It's the default skeleton detector for both realtime and posthoc pipelines.
 
 **Configuration** (`RTMPoseDetectorConfig`):
-- `model_name`: RTMPose model variant (e.g. `"rtmw-x-l_256x192"`) — trades off inference time vs detection quality
+- The model and its size: the pipeline file `yolox-rtmw-wholebody@skellytracker` of SkellyTracker sets them (RTMW-m, 256x192). FreeMoCap does not set a model or a size. A saved setting that names an old model loads, and FreeMoCap ignores that name.
 - `confidence_threshold`: minimum confidence for a keypoint to be kept, default `0.5`. The confidence is SkellyTracker's calibrated score in [0, 1]; 0.5 means even odds that the point is present and close to its true position
 
 **Two deployment modes:**

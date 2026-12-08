@@ -97,6 +97,25 @@ def running_pipeline_config() -> RealtimePipelineConfig | None:
     return pipelines[0].config if pipelines else None
 
 
+class CalibrationClear(BaseModel):
+    cleared: bool = Field(description="True: the live calibration is cleared; the server uses no calibration.")
+
+
+@realtime_router.put("/calibration-clear", operation_id="set_calibration_clear")
+def set_calibration_clear(request: CalibrationClear) -> CalibrationClear:
+    """Clear the live calibration, or end the clear when the user loads or selects a calibration (ADR-3C92).
+
+    The server holds the clear also with no running pipeline, and a new pipeline starts with it. A new successful
+    calibration and a server restart also end it. The `app_state` message reports it.
+    """
+    app = get_freemocap_app()
+    try:
+        app.set_calibration_cleared(request.cleared)
+    except ValueError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+    return CalibrationClear(cleared=app.calibration_cleared)
+
+
 class RealtimePipelineConnectRequest(BaseModel):
     camera_configs: CameraConfigs|None = Field(default=None,
                                                alias="cameraConfigs",

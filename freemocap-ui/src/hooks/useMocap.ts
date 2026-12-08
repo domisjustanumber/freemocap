@@ -11,11 +11,9 @@ import {
     mocapDirectoryInfoUpdated,
     mocapErrorCleared,
     mocapRtmPoseConfidenceThresholdChanged,
-    mocapRtmPoseModelNameChanged,
     mocapExecutionProviderChanged,
     mocapExecutionDeviceChanged,
     processMocapRecording,
-    RTMPoseModelName,
     ExecutionProviderName,
     selectMocapExecutionProvider,
     selectMocapExecutionDevice,
@@ -28,7 +26,6 @@ import {
     selectMocapMediapipeNumHands,
     selectMocapRecordingPath,
     selectMocapRtmPoseConfidenceThreshold,
-    selectMocapRtmPoseModelName,
     startMocapRecording,
     stopMocapRecording,
 } from "@/store/slices/mocap";
@@ -58,7 +55,6 @@ export function useMocap() {
     const {api, isElectron} = useElectronIPC();
     const mocapState = useAppSelector(selectMocap);
     const detectorType = useAppSelector(selectMocapDetectorType);
-    const rtmPoseModelName = useAppSelector(selectMocapRtmPoseModelName);
     const executionProvider = useAppSelector(selectMocapExecutionProvider);
     const executionDevice = useAppSelector(selectMocapExecutionDevice);
     const rtmPoseConfidenceThreshold = useAppSelector(selectMocapRtmPoseConfidenceThreshold);
@@ -73,13 +69,6 @@ export function useMocap() {
     const setDetectorType = useCallback(
         (type: DetectorType) => {
             dispatch(mocapDetectorTypeChanged(type));
-        },
-        [dispatch]
-    );
-
-    const setRtmPoseModelName = useCallback(
-        (modelName: RTMPoseModelName) => {
-            dispatch(mocapRtmPoseModelNameChanged(modelName));
         },
         [dispatch]
     );
@@ -176,7 +165,6 @@ export function useMocap() {
         // State
         config: mocapState.config,
         detectorType,
-        rtmPoseModelName,
         rtmPoseConfidenceThreshold,
         mediapipeNumHands,
         error: mocapState.error,
@@ -193,7 +181,6 @@ export function useMocap() {
         calibrationTomlPath,
         // Actions
         setDetectorType,
-        setRtmPoseModelName,
         executionProvider,
         setExecutionProvider,
         executionDevice,

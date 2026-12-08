@@ -1,5 +1,6 @@
 import jpeg from 'jpeg-js';
-import {decodeJpeg} from '../src/services/server/server-helpers/frame-processor/jpeg-decoder';
+// The SDK decode (createImageBitmap + getImageData); the live preview decodes in the shared tile (ImageDecoder).
+import {decodeJpegRgba as decodeJpeg} from '@freemocap/client/images';
 const scope = self as unknown as Worker;
 self.onmessage = async (): Promise<void> => {
     const measurements: {width: number; height: number; javascriptMs: number; nativeMs: number}[] = [];

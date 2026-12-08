@@ -47,7 +47,7 @@ SECTION_LAYOUTS: dict[str, _SectionLayout] = {
             "skeleton_fitting",
         ),
         wrapper="full_frame_processing",
-        framing=("frame_collection_wait", "loop_time"),
+        framing=("frame_collection_wait", "loop_time", "dropped_frames"),
     ),
     "skeleton_inference": _SectionLayout(
         substages=("frame_read", "predict_batch"),
@@ -72,7 +72,8 @@ STAGE_SCOPES: dict[str, str] = {
     "frame_read": "read camera images / group request",
     "predict_batch": "submit to result / batch; includes inference service wait",
     "predict_per_camera": "amortized batch duration / image; not image latency",
-    "dropped_frames": "discarded requests / drain with drops; zero-drop drains absent",
+    "dropped_frames": ("discarded frames / event: skeleton drain with drops, or aggregator group frame a camera "
+                       "dropped; no-drop events absent"),
 }
 
 

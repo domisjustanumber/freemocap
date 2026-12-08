@@ -54,7 +54,7 @@ def camera_group_name(camera_ids: Iterable[str]) -> str:
 
 
 class TrackerRecordingDefinition(Descriptor):
-    """The keypoint model that measured the points, e.g. `keypoint_model:rtmw-x-l_256x192`.
+    """The keypoint model that measured the points, e.g. `keypoint_model:rtmw-wholebody133-m`.
 
     `name` is the recording's source identity, so it names the MODEL rather than the
     pipeline that ran it â€” the exact weights are what a reader needs to reproduce the
@@ -70,7 +70,7 @@ class TrackerRecordingDefinition(Descriptor):
 
 
 class DetectorRecordingDefinition(Descriptor):
-    """The object detector that produced the bounding boxes, e.g. `object_detector:yolox-m`.
+    """The object detector that produced the bounding boxes, e.g. `object_detector:yolox-person-m`.
 
     Separate from the keypoint model because they ARE separate models: the boxes come
     from YOLOX and the keypoints from RTMPose, and a reader comparing a box against the

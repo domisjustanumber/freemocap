@@ -132,7 +132,7 @@ def backend_that_dies(pids, certify=tracker_marks_its_report, own_certify=own_st
     from skellylogs.handlers.websocket_log_queue_handler import create_websocket_log_queue
     create_websocket_log_queue()  # as the backend does at its start
     flag = multiprocessing.Value("b", False)
-    job = QuickCheckJob.create(pair=None, detector_type="rtmpose", rtmpose_model_name=None, global_kill_flag=flag,
+    job = QuickCheckJob.create(pair=None, detector_type="rtmpose", global_kill_flag=flag,
                                worker_registry=WorkerRegistry(global_kill_flag=flag, worker_mode=WorkerMode.PROCESS),
                                certify=certify, own_certify=own_certify, camera_certify=camera_passes, level="full")
     job.start()
@@ -167,7 +167,7 @@ def _manager(certify, needed=False):
 
 
 def _start(manager, remove_data=True):
-    return manager.start(pair=None, detector_type="rtmpose", rtmpose_model_name=None, seconds_estimate=333,
+    return manager.start(pair=None, detector_type="rtmpose", seconds_estimate=333,
                          holds=lambda: (), level="full", remove_data=remove_data)
 
 
@@ -283,7 +283,7 @@ def test_every_start_is_refused_while_it_runs_and_a_cancel_leaves_an_incomplete_
             assert refused.value.detail["message"] == (f"The full benchmark is running; the {kind} start was refused. "
                                                        "Start again when the check ends.")
         with pytest.raises(StartRefused, match="the quick check start was refused"):
-            manager.start(pair=None, detector_type="rtmpose", rtmpose_model_name=None, seconds_estimate=1, holds=lambda: ())
+            manager.start(pair=None, detector_type="rtmpose", seconds_estimate=1, holds=lambda: ())
         _wait(manager, lambda: manager.run is not None and manager.run.rows)
         snapshot = manager.snapshot(())
         assert snapshot.run.level == "full" and (snapshot.run.done, snapshot.run.total) == (3, len(CHECKS))

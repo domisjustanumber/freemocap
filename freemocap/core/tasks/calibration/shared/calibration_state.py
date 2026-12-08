@@ -94,6 +94,8 @@ class CalibrationStateTracker:
         self._calibration_file_mtime: float | None = None
         # None selects the canonical latest successful calibration.
         self._configured_path: Path | None = None
+        # The user cleared the calibration: load nothing and watch no file.
+        self._cleared: bool = False
         # Maps frozenset of active calibration-name strings -> pre-built sub-Triangulator.
         # Lazily populated on first frame with a given camera subset; reused thereafter.
         self._subset_triangulator_cache: dict[frozenset, Triangulator] = {}
@@ -112,16 +114,20 @@ class CalibrationStateTracker:
         # self._timer = PipelineStageTimer(name="CalibrationStateTracker")
 
     @classmethod
-    def create_and_try_load(cls, calibration_toml_path: Path | None = None) -> "CalibrationStateTracker":
+    def create_and_try_load(cls, calibration_toml_path: Path | None = None, *,
+                            cleared: bool = False) -> "CalibrationStateTracker":
         """Create a tracker and optimistically try to load a calibration.
 
         Args:
             calibration_toml_path: Explicit calibration TOML to load from.
                 If None, use and watch the latest successful calibration.
+            cleared: Load no calibration and watch no file.
         """
         tracker = cls()
         tracker._configured_path = calibration_toml_path
-        tracker._try_load_latest()
+        tracker._cleared = cleared
+        if not cleared:
+            tracker._try_load_latest()
         return tracker
 
     def set_reference_transform(self, *, reference_transform: ReferenceTransform | None) -> bool:
@@ -153,23 +159,27 @@ class CalibrationStateTracker:
             "cameras": [camera.in_world_frame(transform=transform) for camera in calibration.cameras],
         })
 
-    def set_source_path(self, calibration_toml_path: Path | None) -> bool:
+    def set_source_path(self, calibration_toml_path: Path | None, *, cleared: bool = False) -> bool:
         """Re-point the tracker at a different calibration source (live update).
 
         If the configured path changed, reloads immediately from the new
-        source. None returns to the latest successful calibration.
+        source. None returns to the latest successful calibration. ``cleared``
+        drops the calibration and loads nothing until a later call clears it.
 
         Returns:
             True if the calibration source changed.
         """
-        if calibration_toml_path == self._configured_path:
+        if calibration_toml_path == self._configured_path and cleared == self._cleared:
             return False
         logger.info(
-            f"Calibration source path changed: {self._configured_path} -> {calibration_toml_path}"
+            f"Calibration source changed: {self._configured_path} (cleared={self._cleared}) -> "
+            f"{calibration_toml_path} (cleared={cleared})"
         )
         self._configured_path = calibration_toml_path
+        self._cleared = cleared
         self._invalidate()
-        self._try_load_latest()
+        if not cleared:
+            self._try_load_latest()
         return True
 
     @property
@@ -357,6 +367,8 @@ class CalibrationStateTracker:
 
     def check_for_update(self) -> bool:
         """Watch the selected/default file, including the first calibration save."""
+        if self._cleared:
+            return False
         path = self._resolve_source_path()
         try:
             mtime = path.stat().st_mtime

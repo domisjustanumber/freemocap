@@ -1838,6 +1838,23 @@ ep-gpu-jpeg = [
 ep-migraphx = [
     { name = "migraphx-libs", marker = "sys_platform == 'linux'", specifier = "==2.19.0+rocm10.2.0", index = "https://stable.repo.amd.com/rocm/migraphx/whl-next/" },
     { name = "onnxruntime-ep-migraphx", marker = "sys_platform == 'linux'", specifier = "==1.0.0+rocm10.2.0", index = "https://stable.repo.amd.com/rocm/onnxruntime/whl-next/" },
+    { name = "rocm-sdk-core", marker = "sys_platform == 'linux'", specifier = "==10.2.0", index = "https://stable.repo.amd.com/rocm/whl-next/" },
+    { name = "rocm-sdk-device-gfx1030", marker = "sys_platform == 'linux'", specifier = "==10.2.0", index = "https://stable.repo.amd.com/rocm/whl-next/" },
+    { name = "rocm-sdk-device-gfx1100", marker = "sys_platform == 'linux'", specifier = "==10.2.0", index = "https://stable.repo.amd.com/rocm/whl-next/" },
+    { name = "rocm-sdk-device-gfx1101", marker = "sys_platform == 'linux'", specifier = "==10.2.0", index = "https://stable.repo.amd.com/rocm/whl-next/" },
+    { name = "rocm-sdk-device-gfx1102", marker = "sys_platform == 'linux'", specifier = "==10.2.0", index = "https://stable.repo.amd.com/rocm/whl-next/" },
+    { name = "rocm-sdk-device-gfx1103", marker = "sys_platform == 'linux'", specifier = "==10.2.0", index = "https://stable.repo.amd.com/rocm/whl-next/" },
+    { name = "rocm-sdk-device-gfx1150", marker = "sys_platform == 'linux'", specifier = "==10.2.0", index = "https://stable.repo.amd.com/rocm/whl-next/" },
+    { name = "rocm-sdk-device-gfx1151", marker = "sys_platform == 'linux'", specifier = "==10.2.0", index = "https://stable.repo.amd.com/rocm/whl-next/" },
+    { name = "rocm-sdk-device-gfx1152", marker = "sys_platform == 'linux'", specifier = "==10.2.0", index = "https://stable.repo.amd.com/rocm/whl-next/" },
+    { name = "rocm-sdk-device-gfx1153", marker = "sys_platform == 'linux'", specifier = "==10.2.0", index = "https://stable.repo.amd.com/rocm/whl-next/" },
+    { name = "rocm-sdk-device-gfx1200", marker = "sys_platform == 'linux'", specifier = "==10.2.0", index = "https://stable.repo.amd.com/rocm/whl-next/" },
+    { name = "rocm-sdk-device-gfx1201", marker = "sys_platform == 'linux'", specifier = "==10.2.0", index = "https://stable.repo.amd.com/rocm/whl-next/" },
+    { name = "rocm-sdk-device-gfx908", marker = "sys_platform == 'linux'", specifier = "==10.2.0", index = "https://stable.repo.amd.com/rocm/whl-next/" },
+    { name = "rocm-sdk-device-gfx90a", marker = "sys_platform == 'linux'", specifier = "==10.2.0", index = "https://stable.repo.amd.com/rocm/whl-next/" },
+    { name = "rocm-sdk-device-gfx942", marker = "sys_platform == 'linux'", specifier = "==10.2.0", index = "https://stable.repo.amd.com/rocm/whl-next/" },
+    { name = "rocm-sdk-device-gfx950", marker = "sys_platform == 'linux'", specifier = "==10.2.0", index = "https://stable.repo.amd.com/rocm/whl-next/" },
+    { name = "rocm-sdk-libraries", marker = "sys_platform == 'linux'", specifier = "==10.2.0", index = "https://stable.repo.amd.com/rocm/whl-next/" },
 ]
 ep-openvino = [{ name = "onnxruntime-ep-openvino", marker = "sys_platform != 'darwin'", specifier = "==1.8.1" }]
 ep-trt-rtx = [{ name = "onnxruntime-ep-nv-tensorrt-rtx-cu13", marker = "sys_platform != 'darwin'", specifier = "==0.5.0" }]

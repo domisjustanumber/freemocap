@@ -37,7 +37,6 @@ class InferenceRegistration:
     detector_type: str
     camera_ids: tuple[str, ...]
     shutdown_flag: Synchronized
-    rtmpose_model_name: str | None = None
     execution_provider: str | None = None
     rtmpose_confidence_threshold: float = RTMW_MIN_SCORE
     execution_device: str | None = None
@@ -175,7 +174,7 @@ class InferenceService:
         run, record = start_detector_run(
             detector_type=registration.detector_type, camera_ids=registration.camera_ids,
             running_mode=RUNNING_MODES[registration.mode.value],
-            rtmpose_model_name=registration.rtmpose_model_name, execution_provider=registration.execution_provider,
+            execution_provider=registration.execution_provider,
             execution_device=registration.execution_device, timing_sink=registration.timing_sink,
             preprocess=registration.preprocess)
         # The record must hold JSON values only; skellytracker gives `cpu_op_types` as a tuple.

@@ -5,11 +5,7 @@
 // model's parent→child edges), so the renderer knows nothing about RTMPose,
 // MediaPipe, or any specific tracker layout.
 
-import {
-    BaseOverlayRenderer,
-    DrawStyle,
-
-} from "@/services/server/server-helpers/image-overlay/image-overlay-system";
+import {BaseOverlayRenderer, type DrawStyle} from "@/services/server/server-helpers/image-overlay/image-overlay-system";
 import type {SkeletonObservation} from './skeleton-types';
 import {OverlayLayer, type OverlayFrame} from '../../transport/frame-types';
 import {snapshotEqual} from '../../transport/snapshot-equality';
@@ -129,24 +125,13 @@ export class SkeletonOverlayRenderer extends BaseOverlayRenderer {
     };
 
     /**
-     * Composite skeleton overlay onto frame. Points AND connections ride the
-     * observation itself — it is fully self-describing.
+     * Draw the overlay of one camera image on `ctx`, whose (0, 0)-(width, height) is the shown image in upright
+     * image pixels (the draw callback of the shared tile). Points AND connections ride the observation itself.
+     * The context state is restored before the return.
      */
-    public async compositeFrame(
-        sourceBitmap: ImageBitmap,
-        observation: SkeletonObservation | null,
-    ): Promise<ImageBitmap> {
-        this.prepareCanvas(
-            sourceBitmap,
-            observation?.image_width,
-            observation?.image_height,
-        );
-
-        if (observation) {
-            this.drawSkeletonOverlay(observation);
-        }
-
-        return this.createBitmap(sourceBitmap);
+    public draw(ctx: CanvasRenderingContext2D, observation: SkeletonObservation, width: number, height: number): void {
+        this.begin(ctx, width, height, observation.image_width, observation.image_height);
+        this.drawSkeletonOverlay(observation);
     }
 
     private readonly preparedLayers: PreparedOverlay[] = [];

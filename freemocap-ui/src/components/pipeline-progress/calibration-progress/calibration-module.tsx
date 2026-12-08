@@ -24,6 +24,7 @@ import {
   loadCalibrationToml,
   loadMostRecentCalibration,
   selectLoadedCalibration,
+  setCalibrationCleared,
 } from "@/store/slices/calibration";
 import { selectIsLoading } from "@/store/slices/cameras/cameras-selectors";
 import { selectPipelineError } from "@/store/slices/realtime";
@@ -225,8 +226,8 @@ const CalibrationModule = ({
 
   const handleClearCalibration = useCallback(() => {
     if (appMode === 'streaming') {
-      dispatch(calibrationAutoLoadDismissed(null));
-      void dispatch(loadMostRecentCalibration());
+      // The server holds the clear, also with no pipeline; the view follows its answer (ADR-3C92).
+      void dispatch(setCalibrationCleared(true));
       return;
     }
     if (loadedCalibration) {
@@ -234,6 +235,7 @@ const CalibrationModule = ({
     }
     dispatch(calibrationLoadedFromBundle(null));
   }, [dispatch, loadedCalibration, appMode]);
+  const clearDisabled = appMode === 'streaming' && !isConnected;
 
   /**
    * Whether the "Record and Calibrate" option should appear in the dropdown.
@@ -398,8 +400,8 @@ const CalibrationModule = ({
       {errorBanner}
       <SettingRow label="Calibration source" info={{title: 'Calibration source',
         text: 'Load the latest calibration, choose a TOML file, or create a calibration from videos.'}}
-        control={<>{calibrationDropdown}{loadedCalibration && <IconButton icon={appMode === 'streaming' ? 'rotate-icon' : 'cancelcalibrate-icon'}
-          onClick={handleClearCalibration} tooltip tooltipText={appMode === 'streaming' ? 'Use most recent calibration' : 'Clear calibration'}/>}</>}/>
+        control={<>{calibrationDropdown}{loadedCalibration && <IconButton icon="cancelcalibrate-icon"
+          onClick={handleClearCalibration} disabled={clearDisabled} tooltip tooltipText="Clear calibration"/>}</>}/>
       <SettingRow label="Board and solver" info={{title: 'Board and solver',
         text: 'Configure the ChArUco board dimensions, measured square size, and calibration solver. These settings apply when creating a calibration.'}}
         control={<ButtonSm text="Configure board…" iconClass="settings-icon" buttonType="secondary" onClick={handleToggleSettings}/>}/>
@@ -492,11 +494,12 @@ const CalibrationModule = ({
             </div>
           </div>
           <IconButton
-            icon={appMode === 'streaming' ? 'rotate-icon' : 'cancelcalibrate-icon'}
+            icon="cancelcalibrate-icon"
             className="button sm"
             onClick={handleClearCalibration}
+            disabled={clearDisabled}
             tooltip
-            tooltipText={appMode === 'streaming' ? 'Use most recent calibration' : 'Clear calibration'}
+            tooltipText="Clear calibration"
             tooltipPosition="pos-left"
           />
         </div>

@@ -367,7 +367,7 @@ def _manager(own, needed=True):
 def _run_to_end(manager, cancel_when_running=False):
     packages = []
     manager.refresh()
-    manager.start(pair=None, detector_type="rtmpose", rtmpose_model_name=None, seconds_estimate=120, holds=lambda: ())
+    manager.start(pair=None, detector_type="rtmpose", seconds_estimate=120, holds=lambda: ())
     deadline = time.monotonic() + 60
     while manager.running and time.monotonic() < deadline:
         if cancel_when_running:
@@ -420,7 +420,7 @@ def test_the_lock_and_the_refusal_hold_until_the_last_package_of_the_required_st
     manager.certify = tracker_until_released
     try:
         manager.refresh()
-        manager.start(pair=None, detector_type="rtmpose", rtmpose_model_name=None, seconds_estimate=60, holds=lambda: ())
+        manager.start(pair=None, detector_type="rtmpose", seconds_estimate=60, holds=lambda: ())
         deadline = time.monotonic() + 60
         while not (record.exists() and manager.run and manager.run.package == "skellytracker"):
             assert time.monotonic() < deadline and manager.running
@@ -452,7 +452,7 @@ def test_a_cancel_of_the_required_start_check_releases_the_lock_at_once_when_fre
     manager.certify = tracker_until_released
     try:
         manager.refresh()
-        manager.start(pair=None, detector_type="rtmpose", rtmpose_model_name=None, seconds_estimate=60, holds=lambda: ())
+        manager.start(pair=None, detector_type="rtmpose", seconds_estimate=60, holds=lambda: ())
         deadline = time.monotonic() + 60
         while not record.exists():
             assert time.monotonic() < deadline
@@ -558,10 +558,10 @@ def test_every_start_is_refused_while_the_start_check_runs_and_it_is_refused_whi
     manager = _manager(own_until_cancelled)
     try:
         with pytest.raises(StartRefused) as refused:
-            manager.start(pair=None, detector_type="rtmpose", rtmpose_model_name=None, seconds_estimate=1,
+            manager.start(pair=None, detector_type="rtmpose", seconds_estimate=1,
                           holds=lambda: (PipelineHold("cameras", "g1"),))
         assert refused.value.detail["code"] == "pipelines-running"
-        manager.start(pair=None, detector_type="rtmpose", rtmpose_model_name=None, seconds_estimate=1, holds=lambda: ())
+        manager.start(pair=None, detector_type="rtmpose", seconds_estimate=1, holds=lambda: ())
         with pytest.raises(StartRefused) as refused:
             manager.claim("recording")
         assert refused.value.detail["code"] == "quick-check-running"
@@ -589,7 +589,7 @@ def test_camera_and_pipeline_starts_are_refused_while_the_start_check_is_require
             with pytest.raises(StartRefused, match="before processing can start"):
                 asyncio.run(start.__wrapped__(application, None, None))  # unwrapped: no type check of the stand-ins
         assert manager.claims == []
-        manager.start(pair=None, detector_type="rtmpose", rtmpose_model_name=None, seconds_estimate=1, holds=lambda: ())
+        manager.start(pair=None, detector_type="rtmpose", seconds_estimate=1, holds=lambda: ())
         assert manager.running, "the start check itself is how the requirement clears"
     finally:
         manager.shutdown()
@@ -610,7 +610,7 @@ def test_gated_starts_are_refused_until_the_first_status_read_and_the_check_can_
         manager.shutdown()
     unread = _manager(own_until_cancelled)
     try:
-        unread.start(pair=None, detector_type="rtmpose", rtmpose_model_name=None, seconds_estimate=1, holds=lambda: ())
+        unread.start(pair=None, detector_type="rtmpose", seconds_estimate=1, holds=lambda: ())
         assert unread.running, "the start check stays startable before the first read"
     finally:
         unread.shutdown()

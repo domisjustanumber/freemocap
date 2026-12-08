@@ -409,6 +409,8 @@ export const AppStateMessageSchema = z.object({
         error: z.string().nullish(),
       }),
     ),
+    /** The user cleared the live calibration: the server uses none until a calibration is selected or made. */
+    calibration_cleared: z.boolean().optional(),
     /** Absent until the backend has read skellytracker's status once. */
     certification: CertificationSchema.optional(),
   }),

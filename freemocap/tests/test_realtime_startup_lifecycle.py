@@ -291,3 +291,40 @@ def test_only_matching_delivered_frame_can_mark_ready():
     status.request_stop()
     status.record_frame_delivery("new")
     assert status.snapshot()["status"] == "stopping"
+
+
+async def test_the_application_clear_of_the_calibration_reaches_each_new_pipeline_until_a_new_calibration(tmp_path):
+    """A clear needs no pipeline; a start and a stop with a new start keep it; a new calibration ends it (ADR-3C92)."""
+    import os
+    app = application()
+    latest = tmp_path / "last_successful_camera_calibration.toml"
+    latest.write_text("old")
+
+    def new_calibration():
+        os.utime(latest, (latest.stat().st_atime, latest.stat().st_mtime + 10))
+
+    created = pipeline()
+    app.realtime_pipeline_manager.create_pipeline.return_value = created
+    with patch("freemocap.app.freemocap_application.get_last_successful_calibration_toml_path", return_value=latest), \
+            patch("freemocap.app.freemocap_application.CaptureGroup", return_value=Mock(spec=CaptureGroup)):
+        app.set_calibration_cleared(True)  # cameras stream, real-time processing is off
+        for _ in range(2):  # a start, then a stop and a new start
+            app.realtime_pipeline_manager.pipelines = {}
+            await apply(app)
+            sent = app.realtime_pipeline_manager.create_pipeline.call_args.kwargs["pipeline_config"]
+            assert sent.aggregator_config.calibration_cleared, "the new pipeline starts with no calibration"
+        app.end_calibration_clear_after_new_calibration()
+        assert app.calibration_cleared, "no new calibration: the clear stays"
+
+        app.realtime_pipeline_manager.pipelines = {}
+        new_calibration()
+        app.end_calibration_clear_after_new_calibration()
+        assert not app.calibration_cleared, "a new calibration ends the clear with no pipeline"
+
+        app.realtime_pipeline_manager.pipelines = {created.id: created}
+        app.set_calibration_cleared(True)
+        created.set_calibration_cleared.assert_called_with(True)
+        new_calibration()
+        app.end_calibration_clear_after_new_calibration()
+        assert not app.calibration_cleared
+        created.set_calibration_cleared.assert_called_with(False)

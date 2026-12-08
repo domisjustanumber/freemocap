@@ -1,7 +1,5 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {OverlayManager} from './image-overlay/overlay-renderer-factory';
-import type {SkeletonObservation} from './image-overlay/skeleton-types';
 import {encode} from 'cbor-x';
 import {TransportService} from '../transport/TransportService';
 import {CURRENT_VERSION, FrameMessageSchema, type FrameMessage} from '../transport/message-contract';
@@ -29,41 +27,4 @@ test('self-contained raw frame delivers image and clears processed geometry with
         assert.deepEqual(workerDataStore.getLatestModelFrames(), []);
         assert.deepEqual(workerDataStore.getLatestKeypoints()?.pointNames, []);
     } finally {workerDataStore.dispatch('presentationReset', null);}
-});
-
-test('raw camera frame clears prior detections in the real camera worker', async () => {
-    const names = ['self', 'OffscreenCanvas', 'ImageData', 'createImageBitmap', 'requestAnimationFrame'] as const;
-    const originals = names.map(name => Object.getOwnPropertyDescriptor(globalThis, name));
-    let receive: (event: {data: unknown}) => void = () => {};
-    let render: (() => void) | null = null;
-    let composites = 0;
-    const shown: unknown[] = [];
-    const raw = {width: 1, height: 1, close() {}} as ImageBitmap;
-    const composite = {...raw} as ImageBitmap;
-    const originalProcess = OverlayManager.prototype.processFrame;
-    const values = {
-        self: {addEventListener: (_: string, callback: typeof receive) => {receive = callback;}, postMessage() {}},
-        OffscreenCanvas: class {getContext() {return {}; }},
-        ImageData: class {}, createImageBitmap: async () => raw,
-        requestAnimationFrame: (callback: () => void) => {render = callback; return 1;},
-    };
-    for (const name of names) Object.defineProperty(globalThis, name, {configurable: true, value: values[name]});
-    OverlayManager.prototype.processFrame = async () => {composites++; return composite;};
-    try {
-        await import('./offscreen-renderer.worker');
-        receive({data: {type: 'init', canvas: {getContext: () => ({transferFromImageBitmap: (bitmap: unknown) => shown.push(bitmap)})}}});
-        const send = async (skeleton: SkeletonObservation | null) => {
-            receive({data: {type: 'frame', pixelBuffer: new ArrayBuffer(4), width: 1, height: 1, skeleton}});
-            for (let step = 0; step < 5; step++) await Promise.resolve();
-            const callback = render; render = null; callback?.();
-        };
-        await send({camera_id: 'camera', frame_number: 1, image_width: 1, image_height: 1, pointLayers: [], landmarkLayers: [], boxLayers: []});
-        assert.equal(composites, 1); assert.equal(shown.at(-1), composite);
-        await send(null);
-        assert.equal(composites, 1, 'raw frame does not reapply old detections');
-        assert.equal(shown.at(-1), raw, 'raw preview replaces composited camera image');
-    } finally {
-        OverlayManager.prototype.processFrame = originalProcess;
-        names.forEach((name, index) => {const original = originals[index]; if (original) Object.defineProperty(globalThis, name, original); else Reflect.deleteProperty(globalThis, name);});
-    }
 });

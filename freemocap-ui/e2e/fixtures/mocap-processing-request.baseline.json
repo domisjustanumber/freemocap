@@ -29,7 +29,6 @@
       "square_length_mm": 54
     },
     "detectorType": "rtmpose",
-    "rtmPoseModelName": "rtmw-x-l_256x192",
     "rtmPoseConfidenceThreshold": 0.5,
     "executionProvider": null,
     "mediapipeNumHands": 2,

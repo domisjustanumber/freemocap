@@ -413,10 +413,7 @@ async def process_mocap_recording(request: ProcessMocapRecordingRequest, http_re
                 prerequisite = RESUME_STAGES[RESUME_STAGES.index(request.mocap_config.start_stage) - 1]
                 if not groups[0]['stages'][prerequisite]:
                     raise HTTPException(status_code=400, detail=f'Saved {prerequisite} is missing; rerun that stage first')
-        logger.info(
-            f"Processing mocap recording with detector_type='{request.mocap_config.detector_type}', "
-            f"rtmpose_model_name='{request.mocap_config.rtmpose_model_name}'"
-        )
+        logger.info(f"Processing mocap recording with detector_type='{request.mocap_config.detector_type}'")
         pipeline = await app.create_posthoc_mocap_pipeline(
             recording_info=recording_info,
             mocap_config=request.mocap_config,

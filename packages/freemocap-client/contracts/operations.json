@@ -506,6 +506,19 @@
       ]
     },
     {
+      "method": "PUT",
+      "path": "/freemocap/realtime/calibration-clear",
+      "operation_id": "set_calibration_clear",
+      "handler": "set_calibration_clear",
+      "source": "freemocap/api/http/realtime/realtime_router.py",
+      "owner": "Core integration",
+      "validation": [
+        "request path/query/body serialization matches declared aliases and optionality",
+        "response and error bodies retain contract distinctions",
+        "network failure and request abort surfaced without blind mutation retry"
+      ]
+    },
+    {
       "method": "POST",
       "path": "/freemocap/realtime/apply",
       "operation_id": "pipeline_apply_endpoint_freemocap_realtime_apply_post",
@@ -1009,6 +1022,48 @@
       "path": "/skellycam/camera/group/close/all",
       "operation_id": "close_all_camera_groups_skellycam_camera_group_close_all_delete",
       "handler": "close_all_camera_groups",
+      "source": "skellycam/api/http/cameras/camera_router.py",
+      "owner": "SkellyCam",
+      "validation": [
+        "request path/query/body serialization matches declared aliases and optionality",
+        "response and error bodies retain contract distinctions",
+        "network failure and request abort surfaced without blind mutation retry",
+        "stateful command effect and cleanup; physical verification requires exclusive coordinator slot"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/skellycam/camera/group/exposure/auto",
+      "operation_id": "camera_group_exposure_auto_skellycam_camera_group_exposure_auto_post",
+      "handler": "camera_group_exposure_auto",
+      "source": "skellycam/api/http/cameras/camera_router.py",
+      "owner": "SkellyCam",
+      "validation": [
+        "request path/query/body serialization matches declared aliases and optionality",
+        "response and error bodies retain contract distinctions",
+        "network failure and request abort surfaced without blind mutation retry",
+        "stateful command effect and cleanup; physical verification requires exclusive coordinator slot"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/skellycam/camera/group/state",
+      "operation_id": "camera_group_state_skellycam_camera_group_state_get",
+      "handler": "camera_group_state",
+      "source": "skellycam/api/http/cameras/camera_router.py",
+      "owner": "SkellyCam",
+      "validation": [
+        "request path/query/body serialization matches declared aliases and optionality",
+        "response and error bodies retain contract distinctions",
+        "network failure and request abort surfaced without blind mutation retry",
+        "stateful command effect and cleanup; physical verification requires exclusive coordinator slot"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/skellycam/camera/timings",
+      "operation_id": "capture_timings_switch_skellycam_camera_timings_post",
+      "handler": "capture_timings_switch",
       "source": "skellycam/api/http/cameras/camera_router.py",
       "owner": "SkellyCam",
       "validation": [

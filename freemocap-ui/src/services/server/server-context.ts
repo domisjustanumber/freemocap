@@ -5,6 +5,7 @@ import type { LogStore } from './server-helpers/log-store';
 import type { KeypointsCallback, KeypointsFrame, ModelFramesCallback, ModelsCallback } from '@/components/viewport3d/KeypointsSourceContext';
 import type { ResolvedModelFrame } from './transport/frame-types';
 import type { ModelDefinition } from './transport/message-contract';
+import type { Tile } from '@/player/index.ts';
 
 export interface ServerContextValue {
     subscribeToDiagnostics: (cb: DiagnosticsCallback) => () => void;
@@ -14,7 +15,9 @@ export interface ServerContextValue {
     connect: () => void;
     disconnect: () => void;
     sendWebsocketMessage: (data: string | object) => void;
-    setCanvasForCamera: (cameraId: string, canvas: HTMLCanvasElement) => void;
+    /** Give the live frames of `cameraId` to the shared tile on `canvas`; returns the detach. The caller closes the tile. */
+    attachTile: (cameraId: string, tile: Tile, canvas: HTMLCanvasElement) => () => void;
+    /** Drawn camera images per second of `cameraId`. */
     getFps: (cameraId: string) => number | null;
     getServerFps: () => number | null;
     getFramerateStore: () => FramerateStore;

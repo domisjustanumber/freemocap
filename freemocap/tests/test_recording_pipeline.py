@@ -172,6 +172,11 @@ class RecordingPipelineTests(unittest.TestCase):
         metadata = read_metadata(path=RecordingStructure(base_directory=source.root.parent, recording_name=source.root.name).data_parquet_path)
         saved = next(item for name, item in metadata.runs[0].sources.items() if name.startswith('keypoint_model:'))
         self.assertEqual(saved.definition['skellytracker'], record)
+        # A recording made now names the models that skellytracker's pipeline file sets, not a model choice of freemocap.
+        from freemocap.core.tracking.pipeline_runs import PERSON_NODE, RTMW_NODE, detector_model_name
+        self.assertEqual({name for name in metadata.runs[0].sources if name.startswith(('keypoint_model:', 'object_detector:'))},
+                         {f"keypoint_model:{detector_model_name('rtmpose', RTMW_NODE)}",
+                          f"object_detector:{detector_model_name('rtmpose', PERSON_NODE)}"})
         from freemocap.core.recording.data_descriptors.stage_provenance import stage_provenance
         from freemocap.core.pipeline.posthoc.processing_request import ProcessingStage
         observations = stage_provenance(metadata.runs[0].processing, source.sources.sensor_group).stages[ProcessingStage.OBSERVATIONS]
@@ -181,7 +186,9 @@ class RecordingPipelineTests(unittest.TestCase):
     def test_saved_tracking_restarts_triangulation_without_video_or_detector_access(self):
         from freemocap.core.pipeline.dataflow.saved_observation_source import load_saved_observation_source
         from unittest.mock import patch
-        graph, handlers = self.graph(stop_stage='triangulation')
+        # The saved observations name an old model: a restart keeps the saved names and adds no new model source.
+        with patch('freemocap.core.pipeline.dataflow.recording_pipeline.detector_model_name', lambda detector, node: f'old-{node}'):
+            graph, handlers = self.graph(stop_stage='triangulation')
         original = execute_recording_graph(graph=graph, handlers=handlers)
         self.assertTrue(original.complete, original.failures)
         expected = original.outputs['match_and_triangulate']['result'].triangulation.reconstruction.points_3d.copy()
@@ -208,6 +215,13 @@ class RecordingPipelineTests(unittest.TestCase):
         self.assertTrue(result.complete, result.failures)
         np.testing.assert_array_equal(expected,
             result.outputs['match_and_triangulate']['result'].triangulation.reconstruction.points_3d)
+        restarted_sources = read_metadata(path=RecordingStructure(base_directory=self.fixture.root.parent,
+            recording_name=self.fixture.root.name).data_parquet_path).runs[0].sources
+        self.assertEqual({name for name in restarted_sources if name.startswith(('keypoint_model:', 'object_detector:'))},
+                         {'keypoint_model:old-wholebody', 'object_detector:old-person'})
+        self.assertEqual({channel.source for channel in read_metadata(path=RecordingStructure(base_directory=self.fixture.root.parent,
+            recording_name=self.fixture.root.name).data_parquet_path).runs[0].channels if channel.kind == ChannelKind.RAW_KEYPOINTS_3D},
+            {'keypoint_model:old-wholebody'})
 
     def test_wrong_producer_cannot_redefine_consumer_contract(self):
         graph, _ = self.graph()

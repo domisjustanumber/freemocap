@@ -19,7 +19,6 @@ export type PlaybackSurface = Omit<PlaybackController, 'setVideoRef' | 'setFrame
 
 // shortcut: no buffer bar and no measured display rate for a take ("—"); add them if the player reports them
 const noFrames = (): number[] => [];
-const noFps = (): number | null => null;
 
 interface UseTakeControllerArgs {
     player: TakePlayer;
@@ -55,6 +54,19 @@ export function useTakeController({player, videos, bundle, reloadManifest, onFra
     // the same leader as usePlaybackController: the timeline of the first video of the shown source
     const source = Object.entries(bundle?.videos.sources ?? {}).find(([, value]) => value.videos.some(video => video.streamUrl === videos[0]?.streamUrl));
     const leader = media.find(item => item.video_source === source?.[0] && item.video_filename === videos[0]?.filename);
+    // The displayed rate: the frame changes that a screen refresh sees in each 500 ms, as the video controller counts shown frames.
+    const measuredFps = useRef<number | null>(null);
+    useEffect(() => {
+        let request = 0, count = 0, last = player.state.frame, start = performance.now();
+        const tick = (now: number): void => {
+            if (player.state.frame !== last) {count++; last = player.state.frame;}
+            if (now - start >= 500) {measuredFps.current = player.state.playing ? count * 1000 / (now - start) : null; count = 0; start = now;}
+            request = requestAnimationFrame(tick);
+        };
+        request = requestAnimationFrame(tick);
+        return () => {cancelAnimationFrame(request); measuredFps.current = null;};
+    }, [player]);
+    const getDisplayFps = useCallback(() => measuredFps.current, []);
     // player.state is new at each tick of the clock; the frame event comes only each 200 ms, too slow for the viewport
     const getRecordingTime = useCallback(() => leader?.timeline.timestamps_s[player.state.frame] ?? null, [leader, player]);
     const setPlaybackRun = useCallback((run: PlaybackRun): void => {
@@ -100,7 +112,7 @@ export function useTakeController({player, videos, bundle, reloadManifest, onFra
     const cameraCount = state.cameras.length;
     return {
         manifest: bundle?.manifest ?? null, setPlaybackRun, reloadManifest, error, getRecordingTime,
-        getCachedFrames: noFrames, getDisplayFps: noFps,
+        getCachedFrames: noFrames, getDisplayFps,
         seekFrame: state.frame, isPlaying: state.playing, currentFrame: state.frame, totalFrames: state.frameCount,
         duration: state.lastTime / 1e9, playbackRate: state.speed, fps: state.nominalFps || 30, currentTime: state.time / 1e9,
         settings, isLooping: state.loop, videosReady: drawn.size, allReady: cameraCount > 0 && drawn.size >= cameraCount,

@@ -3,12 +3,13 @@ Simplified VideoHelper with OpenCV best practices.
 Includes smart frame reading and caching.
 """
 
+import json
 import logging
 from collections import OrderedDict
 from pathlib import Path
 
 import numpy as np
-from pydantic import BaseModel, Field, ConfigDict, model_validator
+from pydantic import BaseModel, Field, ConfigDict, TypeAdapter, model_validator
 
 from skellycam.core.recorders.videos.video_filename import VIDEO_EXTENSIONS
 from skellycam.core.recorders.videos.sequential_video_reader import SequentialVideoReader
@@ -34,6 +35,7 @@ class VideoMetadata(BaseModel):
     duration_seconds: float
     start_frame: int = 0
     end_frame: int
+    camera_key: str | None = None  # from the take manifest; None for old recordings and imported videos
 
     @model_validator(mode="before")
     def validate_frames(cls, values):
@@ -385,12 +387,25 @@ class VideoGroupHelper(BaseModel):
                             video_subfolder_name: str = 'synchronized_videos') -> "VideoGroupHelper":
         """Build a VideoGroup for a recording.
 
-        Prefers the manifest's `videos` map (camera_id → filename) when
-        present; otherwise uses full filenames as local source labels.
+        A take with `recording_manifest.json` gives each source the `camera_label`
+        of its manifest camera, in `group_position` order, with its `camera_key`.
+        An older recording uses its `videos` map (camera_id → filename). Imported
+        videos with neither use full filenames as local source labels.
         No physical camera association is inferred from those labels.
         """
         recording_path_obj = Path(recording_path)
         videos_dir = recording_path_obj / video_subfolder_name
+
+        take_cameras = _load_take_cameras(recording_path_obj)
+        if take_cameras is not None:
+            root = recording_path_obj.resolve(strict=True)
+            source_paths = {camera.camera_label: root / camera.video for camera in take_cameras}
+            for path in source_paths.values():
+                path.resolve().relative_to(root)  # a manifest path must stay in the take folder
+            group = cls.from_source_paths(source_paths=source_paths)
+            for camera in take_cameras:
+                group.videos[camera.camera_label].metadata.camera_key = camera.camera_key
+            return group
 
         manifest_videos = _load_manifest_videos(recording_path_obj)
         if manifest_videos:
@@ -435,6 +450,30 @@ def _frame_count_mismatch_detail(videos: dict[CameraIdString, "VideoHelper"]) ->
         "than one recording (stale or leftover files). Check for and remove videos that do "
         "not belong to this recording."
     )
+
+
+class _TakeCamera(BaseModel):
+    """One item of `cameras` of a take manifest (skellyspecs recording-files SPEC.md)."""
+    model_config = ConfigDict(extra="ignore")
+    camera_key: str
+    camera_label: str
+    group_position: int
+    video: str
+
+
+def _load_take_cameras(recording_path: Path) -> list[_TakeCamera] | None:
+    """The manifest cameras of a take in `group_position` order, or None when the folder is not a take."""
+    # shortcut: reads the manifest JSON directly, replace with the public reader of skellycam when it exists
+    try:
+        manifest = json.loads((recording_path / "recording_manifest.json").read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return None
+    # The same test as `_new_take_manifest` of the skellycam playback router, also for the old in-file name.
+    if not isinstance(manifest, dict) or "recording_manifest" not in (
+            manifest.get("skellyspecs"), manifest.get("skellyfileformat")):
+        return None
+    cameras = TypeAdapter(list[_TakeCamera]).validate_python(manifest.get("cameras"))
+    return sorted(cameras, key=lambda camera: camera.group_position)
 
 
 def _load_manifest_videos(recording_path: Path) -> dict[str, str] | None:

@@ -7,8 +7,10 @@ where that answer is computed.
 
 Two rules shape it:
 
-- **camera_id is identity.** Ids are opaque; nothing here parses them. The only other
-  signal considered is the *structured* integer index that both sides already carry
+- **camera_id is identity.** Ids are opaque; nothing here parses them. A take
+  calibration names its cameras by `camera_label` and holds the `camera_key` of each
+  camera; a live camera matches it when the key of its `camera_id` is that key. The only
+  other signal considered is the *structured* integer index that both sides already carry
   (`CameraModel.index`, `CameraConfig.camera_index`) — never digits scraped out of a
   name. (`current-work-plans/00-foundation/conventions.md`: "structure travels in the
   model, never in string patterns".)
@@ -26,6 +28,7 @@ what leaves room for the scored permutation search that will eventually replace 
 index pass.
 """
 
+import hashlib
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from enum import Enum
@@ -39,7 +42,7 @@ class CalibrationMatchKind(str, Enum):
     """How the live cameras were bound to the calibration's cameras."""
 
     EXACT = "exact"
-    """Initial assignment from matching source labels; geometry is not yet verified."""
+    """Initial assignment from matching source labels or camera keys; geometry is not yet verified."""
 
     GEOMETRY = "geometry"
     """Assignment passed observation-based geometry fitness checks."""
@@ -80,6 +83,12 @@ class CalibrationBinding:
             for live_id, model in self.by_live_id.items()
             if model is not None
         }
+
+
+def live_camera_key(camera_id: CameraIdString) -> str:
+    """The `camera_key` that a take of skellycam writes for this live `camera_id`."""
+    # shortcut: copy of the camera_key rule of skellycam (specs/recorder.md 6.2), replace with the public function of skellycam when it exists
+    return camera_id + hashlib.sha256(camera_id.encode("utf-8")).hexdigest()[:12]
 
 
 def _unmatched_binding(
@@ -154,7 +163,23 @@ def bind_calibration_to_live_cameras(
             calibration_camera_ids=calibration_camera_ids,
         )
 
-    # ── Pass 2: structured index ──────────────────────────────────────────────────
+    # ── Pass 2: camera_key ────────────────────────────────────────────────────────
+    # A take calibration names cameras by label, not by live id. Distinct live ids give
+    # distinct keys, so a total key match is also injective.
+    calibration_by_key = {cam.camera_key: cam for cam in calibration_cameras if cam.camera_key is not None}
+    if calibration_by_key:
+        live_keys = {live_id: live_camera_key(live_id) for live_id in live_camera_ids}
+        if all(key in calibration_by_key for key in live_keys.values()):
+            return CalibrationBinding(
+                by_live_id={live_id: calibration_by_key[key] for live_id, key in live_keys.items()},
+                kind=CalibrationMatchKind.EXACT,
+                applicable=True,
+                reason="Every live camera matched a calibration camera by camera_key.",
+                live_camera_ids=live_camera_ids,
+                calibration_camera_ids=calibration_camera_ids,
+            )
+
+    # ── Pass 3: structured index ──────────────────────────────────────────────────
     # Rejected outright unless total AND injective AND free of the id-overlap case
     # below. A partial index binding is what silently pairs one camera's images with
     # another camera's intrinsics.

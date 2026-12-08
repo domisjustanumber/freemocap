@@ -1,5 +1,6 @@
 """File labels and declared source associations remain distinct from physical camera identity."""
 
+import json
 from pathlib import Path
 from unittest.mock import patch
 
@@ -40,6 +41,27 @@ def test_declared_sources_override_filename_semantics(tmp_path: Path) -> None:
     try:
         assert group.camera_ids == ["declared"]
         assert group.video_metadata_by_id["declared"].file_path == path
+    finally:
+        group.close()
+
+
+def test_take_manifest_gives_camera_labels_keys_and_group_order(tmp_path: Path) -> None:
+    """A take has no `videos` map; its manifest cameras give the identities, not the file names."""
+    media = tmp_path / "synchronized_videos"
+    media.mkdir()
+    cameras = [("3b2d4f", "3b2d4f0123456789", 1), ("16252b", "16252b8ae4541022", 0)]
+    for label, _, _ in cameras:
+        write_video(path=media / f"take.{label}.avi")
+    (tmp_path / "recording_manifest.json").write_text(json.dumps({
+        "skellyspecs": "recording_manifest",
+        "cameras": [{"camera_key": key, "camera_label": label, "group_position": position,
+                     "video": f"synchronized_videos/take.{label}.avi"} for label, key, position in cameras],
+    }), encoding="utf-8")
+    group = VideoGroupHelper.from_recording_path(recording_path=str(tmp_path))
+    try:
+        assert group.camera_ids == ["16252b", "3b2d4f"]
+        assert [m.camera_key for m in group.video_metadata_by_id.values()] == ["16252b8ae4541022", "3b2d4f0123456789"]
+        assert group.video_metadata_by_id["16252b"].file_path == (media / "take.16252b.avi").resolve()
     finally:
         group.close()
 

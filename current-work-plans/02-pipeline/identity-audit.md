@@ -19,15 +19,15 @@ reported floating-point FPS values.
 |---|---|
 | Recording identity | The complete recording folder name, including dots. Paths locate recordings; they are not physical camera identities. |
 | Capture device labels | SkellyCam device detection/configuration. Labels and indexes are scoped acquisition identifiers, not persistent proof of physical identity. Collisions must surface. |
-| Video file identity | The full filename including extension within its recording/video location. Arbitrary imported names remain valid; no camera ID or index is guessed from a name. |
-| Declared source relationships | SkellyCam `VideoAssociations` and `RecordingInfo` publish/read explicit source-to-file relationships. Duplicate ownership and conflicting declarations fail. |
+| Video file identity | A take of skellycam has a `recording_manifest.json`. The source ID of each video is the `camera_label` of its manifest camera, and the order is `group_position`. A recording with no manifest and no `videos` map uses the full filename including extension within its recording/video location. Arbitrary imported names remain valid; no camera ID or index is guessed from a name ([ADR-3GQR](../../freemocap/decisions/entries/3GQR-a-take-calibration-binds-to-live-cameras-by-camera-key.md)). |
+| Declared source relationships | The `cameras` of the take manifest (`camera_key`, `camera_label`, `group_position`, `video`) declare the sources of a take. SkellyCam `VideoAssociations` and `RecordingInfo` publish/read explicit source-to-file relationships for older recordings. Duplicate ownership and conflicting declarations fail. |
 | Relative file paths | SkellyCam `recording_metadata.py` validates and normalizes declarations and enforces recording containment. Nested Windows/POSIX separators resolve consistently. |
 | Import and synchronization | SkellyCam `VideoCopyPlan` and synchronization producers retain explicit relationships and reject destination collisions before copying. Forward filename formatting is allowed; reverse filename inference is not. |
 | Derived annotations | SkellyCam `VideoDerivation` describes the originating source and frame relationship. A suffix is a display/output name, not evidence of ancestry. |
 | Timing | Declared source timing is preferred; absent timing is inferred from frame order and nominal FPS. Playback media each carry their own timeline; there is no duplicate source-only timestamp map. |
 | Playback inventory and UI | FreeMoCap composes independently loadable resources. An invalid reconstruction cannot suppress viable videos. Raw/annotated media use the same playback machinery. URL segments are escaped and explicit recording parents preserved. |
 | Detector and kinematic computation | SkellyTracker and SkellyForge consume supplied identities. Neither owns video filename parsing or physical camera association policy. Webcam indexes in tracker demos are acquisition choices. |
-| Calibration assignment | Pending geometry work. Existing ID/index binding is an input assumption, not a geometric validation result. |
+| Calibration assignment | Pending geometry work. A take calibration holds the `camera_key` of each camera. The live binding tries the exact ID, then the `camera_key`, then the index ([ADR-3GQR](../../freemocap/decisions/entries/3GQR-a-take-calibration-binds-to-live-cameras-by-camera-key.md)). This binding is an input assumption, not a geometric validation result. |
 
 ## Audit coverage
 

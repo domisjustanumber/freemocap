@@ -51,6 +51,7 @@ def run_anipose_calibration(
     cameras: list[CameraModel] = [
         CameraModel(
             id=camera_id,
+            camera_key=video_meta.camera_key,
             index=camera_index,
             image_size=(video_meta.width, video_meta.height),
             intrinsics=CameraIntrinsics.from_image_size(

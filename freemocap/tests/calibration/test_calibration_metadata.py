@@ -626,6 +626,27 @@ class CalibrationMetadataTests(TestCase):
         np.testing.assert_allclose(loaded.world_position, [-10.0, -20.0, -30.0])
         np.testing.assert_allclose(loaded.world_orientation, np.eye(3))
 
+    def test_take_camera_table_holds_label_key_and_group_position(self) -> None:
+        """A take calibration follows SFF-806 to SFF-808; an imported-video calibration keeps its keys."""
+        take = self.make_result()
+        take.cameras[0] = take.cameras[0].model_copy(
+            update={"id": "16252b", "camera_key": "16252b8ae4541022", "index": 1})
+        with TemporaryDirectory() as directory:
+            take_path, imported_path = Path(directory) / "take.toml", Path(directory) / "imported.toml"
+            take.save_toml(take_path)
+            self.make_result().save_toml(imported_path)
+            table = tomllib.loads(take_path.read_text(encoding="utf-8"))["16252b"]
+            imported_table = tomllib.loads(imported_path.read_text(encoding="utf-8"))["camera"]
+            loaded = CalibrationResult.load_toml(take_path)
+        self.assertEqual(
+            {key: table[key] for key in ("name", "id", "camera_key", "camera_label", "index")},
+            {"name": "16252b", "id": "16252b", "camera_key": "16252b8ae4541022", "camera_label": "16252b",
+             "index": 1},
+        )
+        self.assertEqual(loaded.cameras, take.cameras)
+        self.assertNotIn("camera_key", imported_table)
+        self.assertNotIn("camera_label", imported_table)
+
     def test_file_without_metadata_retains_legacy_defaults(self) -> None:
         source = self.make_result()
         document = CalibrationToml.from_calibration(

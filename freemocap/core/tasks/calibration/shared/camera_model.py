@@ -16,6 +16,7 @@ class CameraModel(BaseModel, TomlMixin):
     model_config = ConfigDict(extra="forbid", arbitrary_types_allowed=True)
 
     id: CameraIdString
+    camera_key: str | None = None  # the take camera_key; None for old recordings and imported videos
     index: CameraIndexInt
     image_size: tuple[int, int]  # (width, height)
     intrinsics: CameraIntrinsics

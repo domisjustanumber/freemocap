@@ -127,6 +127,9 @@ class CameraToml(BaseModel):
 
     name: str
     id: str | None = None
+    # A take calibration: name and id are the camera_label, index is the group_position (SFF-806 to SFF-808).
+    camera_key: str | None = None
+    camera_label: str | None = None
     index: int | None = None
     size: tuple[int, int] = Field(validation_alias=AliasChoices("size", "image_size"))
     matrix: TomlMatrix3
@@ -141,6 +144,8 @@ class CameraToml(BaseModel):
         return cls(
             name=camera.id,
             id=camera.id,
+            camera_key=camera.camera_key,
+            camera_label=None if camera.camera_key is None else camera.id,
             index=camera.index,
             size=camera.image_size,
             matrix=camera.intrinsics.to_camera_matrix().tolist(),
@@ -162,6 +167,7 @@ class CameraToml(BaseModel):
         )
         return CameraModel(
             id=self.name if self.id is None else self.id,
+            camera_key=self.camera_key,
             index=default_index if self.index is None else self.index,
             image_size=self.size,
             intrinsics=intrinsics,

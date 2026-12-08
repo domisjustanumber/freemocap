@@ -41,3 +41,6 @@ result.
 - **Check the live preview with real cameras** ([ADR-783D](entries/783D-live-preview-draws-through-the-shared-tile.md)).
   Not verified `[NV]`: one camera, several cameras, a turned camera, the toggles, a resize, a server restart, and a
   start and stop of real-time processing.
+- **The step of the realtime "Confidence threshold" row is 0.0005**
+  (`src/components/mocap-setup/detector-setting-rows.tsx`). The step is from the time of the old raw scores. The scores
+  now run 0 to 1, and the default is 0.5. The owner decided to leave it for now.

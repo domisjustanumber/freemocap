@@ -1,6 +1,7 @@
 import {configureStore} from "@reduxjs/toolkit";
 import {cameraConfigListenerMiddleware} from "@/store/camera-config-listener";
 import {calibrationSelectionListenerMiddleware} from './calibration-selection-listener';
+import {recordingListListenerMiddleware} from "@/store/recording-list-listener";
 import {persistenceListenerMiddleware} from "@/store/persistence-listener";
 import {legacyExecutionProviderListenerMiddleware} from "@/store/legacy-execution-provider-listener";
 import {cameraSlice} from "@/store/slices/cameras";
@@ -27,6 +28,7 @@ export const store = configureStore({
         getDefaultMiddleware()
             .concat(cameraConfigListenerMiddleware.middleware)
             .concat(calibrationSelectionListenerMiddleware.middleware)
+            .concat(recordingListListenerMiddleware.middleware)
             .concat(persistenceListenerMiddleware.middleware)
             .concat(legacyExecutionProviderListenerMiddleware.middleware),
     reducer: {

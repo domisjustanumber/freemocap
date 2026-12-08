@@ -4,8 +4,12 @@ import {useServer} from '@/services/server/ServerContextProvider';
 import {useTranslation} from 'react-i18next';
 import {useElectronIPC} from '@/services';
 import {DEFAULT_HOST, DEFAULT_PORT, serverUrls} from '@/constants/server-urls';
+import {serverAnswers} from './server-answers';
 import {ExecutableCandidate} from './server-connection-types';
 import {STORAGE_KEYS, loadFromStorage, saveToStorage} from './storage';
+
+// One flag for the app: the sidebar mounts two panels when it is collapsed, and both must not launch.
+let autoLaunchFired = false;
 
 export interface ServerPanelState {
     // server context
@@ -85,7 +89,6 @@ export function useServerPanel(): ServerPanelState {
     const [error, setError] = useState<string | null>(null);
     const [shutdownNotice, setShutdownNotice] = useState<string | null>(null);
 
-    const autoLaunchFiredRef = useRef(false);
     const serverLaunchingRef = useRef(false);
     const serverStoppingRef = useRef(false);
 
@@ -220,7 +223,7 @@ export function useServerPanel(): ServerPanelState {
         if (serverStoppingRef.current) return;
         serverStoppingRef.current = true;
         // Explicitly stopping must not trigger the pending automatic launcher.
-        autoLaunchFiredRef.current = true;
+        autoLaunchFired = true;
         setServerLoading(true);
         setError(null);
         setShutdownNotice(null);
@@ -284,7 +287,7 @@ export function useServerPanel(): ServerPanelState {
     useEffect(() => {
         if (!isElectron || !api) return;
         if (!autoLaunchServer) return;
-        if (autoLaunchFiredRef.current) return;
+        if (autoLaunchFired) return;
         // Wait for the initial candidate load/validation pass to actually
         // complete (not just "not currently loading") before auto-launching —
         // candidatesLoading starts false, so checking it alone races against
@@ -293,10 +296,18 @@ export function useServerPanel(): ServerPanelState {
         if (candidatesLoading) return;
         if (serverRunning || isConnected || serverLoading) return;
 
-        autoLaunchFiredRef.current = true;
-        console.log('Auto-launching server...');
-        startServer();
-    }, [isElectron, api, autoLaunchServer, candidatesInitialized, candidatesLoading, serverRunning, isConnected, serverLoading, startServer]);
+        autoLaunchFired = true;
+        void serverAnswers(serverHost, serverPort).then((answers) => {
+            if (answers) {
+                // A server runs already (the WebSocket is not connected yet). Leave the flag unset.
+                console.log('A server answers on the port; no auto-launch.');
+                autoLaunchFired = false;
+                return;
+            }
+            console.log('Auto-launching server...');
+            startServer();
+        });
+    }, [isElectron, api, autoLaunchServer, candidatesInitialized, candidatesLoading, serverRunning, isConnected, serverLoading, serverHost, serverPort, startServer]);
 
     // ── WebSocket auto-reconnect ──
 

@@ -145,6 +145,6 @@ export function DetectorSettingRows({value, onChange, detectors, providers, cont
 
         {all && rtmw && <SettingRow inactive={inactive} label="Confidence threshold" info={CONFIDENCE_INFO}
             control={<ValueSelector ariaLabel="Confidence threshold" value={value.confidence} min={0} max={1}
-                step={realtime ? 0.0005 : 0.001} unit="" onChange={confidence => onChange({confidence})}/>}/>}
+                step={0.05} unit="" onChange={confidence => onChange({confidence})}/>}/>}
     </>;
 }

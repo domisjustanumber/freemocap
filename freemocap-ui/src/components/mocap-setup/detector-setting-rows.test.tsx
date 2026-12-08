@@ -213,8 +213,8 @@ test('posthoc keeps its promoted detector row and its confidence step', () => {
     assert.equal(posthoc.match(ROW)?.[0], '<div class="setting-row setting-row-promoted">', posthoc);
     assert.equal(realtime.match(ROW)?.[0], '<div class="setting-row">', realtime);
     assert.equal(posthoc.split('setting-row-promoted').length - 1, 1, posthoc);
-    assert.ok(rowLabelled(posthoc, 'Confidence threshold').includes(' step="0.001" '), posthoc);
-    assert.ok(rowLabelled(realtime, 'Confidence threshold').includes(' step="0.0005" '), realtime);
+    assert.ok(rowLabelled(posthoc, 'Confidence threshold').includes(' step="0.05" '), posthoc);
+    assert.ok(rowLabelled(realtime, 'Confidence threshold').includes(' step="0.05" '), realtime);
     assert.deepEqual(optionsOf(rowLabelled(posthoc, 'Skeleton detector')), ['rtmpose', 'mediapipe']);
 });
 

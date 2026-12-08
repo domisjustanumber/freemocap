@@ -1824,6 +1824,23 @@ dev = [
     { name = "pytest", specifier = "==9.2.0" },
     { name = "ruff", specifier = "==0.17.5" },
 ]
+ep-cuda = [
+    { name = "nvidia-cublas", marker = "sys_platform != 'darwin'", specifier = "==13.8.0.4" },
+    { name = "nvidia-cuda-runtime", marker = "sys_platform == 'linux'", specifier = "==13.4.92" },
+    { name = "nvidia-cudnn-cu13", marker = "sys_platform != 'darwin'", specifier = "==9.27.0.42" },
+    { name = "onnxruntime-ep-cuda13", marker = "sys_platform != 'darwin'", specifier = "==0.2.0", index = "https://aiinfra.pkgs.visualstudio.com/PublicPackages/_packaging/onnxruntime-cuda-13/pypi/simple/" },
+]
+ep-gpu-jpeg = [
+    { name = "nvidia-cuda-runtime", marker = "sys_platform != 'darwin'", specifier = "==13.4.92" },
+    { name = "nvidia-nvimgcodec-cu13", marker = "sys_platform != 'darwin'", specifier = "==0.10.0.9" },
+    { name = "nvidia-nvjpeg", marker = "sys_platform != 'darwin'", specifier = "==13.3.2.43" },
+]
+ep-migraphx = [
+    { name = "migraphx-libs", marker = "sys_platform == 'linux'", specifier = "==2.19.0+rocm10.2.0", index = "https://stable.repo.amd.com/rocm/migraphx/whl-next/" },
+    { name = "onnxruntime-ep-migraphx", marker = "sys_platform == 'linux'", specifier = "==1.0.0+rocm10.2.0", index = "https://stable.repo.amd.com/rocm/onnxruntime/whl-next/" },
+]
+ep-openvino = [{ name = "onnxruntime-ep-openvino", marker = "sys_platform != 'darwin'", specifier = "==1.8.1" }]
+ep-trt-rtx = [{ name = "onnxruntime-ep-nv-tensorrt-rtx-cu13", marker = "sys_platform != 'darwin'", specifier = "==0.5.0" }]
 
 [[package]]
 name = "sounddevice"

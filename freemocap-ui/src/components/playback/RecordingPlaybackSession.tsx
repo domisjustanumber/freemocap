@@ -4,9 +4,12 @@ import {fetchPlaybackBundle, selectPlaybackBundle} from '@/store/slices/playback
 import React, {useCallback, useEffect, useState} from 'react';
 import {Footer} from '@/components/ui-components/Footer';
 import ErrorBoundary from '@/components/common/ErrorBoundary';
-import {SyncedVideoPlayer} from '@/components/playback/SyncedVideoPlayer';
 import {PlaybackControls} from '@/components/playback/PlaybackControls';
-import {usePlaybackController} from '@/components/playback/usePlaybackController';
+import type {PlaybackSurface} from '@/components/playback/useTakeController';
+import {PlaybackPanes} from '@/components/playback/PlaybackPanes';
+import {hasTakeBridge} from '@/components/playback/take-route';
+import {serverUrls} from '@/constants/server-urls';
+import {isLocalHost} from '@/services/server/certification-hand-in';
 import {usePlaybackContext} from '@/components/playback/PlaybackContext';
 import {useElectronIPC} from '@/services';
 import {useTranslation} from 'react-i18next';
@@ -89,14 +92,91 @@ const RecordingPlaybackSession: React.FC = () => {
     const reloadManifest = useCallback((): void => {
         if (activeRecordingName) void dispatch(fetchPlaybackBundle({recordingId: activeRecordingName, recordingParentDirectory: activeRecordingBaseDirectory}));
     }, [dispatch, activeRecordingName, activeRecordingBaseDirectory]);
-    const controller = usePlaybackController({
+    const controllerArgs = {
         playbackReady,
         bundle, reloadManifest,
         videos: videoEntries,
         recordingId: activeRecordingName,
         recordingParentDirectory: activeRecordingBaseDirectory,
         onFrameChange,
-    });
+    };
+    // A new recording (a skellycam take) opens in the shared player only in Electron, for the synchronized videos of a
+    // local server; each other case, and a take that does not open, stays on the <video> player (ADR-BDY2).
+    const takeEligible = hasTakeBridge() && selectedSource === 'synchronized' && isLocalHost(serverUrls.getHost());
+
+    const renderBody = (controller: PlaybackSurface, grid: React.ReactNode): React.ReactNode => <>
+
+                        <div className="playback-mode-below-main p-1 flex flex-col flex-1 min-h-0">
+                            {settings.show3dView ? (
+                                <PanelGroup
+                                    key={`main-panels-${resetKey}-${settings.layoutDirection}`}
+                                    direction={settings.layoutDirection}
+                                >
+                                    <Panel defaultSize={60} minSize={20}>
+                                        <div className="playback-mode-video-feed-container br-2 flex flex-col h-full">
+                                            {grid}
+                                        </div>
+                                    </Panel>
+
+                                     <PanelResizeHandle
+                                               className="resizable-component"
+                                               style={{
+                                                 width: "4px",
+                                                 cursor: "col-resize",
+                                                 backgroundColor: "var(--color-surface-active)",
+                                               }}
+                                             />
+
+                                    <Panel defaultSize={40} minSize={10}>
+                                        <div className="h-full">
+                                            <RecordingPlaybackProvider
+                                                recordingId={activeRecordingName}
+                                                recordingParentDirectory={activeRecordingBaseDirectory}
+                                                getRecordingTime={controller.getRecordingTime}
+                                                mediaAvailable={videoEntries.length > 0}
+                                                manifest={controller.manifest}
+                                                reloadManifest={controller.reloadManifest}
+                                                onPlaybackRun={controller.setPlaybackRun}
+                                                onDataReady={onDataReady}
+                                            >
+                                                <ThreeJsCanvas calibration={bundle?.calibration ?? null}/>
+                                            </RecordingPlaybackProvider>
+                                        </div>
+                                    </Panel>
+                                </PanelGroup>
+                            ) : grid}
+                        </div>
+
+                        {controller.error && <p role="alert" className="text-error">{controller.error}</p>}
+                        <PlaybackControls
+                            playbackReady={playbackReady}
+                            isPlaying={controller.isPlaying}
+                            currentTime={controller.currentTime}
+                            duration={controller.duration}
+                            playbackRate={controller.playbackRate}
+                            currentFrame={controller.currentFrame}
+                            seekFrame={controller.seekFrame}
+                            totalFrames={controller.totalFrames}
+                            getCachedFrames={controller.getCachedFrames}
+                            getDisplayFps={controller.getDisplayFps}
+                            fps={controller.fps}
+                            recordingFps={recordingFps}
+                            settings={controller.settings}
+                            onSettingsChange={controller.setSettings}
+                            onPlayPause={controller.handlePlayPause}
+                            onSeekDrag={controller.handleSeekDrag}
+                            onSeekCommit={controller.handleSeekCommit}
+                            onFrameStep={controller.handleFrameStep}
+                            onPlaybackRateChange={controller.handlePlaybackRateChange}
+                            onSeekToStart={controller.handleSeekToStart}
+                            onSeekToEnd={controller.handleSeekToEnd}
+                            isLooping={controller.isLooping}
+                            onToggleLoop={controller.handleToggleLoop}
+                            availableSources={availableSources}
+                            selectedSource={selectedSource}
+                            onSourceChange={setSelectedSource}
+                        />
+    </>;
 
     return (
         <div className="playback-mode-main-container flex flex-col flex-1 min-h-0 pos-rel">
@@ -151,88 +231,8 @@ const RecordingPlaybackSession: React.FC = () => {
                             </div>
                         </details> : null}
                         {folderError && <p role="alert" className="text-error">{folderError}</p>}
-                        <div className="playback-mode-below-main p-1 flex flex-col flex-1 min-h-0">
-                            {settings.show3dView ? (
-                                <PanelGroup
-                                    key={`main-panels-${resetKey}-${settings.layoutDirection}`}
-                                    direction={settings.layoutDirection}
-                                >
-                                    <Panel defaultSize={60} minSize={20}>
-                                        <div className="playback-mode-video-feed-container br-2 flex flex-col h-full">
-                                            <SyncedVideoPlayer
-                                                videos={videoEntries}
-                                                manualColumns={settings.columns}
-                                                resetKey={resetKey}
-                                                controller={controller}
-                                            />
-                                        </div>
-                                    </Panel>
-
-                                     <PanelResizeHandle
-                                               className="resizable-component"
-                                               style={{
-                                                 width: "4px",
-                                                 cursor: "col-resize",
-                                                 backgroundColor: "var(--color-surface-active)",
-                                               }}
-                                             />
-
-                                    <Panel defaultSize={40} minSize={10}>
-                                        <div className="h-full">
-                                            <RecordingPlaybackProvider
-                                                recordingId={activeRecordingName}
-                                                recordingParentDirectory={activeRecordingBaseDirectory}
-                                                getRecordingTime={controller.getRecordingTime}
-                                                mediaAvailable={videoEntries.length > 0}
-                                                manifest={controller.manifest}
-                                                reloadManifest={controller.reloadManifest}
-                                                onPlaybackRun={controller.setPlaybackRun}
-                                                onDataReady={onDataReady}
-                                            >
-                                                <ThreeJsCanvas calibration={bundle?.calibration ?? null}/>
-                                            </RecordingPlaybackProvider>
-                                        </div>
-                                    </Panel>
-                                </PanelGroup>
-                            ) : (
-                                <SyncedVideoPlayer
-                                    videos={videoEntries}
-                                    manualColumns={settings.columns}
-                                    resetKey={resetKey}
-                                    controller={controller}
-                                />
-                            )}
-                        </div>
-
-                        {controller.error && <p role="alert" className="text-error">{controller.error}</p>}
-                        <PlaybackControls
-                            playbackReady={playbackReady}
-                            isPlaying={controller.isPlaying}
-                            currentTime={controller.currentTime}
-                            duration={controller.duration}
-                            playbackRate={controller.playbackRate}
-                            currentFrame={controller.currentFrame}
-                            seekFrame={controller.seekFrame}
-                            totalFrames={controller.totalFrames}
-                            getCachedFrames={controller.getCachedFrames}
-                            getDisplayFps={controller.getDisplayFps}
-                            fps={controller.fps}
-                            recordingFps={recordingFps}
-                            settings={controller.settings}
-                            onSettingsChange={controller.setSettings}
-                            onPlayPause={controller.handlePlayPause}
-                            onSeekDrag={controller.handleSeekDrag}
-                            onSeekCommit={controller.handleSeekCommit}
-                            onFrameStep={controller.handleFrameStep}
-                            onPlaybackRateChange={controller.handlePlaybackRateChange}
-                            onSeekToStart={controller.handleSeekToStart}
-                            onSeekToEnd={controller.handleSeekToEnd}
-                            isLooping={controller.isLooping}
-                            onToggleLoop={controller.handleToggleLoop}
-                            availableSources={availableSources}
-                            selectedSource={selectedSource}
-                            onSourceChange={setSelectedSource}
-                        />
+                        <PlaybackPanes folder={recordingPath} eligible={takeEligible} args={controllerArgs}
+                            manualColumns={settings.columns} resetKey={resetKey} render={renderBody}/>
                     </div>
                 </ErrorBoundary>
             </div>

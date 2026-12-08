@@ -16,6 +16,7 @@ These entries are `accepted`.
 |---|----------|--------|
 | [JDH9](entries/JDH9-certification-dialog-layout-and-owner-texts.md) | Certification button and dialog: place, fixed labels, the owner's texts, view-report pop-up, footer, sending | accepted |
 | [SHP0](entries/SHP0-electron-version-follows-skellycam-ui.md) | freemocap-ui pins the same Electron version as skellycam-ui | accepted |
+| [BDY2](entries/BDY2-new-recordings-open-in-the-shared-player-in-electron.md) | New recordings open in the shared player in Electron; route conditions, fallback note, allowed folders | accepted |
 
 ### Proposed
 

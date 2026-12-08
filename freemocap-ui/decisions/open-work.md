@@ -21,3 +21,11 @@ result.
     the dialog opens again later in the same server session; the dialog anchored 10vh from the top.
 - **Per-check rows in the start-check table.** The table has one row for each package. A row for each check needs
   the server to send the name and state of each check in the `certification` snapshot.
+- **The tile of a take can show the row one later than frame k**
+  ([ADR-BDY2](entries/BDY2-new-recordings-open-in-the-shared-player-in-electron.md)). The shared player selects the
+  image by time, so the image and the frame label of the controls can differ by one row. Solve it in skellycam before
+  overlays come into the playback of a take.
+- **A later privileged scheme of freemocap needs an export from skellycam**
+  ([ADR-BDY2](entries/BDY2-new-recordings-open-in-the-shared-player-in-electron.md)). Electron registers privileged
+  schemes only one time. `registerTakeScheme` of the copy registers the take scheme. A freemocap scheme must go in
+  the same call, so skellycam must export the scheme entry or accept more entries.

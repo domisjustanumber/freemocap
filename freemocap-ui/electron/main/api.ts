@@ -12,6 +12,13 @@ import fs from 'node:fs';
 import {APP_PATHS} from './app-paths';
 import {getBaseDataFolder, setBaseDataFolder, resetBaseDataFolder} from './base-folder';
 import {openPipelineMetricsWindow} from './services/pipeline-metrics-window';
+import type {TakeHandler} from '../../src/player/main/take-scheme.ts';
+
+// The take handler of the shared player allows each folder that the user picks in the dialog
+let takeHandler: TakeHandler | null = null;
+export function setTakeHandler(handler: TakeHandler): void {
+    takeHandler = handler;
+}
 
 const { autoUpdater } = pkg;
 
@@ -192,7 +199,10 @@ export const api = t.router({
                     properties: ['openDirectory'],
                     ...(defaultPath ? { defaultPath } : {}),
                 });
-                return result.canceled ? null : result.filePaths[0];
+                if (result.canceled) return null;
+                // a pick that cannot be resolved only stays outside the allowed folders
+                await takeHandler?.recordPick(result.filePaths[0]).catch(() => undefined);
+                return result.filePaths[0];
             }),
 
         openFolder: t.procedure
@@ -482,7 +492,7 @@ export const api = t.router({
                         logoPath = APP_PATHS.FREEMOCAP_LOGO_PNG_SHARED_PATH;
                     } else if (fs.existsSync(APP_PATHS.FREEMOCAP_LOGO_PNG_RESOURCES_PATH)) {
                         logoPath = APP_PATHS.FREEMOCAP_LOGO_PNG_RESOURCES_PATH;
-                    } 
+                    }
 
 
                     if (!logoPath) {

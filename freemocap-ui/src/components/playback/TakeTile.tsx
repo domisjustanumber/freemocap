@@ -1,0 +1,81 @@
+// The tiles of a take in the shared player (ADR-BDY2): the same grid and zoom as the <video> tiles. The tile draws
+// the camera label itself, so there is no filename badge.
+import React, {useEffect, useMemo, useRef} from 'react';
+import ReactGridLayout, {noCompactor} from 'react-grid-layout';
+import 'react-grid-layout/css/styles.css';
+import 'react-resizable/css/styles.css';
+import {useTranslation} from 'react-i18next';
+import {Tile} from '@/player/index.ts';
+import type {TakePlayer, TileUpdate} from '@/player/index.ts';
+import {useGridLayout} from '@/hooks/useGridLayout';
+import {useZoomTransform} from '@/hooks/useZoomTransform';
+import type {TakeController} from './useTakeController';
+
+interface TakeTileProps {
+    player: TakePlayer;
+    camera: number;
+    label: string;
+    onDrawn: (camera: number) => void;
+}
+
+export const TakeTile: React.FC<TakeTileProps> = ({player, camera, label, onDrawn}) => {
+    const containerRef = useRef<HTMLDivElement>(null);
+    const canvasRef = useRef<HTMLCanvasElement>(null);
+    const {zoomWrapperStyle, cursor, containerHandlers} = useZoomTransform(containerRef);
+
+    useEffect(() => {
+        const tile = new Tile(canvasRef.current!);
+        const update = tile.update.bind(tile);
+        // ready: a first image, or a mark or black where the camera has no image to show
+        tile.update = async (u: TileUpdate) => {
+            const result = await update(u);
+            if (result === 'drawn' && (u.jpeg || u.mark || u.blank)) onDrawn(camera);
+            return result;
+        };
+        const detach = player.attachTile(camera, tile);
+        return () => {detach(); tile.close();};
+    }, [player, camera, onDrawn]);
+
+    return (
+        <div ref={containerRef} className="w-full h-full overflow-hidden pos-rel" style={{backgroundColor: 'var(--color-bg-primary)', cursor}} {...containerHandlers}>
+            <div style={zoomWrapperStyle}>
+                <canvas ref={canvasRef} data-camera-label={label} className="w-full h-full block"/>
+            </div>
+        </div>
+    );
+};
+
+interface TakeGridProps {
+    player: TakePlayer;
+    controller: TakeController;
+    manualColumns: number | null;
+    resetKey: number;
+}
+
+export const TakeGrid: React.FC<TakeGridProps> = ({player, controller, manualColumns, resetKey}) => {
+    const {t} = useTranslation();
+    // the cameras of a take do not change after the open
+    const cameras = useMemo(() => player.state.cameras, [player]);
+    const ids = useMemo(() => cameras.map(c => c.name), [cameras]);
+    const {containerRef, width, layout, gridHandlers, gridConfig} = useGridLayout({
+        itemIds: ids, margin: [2, 2], manualColumns, resetKey, measureParent: true,
+    });
+
+    return (
+        <div ref={containerRef} data-testid="take-grid" className="br-2 pos-rel overflow-hidden w-full h-full">
+            <ReactGridLayout width={width} layout={layout} gridConfig={gridConfig} dragConfig={{enabled: true}}
+                resizeConfig={{enabled: true}} compactor={noCompactor} {...gridHandlers}>
+                {cameras.map((c, i) => (
+                    <div key={c.name} className="video-feed-tile overflow-hidden br-1">
+                        <TakeTile player={player} camera={i} label={c.label} onDrawn={controller.tileDrawn}/>
+                    </div>
+                ))}
+            </ReactGridLayout>
+            {!controller.allReady && (
+                <div className="pos-abs bottom-0 left-0 right-0 z-10 text-center">
+                    <p className="text sm m-0">{t('loadingVideos', {ready: controller.videosReady, total: cameras.length})}</p>
+                </div>
+            )}
+        </div>
+    );
+};

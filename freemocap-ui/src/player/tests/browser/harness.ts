@@ -43,8 +43,11 @@ export async function launch(recordings: string, pageName: 'harness' | 'host' | 
         await Promise.all([...document.fonts].filter(face => /inter/i.test(face.family)).map(face => face.load().catch(() => null)));
         await document.fonts.ready;
     });
-    const inner = await page.evaluate(() => [innerWidth, innerHeight]);
-    console.log(`harness ${pageName} window at start: requestAnimationFrame ${await rafRate(page)}/s, inner size ${inner.join(' x ')}`);
+    // The rate costs 0.5 s per launch: logged only on request (HARNESS_RAF_LOG=1), and at the end of a failed test.
+    if (process.env.HARNESS_RAF_LOG === '1') {
+        const inner = await page.evaluate(() => [innerWidth, innerHeight]);
+        console.log(`harness ${pageName} window at start: requestAnimationFrame ${await rafRate(page)}/s, inner size ${inner.join(' x ')}`);
+    }
     return {app, page};
 }
 
@@ -60,7 +63,7 @@ export const rafRate = (page: Page) => page.evaluate(() => new Promise<number>(r
 
 export function harnessTest(pageName: 'harness' | 'host') {
     return base.extend<{harness: Harness}>({
-        harness: async ({}, use) => {
+        harness: async ({}, use, testInfo) => {
             const root = mkdtempSync(path.join(os.tmpdir(), 'skellycam-player-e2e-'));
             const recordings = path.join(root, 'skellycam_data', 'recordings');
             let {app, page} = await launch(recordings, pageName);
@@ -85,7 +88,8 @@ export function harnessTest(pageName: 'harness' | 'host') {
             try {
                 await use(h);
             } finally {
-                console.log(`harness ${pageName} window at the end: requestAnimationFrame ${await rafRate(page)}/s`);
+                if (testInfo.status !== testInfo.expectedStatus || process.env.HARNESS_RAF_LOG === '1')
+                    console.log(`harness ${pageName} window at the end: requestAnimationFrame ${await rafRate(page)}/s`);
                 await app.close();
                 rmSync(root, {recursive: true, force: true});
             }

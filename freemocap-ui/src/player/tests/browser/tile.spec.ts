@@ -117,6 +117,73 @@ test('T-PLAY-45 Tile alone: no new image, the eight states, a rate text, flagged
     await assertImage(h, 'p', 3, 42);
 });
 
+test('T-PLAY-105 the draw callback at devicePixelRatio 2: rotated and letterboxed, clipped, under the text boxes', async ({harness: h}) => {
+    const MAGENTA: Rgb = [255, 0, 255];
+    const tag = (data: unknown) => (data as {tag?: string} | undefined)?.tag;
+    const seenTags = async () => (await h.page.evaluate(() => window.harness.drawSeen('d'))).map(s => tag(s.data));
+    const update = (u: Parameters<typeof wire>[0]) => h.page.evaluate(w => window.harness.updateTile('d', w), wire({rotationCwDeg: 90, ...u}));
+    await h.page.evaluate(() => window.harness.setDevicePixelRatio(2));
+    // a 320 x 320 CSS canvas: 640 x 640 device pixels; the upright image is 128 x 256, shown 320 x 640 at x 160
+    await h.page.evaluate(() => window.harness.makeDrawTile('d', 320, 320));
+
+    // stored image point (100, 80) is upright point (128 - 80, 100) = (48, 100) for a rotation of 90
+    expect(await update({jpeg: barcodeJpeg(1, 10), drawData: {tag: 'small', rects: [[45, 97, 6, 6]]}})).toBe('drawn');
+    expect(await h.page.evaluate(() => window.harness.canvasSize('d'))).toEqual([640, 640]);
+    expect((await h.page.evaluate(() => window.harness.drawSeen('d'))).at(-1)).toMatchObject({width: 128, height: 256, row: null});
+    const at = (x: number, y: number) => h.page.evaluate(([px, py]) => window.harness.imagePixel('d', px, py), [x, y]);
+    expect(near(await at(100, 80), MAGENTA), 'the rectangle of the host on its image point').toBe(true);
+    expect(near(await at(110, 80), MAGENTA), 'an image point beside the rectangle').toBe(false);
+    expect(near(await at(100, 70), MAGENTA), 'an image point above the rectangle').toBe(false);
+
+    // a rectangle larger than the image: the letterbox stays black, the image is covered
+    expect(await update({jpeg: barcodeJpeg(1, 11), drawData: {tag: 'big', rects: [[-100, -100, 400, 500]]}})).toBe('drawn');
+    const pixel = (x: number, y: number) => h.page.evaluate(([px, py]) => window.harness.pixel('d', px, py), [x, y]);
+    for (const [x, y] of [[80, 320], [158, 20], [482, 620], [600, 320]]) expect(await pixel(x, y), `letterbox ${x}, ${y}`).toEqual([0, 0, 0]);
+    expect(near(await pixel(320, 100), MAGENTA), 'the image under the large rectangle').toBe(true);
+
+    // a flagged frame keeps the image and its data; the mark box (in the middle) is on top of the overlay: a pixel of
+    // its top padding is the box colour rgba(0, 0, 0, 0.75) over magenta
+    expect(await update({jpeg: null, mark: {kind: 'flagged'}})).toBe('drawn');
+    expect((await seenTags()).at(-1), 'the flagged frame draws the data of the kept image').toBe('big');
+    expect(near(await pixel(320, 302), [64, 0, 64]), `the text box over the overlay: ${await pixel(320, 302)}`).toBe(true);
+
+    // two updates with no wait: the data of the superseded update is never seen
+    const both = await h.page.evaluate(([a, b]) => window.harness.updateTwice('d', a as never, b as never),
+        [wire({jpeg: barcodeJpeg(1, 12), rotationCwDeg: 90, drawData: {tag: 'superseded'}}), wire({jpeg: barcodeJpeg(1, 13), rotationCwDeg: 90, drawData: {tag: 'newest'}})] as const);
+    expect(both).toEqual(['superseded', 'drawn']);
+    expect(await seenTags()).not.toContain('superseded');
+    expect((await seenTags()).at(-1)).toBe('newest');
+
+    // a resize draws again with the data of the kept image
+    const count = (await seenTags()).length;
+    expect(await h.page.evaluate(() => window.harness.resizeTile('d', 400))).toBe(800);
+    expect((await seenTags()).length).toBeGreaterThan(count);
+    expect((await seenTags()).at(-1)).toBe('newest');
+
+    // a callback that throws, one that throws after its own save() and clip(), and one that returns with a save()
+    // open: the image and the text boxes still draw, in that frame and the next. The state box is in the letterbox
+    // (800 x 640 now: the image is at x 240 to 560); the mark box in the middle would cover the turned barcode.
+    const stateBox = () => h.page.evaluate(() => window.harness.brightest('d', 72, 16, 160, 40));
+    for (const mode of ['throw', 'throwAfterSave', 'extraSave'] as const) {
+        await h.page.evaluate(m => window.harness.setDrawMode('d', m), mode);
+        expect(await update({jpeg: barcodeJpeg(1, 14), drawData: {tag: 'thrown'}, cameraState: 'checking'})).toBe('drawn');
+        await assertImage(h, 'd', 1, 14);
+        // the tile sets its overlay texts in the draw of the text boxes, after the callback
+        expect((await h.page.evaluate(() => window.harness.overlay('d'))).overlay.state, `${mode}: the text boxes draw`).toBe('Checking');
+        expect(await stateBox(), `${mode}: the state box in the letterbox, not clipped`).toBeGreaterThan(150);
+        // the next frame: no state, so the black fill must clear the letterbox; then a state again
+        expect(await update({jpeg: barcodeJpeg(1, 15), cameraState: null})).toBe('drawn');
+        expect(await stateBox(), `${mode}: the next frame clears the letterbox`).toBe(0);
+        expect(await update({jpeg: barcodeJpeg(1, 16), cameraState: 'waiting'})).toBe('drawn');
+        expect(await stateBox(), `${mode}: the state box of the next frame`).toBeGreaterThan(150);
+        await assertImage(h, 'd', 1, 16);
+    }
+    await h.page.evaluate(() => window.harness.setDrawMode('d', 'draw'));
+    expect(await update({jpeg: barcodeJpeg(1, 15), drawData: {tag: 'after', rects: [[45, 97, 6, 6]]}})).toBe('drawn');
+    await assertImage(h, 'd', 1, 15);
+    expect(near(await at(100, 80), MAGENTA), 'the callback draws again after the throw').toBe(true);
+});
+
 // T-TIM-25 and T-TIM-26: the decode and draw timing of the tile (specs/capture-timings.md 7, 10.2). The page has
 // one TileTimings on a fake clock: each read moves it 0.25 ms, and the decode seam moves it 2.5 ms more.
 type Summary = {source: string; camera_group_id: string | null; camera_id: string; clock: string; seq: number;

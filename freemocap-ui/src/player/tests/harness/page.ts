@@ -4,7 +4,7 @@ import {canvasPoint, readTile} from '../fixtures/barcode.ts';
 import type {Rgb, TileReading} from '../fixtures/barcode.ts';
 import {runTakeFilesChecks} from '../fixtures/take-files-checks.ts';
 import {makeBench} from './bench.ts';
-import type {PlayerEvent, TakePlayer, TileUpdate} from '../../index.ts';
+import type {PlayerEvent, TakePlayer, TileDrawInfo, TileUpdate} from '../../index.ts';
 import type {TakeFiles} from '../../files/take-files.ts';
 
 type TileModule = typeof import('../../tile/tile.ts');
@@ -26,6 +26,8 @@ const fromBase64 = (s: string) => Uint8Array.from(atob(s), c => c.charCodeAt(0))
 const toBase64 = (b: Uint8Array) => btoa(Array.from(b, c => String.fromCharCode(c)).join(''));
 
 const tiles = new Map<string, {tile: TileObject; canvas: HTMLCanvasElement; rotation: number}>();
+type DrawMode = 'draw' | 'throw' | 'throwAfterSave' | 'extraSave';
+const drawTiles = new Map<string, {seen: Omit<TileDrawInfo, 'label'>[]; mode: DrawMode}>();
 let player: TakePlayer | null = null;
 let playerCanvases: HTMLCanvasElement[] = [];
 let playerTiles: TileObject[] = [];
@@ -78,6 +80,56 @@ const harness = {
         const {Tile} = await tileModule();
         const canvas = makeCanvas(width, height);
         tiles.set(id, {tile: new Tile(canvas), canvas, rotation: 0});
+    },
+
+    /** T-PLAY-105: a tile whose draw callback records each info and fills the rectangles `rects` of its data in
+     * magenta (mode `draw`). Mode `throw` throws at once; `throwAfterSave` does save(), clips to a small rectangle and
+     * throws; `extraSave` does the same and returns (specs/player.md 8.3). */
+    async makeDrawTile(id: string, width: number, height: number): Promise<void> {
+        const {Tile} = await tileModule();
+        const canvas = makeCanvas(width, height);
+        const record = {seen: [] as Omit<TileDrawInfo, 'label'>[], mode: 'draw' as DrawMode};
+        drawTiles.set(id, record);
+        const draw = (ctx: CanvasRenderingContext2D, info: TileDrawInfo) => {
+            record.seen.push({data: info.data, width: info.width, height: info.height, row: info.row});
+            if (record.mode === 'throw') throw new Error('test overlay fault');
+            if (record.mode !== 'draw') {
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(0, 0, 4, 4);
+                ctx.clip();
+                ctx.globalAlpha = 0.1;
+                if (record.mode === 'throwAfterSave') throw new Error('test overlay fault after save');
+                return;
+            }
+            ctx.fillStyle = 'rgb(255, 0, 255)';
+            for (const [x, y, w, h] of (info.data as {rects?: number[][]} | undefined)?.rects ?? []) ctx.fillRect(x, y, w, h);
+        };
+        tiles.set(id, {tile: new Tile(canvas, {draw}), canvas, rotation: 0});
+    },
+
+    drawSeen: (id: string) => drawTiles.get(id)!.seen,
+
+    setDrawMode(id: string, mode: DrawMode): void {
+        drawTiles.get(id)!.mode = mode;
+    },
+
+    /** The largest channel value of the canvas pixels in the rectangle: a text glyph is bright, a box on black is not. */
+    brightest(id: string, x: number, y: number, w: number, h: number): number {
+        const d = tiles.get(id)!.canvas.getContext('2d')!.getImageData(x, y, w, h).data;
+        let max = 0;
+        for (let i = 0; i < d.length; i += 4) max = Math.max(max, d[i], d[i + 1], d[i + 2]);
+        return max;
+    },
+
+    /** The ratio of the page for the tiles made after this call (the tile reads it at each draw). */
+    setDevicePixelRatio(ratio: number): void {
+        Object.defineProperty(window, 'devicePixelRatio', {configurable: true, value: ratio});
+    },
+
+    canvasSize(id: string): [number, number] {
+        const {canvas} = tiles.get(id)!;
+        return [canvas.width, canvas.height];
     },
 
     /** A tile on the fake clock, with the timing handle of `cameraId` (group 'g1'), or with no handle when null. */

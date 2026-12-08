@@ -157,16 +157,27 @@ export function testDecoder(built: BuiltTake | null, delayMs: () => number = () 
     };
 }
 
-/** A canvas double for `Tile` under Node: the 2D context records each call. */
+/** A canvas double for `Tile` under Node: the 2D context records each call. `save` and `restore` keep a stack of the
+ * set properties, `clip` sets `__clipped` in the state; `depth()` is the stack depth, and `clippedTexts` holds the
+ * texts that `fillText` drew while a clip was active. */
 export function fakeCanvas(width = 640, height = 320) {
     const calls: [string, unknown[]][] = [];
     const state: Record<string | symbol, unknown> = {};
+    const stack: Record<string | symbol, unknown>[] = [];
+    const clippedTexts: unknown[] = [];
     const ctx = new Proxy(state, {
         get(target, prop) {
             if (prop in target) return target[prop];
             return (...args: unknown[]) => {
                 calls.push([String(prop), args]);
                 if (prop === 'measureText') return {width: String(args[0]).length * 7};
+                if (prop === 'save') stack.push({...target});
+                if (prop === 'restore' && stack.length) {
+                    for (const k of Reflect.ownKeys(target)) delete target[k];
+                    Object.assign(target, stack.pop());
+                }
+                if (prop === 'clip') target.__clipped = true;
+                if (prop === 'fillText' && target.__clipped) clippedTexts.push(args[0]);
                 return undefined;
             };
         },
@@ -180,7 +191,8 @@ export function fakeCanvas(width = 640, height = 320) {
         getContext: () => ctx,
         addEventListener() {}, removeEventListener() {},
     };
-    return {canvas: canvas as unknown as HTMLCanvasElement, calls, drawn: () => calls.filter(c => c[0] === 'drawImage').map(c => c[1][0] as TestImage)};
+    return {canvas: canvas as unknown as HTMLCanvasElement, calls, drawn: () => calls.filter(c => c[0] === 'drawImage').map(c => c[1][0] as TestImage),
+        depth: () => stack.length, clippedTexts};
 }
 
 /** Wait until no read is in flight and the event loop is quiet. */

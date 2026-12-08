@@ -41,7 +41,23 @@ export interface TileUpdate {
     image?: DecodedImage;
     blank?: boolean;
     receivedAtMs?: number; // the stamp of PreviewTiles.receive: the start of receive_to_draw (capture-timings.md 7)
+    row?: number | null;   // the camera-file row of the image; the player gives it (specs/player.md 7.3)
+    drawData?: unknown;    // the data of the host for its draw callback; it belongs to the image of this update (8.3)
 }
+
+/** What the draw callback of a host gets (specs/player.md 8.3). */
+export interface TileDrawInfo {
+    width: number;            // the shown image, upright (after the rotation), in decoded image pixels
+    height: number;
+    data: unknown;            // `drawData` of the update that gave the shown image
+    label: TileLabel | null;  // the label of the newest update when the image has a row (the player); else null
+    row: number | null;       // the camera-file row of the image (the player); else null
+}
+
+/** The overlay of a host, drawn in upright image pixels on the image, under the text boxes (8.3). It must be
+ * synchronous, and it must not resize the canvas, keep the context, or change the transform or the clip outside a
+ * save() and restore() pair of its own. */
+export type TileDraw = (ctx: CanvasRenderingContext2D, info: TileDrawInfo) => void;
 
 /** The texts of the overlay; `{reason}` and `{frame}` are replaced. `time_title` is the canvas title. */
 export type TileTexts = Record<TileMark['kind'] | CameraStateName | 'time_title', string>;
@@ -50,6 +66,7 @@ export interface TileOptions {
     showLabel: boolean;
     timeFormat: 'seconds' | 'timecode';
     texts: TileTexts;
+    draw?: TileDraw;
 }
 
 export interface TileOverlay {
@@ -78,6 +95,8 @@ const font = (px: number) => `500 ${px}px "Inter Variable", sans-serif`;
 const INSET = 4;     // the buttons are 4 px from the edges (p-1)
 const BUTTON = 28;   // the X at the top left and the settings button at the top right (icon-size-28)
 const SIDE = INSET + BUTTON + INSET;   // 36: the top texts start and end beside the buttons
+const HOST_MARK = -7.25;   // lineDashOffset of the state of the tile around the draw callback of a host (8.3)
+const MAX_UNWIND = 1024;   // the most restore() calls after the callback: saves that the host left open, and the tile's
 
 /** ImageDecoder, with the EXIF orientation undone: the tile shows the stored pixels (8.1). */
 export async function decodeJpeg(jpeg: Uint8Array): Promise<DecodedImage> {
@@ -106,6 +125,9 @@ export class Tile {
     #options: TileOptions;
     #image: DecodedImage | null = null;
     #rotation = 0;
+    #drawData: unknown;           // drawData and row of the update that gave #image (8.3)
+    #row: number | null = null;
+    #drawFailed: TileDraw | null = null;   // the last callback that threw: one report for each callback
     #last: Pick<TileUpdate, 'label' | 'rateText' | 'cameraState' | 'mark'> = {label: null, rateText: null, cameraState: null, mark: null};
     #seq = 0;
     #decoding = false;
@@ -138,7 +160,7 @@ export class Tile {
         const seq = ++this.#seq;
         this.#dropPending();
         if (u.jpeg === null || u.image || u.blank) {
-            if (u.blank || u.image) this.#setImage(u.image ?? null, u.rotationCwDeg);
+            if (u.blank || u.image) this.#setImage(u.image ?? null, u.rotationCwDeg, u);
             this.#apply(u, !!u.image);
             return Promise.resolve('drawn');
         }
@@ -180,7 +202,7 @@ export class Tile {
                 p.resolve('superseded');
             } else {
                 // a JPEG that does not decode keeps the last image
-                if (image) this.#setImage(image, p.u.rotationCwDeg);
+                if (image) this.#setImage(image, p.u.rotationCwDeg, p.u);
                 this.#apply(p.u, image !== null);
                 p.resolve('drawn');
             }
@@ -189,10 +211,12 @@ export class Tile {
         this.#decode(p.u.jpeg!).then(done, () => done(null));
     }
 
-    #setImage(image: DecodedImage | null, rotation: number): void {
+    #setImage(image: DecodedImage | null, rotation: number, u?: TileUpdate): void {
         if (this.#image !== image) this.#image?.close();
         this.#image = image;
         this.#rotation = rotation;
+        this.#drawData = image ? u?.drawData : undefined;
+        this.#row = image ? u?.row ?? null : null;
     }
 
     /** `newImage`: the update set a new decoded image, so its draw is a `ui_draw` sample (capture-timings.md 7). */
@@ -233,9 +257,32 @@ export class Tile {
             ctx.translate(w / 2, h / 2);
             ctx.rotate((this.#rotation * Math.PI) / 180);
             ctx.drawImage(img as unknown as CanvasImageSource, (-iw * scale) / 2, (-ih * scale) / 2, iw * scale, ih * scale);
+            if (this.#options.draw) this.#drawHost(ctx, this.#options.draw, turned ? ih : iw, turned ? iw : ih, scale, w, h);
             ctx.setTransform(1, 0, 0, 1, 0, 0);
         }
         this.#drawOverlay(ctx, w, h, dpr);
+    }
+
+    /** The callback of the host on the upright image: (0, 0)-(width, height) is the image as it shows, clipped (8.3). */
+    #drawHost(ctx: CanvasRenderingContext2D, draw: TileDraw, width: number, height: number, scale: number, w: number, h: number): void {
+        // the mark of the state of the tile: the unwind below finds it also when the host left a save() open (a throw
+        // between its save and restore) or did one restore() too many. The tile draws no dashed line.
+        ctx.lineDashOffset = HOST_MARK;
+        ctx.save();
+        ctx.lineDashOffset = 0;
+        try {
+            ctx.setTransform(scale, 0, 0, scale, (w - width * scale) / 2, (h - height * scale) / 2);
+            ctx.beginPath();
+            ctx.rect(0, 0, width, height);
+            ctx.clip();
+            ctx.beginPath();   // the clip rectangle is not the path of the host
+            draw(ctx, {width, height, data: this.#drawData, label: this.#row === null ? null : this.#last.label, row: this.#row});
+        } catch (e) {
+            if (this.#drawFailed !== draw) console.error('tile: the draw callback of the host failed', e);
+            this.#drawFailed = draw;
+        } finally {
+            for (let i = 0; i < MAX_UNWIND && ctx.lineDashOffset !== HOST_MARK; i++) ctx.restore();
+        }
     }
 
     #drawOverlay(ctx: CanvasRenderingContext2D, w: number, h: number, dpr: number): void {

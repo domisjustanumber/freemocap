@@ -330,7 +330,7 @@ class Player implements TakePlayer {
         const blank = row === null && s.shownRow !== null;
         s.shownRow = row;
         void s.tile!.update({
-            jpeg: entry ? entry.jpeg : null, image: entry?.image, blank: blank || undefined,
+            jpeg: entry ? entry.jpeg : null, image: entry?.image, blank: blank || undefined, row,
             rotationCwDeg: s.cam.info.rotation, rateText: null, cameraState: null, mark,
             label: {
                 frame: this.#frame, frameDigits: String(this.#K).length, camera: s.cam.info.label,

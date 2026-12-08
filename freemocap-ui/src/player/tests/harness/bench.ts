@@ -1,10 +1,13 @@
-// The page side of the benchmarks T-PLAY-65 to T-PLAY-70 (specs/player.md sections 11.3 and 12). The
+// The page side of the benchmarks T-PLAY-65 to T-PLAY-70 and T-PLAY-106 (specs/player.md sections 11.3 and 12). The
 // JPEGs come from the JPEG encoder of Chromium: a smooth noise pattern with the barcode of the fixtures,
 // about 190 kB at 1080p [agent 33].
 import {canvasPoint, readTile} from '../fixtures/barcode.ts';
 import type {Rgb} from '../fixtures/barcode.ts';
 import {barcodeBits, BARCODE_Y, CELL, IMAGE_HEIGHT, IMAGE_WIDTH} from '../fixtures/jpeg.ts';
-import type {TakePlayer} from '../../index.ts';
+import type {TakePlayer, Tile, TileDraw, TileTimings} from '../../index.ts';
+import {frameData, freemocapSkeletonDraw} from '../bench/freemocap/freemocap-skeleton-draw.ts';
+import type {SkeletonTileData} from '../bench/freemocap/freemocap-skeleton-draw.ts';
+import {syntheticSkeleton} from '../bench/freemocap/synthetic-skeleton.ts';
 
 const toBase64 = (b: Uint8Array) => {
     let s = '';
@@ -33,6 +36,10 @@ export function makeBench(ctx: BenchContext) {
     // stopped (2026-11-19, Windows test machine). So the reader copies the barcode row of the tile into a
     // scratch canvas and reads the copy (no change of the play rate in the same test), and the play
     // benchmarks use the observer outside the page. Only `position` of the reading is valid.
+    let overlay: {
+        tiles: {tile: Tile; jpegs: Uint8Array[]; busy: boolean; drawn: number}[]; frames: SkeletonTileData[]; timings: TileTimings;
+        callbackMs: number[]; state: {measuring: boolean}; draw: TileDraw; timer?: ReturnType<typeof setInterval>; from?: number;
+    } | null = null;   // T-PLAY-106
     const scratch = document.createElement('canvas');
     const sg = scratch.getContext('2d', {willReadFrequently: true})!;
     const read = (i: number) => {
@@ -203,6 +210,94 @@ export function makeBench(ctx: BenchContext) {
             const end = performance.now();
             return {refreshes, refreshesPerSecond: refreshes / ((end - start) / 1000 - warmupSeconds),
                 from: performance.timeOrigin + start + warmupSeconds * 1000, to: performance.timeOrigin + end};
+        },
+
+        /** T-PLAY-106: `n` tiles of 512 x 256 CSS px, each with 60 JPEGs of `width` x `height`, the FreeMoCap skeleton
+         * callback and its 300 frames (made before any timing, as freemocap-skeleton-draw.ts asks). */
+        async overlaySetup(n: number, width: number, height: number) {
+            const {Tile, TileTimings} = await import('../../index.ts');
+            const box = document.getElementById('tiles')!;
+            box.replaceChildren();
+            box.style.cssText = 'display:flex;flex-wrap:wrap;width:2080px';
+            const skeleton = syntheticSkeleton();
+            const frames = skeleton.frames.map((_, i) => frameData(skeleton, i));
+            const timings = new TileTimings();
+            const callbackMs: number[] = [];
+            const state = {measuring: false};
+            const draw: TileDraw = (g, info) => {
+                const t0 = performance.now();
+                freemocapSkeletonDraw(g, info);
+                if (state.measuring) callbackMs.push(performance.now() - t0);
+            };
+            const canvas = new OffscreenCanvas(width, height);
+            const tiles = [];
+            for (let c = 0; c < n; c++) {
+                let amplitude = 24;
+                for (let i = 0; i < 8; i++) {
+                    const size = (await encode(canvas, c, 0, amplitude, 1)).length;
+                    if (Math.abs(size - 190_000) < 19_000) break;
+                    amplitude *= Math.sqrt(190_000 / size);
+                }
+                const jpegs: Uint8Array[] = [];
+                for (let p = 0; p < 60; p++) jpegs.push(await encode(canvas, c, p, amplitude, p + 1));
+                const el = document.createElement('canvas');
+                el.style.cssText = 'display:block;margin:4px;width:512px;height:256px';
+                box.append(el);
+                tiles.push({tile: new Tile(el, {}, {timing: timings.handle(`b${c + 1}`, null)}), jpegs, busy: false, drawn: 0});
+            }
+            overlay = {tiles, frames, timings, callbackMs, state, draw};
+            return {tiles: n, meanBytes: tiles.reduce((a, t) => a + t.jpegs.reduce((b, j) => b + j.length, 0), 0) / (n * 60)};
+        },
+
+        /** T-PLAY-106: feed each tile at `fps` with one update in flight (a tick that finds the tile busy sends
+         * nothing, as the newest pending of the preview), with or without the callback and the drawData of each
+         * frame. The measurement window is from `measureStart()` to `overlayStop()`. */
+        overlayStart(fps: number, withCallback: boolean) {
+            const o = overlay!;
+            for (const t of o.tiles) {
+                t.tile.setOptions({draw: withCallback ? o.draw : undefined});
+                t.drawn = 0;
+            }
+            let k = 0;
+            o.timer = setInterval(() => {
+                k++;
+                for (const t of o.tiles) {
+                    if (t.busy) continue;
+                    t.busy = true;
+                    void t.tile.update({jpeg: t.jpegs[k % 60], rotationCwDeg: 0, label: null, rateText: null, cameraState: null, mark: null,
+                        drawData: withCallback ? o.frames[k % o.frames.length] : undefined}).then(r => {
+                        t.busy = false;
+                        if (r === 'drawn' && o.state.measuring) t.drawn++;
+                    });
+                }
+            }, 1000 / fps);
+        },
+
+        measureStart() {
+            const o = overlay!;
+            o.timings.on = true;
+            o.timings.takeSummaries();   // the summaries start at the measurement
+            o.callbackMs.length = 0;
+            o.state.measuring = true;
+            o.from = performance.now();
+        },
+
+        overlayStop() {
+            const o = overlay!;
+            const seconds = (performance.now() - o.from!) / 1000;
+            o.state.measuring = false;
+            clearInterval(o.timer);
+            o.timings.on = false;
+            const summaries = o.timings.takeSummaries();
+            const ms = o.callbackMs;
+            const step = (id: string) => summaries.map(s => ({p50: s.steps[id]?.p50_ms, p95: s.steps[id]?.p95_ms, max: s.steps[id]?.max_ms, n: s.steps[id]?.n}));
+            return {
+                seconds, drawn: o.tiles.map(t => t.drawn),
+                callback: ms.length ? {count: ms.length, p50: percentile(ms, 50), p95: percentile(ms, 95), max: Math.max(...ms),
+                    share: ms.reduce((a, b) => a + b, 0) / 1000 / seconds} : null,
+                // the newest 512 samples of each tile; ui_draw holds the callback (capture-timings.md 7)
+                uiDraw: step('ui_draw'), uiJpegDecode: step('ui_jpeg_decode'),
+            };
         },
 
         /** T-PLAY-67: seeks; the time from seekFrame to the draw of every tile. It polls with a task loop, not

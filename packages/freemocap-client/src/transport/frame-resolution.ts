@@ -264,6 +264,8 @@ export class FrameResolver {
                         cameraId: c.camera_id,
                         layer: OverlayLayer.DETECTIONS,
                         trackerId: tracker.tracker_id,
+                        // Read from the model definition of this same frame, so each message stays independently interpretable.
+                        connections: tracker.model_id === null ? undefined : modelById.get(tracker.model_id)?.tracker_connections,
                         handedness: tracker.handedness,
                         frameNumber: frame.frame_number,
                         names: c.names,

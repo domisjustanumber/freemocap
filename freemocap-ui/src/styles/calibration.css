@@ -49,6 +49,12 @@
   animation-iteration-count: infinite;
 }
 
+/* The sidebar is narrow: a row control takes only its own width, so the label fills the row. */
+.calibration-module-idle,
+.calibration-module-calibarted {
+  --settings-control-column: auto;
+}
+
 .button.streaming-reference-button {
     border: 1px solid var(--color-border-control);
     padding: 6px 10px;

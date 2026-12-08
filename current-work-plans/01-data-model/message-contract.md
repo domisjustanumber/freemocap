@@ -44,6 +44,9 @@ decode-vs-render split and no held descriptor). It carries:
     `skull_outline`), each a list of landmark pairs plus its resolved colour.
   - `landmark_groups` — named sets of landmarks plus a resolved colour, so a client colours a point
     by what it *is* rather than by what its name starts with.
+  - `tracker_connections` — optional detector keypoint name pairs from Tracker. The camera tile draws
+    them on the `OVERLAY_2D` points of a tracker with this `model_id` and no declared connection
+    groups. It draws a pair only when the layer has both names.
 
   Colours are RESOLVED before they go on the wire: the model carries tags, a palette turns them into
   colours, and the frame carries the answer — so a client never needs the palette, and swapping the
@@ -65,6 +68,8 @@ decode-vs-render split and no held descriptor). It carries:
   Its named `OVERLAY_2D` channels and Tracker-declared connections are sufficient
   to display image keypoints; no anatomical landmark mapping, model instance or
   geometry file is required. Empty declared connection groups mean points only.
+  A tracker with a `model_id` and no declared connection groups uses the `tracker_connections`
+  of its model in the same frame (a body detector). A tracked hand declares its groups.
   These declarations travel with each self-describing frame; unchanged metadata
   reuses prepared rendering indices.
 - `image` — the camera image bytes.

@@ -94,6 +94,21 @@ test('camera renderer reads declared columns, reuses prepared indices, and prese
         recolored.pointLayers[0].connectionGroups![0].color = '#123456';
         renderer['drawSkeletonOverlay'](recolored);
         assert.notEqual(renderer['preparedLayers'][0], arbitraryLayout, 'connection metadata changes invalidate prepared styles');
+
+        const body = observation();
+        appendOverlay(body, {cameraId: 'camera', frameNumber: 11, layer: OverlayLayer.DETECTIONS, trackerId: 'rtmpose',
+            names: ['left_wrist', 'face/0'], columns: ['x', 'y', 'visibility'],
+            data: Float32Array.from([2, 3, .9, 8, 9, .8]),
+            connections: [['left_wrist', 'face/0'], ['left_wrist', 'absent_point']]});
+        calls.length = 0;
+        renderer['drawSkeletonOverlay'](body);
+        assert.deepEqual(calls.filter(call => call.name === 'lineTo').map(call => call.args), [[8, 9]],
+            'a body detector draws the connections of its model, only where both points are in the layer');
+        assert.equal(calls.find(call => call.name === 'stroke')!.color, 'rgba(68, 136, 255, 0.6)');
+        const bodyLayout = renderer['preparedLayers'][0];
+        assert.deepEqual(bodyLayout.styles.map(style => style.pointRadius), [4, 1], 'a body detector keeps its anatomical radii');
+        const fills = calls.map((call, index) => [call.name, calls[index + 1]?.name, calls[index + 1]?.color]).filter(([name]) => name === 'fill').slice(0, 2);
+        assert.deepEqual(fills, [['fill', 'stroke', '#0044AA'], ['fill', 'stroke', '#AA9900']], 'each detection dot has its outline');
     } finally {
         if (previous) Object.defineProperty(globalThis, 'OffscreenCanvas', previous);
         else Reflect.deleteProperty(globalThis, 'OffscreenCanvas');

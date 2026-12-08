@@ -445,8 +445,11 @@ class CalibrationStateTracker:
         # A metric reference offset cannot be applied to pixel-space planar output.
         if self._reference_transform is not None and len(frame_observations_by_camera) < 2:
             return None
-        if not self.is_valid:
-            # Single-camera: projection doesn't need calibration
+        # Identity is settled before we get here, by `bind_live_cameras`. A calibration
+        # that does not describe these cameras is an expected condition, already reported
+        # once -- it is not a triangulation failure and must not count as one.
+        if not self.is_applicable():
+            # Single-camera: projection doesn't need calibration, so a missing or non-applicable one gives planar points.
             if len(frame_observations_by_camera) == 1:
                 obs = next(iter(frame_observations_by_camera.values()))
                 self._consecutive_failure_count = 0
@@ -454,12 +457,6 @@ class CalibrationStateTracker:
                     points=project_2d_observation_to_3d(observation=obs),
                     errors_px=None, diagnostics=None,
                 )
-            return None
-
-        # Identity is settled before we get here, by `bind_live_cameras`. A calibration
-        # that does not describe these cameras is an expected condition, already reported
-        # once -- it is not a triangulation failure and must not touch the failure counter.
-        if not self.is_applicable():
             return None
 
         if triangulation_config is None:

@@ -15,6 +15,7 @@ These entries are `accepted`.
 | # | Decision | Status |
 |---|----------|--------|
 | [Z7EQ](entries/Z7EQ-full-benchmark-requests-the-opencv-checks-on-macos-and-linux-only.md) | Full benchmark: OpenCV checks of skellycam on macOS and Linux only | accepted |
+| [7YH7](entries/7YH7-planar-points-for-one-camera-with-a-non-applicable-calibration.md) | One camera with a non-applicable calibration gets planar points | accepted |
 
 ### Proposed
 

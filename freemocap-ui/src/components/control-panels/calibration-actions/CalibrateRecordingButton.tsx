@@ -19,7 +19,7 @@ export function CalibrateRecordingButton({recordingPath}: {recordingPath: string
         catch (failure) {setError(String(failure));}
     };
     return <div className="flex flex-col gap-1">
-        <ButtonSm iconClass="calibrate-icon" buttonType="accent-outline" textColor="text-white" className="full-width"
+        <ButtonSm iconClass="calibrate-icon" buttonType="accent" className="full-width"
             text={busy ? 'Calibration in progress' : 'Calibrate from active recording'}
             disabled={!recordingPath || busy} title={recordingPath ?? 'Select a recording in Playback'}
             onClick={() => void startCalibration()}/>

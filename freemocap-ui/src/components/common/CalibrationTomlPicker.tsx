@@ -39,7 +39,7 @@ export const CalibrationTomlPicker: React.FC<CalibrationTomlPickerProps> = ({
 
             {tomlPath && (
                 <IconButton
-                    icon="rotate-icon"
+                    icon="cancelcalibrate-icon"
                     onClick={onClear}
                     disabled={disabled}
                     title="Clear calibration"

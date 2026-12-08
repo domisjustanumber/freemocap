@@ -21,6 +21,18 @@ test('arbitrary DLC image keypoints and connections require no model definition'
     assert.deepEqual(result.overlays[0].imageSize, [640, 480]);
 });
 
+test('a body detections layer takes the tracker connections of its model in the same frame', () => {
+    const data = new Uint8Array(Float32Array.from([10, 20, .9, 30, 40, .8]).buffer);
+    const frame = FrameMessageSchema.parse({kind: 'frame', version: 1, timestamp: 1, sequence: 1,
+        frame_number: 1, model_sequence: 0, convention: {units: 'mm', handedness: 'right', up_axis: '+Z', forward_axis: '+Y', rotation_frame: 'world', rotation_form: 'quaternion_wxyz'},
+        cameras: [], models: [{model_id: 'subject', segments: [], landmarks: [], connections: [], tracker_connections: [['nose', 'left_eye']]}],
+        instances: [], trackers: [{tracker_id: 'rtmpose', detector_type: 'rtmpose', model_id: 'subject',
+            channels: [{kind: 'OVERLAY_2D', camera_id: 'camera', names: ['nose', 'left_eye'], columns: ['x', 'y', 'visibility'], data}]}]});
+    const [overlay] = resolveFrameChannels(frame).overlays;
+    assert.equal(overlay.connectionGroups, undefined);
+    assert.equal(overlay.connections, frame.models[0].tracker_connections, 'the static model list is reused, not rebuilt');
+});
+
 test('live resolution keeps all three trajectory products distinct', () => {
     const block = (kind: string, xyz: number[], names?: string[]) => ({kind, names,
         columns: ['x', 'y', 'z', 'reprojection_error'], data: new Uint8Array(Float32Array.from([...xyz, NaN]).buffer)});

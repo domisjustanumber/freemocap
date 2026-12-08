@@ -146,14 +146,14 @@ const CalibrationModule = ({
   // Update elapsed time every second during recording
   useEffect(() => {
     if (!isRecording) return;
-    
+
     const interval = setInterval(() => {
       if (recordingStartTime) {
         const currentElapsed = Math.floor((Date.now() - recordingStartTime) / 1000);
         setElapsedSeconds(currentElapsed);
       }
     }, 1000);
-    
+
     return () => clearInterval(interval);
   }, [isRecording, recordingStartTime]);
 
@@ -259,7 +259,7 @@ const CalibrationModule = ({
         onClick={() => {void dispatch(loadMostRecentCalibration());}}
         disabled={!isConnected || isLoading}
       />
-      {/* 
+      {/*
         "Record and Calibrate" is only available in streaming mode.
         In playback mode, this option is hidden since recording doesn't make sense.
       */}
@@ -320,7 +320,7 @@ const CalibrationModule = ({
     return (
       <>
       {importVideosModal}
-    
+
       <div className="calibration-module-recording flex flex-col p-1 bg-middark br-2 pos-rel gap-1 min-w-0 w-full">
         <SubactionHeader text={panelTitle}/>
         {errorBanner}
@@ -366,15 +366,15 @@ const CalibrationModule = ({
             </span>
           ))}
         </div>
-  
+
         <div className="stop-calibration flex flex-row flex-1 justify-content-space-between items-center w-full">
           <ButtonSm
             iconClass=""
             text={
-              isStopping 
-                ? "Stopping..." 
-                : recordingStartTime 
-                  ? `Stop Recording & Calibrate ${formatElapsedTime(elapsedSeconds)}` 
+              isStopping
+                ? "Stopping..."
+                : recordingStartTime
+                  ? `Stop Recording & Calibrate ${formatElapsedTime(elapsedSeconds)}`
                   : "Stop Recording & Calibrate"
             }
             className="accent button min-w-full full-width-text-center"
@@ -398,7 +398,7 @@ const CalibrationModule = ({
       {errorBanner}
       <SettingRow label="Calibration source" info={{title: 'Calibration source',
         text: 'Load the latest calibration, choose a TOML file, or create a calibration from videos.'}}
-        control={<>{calibrationDropdown}{loadedCalibration && <IconButton icon="cancelcalibrate-icon"
+        control={<>{calibrationDropdown}{loadedCalibration && <IconButton icon={appMode === 'streaming' ? 'rotate-icon' : 'cancelcalibrate-icon'}
           onClick={handleClearCalibration} tooltip tooltipText={appMode === 'streaming' ? 'Use most recent calibration' : 'Clear calibration'}/>}</>}/>
       <SettingRow label="Board and solver" info={{title: 'Board and solver',
         text: 'Configure the ChArUco board dimensions, measured square size, and calibration solver. These settings apply when creating a calibration.'}}
@@ -413,7 +413,7 @@ const CalibrationModule = ({
     return (
       <>
       {importVideosModal}
-    
+
       <div
         className="calibration-module-calibarted z-4 flex flex-col p-1 bg-middark br-1 pos-rel"
         style={{ minWidth: 0 }}
@@ -492,7 +492,7 @@ const CalibrationModule = ({
             </div>
           </div>
           <IconButton
-            icon="cancelcalibrate-icon"
+            icon={appMode === 'streaming' ? 'rotate-icon' : 'cancelcalibrate-icon'}
             className="button sm"
             onClick={handleClearCalibration}
             tooltip
@@ -511,7 +511,7 @@ const CalibrationModule = ({
   return (
     <>
     {importVideosModal}
-    
+
     <div className="calibration-module-idle  flex flex-col p-1 bg-middark br-2 pos-rel order-2 ">
       {errorBanner}
       <div className="flex flex-row items-center">
@@ -532,7 +532,7 @@ const CalibrationModule = ({
             Charuco board
           </p>
         </div>
-        
+
         <div className="group-2 flex flex-row pos-rel items-center gap-1">
           <div className="group-2.1 charuco-settings-action-container flex flex-row items-center gap-1">
             {charucoTags.map((tag) => (
@@ -552,11 +552,11 @@ const CalibrationModule = ({
       {showCalibrationSettings && (
         <CalibrationSettings onClose={handleCloseSettings} />
       )}
-      
-     
-        
+
+
+
       <div className="p-1 group-3 calibration-action-container flex flex-row items-center">
-        {/* 
+        {/*
           The calibration dropdown is always visible.
           However, the "Record and Calibrate" option inside it is hidden in playback mode.
         */}

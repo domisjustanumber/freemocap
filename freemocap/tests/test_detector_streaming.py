@@ -58,6 +58,11 @@ def test_every_selectable_detector_serializes_points_and_person_boxes(detector_t
     decoded = cbor2.loads(encode_message(frame))
     tracker, = decoded['trackers']
     assert tracker['detector_type'] == detector_type
+    # A body tracker sends no connection groups: the model definition of the same message carries its connections.
+    assert 'connection_groups' not in tracker
+    model, = (model for model in decoded['models'] if model['model_id'] == tracker['model_id'])
+    pairs = model['tracker_connections']
+    assert pairs and {name for pair in pairs for name in pair} <= set(names)
     overlays = [channel for channel in tracker['channels'] if channel['kind'] == 'OVERLAY_2D']
     assert [channel['camera_id'] for channel in overlays] == list(cameras)
     expected = np.column_stack((values[:, :2], visibility)).astype('<f4')

@@ -72,6 +72,8 @@ export interface OverlayFrame {
     instanceId?: number;
     /** Detector-owned image keypoint connections; no reconstructed model required. */
     connectionGroups?: readonly ModelConnectionGroup[];
+    /** DETECTIONS only: the `tracker_connections` of the tracker's model in the same frame. */
+    connections?: readonly (readonly [string, string])[];
     cameraId: string;
     layer: OverlayLayer;
     /** Which model these rows belong to. Set on REPROJECTIONS (they are one model's

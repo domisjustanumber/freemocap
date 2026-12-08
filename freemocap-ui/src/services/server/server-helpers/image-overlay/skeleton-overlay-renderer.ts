@@ -187,7 +187,7 @@ export class SkeletonOverlayRenderer extends BaseOverlayRenderer {
         try {
             this.layerIndex = 0;
             let keypointCount = 0, landmarkCount = 0;
-            for (const values of observation.pointLayers) keypointCount += this.drawPointLayer(values, false);
+            for (const values of observation.pointLayers) keypointCount += this.drawPointLayer(values, false, values.connections);
             for (const layer of observation.landmarkLayers) landmarkCount += this.drawPointLayer(layer.values, true, layer.connections);
             for (const values of observation.boxLayers) this.drawBoxLayer(values);
             this.preparedLayers.length = this.layerIndex;
@@ -224,7 +224,10 @@ export class SkeletonOverlayRenderer extends BaseOverlayRenderer {
             }
             this.ctx.beginPath(); this.ctx.arc(x, y, style.pointRadius, 0, Math.PI * 2);
             if (landmarks) {this.ctx.strokeStyle = style.pointColor; this.ctx.lineWidth = 2; this.ctx.stroke();}
-            else {this.ctx.fillStyle = style.pointColor; this.ctx.fill();}
+            else {
+                this.ctx.fillStyle = style.pointColor; this.ctx.fill();
+                this.ctx.strokeStyle = style.pointStroke; this.ctx.lineWidth = 2; this.ctx.stroke();
+            }
         }
         return finiteCount;
     }

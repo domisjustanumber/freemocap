@@ -205,3 +205,27 @@ def test_recovery_when_the_camera_set_starts_fitting_again(
     assert tracker.is_applicable() is True
     _, errors = warnings_and_errors(caplog)
     assert errors == []
+
+
+def test_one_camera_that_the_calibration_does_not_describe_gets_planar_points() -> None:
+    """One live camera needs no calibration, so a valid calibration of other cameras must not block its 3D points."""
+    from skellytracker.core.data_primitives.keypoints import Keypoints
+    from skellytracker.core.data_primitives.observation import StageObservation
+
+    tracker = build_loaded_tracker()
+    tracker.bind_live_cameras(live_camera_indices={"d441": 9})
+    assert tracker.is_valid is True and tracker.is_applicable() is False
+    keypoints = Keypoints(names=("nose",), xyz=np.array([[100.0, 200.0, 0.0]]), visibility=np.array([1.0]))
+    observation = Observation(frame_number=0, image_size=(720, 1280),
+                              stages={"body": StageObservation(name="body", keypoints=keypoints)})
+
+    result = tracker.try_angulate(frame_number=0, frame_observations_by_camera={"d441": observation},
+                                  max_reprojection_error_px=10.0)
+
+    assert result is not None and result.errors_px is None
+    assert result.points.names == ("nose",)
+    np.testing.assert_allclose(result.points.data_values, [[100.0 - 640.0, 0.0, 720.0 - 200.0]])
+    # Two cameras that the calibration does not describe still get no points.
+    tracker.bind_live_cameras(live_camera_indices={"d441": 9, "2ea4": 8})
+    assert tracker.try_angulate(frame_number=0, max_reprojection_error_px=10.0,
+                                frame_observations_by_camera={"d441": observation, "2ea4": observation}) is None

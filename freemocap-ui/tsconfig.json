@@ -17,6 +17,7 @@
     "moduleResolution": "bundler",
     "resolveJsonModule": true,
     "isolatedModules": true,
+    "allowImportingTsExtensions": true,
     "noEmit": true,
     "jsx": "react-jsx",
 
@@ -29,6 +30,9 @@
   "include": [
     "src",
     "src/lib/**/*"
+  ],
+  "exclude": [
+    "src/player/tests"
   ],
   "references": [
     {

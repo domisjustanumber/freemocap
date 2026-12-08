@@ -20,6 +20,10 @@ task. Delete an item when its work is done. The PR that closes an item records t
   `pre-commit-hooks` v2.3.0, which is old. On 2026-11-21, 41 tracked text files had trailing whitespace, so
   `pre-commit run --all-files` changes them. The hook changes only the files of a commit. The user decides to update
   the hooks and to clean the files ([ADR-0001](entries/0001-decision-log-agents-md-and-private-data.md)).
+- **One player for all files** ([ADR-42TW](entries/42TW-freemocap-ui-takes-the-skellycam-player-as-a-checked-copy.md)).
+  The `<video>` player of freemocap-ui stays for the older recordings and the imported mp4 files. The copy of the
+  skellycam player in `freemocap-ui/src/player/` is for the preview tile and the new recordings. To use one player for
+  all files, the player of skellycam must read the older files. This work depends on the legacy reader of skellycam.
 
 ## Certification
 

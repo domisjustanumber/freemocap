@@ -53,6 +53,7 @@ These entries are `accepted`.
 | [BW3J](entries/BW3J-repo-table-version-2-of-the-tree-rule.md) | Tree rule `[repo]` 2: `benchmarks/` and `current-work-plans/` allowed | accepted |
 | [T295](entries/T295-capture-step-times-in-the-pipeline-metrics-window.md) | Capture step times of skellycam in the metrics window; switch follows the window | accepted |
 | [2MN9](entries/2MN9-camera-tile-lines-from-the-model-tracker-connections-and-dot-outline.md) | Camera tile: detector lines from `tracker_connections` of the model in the same frame; dot outline | accepted |
+| [42TW](entries/42TW-freemocap-ui-takes-the-skellycam-player-as-a-checked-copy.md) | freemocap-ui takes the skellycam player as a checked copy; two players for now | accepted |
 
 ### Proposed
 

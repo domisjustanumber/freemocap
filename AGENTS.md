@@ -20,7 +20,7 @@ Core translates the application settings. It coordinates the cameras (skellycam)
 | `AGENTS.md` | The root instructions file for coding agents |
 | `CLAUDE.md` | Imports this file. It has no other content. |
 | `decisions/` | Decision log ([`README.md`](decisions/README.md)) and its open work ([`open-work.md`](decisions/open-work.md)) |
-| `tools/` | The doc checks: `check_decision_log.py`, `check_links.py`, `check_private_data.py`, `check_ai_attribution.py`, `check_camera_media.py`, `check_line_ends.py`, `check_other_systems.py` and `check_references.py`, and the kit sync `kit_sync.py`. Their tests are in `tools/tests/`. The folder also holds the bootstrap experiment tools. |
+| `tools/` | The doc checks: `check_decision_log.py`, `check_links.py`, `check_private_data.py`, `check_ai_attribution.py`, `check_camera_media.py`, `check_line_ends.py`, `check_other_systems.py` and `check_references.py`, the kit sync `kit_sync.py` and the player copy `player_copy.py`. Their tests are in `tools/tests/`. The folder also holds the bootstrap experiment tools. |
 | `kit.toml` | The values of this repository for the tools, and the kit commit that it took ([section 4](#4-project-rules)) |
 | `plans/` | A local working folder. Git ignores it. |
 | `freemocap/` | The Python server and its tests in `freemocap/tests/`. Its [`AGENTS.md`](freemocap/AGENTS.md) holds the rules for the work in it. Its log is in `freemocap/decisions/`. |
@@ -256,6 +256,10 @@ full-SHA permalink when the entry is on the default branch of that repository
 skellytracker and skellycertify use the same decision-log rules.
 Each repository keeps its own copy of the rules and of the tools.
 Do not import a file, a test or a tool from another repository.
+The one exception is the folder `freemocap-ui/src/player/`. It is a copy of `skellycam-ui/src/player/` of skellycam
+([ADR-42TW](decisions/entries/42TW-freemocap-ui-takes-the-skellycam-player-as-a-checked-copy.md)).
+`tools/player_copy.py` keeps it equal to skellycam. Do not edit a file in it.
+A change goes to skellycam first. Then run `uv run python tools/player_copy.py pull`.
 A change of the rules needs one PR in each repository.
 Cite the mirror entry of the other repository, for example skellycertify ADR-0001 or
 skellytracker ADR-2XW6.

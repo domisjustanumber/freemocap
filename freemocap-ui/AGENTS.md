@@ -27,3 +27,6 @@ Run the commands of this module in `freemocap-ui/`.
 Run `npm install` before the first build or test.
 Run the tests with `npm run test`.
 Run the type check with `npx tsc --noEmit`.
+Run the tests of the player copy with `npm run test:player`.
+Do not edit a file in `src/player/`. It is a copy of the skellycam player. A change goes to skellycam first
+([root `AGENTS.md`](../AGENTS.md#5-decision-log)).

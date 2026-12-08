@@ -14,6 +14,8 @@ repos:
       # change that. Without this line, the hook changes files on each push and stops the push.
       - id: trailing-whitespace
         stages: [pre-commit]
+        # The folder is a copy of skellycam. tools/player_copy.py fails when a byte of it changes.
+        exclude: ^freemocap-ui/src/player/
   # kit:gitleaks-hook
   - repo: https://github.com/gitleaks/gitleaks
     rev: v8.30.1

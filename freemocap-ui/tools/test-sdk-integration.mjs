@@ -6,8 +6,9 @@ mkdirSync(output,{recursive:true});
 const specialized=new Set(['camera-server-settings.test.ts','camera-control-requests.test.ts','operation-progress.test.tsx',
  'Checkbox.test.tsx','ValueSelector.test.tsx','stage-layout.test.ts','processing-outline.test.tsx','detector-setting-rows.test.tsx',
  'realtime-switches.test.ts']);
+// src/player is the copy of the skellycam player. npm run test:player runs its tests.
 function tests(directory){return readdirSync(directory,{withFileTypes:true}).flatMap(entry=>
- entry.isDirectory()?tests(`${directory}/${entry.name}`):/\.test\.tsx?$/.test(entry.name)&&!specialized.has(entry.name)?[`${directory}/${entry.name}`]:[]);}
+ entry.isDirectory()?(`${directory}/${entry.name}`==='src/player'?[]:tests(`${directory}/${entry.name}`)):/\.test\.tsx?$/.test(entry.name)&&!specialized.has(entry.name)?[`${directory}/${entry.name}`]:[]);}
 const inputs=tests('src');
 const outputs=inputs.map(file=>`${output}/${file.split('/').at(-1).replace(/\.tsx?$/,'.cjs')}`);
 await Promise.all(inputs.map((file,index)=>build({entryPoints:[file],outfile:outputs[index],bundle:true,

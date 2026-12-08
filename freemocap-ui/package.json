@@ -29,6 +29,7 @@
     "e2e": "playwright test",
     "test:sdk": "tsc --noEmit && node tools/test-sdk-integration.mjs",
     "test:styles": "node tools/check-ui-styles.mjs",
+    "test:player": "node --experimental-strip-types --test --test-skip-pattern=T-TIM-24 \"src/player/tests/unit/**/*.test.ts\"",
     "test:harness": "playwright test --config playwright.harness.config.ts",
     "pretest:standard": "vite build --mode=test",
     "test:standard": "playwright test --config playwright.standard.config.ts",

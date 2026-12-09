@@ -11,9 +11,6 @@ task. Delete an item when its work is done. The PR that closes an item records t
   a fixed `~/skellycam_data/...` string in skellycam.
 - **Kit units that wait for the owner** ([ADR-J18H](entries/J18H-kit-adoption-with-kit-sync-and-kit-toml.md)).
   `[sync] skip` of `kit.toml` holds `tools/check_other_systems.py` with its test and its hook block. The owner decides.
-- **The citation request to the kit** ([ADR-2QMW](entries/2QMW-take-the-kit-citation-rules-and-the-research-module.md)).
-  The kit took each part, and this repository has the kit text. 8 entries of `references.bib` point at `main` or
-  `master` and 1 at a repository root; pin each one.
   The kit skill `verify-on-other-systems` gives the skellycam check name `<label>:usb3-trial` as its example; a
   kit change can make the example a placeholder.
 - **The skill `kit-or-local` goes to the kit after use** ([ADR-GXD2](entries/GXD2-local-skill-kit-or-local.md)).

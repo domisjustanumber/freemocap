@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 
 export interface TabDef {
     label: React.ReactNode;
@@ -13,6 +13,7 @@ interface TabbedContentProps {
 
 export function TabbedContent({ tabs, activeTab, onTabChange }: TabbedContentProps) {
     const [internalTab, setInternalTab] = useState(0);
+    const id = useId();
     const controlled = activeTab !== undefined;
     const currentTab = controlled ? activeTab : internalTab;
 
@@ -23,10 +24,15 @@ export function TabbedContent({ tabs, activeTab, onTabChange }: TabbedContentPro
 
     return (
         <div className="h-full flex flex-col">
-            <div className="main-tab-bar">
+            <div className="main-tab-bar" role="tablist">
                 {tabs.map((t, i) => (
                     <button
                         key={i}
+                        type="button"
+                        role="tab"
+                        id={`${id}-tab-${i}`}
+                        aria-selected={currentTab === i}
+                        aria-controls={`${id}-panel-${i}`}
                         className={`segmented-control-button button${currentTab === i ? ' activated' : ''}`}
                         onClick={() => handleClick(i)}
                     >
@@ -35,7 +41,8 @@ export function TabbedContent({ tabs, activeTab, onTabChange }: TabbedContentPro
                 ))}
             </div>
             {tabs.map((t, i) => (
-                <div key={i} className="flex-1 overflow-hidden" style={{ display: currentTab === i ? 'block' : 'none' }}>
+                <div key={i} role="tabpanel" id={`${id}-panel-${i}`} aria-labelledby={`${id}-tab-${i}`}
+                    className="flex-1 overflow-hidden" style={{ display: currentTab === i ? 'block' : 'none' }}>
                     {t.content}
                 </div>
             ))}

@@ -1,3 +1,12 @@
+// The layout of the pipeline metrics window (ADR-WX6N):
+// - From the top, these parts stay put: the header bar, the system information panel, and the summary lines of
+//   `RunSummary` down to the "Dropped timing events" line. When the window is short, this part shrinks and scrolls.
+// - Under it, a tab bar (`TabbedContent`, with the roles `tablist`, `tab` and `tabpanel` and `aria-selected`). Tab 1
+//   "Timeline" is the default. It shows `PipelineNetworkTimeline`, which hides the bars under `TIMELINE_MIN_BAR_MS`,
+//   and the sentence about that rule. Tab 2 "All stages" shows the table of each stage and each capture step
+//   (`StageTable`) in a box that scrolls inside.
+// - The tab content fills the rest of the window. It keeps a minimum height (`TAB_MIN_HEIGHT_PX`, 240 px), so it
+//   never has 0 height.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {renderToStaticMarkup} from 'react-dom/server';
@@ -5,7 +14,8 @@ import {encode} from 'cbor-x';
 import {decodeMessage} from '@/services/server/transport/cbor-codec';
 import type {PipelineTimingMessage} from '@/services/server/transport/message-contract';
 import {PipelineTimingStore} from '@/services/server/server-helpers/pipeline-timing-store';
-import {RunSummary, StateNotice} from './PipelineMetricsWindowPage';
+import {RunSummary, RunTabs, StageTable, StateNotice} from './PipelineMetricsWindowPage';
+import {buildTimelineViewModel, TIMELINE_MIN_BAR_MS} from './pipelineTimelineModel';
 import {requestedRunKey, runLabel} from './pipelineMetricsState';
 import type {RunTimingSnapshot} from '@/services/server/server-helpers/pipeline-timing-types';
 
@@ -66,7 +76,7 @@ test('each capture step that the server sends shows as one row, with no list of 
             cam1: {camera_sample_copy: step(30, 0.041), new_skellycam_step: step(0, null, 'event')}}};
     const store = new PipelineTimingStore();
     store.ingest(decodeMessage(encode(wire)) as PipelineTimingMessage, 0);
-    const html = renderToStaticMarkup(<RunSummary run={store.runs(0)[0]}/>);
+    const html = renderToStaticMarkup(<StageTable run={store.runs(0)[0]}/>);
     const rows = [...html.matchAll(/<tr><td[^>]*>([^<]+)<\/td><td>skellycam<\/td>(.*?)<\/tr>/g)]
         .map(([, label, cells]) => [label, ...[...cells.matchAll(/>([^<]*)<\/td>/g)].map(([, cell]) => cell)]);
     assert.deepEqual(rows, [
@@ -78,4 +88,26 @@ test('each capture step that the server sends shows as one row, with no list of 
     // No capture summary (a posthoc run, or no camera): no capture row and no error.
     const posthoc = decodeMessage(encode({...wire, mode: 'posthoc', capture_steps: undefined})) as PipelineTimingMessage;
     assert.deepEqual(posthoc.capture_steps, {});
+});
+
+test('the summary ends at the dropped timing events; the stage table is only in the All stages tab', () => {
+    const ready = run({stages: [{sourceKey: 'node:aggregator', stage: 'aggregator', nodeKind: 'aggregator', cameraId: null, meanMs: 2, minMs: 1,
+        maxMs: 3, fps: 500, frames: 9}]});
+    const summary = renderToStaticMarkup(<RunSummary run={ready}/>);
+    assert.doesNotMatch(summary, /<table|FPS is 1000/);
+    const model = buildTimelineViewModel({events: [], configuredCameraFpsHz: 30});
+    const tabs = renderToStaticMarkup(<RunTabs run={ready} model={model} selectedTaskId={null} onSelectTask={() => {}}/>);
+    // The tab bar: Timeline first and selected, All stages second.
+    assert.match(tabs, /<div class="main-tab-bar" role="tablist">/);
+    const tabRoles = [...tabs.matchAll(/<button type="button" role="tab"[^>]* aria-selected="(true|false)"[^>]*><p[^>]*>([^<]+)<\/p>/g)]
+        .map(([, selected, label]) => [label, selected]);
+    assert.deepEqual(tabRoles, [['Timeline', 'true'], ['All stages', 'false']]);
+    const panels = tabs.split('role="tabpanel"').slice(1);
+    assert.equal(panels.length, 2);
+    assert.match(panels[0], /^[^>]*style="display:block"/);
+    assert.match(panels[0], new RegExp(`hides bars shorter than ${TIMELINE_MIN_BAR_MS} ms`));
+    assert.doesNotMatch(panels[0], /<table/);
+    assert.match(panels[1], /^[^>]*style="display:none"/);
+    assert.match(panels[1], /<div style="height:100%;overflow-y:auto"><div class="flex flex-col gap-1"><table/);
+    assert.match(panels[1], /FPS is 1000/);
 });

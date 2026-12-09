@@ -10,6 +10,7 @@ import {TransportService} from '@/services/server/transport/TransportService';
 import {DEFAULT_HOST, DEFAULT_PORT, serverUrls} from '@/constants/server-urls';
 import {loadFromStorage, STORAGE_KEYS} from '@/components/control-panels/server-connection/storage';
 import IconButton from '@/components/ui-components/IconButton';
+import {TabbedContent} from '@/components/ui-components/TabbedContent';
 import SettingSelectInput from '@/components/common/settings-layout/setting-select-input';
 import {runAwaitingModels, SystemInformationPanel} from '@/components/pipeline-metrics/SystemInformationPanel';
 import {requestSystemInformation, type SystemInformationState, watchSystemInformation} from '@/services/server/system-information';
@@ -40,6 +41,9 @@ export function StateNotice({state, run}: {state: Exclude<MetricsState, 'ready'>
         {state === 'timing-disabled' ? TIMING_OFF_TEXT[run?.mode ?? 'realtime'] : STATE_TEXT[state]}
     </p>;
 }
+
+// The tabs keep at least this height; the part above them shrinks and scrolls first.
+const TAB_MIN_HEIGHT_PX = 240;
 
 const ms = (value: number) => value.toFixed(value >= 100 ? 0 : 1);
 // Most capture steps take well under 0.1 ms, so they keep the 3 decimals that skellycam gives.
@@ -128,7 +132,7 @@ export default function PipelineMetricsWindowPage(): React.ReactElement {
 
     return (
         <div style={{height: '100vh', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--gray-900)', color: 'var(--gray-300)'}}>
-            <div className="flex flex-row items-center gap-2 flex-wrap" style={{padding: '4px 8px', borderBottom: '1px solid var(--gray-700)'}}>
+            <div className="flex flex-row items-center gap-2 flex-wrap" style={{flexShrink: 0, padding: '4px 8px', borderBottom: '1px solid var(--gray-700)'}}>
                 <span className="title">Pipeline metrics</span>
                 <span className="text md" style={{color: connected ? 'var(--green-300)' : 'var(--gray-400)'}}>
                     {connected ? 'Connected' : 'Not connected'}
@@ -143,17 +147,20 @@ export default function PipelineMetricsWindowPage(): React.ReactElement {
                     onClick={() => setFrozen(frozen ? null : live)}/>
             </div>
 
-            {/* Host, GPUs, runtime, execution providers, models of the selected run and live load (pipeline-metrics-port-plan.md §5). */}
-            <SystemInformationPanel state={systemInformation} run={run} connected={connected}
-                liveLoad={runs.find(entry => entry.liveLoad)?.liveLoad ?? null} onRefresh={() => refreshSystemInformation.current()}/>
+            {/* The part above the tabs stays put; it shrinks and scrolls when the window is short, so the tabs keep their height. */}
+            <div style={{flex: '0 1 auto', minHeight: 0, overflowY: 'auto'}}>
+                {/* Host, GPUs, runtime, execution providers, models of the selected run and live load (pipeline-metrics-port-plan.md §5). */}
+                <SystemInformationPanel state={systemInformation} run={run} connected={connected}
+                    liveLoad={runs.find(entry => entry.liveLoad)?.liveLoad ?? null} onRefresh={() => refreshSystemInformation.current()}/>
 
-            {state !== 'ready' || !run
-                ? <StateNotice state={state as Exclude<MetricsState, 'ready'>} run={run}/>
-                : <RunSummary run={run}/>}
+                {state !== 'ready' || !run
+                    ? <StateNotice state={state as Exclude<MetricsState, 'ready'>} run={run}/>
+                    : <RunSummary run={run}/>}
+            </div>
 
-            {state === 'ready' && (
-                <div style={{flex: 1, minHeight: 0, margin: '0 8px 8px', border: '1px solid var(--gray-700)', borderRadius: 4, overflow: 'hidden'}}>
-                    <PipelineNetworkTimeline model={model} selectedTaskId={selectedTaskId} onSelectTask={setSelectedTaskId}/>
+            {state === 'ready' && run && (
+                <div style={{flex: '1 1 0', minHeight: TAB_MIN_HEIGHT_PX, margin: '0 8px 8px'}}>
+                    <RunTabs run={run} model={model} selectedTaskId={selectedTaskId} onSelectTask={setSelectedTaskId}/>
                 </div>
             )}
         </div>
@@ -187,6 +194,33 @@ export function RunSummary({run}: {run: RunTimingSnapshot}): React.ReactElement 
                 {run.mode === 'realtime' && lag.map(([kind, frames]) => <span key={kind} style={{color: frames <= 3 ? 'var(--warning-300)' : 'var(--red-300)'}}> · {kind} +{frames}</span>)}
                 {run.mode === 'realtime' && run.staleNodes.length > 0 && <span style={{color: 'var(--red-400)'}}> · stalled: {run.staleNodes.join(', ')}</span>}
             </p>
+        </div>
+    );
+}
+
+/** The tabs under the summary: the timeline of the slower tasks first, then the full list of stages. */
+export function RunTabs({run, model, selectedTaskId, onSelectTask}: {
+    run: RunTimingSnapshot; model: ReturnType<typeof buildTimelineViewModel>;
+    selectedTaskId: string | null; onSelectTask: (taskId: string | null) => void;
+}): React.ReactElement {
+    return <TabbedContent tabs={[
+        {label: 'Timeline', content: <div style={{height: '100%', display: 'flex', flexDirection: 'column'}}>
+            <p className="text sm" style={{color: 'var(--gray-500)', padding: '0 0 4px'}}>
+                The timeline shows the newest {PIPELINE_TIMELINE_FRAME_WINDOW} frames and hides bars shorter than {TIMELINE_MIN_BAR_MS} ms.
+                All stages lists every stage.
+            </p>
+            <div style={{flex: 1, minHeight: 0, border: '1px solid var(--gray-700)', borderRadius: 4, overflow: 'hidden'}}>
+                <PipelineNetworkTimeline model={model} selectedTaskId={selectedTaskId} onSelectTask={onSelectTask}/>
+            </div>
+        </div>},
+        {label: 'All stages', content: <div style={{height: '100%', overflowY: 'auto'}}><StageTable run={run}/></div>},
+    ]}/>;
+}
+
+/** Each stage and each capture step of the run, as one table. */
+export function StageTable({run}: {run: RunTimingSnapshot}): React.ReactElement {
+    return (
+        <div className="flex flex-col gap-1">
             {(run.stages.length > 0 || Object.keys(run.captureSteps).length > 0) && <table className="text sm" style={{borderCollapse: 'collapse', maxWidth: 760}}>
                 <thead>
                     <tr style={{color: 'var(--gray-500)', textAlign: 'left'}}>
@@ -220,7 +254,6 @@ export function RunSummary({run}: {run: RunTimingSnapshot}): React.ReactElement 
             </table>}
             <p className="text sm" style={{color: 'var(--gray-500)'}}>
                 FPS is 1000 ÷ the stage's mean ms/frame: the rate that stage alone would allow, not the pipeline's frame rate.
-                The timeline shows the newest {PIPELINE_TIMELINE_FRAME_WINDOW} frames and hides bars shorter than {TIMELINE_MIN_BAR_MS} ms.
                 A skellycam row is a capture step of one camera over its last second: ms/frame is its p50, range is its p95 and max,
                 frames is its sample count, and FPS is shown only for a step that runs once per frame.
             </p>

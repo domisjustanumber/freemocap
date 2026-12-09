@@ -9,6 +9,7 @@ import type {DetectorType, TriangulationConfig} from '@/store/slices/mocap';
 import {executionProviderOptions, menuDevices, pairToCheck} from '@/services/server/execution-providers';
 import type {ExecutionProviderChoices} from '@/hooks/useExecutionProviderOptions';
 import type {QuickCheckControls} from '@/hooks/useQuickCheck';
+import {ModelFilesControl} from '@/services/server/model-files';
 import {DETECTOR_OPTIONS, REALTIME_DETECTOR_OPTIONS} from './detector-options';
 import type {RealtimeDetectorType} from '@/store/slices/realtime/realtime-types';
 import {
@@ -46,6 +47,7 @@ const PROVIDERS: ExecutionProviderChoices = {
     providers: [CPU, GPU], autoOffers: [], options: executionProviderOptions(null, [CPU, GPU]), info: executionProviderInfo([CPU, GPU]),
     takesExecutionProvider: detector => detector === 'rtmpose', devicesOf: () => [], providerOf: () => undefined,
     pairToCheck: () => undefined, certification: null, quickCheck: quickCheckStub(),
+    modelFiles: {control: new ModelFilesControl(), endpoint: '', serverKey: '', isConnected: false, job: null},
 };
 
 /** The detector rows' props as the realtime controls pass them, for one detector. */

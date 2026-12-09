@@ -36,7 +36,8 @@ export const invitationText = (plans?: readonly PackagePlan[]): string => FULL_B
     + (plans ? ` (about ${durationText(plans.reduce((sum, plan) => sum + plan.seconds_estimate, 0))})` : '')
     + FULL_BENCHMARK_TEXT.invitationEnd;
 
-const megabytes = (bytes: number) => `${(bytes / 1e6).toFixed(1)} MB`;
+/** A size in MB with one decimal; 1 MB = 1,000,000 bytes. */
+export const megabytes = (bytes: number) => `${(bytes / 1e6).toFixed(1)} MB`;
 const host = (source: unknown): string => {
     if (typeof source !== 'string' || !source) return FULL_BENCHMARK_TEXT.sourceNotGiven;
     try { return new URL(source).host || source; } catch { return source; }

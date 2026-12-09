@@ -56,6 +56,7 @@ These entries are `accepted`.
 | [42TW](entries/42TW-freemocap-ui-takes-the-skellycam-player-as-a-checked-copy.md) | freemocap-ui takes the skellycam player as a checked copy; two players for now | accepted |
 | [3C92](entries/3C92-the-server-holds-the-clear-of-the-live-calibration.md) | The server holds the clear of the live calibration; three events end it | accepted |
 | [77EQ](entries/77EQ-rtmpose-pipeline-choice-and-the-quick-check-runs-default.md) | RTMPose "Pipeline" choice: Default and High res; the quick check always runs Default | accepted |
+| [4YW3](entries/4YW3-model-file-download-from-the-pipeline-row.md) | Model files of the chosen pipeline: row state from the plan, dialog, consent rule, one job, no hold | accepted |
 
 ### Proposed
 

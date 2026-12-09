@@ -1,4 +1,4 @@
-import type {CameraStatus, Certification} from '@freemocap/client';
+import type {CameraStatus, Certification, ModelDownload} from '@freemocap/client';
 
 /** One camera group as reported in the server's pushed APP_STATE snapshot. */
 export interface CameraGroupSnapshot {
@@ -28,6 +28,8 @@ export interface AppStateSnapshot {
     calibration_cleared?: boolean;
     /** EP certification state; absent until the backend has read skellytracker's status once. */
     certification?: Certification;
+    /** The model file download of the RTMPose pipeline choice, running or ended; absent before the first one. */
+    model_download?: ModelDownload;
 }
 
 /** Full APP_STATE websocket message: the server's authoritative observed state,
@@ -47,4 +49,5 @@ export interface ConnectionState {
     cameraGroups: CameraGroupSnapshot[];
     realtimePipelines: RealtimePipelineSnapshot[];
     certification: Certification | null;
+    modelDownload: ModelDownload | null;
 }

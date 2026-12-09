@@ -25,6 +25,7 @@ def test_application_closes_outputs_before_capture_and_still_cleans_up_on_error(
     app.streaming_outputs = SimpleNamespace(close=stop_outputs)
     app.quick_checks = SimpleNamespace(shutdown=lambda: calls.append("quick_check"))
     app.ep_packs = SimpleNamespace(shutdown=lambda: calls.append("ep_packs"))
+    app.model_downloads = SimpleNamespace(shutdown=lambda: calls.append("model_downloads"))
     app.realtime_pipeline_manager = SimpleNamespace(shutdown=lambda: calls.append("realtime"))
     app.posthoc_pipeline_manager = SimpleNamespace(shutdown=lambda: calls.append("posthoc"))
     app.sync_job_manager = SimpleNamespace(shutdown=lambda: calls.append("sync"))
@@ -34,5 +35,5 @@ def test_application_closes_outputs_before_capture_and_still_cleans_up_on_error(
             app.close()
     else:
         app.close()
-    assert calls == ["outputs", "quick_check", "ep_packs", "realtime", "posthoc", "sync", "inference"]
+    assert calls == ["outputs", "quick_check", "ep_packs", "model_downloads", "realtime", "posthoc", "sync", "inference"]
     assert app.global_kill_flag.value is True

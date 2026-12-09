@@ -439,5 +439,20 @@ export const operationDefinitions = {
     "method": "PUT",
     "path": "/freemocap/realtime/calibration-clear",
     "asset": false
+  },
+  "get_model_files_freemocap_onnx_model_files_get": {
+    "method": "GET",
+    "path": "/freemocap/onnx/model_files",
+    "asset": false
+  },
+  "start_model_download_freemocap_onnx_model_files_download_post": {
+    "method": "POST",
+    "path": "/freemocap/onnx/model_files/download",
+    "asset": false
+  },
+  "cancel_model_download_freemocap_onnx_model_files_download_delete": {
+    "method": "DELETE",
+    "path": "/freemocap/onnx/model_files/download",
+    "asset": false
   }
 } as const;

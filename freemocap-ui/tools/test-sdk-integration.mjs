@@ -5,6 +5,7 @@ const output='../.test-artifacts/sdk-integration';
 mkdirSync(output,{recursive:true});
 const specialized=new Set(['camera-server-settings.test.ts','camera-control-requests.test.ts','operation-progress.test.tsx',
  'Checkbox.test.tsx','ValueSelector.test.tsx','stage-layout.test.ts','processing-outline.test.tsx','detector-setting-rows.test.tsx',
+ 'model-files-note.test.tsx',
  'realtime-switches.test.ts']);
 // src/player is the copy of the skellycam player. npm run test:player runs its tests.
 function tests(directory){return readdirSync(directory,{withFileTypes:true}).flatMap(entry=>

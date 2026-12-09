@@ -382,6 +382,18 @@ export const CameraStatusSchema = z.looseObject({
 });
 export type CameraStatus = z.infer<typeof CameraStatusSchema>;
 
+export const ModelDownloadSchema = z.object({
+  rtmpose_pipeline: z.string(),
+  state: z.string(),
+  bytes_done: z.number().int(),
+  total_bytes: z.number().int().optional(),
+  current_file: z.string().optional(),
+  error: z.string().optional(),
+  // skellytracker's code of a failed download: offline, http-error, hash-mismatch, disk-full; absent for other causes.
+  error_code: z.string().optional(),
+  downloaded: z.array(z.string()),
+});
+
 export const AppStateMessageSchema = z.object({
   kind: z.literal("app_state"),
   ...ENVELOPE,
@@ -413,6 +425,9 @@ export const AppStateMessageSchema = z.object({
     calibration_cleared: z.boolean().optional(),
     /** Absent until the backend has read skellytracker's status once. */
     certification: CertificationSchema.optional(),
+    /** The model file download of the RTMPose pipeline choice: the running one, or how the last one ended; absent before
+     * the first one of the server session. `state` is running, cancelling, done, failed or cancelled. */
+    model_download: ModelDownloadSchema.optional(),
   }),
 });
 
@@ -554,6 +569,7 @@ export type DetailedFramerate = z.infer<typeof DetailedFramerateSchema>;
 export type FramerateMessage = z.infer<typeof FramerateMessageSchema>;
 export type AppStateMessage = z.infer<typeof AppStateMessageSchema>;
 export type Certification = z.infer<typeof CertificationSchema>;
+export type ModelDownload = z.infer<typeof ModelDownloadSchema>;
 export type ProgressMessage = z.infer<typeof ProgressMessageSchema>;
 
 // ── The union ───────────────────────────────────────────────────────────

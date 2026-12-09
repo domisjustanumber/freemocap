@@ -836,6 +836,24 @@ class CertificationSnapshot:
 
 
 @dataclass(frozen=True, slots=True)
+class ModelDownloadRun:
+    """The model file download of the RTMPose pipeline choice (ADR-4YW3): the running one, or how the last one of this
+    server session ended. `bytes_done` and `total_bytes` are for the whole job (`total_bytes` is None when a size is not
+    known); `error` is skellytracker's text of a failure and `error_code` the `code` of its `ArtifactDownloadError`
+    (offline, http-error, hash-mismatch or disk-full; None for another cause); `downloaded` names the files of a job
+    that ended `done`."""
+    rtmpose_pipeline: str = "default"
+    state: str = "running"
+    """running, cancelling, done, failed or cancelled."""
+    bytes_done: int = 0
+    total_bytes: int | None = None
+    current_file: str | None = None
+    error: str | None = None
+    error_code: str | None = None
+    downloaded: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
 class AppStateSnapshot:
     camera_groups: dict[CameraGroupIdString, CameraGroupSnapshot] = field(default_factory=dict)
     realtime_pipelines: tuple[RealtimePipelineSnapshot, ...] = ()
@@ -844,6 +862,8 @@ class AppStateSnapshot:
     calibration_cleared: bool = False
     """The user cleared the live calibration: the server uses none until a calibration is selected or made. It
     holds also with no realtime pipeline; a new pipeline starts with it."""
+    model_download: ModelDownloadRun | None = None
+    """None until the first model file download of this server session starts."""
 
     @classmethod
     def from_state_dict(cls, state: dict[str, Any]) -> "AppStateSnapshot":
@@ -869,7 +889,8 @@ class AppStateSnapshot:
         )
         return cls(camera_groups=camera_groups, realtime_pipelines=realtime_pipelines,
                    certification=state.get("certification"),
-                   calibration_cleared=bool(state.get("calibration_cleared", False)))
+                   calibration_cleared=bool(state.get("calibration_cleared", False)),
+                   model_download=state.get("model_download"))
 
 
 @dataclass(frozen=True, slots=True)

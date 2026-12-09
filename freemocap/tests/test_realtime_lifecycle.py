@@ -142,6 +142,7 @@ def test_the_error_of_an_ended_pipeline_goes_when_its_camera_group_closes():
     app.pipeline_holds = lambda cameras=None: ()
     app.quick_checks = SimpleNamespace(snapshot=lambda holds: {})
     app.ep_packs = SimpleNamespace(add_to=lambda snapshot: snapshot)
+    app.model_downloads = SimpleNamespace(run=None)
     assert app.to_state_dict()["realtime_pipelines"][0]["error"] == ended.failure
     groups.clear()  # the person closed all cameras; a later open makes a group with a new id
     assert app.to_state_dict()["realtime_pipelines"][0]["error"] is None
@@ -157,6 +158,7 @@ def test_app_state_with_no_pipeline_reports_the_clear_of_the_calibration():
     app.pipeline_holds = lambda cameras=None: ()
     app.quick_checks = SimpleNamespace(snapshot=lambda holds: {})
     app.ep_packs = SimpleNamespace(add_to=lambda snapshot: snapshot)
+    app.model_downloads = SimpleNamespace(run=None)
     assert app.to_state_dict()["calibration_cleared"] is False
     app.set_calibration_cleared(True)
     state = app.to_state_dict()

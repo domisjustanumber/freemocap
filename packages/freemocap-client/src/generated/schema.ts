@@ -1625,6 +1625,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/freemocap/onnx/model_files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Model Files
+         * @description The absent model files of the pipeline choice, from skellytracker's plan. It uses no network.
+         */
+        get: operations["get_model_files_freemocap_onnx_model_files_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/freemocap/onnx/model_files/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Model Download
+         * @description Download the ticked files of the server's own fresh plan. A ticked file that is on this system now is skipped.
+         *
+         *     One download at a time; a running pipeline does not refuse it. Follow it in `app_state.model_download`; cancel it
+         *     with `DELETE /onnx/model_files/download`.
+         */
+        post: operations["start_model_download_freemocap_onnx_model_files_download_post"];
+        /**
+         * Cancel Model Download
+         * @description Ask the running download to stop; `app_state.model_download` shows `cancelling`, then how it ended.
+         */
+        delete: operations["cancel_model_download_freemocap_onnx_model_files_download_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5387,6 +5434,112 @@ export interface components {
              */
             cleared: boolean;
         };
+        /** ModelDownloadCancel */
+        ModelDownloadCancel: {
+            /** @description The download that was asked to stop; null when none ran. */
+            run: components["schemas"]["ModelDownloadRun"] | null;
+        };
+        /** ModelDownloadRequest */
+        ModelDownloadRequest: {
+            /**
+             * Rtmpose Pipeline
+             * @enum {string}
+             */
+            rtmpose_pipeline: "default" | "high_res";
+            /**
+             * Files
+             * @description The `name` of each file of the plan that the user ticked.
+             */
+            files: string[];
+        };
+        /**
+         * ModelDownloadRun
+         * @description The model file download of the RTMPose pipeline choice (ADR-4YW3): the running one, or how the last one of this
+         *     server session ended. `bytes_done` and `total_bytes` are for the whole job (`total_bytes` is None when a size is not
+         *     known); `error` is skellytracker's text of a failure and `error_code` the `code` of its `ArtifactDownloadError`
+         *     (offline, http-error, hash-mismatch or disk-full; None for another cause); `downloaded` names the files of a job
+         *     that ended `done`.
+         */
+        ModelDownloadRun: {
+            /**
+             * Rtmpose Pipeline
+             * @default default
+             */
+            rtmpose_pipeline?: string;
+            /**
+             * State
+             * @default running
+             */
+            state?: string;
+            /**
+             * Bytes Done
+             * @default 0
+             */
+            bytes_done?: number;
+            /** Total Bytes */
+            total_bytes?: number | null;
+            /** Current File */
+            current_file?: string | null;
+            /** Error */
+            error?: string | null;
+            /**
+             * Downloaded
+             * @default []
+             */
+            downloaded?: string[];
+            /** Error Code */
+            error_code?: string | null;
+        };
+        /**
+         * ModelFile
+         * @description One absent file of the plan. The start request sends `name` back as the consent to download it.
+         */
+        ModelFile: {
+            /** Name */
+            name: string;
+            /** Filename */
+            filename: string;
+            /** Model */
+            model: string;
+            /** Size */
+            size: string;
+            /** Precision */
+            precision: string;
+            /** Bytes */
+            bytes: number | null;
+            /**
+             * Licence
+             * @description The licence id of the model, as its sidecar gives it.
+             */
+            licence: string | null;
+        };
+        /** ModelFilesPlan */
+        ModelFilesPlan: {
+            /**
+             * Rtmpose Pipeline
+             * @enum {string}
+             */
+            rtmpose_pipeline: "default" | "high_res";
+            /** Files */
+            files: components["schemas"]["ModelFile"][];
+            /**
+             * Total Bytes
+             * @description Null when the size of a file is not known.
+             */
+            total_bytes: number | null;
+            /** Hosts */
+            hosts: string[];
+            /**
+             * No Address
+             * @description Each absent file with no download address, as `<model key>:<filename>`.
+             */
+            no_address: string[];
+            /**
+             * Complete
+             * @description True when no file of the pipeline is absent.
+             */
+            complete: boolean;
+        };
     };
     responses: never;
     parameters: never;
@@ -8381,6 +8534,95 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_model_files_freemocap_onnx_model_files_get: {
+        parameters: {
+            query: {
+                rtmpose_pipeline: "default" | "high_res";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelFilesPlan"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_model_download_freemocap_onnx_model_files_download_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModelDownloadRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelDownloadRun"];
+                };
+            };
+            /** @description `download-running`, or `download-not-in-plan` (a ticked name is not a file of this pipeline) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description `download-no-files`, or a request that does not validate */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    cancel_model_download_freemocap_onnx_model_files_download_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelDownloadCancel"];
                 };
             };
         };

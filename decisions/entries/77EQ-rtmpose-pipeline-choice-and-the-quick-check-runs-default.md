@@ -68,8 +68,8 @@ FYW1 that stays. Rule 5 changes: the quick check always runs Default.
 
 - Each user gets RTMW-l with a 256x192 input by default. A user can choose High res.
 - Each pipeline needs its own RTMW file: about 115 MB (fp16) or 229 MB (fp32).
-- When a file is absent, `start_pipeline` raises `MissingDependencyError`, and the inference service records its
-  text as the start failure, for both options. freemocap shows no download prompt.
+- For an absent file, `MissingDependencyError` of `start_pipeline` stops a start (each option). The
+  "Pipeline" row offers the download ([ADR-4YW3](4YW3-model-file-download-from-the-pipeline-row.md)).
 - `[NV]`: both pipelines in a real run on the development system; the High res pipeline on a GPU execution
   provider. skellytracker did not verify the High res pipeline on a GPU EP either.
 

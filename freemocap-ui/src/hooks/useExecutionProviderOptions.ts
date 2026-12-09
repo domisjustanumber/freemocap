@@ -7,12 +7,14 @@ import {
 } from "@/services/server/execution-providers";
 import {executionProviderInfo} from "@/components/mocap-setup/execution-provider-info";
 import {useQuickCheck} from "@/hooks/useQuickCheck";
+import {ModelFilesControl} from "@/services/server/model-files";
+import type {ModelFilesSource} from "@/components/mocap-setup/model-files-note";
 
 const NO_CATALOG: ExecutionProviderCatalog = {providers: [], detectorTakesExecutionProvider: {}, autoOffers: []};
 
 /** The server's EP choices, their explanation, and which detectors take an EP. Queried again after reconnects or server changes. */
 export function useExecutionProviderOptions(selected: ExecutionProviderName | null) {
-    const {isConnected, serverPid, certification} = useAppSelector(state => state.connection);
+    const {isConnected, serverPid, certification, modelDownload} = useAppSelector(state => state.connection);
     const endpoint = serverUrls.getHttpUrl();
     const [loaded, setLoaded] = useState<{key: string; catalog: ExecutionProviderCatalog} | null>(null);
     const key = `${endpoint}:${serverPid}:${isConnected}`;
@@ -37,6 +39,7 @@ export function useExecutionProviderOptions(selected: ExecutionProviderName | nu
     const items = certification?.items;
     const providerOf = (provider: ExecutionProviderName | null) => catalog.providers.find(({key}) => key === provider);
     const quickCheck = useQuickCheck(endpoint, key, certification);
+    const modelFilesControl = useMemo(() => new ModelFilesControl(), []);
     return {
         /** The server's EPs as skellytracker gives them, in its order. */
         providers: catalog.providers,
@@ -54,6 +57,8 @@ export function useExecutionProviderOptions(selected: ExecutionProviderName | nu
         certification,
         /** The quick-check prompt and the check this window started. */
         quickCheck,
+        /** The model files of the RTMPose pipeline choice: this window's plan reads and the server's download (ADR-4YW3). */
+        modelFiles: {control: modelFilesControl, endpoint, serverKey: key, isConnected, job: modelDownload} satisfies ModelFilesSource,
         /** The server's flag once it answers; before that, RTMW shows the row with Auto and the saved key. */
         takesExecutionProvider: (detector: string) =>
             detectorShowsExecutionProvider(loaded?.key === key ? catalog.detectorTakesExecutionProvider : null, detector),

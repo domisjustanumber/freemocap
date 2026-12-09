@@ -715,6 +715,45 @@
     },
     {
       "method": "GET",
+      "path": "/freemocap/onnx/model_files",
+      "operation_id": "get_model_files_freemocap_onnx_model_files_get",
+      "handler": "get_model_files",
+      "source": "freemocap/api/http/onnx/model_files_router.py",
+      "owner": "Core integration",
+      "validation": [
+        "request path/query/body serialization matches declared aliases and optionality",
+        "response and error bodies retain contract distinctions",
+        "network failure and request abort surfaced without blind mutation retry"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/freemocap/onnx/model_files/download",
+      "operation_id": "start_model_download_freemocap_onnx_model_files_download_post",
+      "handler": "start_model_download",
+      "source": "freemocap/api/http/onnx/model_files_router.py",
+      "owner": "Core integration",
+      "validation": [
+        "request path/query/body serialization matches declared aliases and optionality",
+        "response and error bodies retain contract distinctions",
+        "network failure and request abort surfaced without blind mutation retry"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/freemocap/onnx/model_files/download",
+      "operation_id": "cancel_model_download_freemocap_onnx_model_files_download_delete",
+      "handler": "cancel_model_download",
+      "source": "freemocap/api/http/onnx/model_files_router.py",
+      "owner": "Core integration",
+      "validation": [
+        "request path/query/body serialization matches declared aliases and optionality",
+        "response and error bodies retain contract distinctions",
+        "network failure and request abort surfaced without blind mutation retry"
+      ]
+    },
+    {
+      "method": "GET",
       "path": "/freemocap/onnx/session_providers",
       "operation_id": "get_session_providers_freemocap_onnx_session_providers_get",
       "handler": "get_session_providers",

@@ -31,6 +31,7 @@ from freemocap.core.streaming.message_model import (
     CertificationSnapshot,
     EpPackResult,
     EpPackRun,
+    ModelDownloadRun,
     PendingReport,
     PipelineHold,
     CalibratedCamera,
@@ -168,7 +169,8 @@ def build_frame_message() -> bytes:
 def build_app_state_message() -> bytes:
     # The `certification` field: a running quick check of one EP on one GPU, the latest result, one item per EP per
     # GPU with skellytracker's facts, Auto's choice with a candidate that needs a check, what runs, the hand-in list,
-    # a running EP install with Windows ML's fraction and how the last install or remove ended.
+    # a running EP install with Windows ML's fraction and how the last install or remove ended. The `model_download`
+    # field: a running model file download of the High res pipeline (ADR-4YW3).
     pair = CertificationPair(execution_provider="golden-ep", device_key="gpu:10de:2484:0")
     certification = CertificationSnapshot(
         host=CertificationHost(name="golden-host", os="Windows 11 Home 26H2"),
@@ -190,7 +192,10 @@ def build_app_state_message() -> bytes:
         last_pack_result=EpPackResult(action="remove", execution_provider="golden-ml-ep", result="failed",
                                       reason="package-not-removed"),
     )
-    return encode_message(AppStateMessage(server_pid=4242, state=AppStateSnapshot(certification=certification)))
+    model_download = ModelDownloadRun(rtmpose_pipeline="high_res", state="running", bytes_done=57_000_000,
+                                      total_bytes=344_000_000, current_file="rtmw-wholebody133-l-384_b3_fp16.onnx")
+    return encode_message(AppStateMessage(server_pid=4242, state=AppStateSnapshot(certification=certification,
+                                                                                  model_download=model_download)))
 
 
 MESSAGES = {

@@ -9,6 +9,7 @@ const initialState: ConnectionState = {
     cameraGroups: [],
     realtimePipelines: [],
     certification: null,
+    modelDownload: null,
 };
 
 export const connectionSlice = createSlice({
@@ -33,6 +34,7 @@ export const connectionSlice = createSlice({
             state.cameraGroups = Object.values(action.payload.state.camera_groups);
             state.realtimePipelines = action.payload.state.realtime_pipelines ?? [];
             state.certification = action.payload.state.certification ?? null;
+            state.modelDownload = action.payload.state.model_download ?? null;
         },
         // WebSocket dropped — clear server-derived state so nothing goes stale.
         serverDisconnected: (state) => {
@@ -42,6 +44,7 @@ export const connectionSlice = createSlice({
             state.cameraGroups = [];
             state.realtimePipelines = [];
             state.certification = null;
+            state.modelDownload = null;
         },
     },
 });

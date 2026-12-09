@@ -11,6 +11,7 @@ import type {ExecutionProviderChoices} from '@/hooks/useExecutionProviderOptions
 import {AutoOffersNote} from './execution-provider-info';
 import {QuickCheckPanel} from './quick-check-panel';
 import {EpPackPanel} from './ep-pack-panel';
+import {ModelFilesNote} from './model-files-note';
 
 export const DETECTOR_INFO = {
     title: "Skeleton detector",
@@ -156,6 +157,7 @@ export function DetectorSettingRows({value, onChange, detectors, providers, cont
         {rtmw && <SettingRow inactive={inactive} label="Pipeline" info={PIPELINE_INFO}
             control={<SettingSelectInput label="Pipeline" value={value.pipeline} options={RTMPOSE_PIPELINES}
                 onChange={(pipeline: RtmPosePipeline) => onChange({pipeline})}/>}/>}
+        {rtmw && <ModelFilesNote source={providers.modelFiles} pipeline={value.pipeline}/>}
 
         {all && rtmw && <SettingRow inactive={inactive} label="Confidence threshold" info={CONFIDENCE_INFO}
             control={<ValueSelector ariaLabel="Confidence threshold" value={value.confidence} min={0} max={1}

@@ -38,6 +38,7 @@ from skelly_synchronize.core.models import SyncRequest
 from freemocap.core.streaming.outputs.manager import StreamingOutputManager
 from freemocap.core.streaming.pipeline_timing_relay import PipelineTimingRelay
 from freemocap.core.streaming.message_model import PipelineHold
+from freemocap.core.tracking.model_download import ModelDownloadManager
 from freemocap.system.certify.ep_packs import EpPackManager
 from freemocap.system.certify.quick_check import QuickCheckManager, refuse_unavailable_execution_provider
 
@@ -80,6 +81,7 @@ class FreemocapApplication:
     camera_group_manager: CameraGroupManager
     quick_checks: QuickCheckManager
     ep_packs: EpPackManager = field(init=False)
+    model_downloads: ModelDownloadManager = field(default_factory=ModelDownloadManager, init=False)
     streaming_outputs: StreamingOutputManager = field(init=False)
     pipeline_timing_relay: PipelineTimingRelay = field(init=False)
     startup_status: RealtimeStartupStatus = field(default_factory=RealtimeStartupStatus, init=False)
@@ -398,6 +400,7 @@ class FreemocapApplication:
                 for pipeline in self.realtime_pipeline_manager.pipelines.values()
             ],
             "calibration_cleared": self.calibration_cleared,
+            "model_download": self.model_downloads.run,
             "certification": self.ep_packs.add_to(self.quick_checks.snapshot(self.pipeline_holds(cameras))),
         }
 
@@ -433,6 +436,7 @@ class FreemocapApplication:
     def shutdown_all_processing(self) -> None:
         self.quick_checks.shutdown()
         self.ep_packs.shutdown()
+        self.model_downloads.shutdown()
         self.realtime_pipeline_manager.shutdown()
         self.posthoc_pipeline_manager.shutdown()
         self.sync_job_manager.shutdown()

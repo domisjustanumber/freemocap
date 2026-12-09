@@ -1,4 +1,5 @@
 from freemocap.api.http.onnx.onnx_router import onnx_router
+from freemocap.api.http.onnx.model_files_router import model_files_router
 from freemocap.api.http.certify.certify_router import certify_router
 from freemocap.api.http.certify.quick_check_router import quick_check_router
 from freemocap.api.http.certify.ep_pack_router import ep_pack_router
@@ -35,6 +36,7 @@ FREEMOCAP_ROUTERS = [streaming_router, capture_router, import_router, processing
                      blender_router,
                      ffmpeg_router,
                      onnx_router,
+                     model_files_router,
                      certify_router,
                      quick_check_router,
                      ep_pack_router,

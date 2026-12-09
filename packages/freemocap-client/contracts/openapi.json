@@ -4182,6 +4182,111 @@
           }
         }
       }
+    },
+    "/freemocap/onnx/model_files": {
+      "get": {
+        "tags": [
+          "ONNX"
+        ],
+        "summary": "Get Model Files",
+        "description": "The absent model files of the pipeline choice, from skellytracker's plan. It uses no network.",
+        "operationId": "get_model_files_freemocap_onnx_model_files_get",
+        "parameters": [
+          {
+            "name": "rtmpose_pipeline",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "default",
+                "high_res"
+              ],
+              "type": "string",
+              "title": "Rtmpose Pipeline"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelFilesPlan"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/freemocap/onnx/model_files/download": {
+      "post": {
+        "tags": [
+          "ONNX"
+        ],
+        "summary": "Start Model Download",
+        "description": "Download the ticked files of the server's own fresh plan. A ticked file that is on this system now is skipped.\n\nOne download at a time; a running pipeline does not refuse it. Follow it in `app_state.model_download`; cancel it\nwith `DELETE /onnx/model_files/download`.",
+        "operationId": "start_model_download_freemocap_onnx_model_files_download_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModelDownloadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelDownloadRun"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`download-running`, or `download-not-in-plan` (a ticked name is not a file of this pipeline)"
+          },
+          "422": {
+            "description": "`download-no-files`, or a request that does not validate"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "ONNX"
+        ],
+        "summary": "Cancel Model Download",
+        "description": "Ask the running download to stop; `app_state.model_download` shows `cancelling`, then how it ended.",
+        "operationId": "cancel_model_download_freemocap_onnx_model_files_download_delete",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelDownloadCancel"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -12754,6 +12859,246 @@
           "cleared"
         ],
         "title": "CalibrationClear"
+      },
+      "ModelDownloadCancel": {
+        "properties": {
+          "run": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ModelDownloadRun"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The download that was asked to stop; null when none ran."
+          }
+        },
+        "type": "object",
+        "required": [
+          "run"
+        ],
+        "title": "ModelDownloadCancel"
+      },
+      "ModelDownloadRequest": {
+        "properties": {
+          "rtmpose_pipeline": {
+            "type": "string",
+            "enum": [
+              "default",
+              "high_res"
+            ],
+            "title": "Rtmpose Pipeline"
+          },
+          "files": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Files",
+            "description": "The `name` of each file of the plan that the user ticked."
+          }
+        },
+        "type": "object",
+        "required": [
+          "rtmpose_pipeline",
+          "files"
+        ],
+        "title": "ModelDownloadRequest"
+      },
+      "ModelDownloadRun": {
+        "properties": {
+          "rtmpose_pipeline": {
+            "type": "string",
+            "title": "Rtmpose Pipeline",
+            "default": "default"
+          },
+          "state": {
+            "type": "string",
+            "title": "State",
+            "default": "running"
+          },
+          "bytes_done": {
+            "type": "integer",
+            "title": "Bytes Done",
+            "default": 0
+          },
+          "total_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Bytes"
+          },
+          "current_file": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current File"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "downloaded": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Downloaded",
+            "default": []
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          }
+        },
+        "type": "object",
+        "title": "ModelDownloadRun",
+        "description": "The model file download of the RTMPose pipeline choice (ADR-4YW3): the running one, or how the last one of this\nserver session ended. `bytes_done` and `total_bytes` are for the whole job (`total_bytes` is None when a size is not\nknown); `error` is skellytracker's text of a failure and `error_code` the `code` of its `ArtifactDownloadError`\n(offline, http-error, hash-mismatch or disk-full; None for another cause); `downloaded` names the files of a job\nthat ended `done`."
+      },
+      "ModelFile": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "size": {
+            "type": "string",
+            "title": "Size"
+          },
+          "precision": {
+            "type": "string",
+            "title": "Precision"
+          },
+          "bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bytes"
+          },
+          "licence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Licence",
+            "description": "The licence id of the model, as its sidecar gives it."
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "filename",
+          "model",
+          "size",
+          "precision",
+          "bytes",
+          "licence"
+        ],
+        "title": "ModelFile",
+        "description": "One absent file of the plan. The start request sends `name` back as the consent to download it."
+      },
+      "ModelFilesPlan": {
+        "properties": {
+          "rtmpose_pipeline": {
+            "type": "string",
+            "enum": [
+              "default",
+              "high_res"
+            ],
+            "title": "Rtmpose Pipeline"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/ModelFile"
+            },
+            "type": "array",
+            "title": "Files"
+          },
+          "total_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Bytes",
+            "description": "Null when the size of a file is not known."
+          },
+          "hosts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Hosts"
+          },
+          "no_address": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "No Address",
+            "description": "Each absent file with no download address, as `<model key>:<filename>`."
+          },
+          "complete": {
+            "type": "boolean",
+            "title": "Complete",
+            "description": "True when no file of the pipeline is absent."
+          }
+        },
+        "type": "object",
+        "required": [
+          "rtmpose_pipeline",
+          "files",
+          "total_bytes",
+          "hosts",
+          "no_address",
+          "complete"
+        ],
+        "title": "ModelFilesPlan"
       }
     }
   },

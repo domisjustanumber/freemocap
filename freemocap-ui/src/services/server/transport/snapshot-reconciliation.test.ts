@@ -45,4 +45,6 @@ test('the app-state golden with its certification field passes the transport val
     assert.deepEqual(certification.pack_run, {action: 'install', execution_provider: 'golden-ml-ep', phase: 'download', fraction: 0.25});
     assert.deepEqual(certification.last_pack_result,
         {action: 'remove', execution_provider: 'golden-ml-ep', result: 'failed', reason: 'package-not-removed'});
+    assert.deepEqual(message.state.model_download, {rtmpose_pipeline: 'high_res', state: 'running', bytes_done: 57_000_000,
+        total_bytes: 344_000_000, current_file: 'rtmw-wholebody133-l-384_b3_fp16.onnx', downloaded: []});
 });

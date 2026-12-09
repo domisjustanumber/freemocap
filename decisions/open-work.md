@@ -163,6 +163,9 @@ records.
   Part 4 of skellycertify ADR-BDJ3 is not built: `tree_check` `record` (the files of a wheel against its `RECORD`) and
   `manifest` (the files of a frozen bundle against a hash manifest of the build), for freemocap and its siblings. Until
   then an installed or frozen build is a record only (`tree-not-checked`, `dependency-modified`).
+  The owner decided on 2026-12-09: the FreeMoCap bundle has one manifest and one check, owned by freemocap, for
+  freemocap and for each sibling in the bundle. Open: how the report of a sibling in a FreeMoCap run gets its
+  `tree_check` (with skellycam and skellycertify, after the end-to-end test of the owner).
 - **Linux and macOS.** No run. Not covered: the `select` branch of the realtime stop, `coreml` in the full benchmark
   pairs, a `coreml` pair failure after a crash. Linux runs the check with the `fork` start method until the
   `ManagedProcess` of skellycam takes a context. [NV] on Linux and macOS: the git read of a checkout, the kill of

@@ -35,14 +35,16 @@ class RecordingExecutorTests(unittest.TestCase):
         self.assertEqual(result.outputs["save"]["result"], 42)
 
     def test_failure_blocks_only_descendants(self):
+        error = ValueError("camera failed")
         def fail(_):
-            raise ValueError("camera failed")
+            raise error
         result = execute_recording_graph(graph=example_graph(), handlers={
             "source": lambda _: {"result": 42}, "science": fail,
             "annotation": lambda inputs: inputs, "save": lambda inputs: self.fail("blocked sink ran")})
         self.assertIn("annotation", result.outputs)
         self.assertEqual(result.blocked["save"], ("science",))
         self.assertFalse(result.complete)
+        self.assertEqual((result.failures["science"], result.failure_errors), ("ValueError: camera failed", {"science": error}))
 
     def test_missing_handler_rejected_before_any_work(self):
         with self.assertRaises(ValueError):

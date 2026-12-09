@@ -11,7 +11,8 @@ import ButtonSm from '@/components/ui-components/ButtonSm';
 import SettingRow from '@/components/common/settings-layout/setting-row';
 import SettingToggleSwitch from '@/components/common/settings-layout/setting-toggle-switch';
 import SettingsGroupHeading from '@/components/common/settings-layout/settings-group-heading';
-import {createRecordingExport, recordingExportUrl} from '@/services/recording/recording-exports';
+import {createRecordingExport, exportOptionsErrorText, recordingExportUrl, RECORDING_BUSY_TEXT} from '@/services/recording/recording-exports';
+import {selectRecordingHeld} from '@/store/slices/pipelines';
 
 const DATA_INFO = {
     title: 'Data',
@@ -68,6 +69,7 @@ export default function MocapExportSettings({path, processing, sourceRunId}: {pa
     const dispatch = useAppDispatch();
     const config = useAppSelector(state => state.mocap.config);
     const migrationError = useAppSelector(state => state.mocap.exportSettingsError);
+    const held = useAppSelector(selectRecordingHeld(path));
     const formats = config.exportFormats ?? [];
     const data = config.exportChannels ?? ['LANDMARKS_3D'];
     const [selection, setSelection] = useState<Selection | null>(null);
@@ -95,7 +97,7 @@ export default function MocapExportSettings({path, processing, sourceRunId}: {pa
         const controller = new AbortController();
         setNoSavedResult(false);
         setSelection(null); setError('');
-        if (!path || processing) return () => controller.abort();
+        if (!path || processing || held) return () => controller.abort();
         void (async () => {
             try {
                 const response = await serverClient().responses.get_export_options_freemocap_recordings__recording_id__export_options_get({...recordingRequest(path!),signal: controller.signal});
@@ -103,7 +105,7 @@ export default function MocapExportSettings({path, processing, sourceRunId}: {pa
                     if (!controller.signal.aborted) setNoSavedResult(true);
                     return;
                 }
-                if (!response.ok) throw new Error(await getDetailedErrorMessage(response));
+                if (!response.ok) throw new Error(await exportOptionsErrorText(response));
                 const data: Selection = await response.json();
                 if (!controller.signal.aborted) {setNoSavedResult(!data.revision); setSelection(data.revision ? data : null);}
             } catch (reason) {
@@ -111,7 +113,7 @@ export default function MocapExportSettings({path, processing, sourceRunId}: {pa
             }
         })();
         return () => controller.abort();
-    }, [path, processing, refresh, optionsUrl]);
+    }, [path, processing, held, refresh, optionsUrl]);
 
     useEffect(() => {
         if (!job || !['queued', 'running'].includes(job.status)) return;
@@ -200,7 +202,8 @@ export default function MocapExportSettings({path, processing, sourceRunId}: {pa
         {job && <p role={job.status === 'failed' ? 'alert' : 'status'} className={job.status === 'failed' ? 'settings-note settings-note-error' : 'settings-note'}>
             {job.progress.detail}{job.progress.progress_fraction !== null ? ` (${Math.round(job.progress.progress_fraction * 100)}%)` : ''}</p>}
         {noSavedResult && <p role="status" className="settings-note">No saved result yet. Process the recording to export saved data.</p>}
-        {error && <p role="alert" className="settings-note settings-note-error">{error}</p>}
+        {held || error === RECORDING_BUSY_TEXT ? <p role="status" className="settings-note">{RECORDING_BUSY_TEXT}</p>
+            : error && <p role="alert" className="settings-note settings-note-error">{error}</p>}
         {job?.status === 'complete' && job.result && <div className="settings-note">
             <p>Saved and validated {job.result.files.length} {job.result.files.length === 1 ? 'file' : 'files'}. Metadata: {job.result.manifest_path}</p>
             {electronIpc && <ButtonSm text="Open output folder" className="setting-action-button" textColor="text-white" onClick={() => {
@@ -212,7 +215,7 @@ export default function MocapExportSettings({path, processing, sourceRunId}: {pa
             }}/>}
         </div>}
         <details className="settings-disclosure"><summary>Tall CSV diagnostic export</summary>
-            <MocapCsvSettings sourceRunId={sourceRunId} path={path} processing={processing || !!busy}/>
+            <MocapCsvSettings sourceRunId={sourceRunId} path={path} processing={processing || !!busy || held}/>
         </details>
     </div>;
 }

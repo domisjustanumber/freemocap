@@ -9,6 +9,16 @@ export function recordingExportUrl(path: string, resource: '/exports' | '/export
     return serverUrls.recordingResource(location.recordingId, resource, location.recordingParentDirectory);
 }
 
+export const RECORDING_BUSY_TEXT = 'The recording is in use by a run. The export options show when the run ends.';
+
+/** The text of a failed export-options read: one sentence for `recording_busy`, else the server's message, never raw JSON. */
+export async function exportOptionsErrorText(response: Response): Promise<string> {
+    const body = await response.json().catch(() => null);
+    if ((body?.code ?? body?.detail?.code) === 'recording_busy') return RECORDING_BUSY_TEXT;
+    const message = typeof body?.detail === 'string' ? body.detail : body?.detail?.message ?? body?.message;
+    return typeof message === 'string' && message ? message : `The export options could not be read (HTTP ${response.status}).`;
+}
+
 export async function createRecordingExport(path: string, options: OperationInput<'create_export_freemocap_recordings__recording_id__exports_post'>['body'], signal?: AbortSignal): Promise<{task_id: string}> {
     const response = await serverClient().responses.create_export_freemocap_recordings__recording_id__exports_post({...recordingRequest(path),headers: {'Content-Type': 'application/json'}, body: options, signal});
     if (!response.ok) throw new Error(await getDetailedErrorMessage(response));

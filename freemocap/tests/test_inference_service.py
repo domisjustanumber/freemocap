@@ -138,6 +138,23 @@ class InferenceServiceTests(unittest.TestCase):
         self.assertEqual(self.service.provider_status(), [])
         self.assertEqual(self.service.startup_status("bad-provider")["status"], "failed")
 
+    def test_absent_model_files_give_the_users_text_as_the_startup_error(self) -> None:
+        """ADR-V7Y4: the realtime startup status carries the text that the UI shows."""
+        from skellytracker.core.errors import MissingDependencyError
+        from freemocap.core.tracking import pipeline_runs
+        absent = MissingDependencyError(None, ("person",), files=("yolox-person-m_b3_fp16.onnx",), reason="absent")
+        with patch("freemocap.core.pipeline.inference_service.start_detector_run", side_effect=pipeline_runs.start_detector_run), \
+                patch("skellytracker.core.pipelines.start_pipeline", side_effect=absent):
+            client = self.service.register(InferenceRegistration(
+                pipeline_id="absent-files", mode=InferenceMode.REALTIME, detector_type="rtmpose", camera_ids=("same-camera",),
+                execution_provider="cpu", shutdown_flag=multiprocessing.Value("b", False)))
+            with self.assertRaises(pipeline_runs.ModelFilesAbsentError):
+                client.submit(self.request()).result(timeout=10)
+        status = self.service.startup_status("absent-files")
+        self.assertEqual((status["status"], status["error"]), ("failed", pipeline_runs.MODEL_FILES_ABSENT))
+        self.assertIsInstance(self.service.startup_failure("absent-files"), pipeline_runs.ModelFilesAbsentError)
+        self.assertIsNone(self.service.startup_failure("not-registered"))
+
     def test_provider_status_is_the_run_record_of_each_model_with_nothing_made_up(self) -> None:
         client = self.client(name="observed-provider")
         client.submit(self.request()).result(timeout=2)

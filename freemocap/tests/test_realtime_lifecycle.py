@@ -130,6 +130,19 @@ def test_changed_rings_of_the_group_stop_processing():
     assert pipeline.failure == module.RINGS_CHANGED_STOP
 
 
+def test_absent_model_files_give_the_ended_pipeline_the_users_text_and_other_failures_keep_the_exit_code():
+    """ADR-V7Y4: the realtime error that the UI shows is the user's text only for `ModelFilesAbsentError`."""
+    from freemocap.core.tracking.pipeline_runs import MODEL_FILES_ABSENT, ModelFilesAbsentError
+    pipeline = module.RealtimePipeline.__new__(module.RealtimePipeline)
+    pipeline.id, pipeline.stop_reason, pipeline.camera_nodes, pipeline.charuco_recorder_node = "pipeline", None, {}, None
+    pipeline.aggregation_node = SimpleNamespace(worker=SimpleNamespace(name="Aggregator", failure_exitcode=None))
+    pipeline.skeleton_inference_node = SimpleNamespace(worker=SimpleNamespace(name="SkeletonInference", failure_exitcode=1))
+    for failure, text in ((ModelFilesAbsentError(MODEL_FILES_ABSENT), MODEL_FILES_ABSENT),
+                          (RuntimeError("EP did not load"), "SkeletonInference exited with code 1")):
+        pipeline.inference_service = SimpleNamespace(startup_failure=lambda pipeline_id, failure=failure: failure)
+        assert pipeline.failure == text
+
+
 def test_the_error_of_an_ended_pipeline_goes_when_its_camera_group_closes():
     """The state holds the server's current observation: a closed camera group takes its pipeline's error along."""
     from freemocap.app.freemocap_application import FreemocapApplication

@@ -2,8 +2,7 @@ import {serverClient, recordingRequest} from '@/services/server/sdk';
 import {useEffect, useState} from 'react';
 import {useAppDispatch, useAppSelector} from '@/store/hooks';
 import {exportTallCsvUpdated} from '@/store/slices/mocap';
-import {createRecordingExport, recordingExportUrl, waitForTaskResult} from '@/services/recording/recording-exports';
-import {getDetailedErrorMessage} from '@/store/slices/thunk-helpers';
+import {createRecordingExport, exportOptionsErrorText, recordingExportUrl, waitForTaskResult} from '@/services/recording/recording-exports';
 import ButtonSm from '@/components/ui-components/ButtonSm';
 import SettingRow from '@/components/common/settings-layout/setting-row';
 import SettingToggleSwitch from '@/components/common/settings-layout/setting-toggle-switch';
@@ -52,7 +51,7 @@ export default function MocapCsvSettings({path, processing, sourceRunId}: {path:
                     if (!controller.signal.aborted) setNoSavedResult(true);
                     return;
                 }
-                if (!response.ok) throw new Error(await getDetailedErrorMessage(response));
+                if (!response.ok) throw new Error(await exportOptionsErrorText(response));
                 const data: Selection = await response.json();
                 if (!controller.signal.aborted) {setNoSavedResult(!data.revision); setSelection(data.revision ? data : null);}
             } catch (reason) {

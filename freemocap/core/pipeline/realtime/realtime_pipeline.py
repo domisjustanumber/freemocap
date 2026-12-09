@@ -195,6 +195,9 @@ class RealtimePipeline:
     def failure(self) -> str | None:
         if self.stop_reason is not None:
             return self.stop_reason
+        from freemocap.core.tracking.pipeline_runs import ModelFilesAbsentError
+        if isinstance(failure := self.inference_service.startup_failure(self.id), ModelFilesAbsentError):
+            return str(failure)  # the user's text (ADR-V7Y4), not the exit code of the inference node
         nodes =[*self.camera_nodes.values(), self.aggregation_node]
         if self.skeleton_inference_node is not None:
             nodes.append(self.skeleton_inference_node)

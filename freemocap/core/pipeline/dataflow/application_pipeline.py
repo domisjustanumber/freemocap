@@ -220,7 +220,9 @@ def _run_application_graph(*, request) -> None:
         raise CancelledError('Typed data flow graph V1 cancelled; completed checkpoints may remain')
     if not result.complete:
         details = '; '.join(f'{node}: {error}' for node, error in result.failures.items())
-        raise RuntimeError(f'Typed data flow graph V1 incomplete: {details}; blocked operations: {", ".join(result.blocked)}')
+        from freemocap.core.tracking.pipeline_runs import ModelFilesAbsentError
+        absent = next((error for error in result.failure_errors.values() if isinstance(error, ModelFilesAbsentError)), None)
+        raise RuntimeError(f'Typed data flow graph V1 incomplete: {details}; blocked operations: {", ".join(result.blocked)}') from absent
     # The app owns optional exports and terminal reporting, exactly as for its
     # current pipeline. The graph above has not run these exports a second time.
     if config.stop_stage != 'reconstruction':

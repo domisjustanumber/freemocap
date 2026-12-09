@@ -86,7 +86,10 @@ def _run_mocap_pipeline(*, request: MocapWorkerRequest) -> None:
     except CancelledError:
         raise
     except Exception as error:
-        request.report(AggregatorPhase.FAILED, f"{type(error).__name__}: {error}", 0.0)
+        from freemocap.core.tracking.pipeline_runs import ModelFilesAbsentError
+        # The user's text for absent model files (ADR-V7Y4); each other failure keeps its type and full text.
+        detail = str(error.__cause__) if isinstance(error.__cause__, ModelFilesAbsentError) else f"{type(error).__name__}: {error}"
+        request.report(AggregatorPhase.FAILED, detail, 0.0)
         request.ipc.shutdown_pipeline()
         raise
 

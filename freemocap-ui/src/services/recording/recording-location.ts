@@ -8,6 +8,12 @@ export function recordingLocationKey(recordingId: string, parent?: string | null
     return JSON.stringify([parent || null, recordingId]);
 }
 
+/** A full recording path as a comparable key: one separator, no trailing separator, a Windows drive path in lower case. */
+export function recordingPathKey(path: string): string {
+    const normalized = path.replaceAll('\\', '/').replace(/\/$/, '');
+    return /^[a-z]:/i.test(normalized) ? normalized.toLowerCase() : normalized;
+}
+
 /** Split a server filesystem path without assuming the browser's operating system. */
 export function recordingLocationFromPath(path: string): RecordingLocation {
     const trimmed = path.replace(/[\\/]+$/, '');

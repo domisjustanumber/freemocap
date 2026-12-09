@@ -34,6 +34,41 @@ def test_each_pipeline_choice_loads_one_skellytracker_pipeline_and_names_its_rtm
     assert started["config"] == config
 
 
+def raising(error):
+    def start_pipeline(config, **kwargs):
+        raise error
+    return start_pipeline
+
+
+def absent_files_error():
+    from skellytracker.core.errors import MissingDependencyError
+    return MissingDependencyError(None, ("person", "wholebody"), files=("yolox-person-m_b3_fp16.onnx",),
+                                  reason="the ONNX file yolox-person-m_b3_fp16.onnx is not on this system")
+
+
+@pytest.mark.parametrize("choice", ["default", "high_res"])
+def test_absent_model_files_give_the_users_text_and_keep_skellytrackers_error_as_the_cause(monkeypatch, choice):
+    """ADR-V7Y4: the error type, not its text, selects the user's text."""
+    import skellytracker.core.pipelines as pipelines
+    original = absent_files_error()
+    monkeypatch.setattr(pipelines, "start_pipeline", raising(original))
+    with pytest.raises(pipeline_runs.ModelFilesAbsentError) as raised:
+        pipeline_runs.start_detector_run(detector_type="rtmpose", camera_ids=["0"], running_mode="video",
+                                         execution_provider="cpu", rtmpose_pipeline=choice)
+    assert str(raised.value) == "Model files not on this system. Download them in the Pipeline row of the settings."
+    assert raised.value.__cause__ is original
+
+
+def test_a_missing_extra_is_not_a_model_file_and_stays_skellytrackers_error(monkeypatch):
+    import skellytracker.core.pipelines as pipelines
+    from skellytracker.core.errors import MissingDependencyError
+    original = MissingDependencyError("mediapipe", ("holistic",))
+    monkeypatch.setattr(pipelines, "start_pipeline", raising(original))
+    with pytest.raises(MissingDependencyError) as raised:
+        pipeline_runs.start_detector_run(detector_type="rtmpose", camera_ids=["0"], running_mode="video", execution_provider="cpu")
+    assert raised.value is original
+
+
 def test_the_pipeline_choice_defaults_to_default_and_refuses_an_unknown_value():
     from pydantic import ValidationError
     from freemocap.core.pipeline.realtime.camera_node_config import CameraNodeConfig

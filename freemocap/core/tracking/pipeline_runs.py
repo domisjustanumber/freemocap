@@ -42,6 +42,13 @@ its true position."""
 STAGE = "body"
 """The one stage of a converted observation; its point names are the `<group>/<point>` names of the run."""
 RUNNING_MODES = {"realtime": "live", "posthoc": "video"}
+MODEL_FILES_ABSENT = "Model files not on this system. Download them in the Pipeline row of the settings."
+"""The user's text when a run cannot start because model files of its pipeline are absent (ADR-V7Y4)."""
+
+
+class ModelFilesAbsentError(RuntimeError):
+    """A run cannot start: an ONNX file of its pipeline is not on this system. Its message is `MODEL_FILES_ABSENT`;
+    skellytracker's `MissingDependencyError`, with the file names, is its `__cause__`."""
 
 
 def load_detector_pipeline(detector_type: str, rtmpose_pipeline: RtmposePipeline = "default"):
@@ -102,14 +109,22 @@ def start_detector_run(*, detector_type: str, camera_ids: Sequence[str], running
     with one, every span is on for the whole run, and the record keeps the config without the spans.
     `preprocess` is skellytracker's place of the frame preprocessing (`auto`, `cpu` or `gpu`); the record keeps it.
     `rtmpose_pipeline` is the user's RTMPose pipeline choice (`RTMPOSE_PIPELINE_KEYS`).
+    An absent ONNX file raises `ModelFilesAbsentError`; a missing extra raises skellytracker's error unchanged.
     """
+    from skellytracker.core.errors import MissingDependencyError
     from skellytracker.core.pipelines import check_pipeline, export_pipeline, start_pipeline
     config = load_detector_pipeline(detector_type, rtmpose_pipeline)
     provider, options, device = (run_ep_choice(execution_provider, execution_device) if check_pipeline(config).needs_execution_provider
                                  else (None, None, None))
-    run = start_pipeline(config if timing_sink is None else _with_every_timing_span(config), camera_ids=list(camera_ids),
-                         running_mode=running_mode, execution_provider=provider, ep_options=options, device=device,
-                         preprocess=preprocess, timing_sink=timing_sink)
+    try:
+        run = start_pipeline(config if timing_sink is None else _with_every_timing_span(config), camera_ids=list(camera_ids),
+                             running_mode=running_mode, execution_provider=provider, ep_options=options, device=device,
+                             preprocess=preprocess, timing_sink=timing_sink)
+    except MissingDependencyError as error:
+        if error.extra is not None:
+            raise
+        logger.error("A run cannot start: the model files %s are not on this system (%s)", ", ".join(error.files), error)
+        raise ModelFilesAbsentError(MODEL_FILES_ABSENT) from error
     record = {"pipeline": export_pipeline(config, resolved=True), "running_mode": running_mode,
               "execution": {"selected": execution_provider, "selected_device": execution_device,
                             "requested": provider, "options": options, "device": device, "preprocess": preprocess}}

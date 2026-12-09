@@ -17,6 +17,7 @@ class RecordingExecutionResult:
     outputs: dict[str, dict[str, object]] = field(default_factory=dict)
     failures: dict[str, str] = field(default_factory=dict)
     failure_tracebacks: dict[str, str] = field(default_factory=dict)
+    failure_errors: dict[str, Exception] = field(default_factory=dict)
     blocked: dict[str, tuple[str, ...]] = field(default_factory=dict)
     elapsed_seconds: dict[str, float] = field(default_factory=dict)
     started_seconds: dict[str, float] = field(default_factory=dict)
@@ -97,6 +98,7 @@ def execute_recording_graph(*, graph: CompiledGraph,
                     except Exception as error:
                         result.failures[node_id] = f"{type(error).__name__}: {error}"
                         result.failure_tracebacks[node_id] = traceback.format_exc()
+                        result.failure_errors[node_id] = error
             elif pending:
                 raise RuntimeError("Compiled graph has unresolved prerequisites")
     finally:

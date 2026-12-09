@@ -154,6 +154,12 @@ class InferenceService:
                     "elapsed_seconds": now - record["started"],
                     "phase_elapsed_seconds": now - record["phase_started"]}
 
+    def startup_failure(self, pipeline_id: str) -> Exception | None:
+        """The error that ended the run of a client, or None; kept with its startup record."""
+        with self._condition:
+            record = self._startup_records.get(pipeline_id)
+            return record.get("failure") if record is not None else None
+
     def has_result(self, pipeline_id: str) -> bool:
         """Lightweight frame-delivery gate; no snapshot allocation or native call."""
         with self._condition:
@@ -290,6 +296,8 @@ class InferenceService:
                         raise ValueError("Inference results do not match the requested frame number")
                 except Exception as error:
                     self._record_startup(client, "failed", "Tracking startup or processing failed", str(error))
+                    with self._condition:
+                        self._startup_records[client.registration.pipeline_id]["failure"] = error
                     client.registration.shutdown_flag.value = True
                     with self._condition:
                         client._active = None

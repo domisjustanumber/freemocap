@@ -54,6 +54,7 @@ These entries are `accepted`.
 | [3C92](entries/3C92-the-server-holds-the-clear-of-the-live-calibration.md) | The server holds the clear of the live calibration; three events end it | accepted |
 | [77EQ](entries/77EQ-rtmpose-pipeline-choice-and-the-quick-check-runs-default.md) | RTMPose "Pipeline" choice: Default and High res; the quick check always runs Default | accepted |
 | [4YW3](entries/4YW3-model-file-download-from-the-pipeline-row.md) | Model files of the chosen pipeline: row state from the plan, dialog, consent rule, one job, no hold | accepted |
+| [V7Y4](entries/V7Y4-user-text-when-model-files-are-absent-at-a-start.md) | Absent model files at a start: freemocap's own text, from the error type, realtime and posthoc | accepted |
 
 ### Proposed
 

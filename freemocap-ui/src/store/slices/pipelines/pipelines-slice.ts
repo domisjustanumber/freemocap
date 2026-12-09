@@ -4,6 +4,7 @@ import {stopAllPipelines, stopPipeline} from './pipelines-thunks';
 import type {ProcessingPlan, TaskOperation, TaskRegistrySnapshot} from '@/services/server/transport/message-contract';
 import {loadFromStorage} from '@/store/persistence';
 import {serverDisconnected} from '@/store/slices/connection/connection-slice';
+import {recordingPathKey} from '@/services/recording/recording-location';
 
 export function isRealtimeTask(task: TaskRegistrySnapshot['tasks'][number]): boolean {
     return task.task_type === 'realtime_startup';
@@ -235,6 +236,9 @@ export const selectActivePipelines = (state: RootState) => state.pipelines.activ
 export const selectRealtimeTasks = (state: RootState) => state.pipelines.realtimeTasks;
 export const selectShowCompleted = (state: RootState) => state.pipelines.showCompleted;
 export const selectFilterText = (state: RootState) => state.pipelines.filterText;
+/** Whether a run holds the recording at `path` now, from the server's latest task snapshot; it turns false when the run ends. */
+export const selectRecordingHeld = (path: string | null) => (state: RootState): boolean =>
+    path !== null && state.pipelines.recordingOwners.some(owner => recordingPathKey(owner.recording.full_path) === recordingPathKey(path));
 
 export const selectFilteredPipelines = createSelector(
     [selectActivePipelines, selectShowCompleted, selectFilterText],

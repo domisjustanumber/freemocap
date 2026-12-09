@@ -98,3 +98,23 @@ class ApplicationGraphTests(TestCase):
                  patch('freemocap.core.pipeline.posthoc.mocap_pipeline.complete_mocap') as complete:
                 with self.assertRaises(exception):run_application_graph(request=request)
                 complete.assert_not_called()
+
+    def test_absent_model_files_give_the_failed_stage_the_users_text_and_other_failures_keep_theirs(self):
+        """ADR-V7Y4: the user's text, with no prefix, only for `ModelFilesAbsentError`."""
+        from queue import Queue
+        from freemocap.core.pipeline.posthoc.pipeline_phases import AggregatorPhase
+        from freemocap.core.tracking.pipeline_runs import MODEL_FILES_ABSENT, ModelFilesAbsentError
+        destination=self.root/'recording';destination.mkdir()
+        absent=ModelFilesAbsentError(MODEL_FILES_ABSENT)
+        cases=[(RecordingExecutionResult(failures={'load_and_track':f'ModelFilesAbsentError: {MODEL_FILES_ABSENT}'},
+                                         failure_errors={'load_and_track':absent}), MODEL_FILES_ABSENT),
+               (RecordingExecutionResult(failures={'science':'ValueError: failed'}, failure_errors={'science':ValueError('failed')}),
+                'RuntimeError: Typed data flow graph V1 incomplete: science: ValueError: failed; blocked operations: ')]
+        for result,detail in cases:
+            request=MocapWorkerRequest(pipeline_id='test', recording=RecordingInfo(recording_name='recording', recording_directory=str(self.root)), config=self.config, ipc=Mock(spec=PipelineIPC, should_continue=True, pipeline_shutdown_flag=multiprocessing.Value('b', False)), progress_queue=Queue())
+            with patch('freemocap.core.pipeline.dataflow.application_pipeline.RecordingVideoSources.resolve',return_value=Mock(spec=RecordingVideoSources,recording_path=destination)), \
+                 patch('freemocap.core.pipeline.dataflow.application_pipeline.run_recording_pipeline',return_value=result):
+                with self.assertRaises(RuntimeError) as raised:_run_mocap_pipeline(request=request)
+            self.assertIs(raised.exception.__cause__, absent if detail==MODEL_FILES_ABSENT else None)
+            failed=[message for message in request.progress_queue.queue if message.phase==AggregatorPhase.FAILED]
+            self.assertEqual(failed[-1].detail, detail)

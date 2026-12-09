@@ -26,3 +26,4 @@ Tools are in the root `tools/`. Scripts are in `scripts/` of the log that holds 
 Run the fast backend tests with `uv run pytest freemocap/tests -m "not e2e and not slow"`.
 The `e2e` and `slow` tests need the test recording at `FREEMOCAP_TEST_DATA_PATH`.
 Run the linter with `uv run ruff check freemocap/`.
+`workload.backend` of a hardware validation report must stay `"python"`, and a run writes to `<output>/python/`.

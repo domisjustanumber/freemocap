@@ -1,6 +1,9 @@
 # VW2S — Upright images for calibration and tracking; no v2 alpha takes
 
-**Status:** accepted, 2026-12-04 (owner: yes to both questions).
+**Status:** absorbed into
+[current-work-plans/00-foundation/conventions.md#image-orientation](../../current-work-plans/00-foundation/conventions.md#image-orientation),
+2026-12-09 (the owner asked for the clean-up of the decision logs; PR: pending). It was accepted on 2026-12-04 (owner:
+yes to both questions).
 
 ## Decision
 

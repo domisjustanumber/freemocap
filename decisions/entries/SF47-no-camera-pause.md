@@ -1,6 +1,8 @@
 # SF47 — freemocap has no camera pause
 
-**Status:** accepted, 2026-12-02 (owner: yes to "Should I remove pause from freemocap now").
+**Status:** absorbed into [AGENTS.md#4-project-rules](../../AGENTS.md#4-project-rules), 2026-12-09 (the owner asked
+for the clean-up of the decision logs; PR: pending). It was accepted on 2026-12-02 (owner: yes to "Should I remove
+pause from freemocap now").
 
 ## Decision
 

@@ -85,6 +85,13 @@ Put single-component logic, schemas, detector recipes and their unit tests in th
 sub-repository that owns them.
 Follow the `AGENTS.md` of the containing workspace for the code comment policy, continuity and skills.
 
+freemocap has no camera pause and no camera backend choice in the UI, the server state, the client contract,
+the 3D viewport or the validation tools
+([ADR-SF47](decisions/entries/SF47-no-camera-pause.md),
+[ADR-2X7F](decisions/entries/2X7F-one-camera-backend-in-the-validation-tools.md)).
+The pause of a recording in playback, of the log and metrics views and of the realtime calibration stays.
+A freeze of the display only needs a new decision of the owner.
+
 Do not change code that your task does not need.
 
 <!-- kit:kit-text -->

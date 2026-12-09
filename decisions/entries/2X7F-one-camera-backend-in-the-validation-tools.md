@@ -1,7 +1,9 @@
 # 2X7F — The validation tools have one camera backend
 
-**Status:** accepted, 2026-12-02 (owner: yes to "remove the dimension, and keep the field with the fixed value
-`python`").
+**Status:** absorbed into [AGENTS.md#4-project-rules](../../AGENTS.md#4-project-rules),
+[freemocap/AGENTS.md#module-rules](../../freemocap/AGENTS.md#module-rules), 2026-12-09 (the owner asked for the
+clean-up of the decision logs; PR: pending). It was accepted on 2026-12-02 (owner: yes to "remove the dimension, and
+keep the field with the fixed value `python`").
 
 ## Decision
 

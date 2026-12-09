@@ -102,13 +102,19 @@ def tree_check(modified: bool | None, tree_read: str) -> str:
     return "build-file" if tree_read == "build-file" and modified is not None else "none"
 
 
+def _semver(version: str) -> str:
+    """The SemVer form of a distribution version: `2.0.0a6` gives `2.0.0-a.6`. Any other form stays as it is."""
+    match = re.fullmatch(r"(\d+\.\d+\.\d+)(?:[.-]?(a|b|rc|dev)\.?(\d+))?", version)
+    return version if match is None or match[2] is None else f"{match[1]}-{match[2]}.{match[3]}"
+
+
 def _dependency(name: str) -> dict:
     """One item of `package.dependencies`: git under the tree rule of the sibling when it is an editable checkout, else
     no commit and no check."""
     item = {"name": name, "version": None, "commit": None, "tree_modified": None, "tree_check": "none"}
     try:
         distribution = importlib.metadata.distribution(name)
-        item["version"] = distribution.version
+        item["version"] = _semver(distribution.version)
         direct = json.loads(distribution.read_text("direct_url.json") or "{}")
     except (importlib.metadata.PackageNotFoundError, ValueError):
         return item

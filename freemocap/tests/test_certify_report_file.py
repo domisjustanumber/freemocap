@@ -770,3 +770,11 @@ def test_a_sibling_is_read_by_git_only_when_it_is_an_editable_checkout(tmp_path,
     monkeypatch.delattr(report_file.sys, "frozen")
     direct["dir_info"] = {}
     assert report_file._dependency("skellycam") == none and seen == [tmp_path]
+
+
+@pytest.mark.parametrize("version, expected", [("2.0.0a6", "2.0.0-a.6"), ("1.2.3rc1", "1.2.3-rc.1"),
+                                               ("1.2.3.dev4", "1.2.3-dev.4"), ("2024.9.1019", "2024.9.1019"),
+                                               ("0.1.0", "0.1.0"), ("1.2", "1.2")])
+def test_a_dependency_version_is_in_the_semver_form(version, expected):
+    """`package.dependencies[].version` has the meaning of `package.version`, which is SemVer (format 3.2)."""
+    assert report_file._semver(version) == expected

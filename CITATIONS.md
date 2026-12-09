@@ -1,87 +1,62 @@
-# References and intellectual provenance
+# Citations
 
-Each independent repository owns a root `references.bib`, created when it first
-needs citations. Core's bibliography belongs here, not in the outer workspace.
-Other repositories adopt this policy when relevant work reaches them; do not
-pre-create empty bibliographies. This follows SkellySpeak's repository convention
-[@skellyspeakGraph2026].
+This file gives the form of a citation marker and of a bibliography entry. Section 5 of
+[`AGENTS.md`](AGENTS.md#5-decision-log) tells which source gets a marker, and which bibliography file
+holds its entry.
 
-Register sources that materially inform scientific claims, algorithms, architecture,
-implementation choices or tutorials: papers, books, standards, websites, source
-repositories and documentation all count. Prefer primary sources. This is an
-intellectual paper trail, not a requirement to cite trivial syntax or invent
-evidence for original design decisions.
+## Marker
 
-Keep an entry that no file cites only when all three are true
-([ADR-SC5K](decisions/entries/SC5K-keep-rule-for-uncited-bibliography-entries.md)):
+- Put the marker next to the statement that the source supports.
+- A marker is the key with `@` before it, in square brackets: `[@<key>]`.
+- Put a semicolon between two keys of a group: `[@<key1>; @<key2>]`.
+- Put a locator after a comma: `[@<key>, p. 3]`.
+- A marker group must close on its line.
+- A marker is not a link. Do not put a URL in parentheses after it.
+- A key starts with a letter. It contains only letters, digits and the characters `_:.+-`.
 
-1. It is an external document, for example a paper, a vendor or docs page, a README
-   or a model card. A PR, a commit or a source tree of a FreeMoCap repository is not
-   a source. Its record is the PR page or the git history.
-2. This repository owns the subject. If not, move the entry to the research
-   bibliography of the owner. If the owner has an equal entry, delete the entry.
-3. The subject still exists. For a built thing, the code that it supports is at
-   HEAD. For a refused or never-built option, a contributor can propose it again.
+## Entry
 
-A kept entry must have a citation. For a built thing, put it beside the statement in
-that file. For a refused or never-built option, cite it from a research note in
-`research/`. The note states the option, the status ("refused" or "not built") and
-the reason with its entry ID or commit. If the reason was never written down, the
-note says "Reason: not recorded" and gives the commit that added the source. Delete
-each other entry. The commit body names each deleted key and its reason.
+- The file is biblatex. Use an entry type of the biblatex manual that `tools/check_references.py`
+  accepts.
+- Write each value in braces, for example `@misc{<key>, title = {<title>}, ...}`. Do not use a value
+  in double quotes, `#` or `@string`.
+- Each entry must have `title`, `author` or `editor`, `url`, `urldate`, `review` and `claim`.
+- `url` is an `http` or `https` address.
+- `urldate` is the date when you read the source, in the form `YYYY-MM-DD`. It is not the date of
+  publication.
+- `review` tells how much of the source you read: `metadata`, `abstract`, `excerpt`, `full-text` or
+  `source-code`. `source-code` means that you read the code. It does not mean that you ran it.
+- For `metadata`, `abstract` or `excerpt`, add a `note` that tells which part you read.
+- `claim` tells which statement the source supports.
+- Write only the metadata that you checked. Do not write a publication date or a DOI that you did not
+  see. A `year` has four digits. A `doi` is a bare DOI, for example `10.1234/abc`.
+- Two entries must not have the same `url` or the same `doi`.
+- An entry for a source in a repository points to a commit or a release, not to a branch that moves.
+- Give the licence of a source, of a model and of a dependency in different statements.
 
-## Bibliography format
+## An entry with no citation
 
-Use UTF-8 BibTeX compatible with Better BibTeX export, stable ASCII citation keys,
-braced field values, and protected proper names/corporate authors. Better BibTeX
-is a Zotero tool, not a separate bibliography language. Pin existing keys when
-using Zotero; preserve custom fields during export [@betterBibtexExport].
-Our validator deliberately supports this braced subset, including nested braces
-and escapes. Normalize quoted values/macros/concatenation before committing;
-unsupported syntax fails rather than being silently ignored. No Zotero installation
-or dependency change is required to maintain the file.
+When no file cites an entry, give it a citation only when all three are true. Delete each other entry.
 
-Every entry needs `title`, `author` or `editor`, `url`, `urldate` (YYYY-MM-DD),
-`review`, and `claim`. Use the appropriate entry type and supply verified publication
-metadata: year, venue/publisher, volume/pages, DOI, version or commit as applicable.
-For undated websites omit the publication year; access date is not publication date.
-Use `@misc` for websites/repositories for conventional BibTeX compatibility.
+1. The source is an external document. A PR, a commit or a source tree of a repository of the project
+   is not an external document. Its record is the PR page or the git history.
+2. This repository owns the subject. If another repository owns it, move the entry to the research
+   bibliography of that repository. If that repository has an equal entry, delete the entry.
+3. The subject still exists. For a built thing, the code that it supports is at HEAD. For a refused
+   option or an option that is not built, a contributor can propose it again.
 
-Custom provenance fields:
+For a built thing, put the citation next to the statement, and keep the entry in `references.bib`.
+For a refused option or an option that is not built, a research note cites the entry, and the entry
+is in `research/references.bib`. The note gives the option, the status (`refused` or `not built`)
+and the reason with its decision entry or commit. If nobody wrote the reason, the note says
+"Reason: not recorded" and gives the commit that added the source.
+The commit that deletes an entry gives each deleted key and its reason in its body.
 
-* `review`: `metadata`, `abstract`, `excerpt`, `full-text`, or `source-code`.
-  This records material inspected, not scientific endorsement or independent validation.
-* `claim`: the specific supported proposition or why the source is retained.
-* `note`: scope, limitations, inaccessible primary text, version/commit and local
-  modifications when these affect interpretation. Required for limited review
-  (`metadata`, `abstract`, `excerpt`).
+## Check
 
-Do not fabricate missing metadata. Record secondary-only access and uncertainty.
-Use a stable official URL and DOI when available; pin repository references to a
-revision where practical. Merge duplicate sources rather than minting new keys.
-
-## In-text use and checks
-
-Use `[@skellyspeakGraph2026]` beside the supported statement in Markdown/MDX and
-source comments; groups use `[@gstreamerPads; @gstreamerScheduling]`.
-These are provenance markers; adding this
-policy does not install a rendered bibliography plugin. Human-friendly links may
-accompany markers. Citation examples use real registered keys, so they are checked.
-For YAML/JSON, use a comment with a marker where supported, or reference a cited
-design note; structured `sources` fields are not presently scanned.
-
-Run from the repository root with any Python 3.11+ interpreter:
-
-```text
-python -B tools/check_references.py
-python -B -m unittest discover -s tools -p "test_references.py" -v
-```
-
-The checker validates syntax, duplicate keys/fields/URLs/DOIs, required metadata,
-review labels and dates, and unresolved bracketed citation keys in repository
-Markdown/MDX, Python, Rust, JS/TS, YAML, JSON and TeX source. It skips generated,
-environment and dependency directories. Tests use in-memory fixtures. CI runs
-without application dependencies or network access. These checks cannot establish
-claim support, discover uncited ideas, or certify that links remain accessible;
-review every changed claim and its evidence during handoff. Existing uncatalogued
-literature is migrated as its owning material is reviewed, not claimed complete.
+`uv run pytest tools/tests` runs `tools/tests/test_references_repo.py`. It checks the markers of the
+tracked files and the two bibliography files. Its docstring gives its rules.
+`python -B tools/check_references.py` checks only the `references.bib` of the repository root. It
+walks the file system, so it also reads the files that git ignores.
+The checks find a syntax error and a key with no entry. They cannot find a false claim or an address
+that does not open.

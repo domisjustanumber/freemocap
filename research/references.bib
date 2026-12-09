@@ -1,0 +1,80 @@
+% The sources of research-only work. CITATIONS.md of the repository root gives the form of an entry.
+
+@misc{lslNumericGroupingFaq,
+  title = {LSL frequently asked questions},
+  author = {{LabStreamingLayer contributors}},
+  url = {https://labstreaminglayer.readthedocs.io/info/faqs.html},
+  urldate = {2026-11-02},
+  review = {excerpt},
+  claim = {Compatible numeric quantities can share a common vector; splitting shared-timestamp samples across streams increases receiver complexity.},
+  note = {Reviewed Multiple data types in a single stream, local clock and timestamp accuracy sections.}
+}
+
+@misc{mediapipe01021Intel,
+  title = {MediaPipe 0.10.21 release files},
+  author = {{Google AI Edge}},
+  url = {https://pypi.org/project/mediapipe/0.10.21/},
+  urldate = {2026-10-18},
+  review = {excerpt},
+  claim = {MediaPipe 0.10.21 distributes Intel macOS wheels.},
+  note = {Reviewed wheel platform tags; this does not establish compatibility with the current application.}
+}
+
+@misc{mediapipe01021Requirements,
+  title = {MediaPipe v0.10.21 Python requirements},
+  author = {{Google AI Edge}},
+  url = {https://raw.githubusercontent.com/google-ai-edge/mediapipe/v0.10.21/requirements.txt},
+  urldate = {2026-10-18},
+  review = {source-code},
+  claim = {This MediaPipe release requires NumPy below 2 and protobuf from 4.25.3 up to, but excluding, 5.}
+}
+
+@misc{mediapipe01021Pose,
+  title = {MediaPipe v0.10.21 Pose Landmarker Python API},
+  author = {{Google AI Edge}},
+  url = {https://raw.githubusercontent.com/google-ai-edge/mediapipe/v0.10.21/mediapipe/tasks/python/vision/pose_landmarker.py},
+  urldate = {2026-10-18},
+  review = {excerpt},
+  claim = {The older release provides the pose Tasks API used by the tracker.},
+  note = {Reviewed API declarations; no native inference compatibility test was performed with this older release.}
+}
+
+@misc{numpyTypingCompat,
+  title = {numpy-typing-compat},
+  author = {{numpy-typing-compat contributors}},
+  url = {https://pypi.org/project/numpy-typing-compat/},
+  urldate = {2026-10-18},
+  review = {excerpt},
+  claim = {The 20251206.2.2 typing distribution supports NumPy versions from 2.2 up to, but excluding, 2.3.},
+  note = {Reviewed the NumPy compatibility table and package-manager guidance.}
+}
+
+@misc{numba062IntelMac,
+  title = {Version 0.62.0 release notes},
+  author = {{Numba developers}},
+  url = {https://numba.readthedocs.io/en/stable/release/0.62.0-notes.html},
+  urldate = {2026-10-18},
+  review = {excerpt},
+  claim = {Numba 0.62 adds NumPy 2.3 support and is the last release series providing official Intel macOS binary artifacts.},
+  note = {Reviewed the release introduction and NumPy support section. The NumPy upper bound is also checked by the package resolver during the Intel installation experiment.}
+}
+
+@misc{githubHostedIntelRunner,
+  title = {GitHub-hosted runners reference},
+  author = {{GitHub}},
+  url = {https://docs.github.com/en/actions/reference/runners/github-hosted-runners},
+  urldate = {2026-10-18},
+  review = {excerpt},
+  claim = {The macos-15-intel label selects a standard Intel macOS runner.},
+  note = {Reviewed the public repository standard runner table to select a native x86_64 build job. The hosted installer job has not yet been executed for this change.}
+}
+
+@misc{pypiWheelFilesIntelMac2026,
+  title = {{PyPI} project file lists of onnxruntime, mediapipe, numba, llvmlite, cbor2, numpy and opencv-contrib-python},
+  author = {{Python Software Foundation}},
+  url = {https://pypi.org/project/onnxruntime/#files},
+  urldate = {2026-12-03},
+  review = {metadata},
+  claim = {At the versions that this repository pins, onnxruntime, mediapipe, numba, llvmlite and cbor2 have no macOS x86_64 wheel for CPython 3.13; onnxruntime 1.23.2, numba 0.62.1, llvmlite 0.45.1, cbor2 5.7.1 and numpy 2.3.5 have one.},
+  note = {Read the wheel file names of each project through the PyPI JSON API on 2026-12-03. The url names one of the seven projects. File lists can change when a project adds or removes a file.}
+}

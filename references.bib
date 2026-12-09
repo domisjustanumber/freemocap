@@ -155,16 +155,6 @@
   note = {Selected documentation text inspected; scope is the stated claim, not a full product or implementation audit.}
 }
 
-@misc{betterBibtexExport,
-  author = {{Better BibTeX Contributors}},
-  title = {Exporting items},
-  url = {https://retorque.re/zotero-better-bibtex/exporting/},
-  urldate = {2026-10-10},
-  review = {excerpt},
-  claim = {Better BibTeX supports bibliography export, citation keys and custom fields.},
-  note = {Selected documentation text inspected; scope is the stated claim, not a full product or implementation audit.}
-}
-
 @misc{skellyspeakGraph2026,
   author = {{FreeMoCap Project}},
   title = {SkellySpeak graph implementation and repository citation conventions},
@@ -274,9 +264,11 @@
   claim = {CPU inputs and requested CPU outputs incur device transfers during Run; I/O binding permits explicit device input and output allocation.}
 }
 
-@misc{tensorrtBatchSizing,
-  title = {{NVIDIA TensorRT} Developer Guide, version 10.0 early access},
+@manual{tensorrtBatchSizing,
+  title = {{NVIDIA TensorRT} Developer Guide},
+  version = {10.0 early access},
   author = {{NVIDIA}},
+  organization = {{NVIDIA}},
   url = {https://docs.nvidia.com/deeplearning/tensorrt/archives/tensorrt-1000-ea/pdf/TensorRT-Developer-Guide.pdf},
   urldate = {2026-10-12},
   review = {excerpt},
@@ -552,16 +544,6 @@
   note = {Reviewed documentation excerpts about local timestamps, clock offsets and mapping another clock to LSL time. FreeMoCap capture clock semantics have not been validated by this research.}
 }
 
-@misc{mediapipePythonDelegateSelection,
-  title = {{MediaPipe} Python BaseOptions delegate selection},
-  author = {{MediaPipe Authors}},
-  url = {https://github.com/google-ai-edge/mediapipe/blob/master/mediapipe/tasks/python/core/base_options.py},
-  urldate = {2026-10-31},
-  review = {source-code},
-  claim = {The Python task options default to the CPU delegate when none is provided; the documented GPU support is limited to Ubuntu.},
-  note = {Compared the upstream source with the locally installed MediaPipe 0.10.33 options implementation. This is not a GPU execution benchmark. Upstream master is mutable.}
-}
-
 @misc{mediapipeHandLandmarkerPython,
   title = {Hand landmarks detection guide for Python},
   author = {{Google AI Edge}},
@@ -580,16 +562,6 @@
   review = {excerpt},
   claim = {Outlets advertise streams and expose have_consumers and wait_for_consumers independently of receiver disk recording.},
   note = {Read outlet creation and consumer methods; implementation uses nonblocking per-outlet have_consumers instead of blocking acquisition while waiting.}
-}
-
-@misc{lslNumericGroupingFaq,
-  title = {LSL frequently asked questions},
-  author = {{LabStreamingLayer contributors}},
-  url = {https://labstreaminglayer.readthedocs.io/info/faqs.html},
-  urldate = {2026-11-02},
-  review = {excerpt},
-  claim = {Compatible numeric quantities can share a common vector; splitting shared-timestamp samples across streams increases receiver complexity.},
-  note = {Reviewed Multiple data types in a single stream, local clock and timestamp accuracy sections.}
 }
 
 @misc{lslUserGuideDiscovery,
@@ -754,55 +726,6 @@
   note = {Stable docs read for PyInstaller 6.22.3; the same isolation is stated under "Environment Variables Used by Frozen Applications" in https://pyinstaller.org/en/stable/advanced-topics.html. The page's own option examples lack a closing quote. Confirmed by experiment on a minimal onedir console build on Windows 11: PYTHONUTF8 and PYTHONIOENCODING left stdout at cp1252.}
 }
 
-@misc{mediapipe01021Intel,
-  title = {MediaPipe 0.10.21 release files},
-  author = {{Google AI Edge}},
-  url = {https://pypi.org/project/mediapipe/0.10.21/},
-  urldate = {2026-10-18},
-  review = {excerpt},
-  claim = {MediaPipe 0.10.21 distributes Intel macOS wheels.},
-  note = {Reviewed wheel platform tags; this does not establish compatibility with the current application.}
-}
-
-@misc{mediapipe01021Requirements,
-  title = {MediaPipe v0.10.21 Python requirements},
-  author = {{Google AI Edge}},
-  url = {https://raw.githubusercontent.com/google-ai-edge/mediapipe/v0.10.21/requirements.txt},
-  urldate = {2026-10-18},
-  review = {source-code},
-  claim = {This MediaPipe release requires NumPy below 2 and protobuf from 4.25.3 up to, but excluding, 5.}
-}
-
-@misc{mediapipe01021Pose,
-  title = {MediaPipe v0.10.21 Pose Landmarker Python API},
-  author = {{Google AI Edge}},
-  url = {https://raw.githubusercontent.com/google-ai-edge/mediapipe/v0.10.21/mediapipe/tasks/python/vision/pose_landmarker.py},
-  urldate = {2026-10-18},
-  review = {excerpt},
-  claim = {The older release provides the pose Tasks API used by the tracker.},
-  note = {Reviewed API declarations; no native inference compatibility test was performed with this older release.}
-}
-
-@misc{numpyTypingCompat,
-  title = {numpy-typing-compat},
-  author = {{numpy-typing-compat contributors}},
-  url = {https://pypi.org/project/numpy-typing-compat/},
-  urldate = {2026-10-18},
-  review = {excerpt},
-  claim = {The 20251206.2.2 typing distribution supports NumPy versions from 2.2 up to, but excluding, 2.3.},
-  note = {Reviewed the NumPy compatibility table and package-manager guidance.}
-}
-
-@misc{numba062IntelMac,
-  title = {Version 0.62.0 release notes},
-  author = {{Numba developers}},
-  url = {https://numba.readthedocs.io/en/stable/release/0.62.0-notes.html},
-  urldate = {2026-10-18},
-  review = {excerpt},
-  claim = {Numba 0.62 adds NumPy 2.3 support and is the last release series providing official Intel macOS binary artifacts.},
-  note = {Reviewed the release introduction and NumPy support section. The NumPy upper bound is also checked by the package resolver during the Intel installation experiment.}
-}
-
 @misc{astralUvDependencySources,
   title = {Managing dependencies},
   author = {{Astral}},
@@ -811,16 +734,6 @@
   review = {excerpt},
   claim = {uv project sources can select a local directory and install it editable so source edits are available without reinstalling.},
   note = {Reviewed dependency sources, path sources, and editable dependencies for the local worktree integration experiment.}
-}
-
-@misc{githubHostedIntelRunner,
-  title = {GitHub-hosted runners reference},
-  author = {{GitHub}},
-  url = {https://docs.github.com/en/actions/reference/runners/github-hosted-runners},
-  urldate = {2026-10-18},
-  review = {excerpt},
-  claim = {The macos-15-intel label selects a standard Intel macOS runner.},
-  note = {Reviewed the public repository standard runner table to select a native x86_64 build job. The hosted installer job has not yet been executed for this change.}
 }
 
 @misc{appleAppSpecificPasswords,
@@ -888,14 +801,4 @@
   review = {excerpt},
   note = {Reviewed the credential test instructions in the indexed technical note.},
   claim = {The history subcommand tests notarytool credentials.}
-}
-
-@misc{pypiWheelFilesIntelMac2026,
-  title = {{PyPI} project file lists of onnxruntime, mediapipe, numba, llvmlite, cbor2, numpy and opencv-contrib-python},
-  author = {{Python Software Foundation}},
-  url = {https://pypi.org/project/onnxruntime/#files},
-  urldate = {2026-12-03},
-  review = {metadata},
-  claim = {At the versions that this repository pins, onnxruntime, mediapipe, numba, llvmlite and cbor2 have no macOS x86_64 wheel for CPython 3.13; onnxruntime 1.23.2, numba 0.62.1, llvmlite 0.45.1, cbor2 5.7.1 and numpy 2.3.5 have one.},
-  note = {Read the wheel file names of each project through the PyPI JSON API on 2026-12-03. The url names one of the seven projects. File lists can change when a project adds or removes a file.}
 }

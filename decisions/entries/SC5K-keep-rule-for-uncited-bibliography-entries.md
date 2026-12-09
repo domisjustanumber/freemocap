@@ -1,7 +1,7 @@
 # SC5K — Keep rule for an entry of `references.bib` that no file cites
 
 **Status:** absorbed into
-[CITATIONS.md#references-and-intellectual-provenance](../../CITATIONS.md#references-and-intellectual-provenance),
+[CITATIONS.md#an-entry-with-no-citation](../../CITATIONS.md#an-entry-with-no-citation),
 2026-12-09 (owner; PR: pending). It was accepted on 2026-12-09 (owner).
 
 ## Decision
@@ -15,12 +15,14 @@
    - The subject still exists. For a built thing, the code that it supports is at HEAD. For a refused or
      never-built option, a contributor can propose it again.
 2. A kept entry must have a citation. For a built thing, the citation is beside the statement in that file.
-   For a refused or never-built option, a research note in `research/` cites it. The note states the
+   For a refused or never-built option, a research note in `research/` cites it, and the entry is in
+   `research/references.bib`. The note states the
    option, the status ("refused" or "not built") and the reason with its entry ID or commit. If the reason
    was never written down, the note says "Reason: not recorded" and gives the commit that added the source.
 3. Delete each other entry. The commit body names each deleted key and its reason.
 4. This rule replaces the sentence of `CITATIONS.md` "Retain useful background sources with an honest
-   claim/review record rather than deleting unused entries."
+   claim/review record rather than deleting unused entries." and the sentence of `AGENTS.md` "Preserve useful
+   background references even when they have no current inline citation."
 
 ## Reason
 
@@ -33,9 +35,12 @@
 
 - The first application, in the same change: citations are back for six entries, a research note cites two
   entries, nine entries are deleted and the claim of `pylsl1186InstalledWheel` is narrower.
-  `mediapipePythonDelegateSelection` and `betterBibtexExport` wait for the owner.
-- The kit "sources" block is not taken. So each kept entry stays in the root `references.bib`, also for a
-  research note.
+  The owner then decided the last two: `mediapipePythonDelegateSelection` is deleted (another repository owns
+  the subject and holds an equal entry), and `betterBibtexExport` is deleted (no file cites it after
+  `CITATIONS.md` took the kit text).
+- The kit "sources" block is taken ([ADR-2QMW](2QMW-take-the-kit-citation-rules-and-the-research-module.md)). So
+  an entry that only a research note cites is in `research/references.bib`. The rule is kit text that `propose`
+  wrote into the kit, and it waits for the kit.
 
 ## Alternatives rejected
 

@@ -6,9 +6,6 @@
 
 [sync]
 skip = [
-    # Each of these units waits for a decision of the owner (ADR-J18H). The files stay repo-owned.
-    "CITATIONS.md",
-    "AGENTS.md#sources",
     # The kit copy holds the check names of skellycam. This repository keeps its own copy (ADR-W3V7).
     "tools/check_other_systems.py",
     "tools/tests/test_other_systems.py",
@@ -30,7 +27,7 @@ CERTIFY_REPO = "skellycertify"  # The repository of the certify contract report-
 RULES_ENTRY_LINK = "[ADR-J18H](decisions/entries/J18H-kit-adoption-with-kit-sync-and-kit-toml.md)"  # The entry of the rules of the log, of plans/ and of private data.
 
 [check_decision_log]
-module_logs = ["freemocap/decisions", "freemocap-ui/decisions"]
+module_logs = ["freemocap/decisions", "freemocap-ui/decisions", "research/decisions"]
 # old_log_dirs = []  # A folder where a log was before a move.
 target_branch = "development"  # The PR branch (ADR-2VH5). --new ranks the entry IDs with it.
 # A PR that raises a limit must add an entry.
@@ -47,14 +44,14 @@ doc_paths = ["specs/", "notes/"]  # The docs that the link check covers. The sam
 skipped_folders = []  # This repository has no folder of frozen copies.
 
 [check_references]
-skipped_folders = []  # The walk skips only the folders of the tool.
+skipped_folders = ["research"]  # The tool reads only the root file; the tests check research/ with its own file.
 
 [check_camera_media]
 golden_paths = []  # This repository has no golden reference files yet, so nothing is allowed.
 
 # The table [kit] is written by tools/kit_sync.py pull and propose. Do not edit it.
 [kit]
-commit = "2b1119b23986287b224a41d66653c41bbf9abb6e"
+commit = "087eb9799c046c10b9871040157317a1abd4253a"
 values = "2b2f3ce9a2db5d693eac4acdd63b9b6b5bb18013ed4aad07429297b53e4529aa"
 
 [kit.hashes]
@@ -69,7 +66,7 @@ values = "2b2f3ce9a2db5d693eac4acdd63b9b6b5bb18013ed4aad07429297b53e4529aa"
 ".gitleaks.toml#gitleaks-config" = "b68c7b85f94590da2631cc3bf62b667163aa0d943460e0c19010b58b08b6637e"
 ".pre-commit-config.yaml#gitleaks-hook" = "66032979eaa023970680af93b12e7e1fafb08aa41e0eda660b56fac9213e789f"
 ".pre-commit-config.yaml#local-hooks" = "000d530c2ec851d36e6f00f25f8966b4d6b81fde8a550cef416e1db902e9eebf"
-"AGENTS.md#decision-log" = "582301d344c4d3e22bae8c77cb4fa2fe6f95043d330c3810a162750b81d7490f"
+"AGENTS.md#decision-log" = "07e40c56ffda175e51c4bc4a7a48ce7b10f45801380b952425516900327c7dd6"
 "AGENTS.md#kit-text" = "14778b6220fe852d0ebfacc07030544f2c47c937f96a98f0c7cdaf09cade77ac"
 "AGENTS.md#line-ends" = "efd65fe70060456f6329529f4f48bb8aa9e216fe54e1bf33d07d963918c80a48"
 "AGENTS.md#other-systems" = "82d0ddf73ab54bb5b54df9bc597c92eb188c257cc86d879b32621a269700d519"
@@ -77,8 +74,10 @@ values = "2b2f3ce9a2db5d693eac4acdd63b9b6b5bb18013ed4aad07429297b53e4529aa"
 "AGENTS.md#private-data" = "58482526b1d07b5fe3a81d8607cf09c397e4d3df9327878beb33e55c2c5faf7c"
 "AGENTS.md#push-and-attribution" = "4b558027814228f23ca2e368faaf6f6adee0ca65830559477062c24effe2ecab"
 "AGENTS.md#skills" = "335384096aeb7c85b3ff96277e9f652787fae6db7953b631dc4429f0092adbe1"
+"AGENTS.md#sources" = "faf70abbfdbe0d86845c5f417f5d30a9964875a47645ffc0a50462af449be3ea"
 "AGENTS.md#tool-calls" = "9952d10d703cd9e1c93a8ac57809adb428db46e7afd85c3ef486f04ac79186a3"
 "AGENTS.md#writing-rules" = "abbd8c642d92191178e2305ba75a462de3b001a53365e5b5316aa004284cf879"
+"CITATIONS.md" = "f71514e06e91a014838ee969f101dd65cfec0dbeca3c0cd9cfba3b4c226ea457"
 "certify-tree-rule-cases.toml" = "7f862f21f13766482cd45a64c97b075cc79991074441f72c45d6c11eee25a203"
 "certify-tree-rule.toml#certify-tree-rule" = "2ff7cf6f1a2c20c02ff9eb958433ddfe00476b1f6dedd9fb70fa76cf32fec6d5"
 "decisions/README.md#reading-rules" = "e3626a0190ff72885a529700b7166dc301f9cc336940c002a02fadc23b790fc4"
@@ -104,3 +103,9 @@ values = "2b2f3ce9a2db5d693eac4acdd63b9b6b5bb18013ed4aad07429297b53e4529aa"
 "tools/tests/test_links.py" = "3261f5ea4f46120a0fc0e111836f9e72cd2fcc7d5e9b8d0f207569015a1a3bce"
 "tools/tests/test_private_data.py" = "554941bd3fdab2507cb03d1bb2089e2e43769950f0a783d753527067f28ffd82"
 "tools/tests/test_references_repo.py" = "c23c8899be0fff1d764ee962280543d6ffaf790854615219b8ffc802fdeb3f0b"
+"tools/tests/test_tools_import_no_product.py" = "3358386e689cc71f6e82796ede8bdc968aca342df289038d3afc4c9e1ea4434f"
+
+[kit.pending]
+"CITATIONS.md" = "7a8daff6e7f402a68c30e1bd8752a382762acbeab0bb3a93a1c8546a2c6b5557"
+"tools/check_references.py" = "e54b132100813e88214f0dc0a1863d98b219f1bf51f790a24fbf6eedd2b41f20"
+"tools/test_references.py" = "ee0aeb007215b56adac181ba9184cc2e12e8566ed2345973a5ecb821198349e1"

@@ -20,7 +20,7 @@ SKIP = {'repos', '.agents', '.codex', '.git', '.venv', 'venv', 'node_modules', '
         'dist', 'target', 'generated', 'evidence'} | set(
     kit_values(Path(__file__).resolve().parents[1], 'check_references', {'skipped_folders': 'list[str]'}).get('skipped_folders', []))
 EXTENSIONS = {'.md', '.mdx', '.py', '.rs', '.ts', '.tsx', '.js', '.jsx',
-              '.yaml', '.yml', '.json', '.tex'}
+              '.yaml', '.yml', '.json', '.toml', '.tex'}
 
 
 def parse_bib(text: str) -> dict[str, dict[str, str]]:

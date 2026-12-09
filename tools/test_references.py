@@ -65,6 +65,14 @@ class ReferencesTests(unittest.TestCase):
         self.assertEqual(directories, ['docs'])
         self.assertEqual(errors, ['note.md: unknown citation missing'])
 
+    def test_repository_check_reads_toml_comments(self):
+        root = Path('/repository')
+        def read(path, **kwargs):
+            return VALID if path.name == 'references.bib' else '# A comment [@missing]\nkey = "value"'
+        with patch('check_references.os.walk', return_value=[(str(root), [], ['pyproject.toml'])]), \
+             patch.object(Path, 'read_text', read), patch.object(Path, 'is_symlink', return_value=False):
+            self.assertEqual(check(root)[1], ['pyproject.toml: unknown citation missing'])
+
 
 if __name__ == '__main__':
     unittest.main()

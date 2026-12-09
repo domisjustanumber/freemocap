@@ -25,6 +25,7 @@ Core translates the application settings. It coordinates the cameras (skellycam)
 | `plans/` | A local working folder. Git ignores it. |
 | `freemocap/` | The Python server and its tests in `freemocap/tests/`. Its [`AGENTS.md`](freemocap/AGENTS.md) holds the rules for the work in it. Its log is in `freemocap/decisions/`. |
 | `freemocap-ui/` | The React and Electron desktop UI. Its [`AGENTS.md`](freemocap-ui/AGENTS.md) holds the rules for the work in it. Its log is in `freemocap-ui/decisions/`. |
+| `research/` | The research notes, their sources in `research/references.bib` and the log of the module. Its [`AGENTS.md`](research/AGENTS.md) holds the rules of a note. |
 | `packages/` | The TypeScript client package `freemocap-client` and the Python package `freemocap-stream` |
 | `current-work-plans/` | The data model, the geometry conventions, the transport protocol and the work plans ([plan index](current-work-plans/README.md)) |
 | `benchmarks/` | The benchmark results and the [reporting contract](benchmarks/README.md) |
@@ -99,6 +100,8 @@ the entry of this repository.
 To take a newer kit, run `uv run python tools/kit_sync.py pull`. Put the kit commit in the body of
 the commit that takes it.
 <!-- /kit -->
+To decide a rule of a kit or of the certify contract, read only this repository and the text of its
+owner. Do not read another repository. Send a request to the owner.
 
 <!-- kit:line-ends -->
 Each text file uses LF line ends, on each system. The kit block of `.gitattributes` makes git
@@ -200,14 +203,6 @@ this heading.
 The rule, the skill and the check come from
 [ADR-W3V7](decisions/entries/W3V7-other-systems-only-through-certify.md).
 
-### External sources and citations
-
-When external research, documentation, tutorials or source code informs a change,
-follow [CITATIONS.md](CITATIONS.md): register the source in root `references.bib`,
-cite its stable key beside the supported claim, and record review scope honestly.
-Run the bibliography validator and its tests before handoff. Preserve useful
-background references even when they have no current inline citation.
-
 ### Human-requested tests and benchmarks
 
 When a human requests tests or benchmarks, report measured results directly in
@@ -239,11 +234,15 @@ Each log has a `README.md` with an Active table, a Proposed table and `## Open w
 All logs have one ID space. Do not add a module name to an ID.
 When the scope of a module entry grows to more than one module, a new root entry supersedes it.
 A tool is code that a test, a hook, a CI job, a skill or a workflow step runs, or code that writes a
-tracked file. It is in the root `tools/`, also when only one module uses it. It has tests.
+tracked file. It is in the root `tools/`, also when only one module uses it. The one exception is a
+tool that imports the product: it is in the product package. A tool has tests.
+No file in `tools/` imports the product, also in a repo that skips `doc-checks.yml`.
+The doc checks in CI install only the dev group.
+`tools/tests/test_tools_import_no_product.py` checks this rule.
 A script made the evidence for an entry or did its one-off job, and the entry names it. It is in
 `scripts/` of the log that holds the entry. Its own tests, if any, are in `scripts/tests/`.
 A script does not change after its entry is decided. When a step starts to run it, move it to
-`tools/` and add a test.
+`tools/`, or to the product package when it imports the product, and add a test.
 The [Rules](decisions/README.md#rules) of the index give the rules for reading a log.
 Before you add or change an entry, a status or a row of a table, load the skill
 [`change-decision-log`](.claude/skills/change-decision-log/SKILL.md). It gives the allowed edits, the status changes and
@@ -272,6 +271,41 @@ A change goes to skellycam first. Then run `uv run python tools/player_copy.py p
 A change of the rules needs one PR in each repository.
 Cite the mirror entry of the other repository, for example skellycertify ADR-0001 or
 skellytracker ADR-2XW6.
+
+<!-- kit:sources -->
+Cite each source in the form of its kind:
+
+- An external document, for example a paper, a vendor page, a docs page, a README, a licence or a
+  model card: a citation marker and an entry in a bibliography file.
+  [`CITATIONS.md`](CITATIONS.md) gives the form of a marker and of an entry.
+- A measurement: the decision entry that holds it.
+- Code: a permalink that pins a full commit SHA.
+
+Keep the evidence of a measurement in this form:
+
+- Track the script that made the measurement in `scripts/` of the log of its entry, in the commit
+  of the entry. Remove private data from the script first. Do not decide an entry on a script that
+  git does not track.
+- Do not track the raw output of a run, for example logs, arrays and dumps. Keep it outside git.
+  Delete it when the entry is decided.
+- Write the numbers that the entry uses in the entry, or in a file in `evidence/` of its log. Give
+  the tool and its version, the command, the number of runs and the spread.
+- When a run cannot be made again, for example because the hardware or the data is gone, say so in
+  the entry. Then a small summary file in `evidence/` replaces a new run.
+- Do not change a decided entry that says that its script was not kept. Before a new decision uses
+  its numbers, make the run again with a tracked script, in a new entry.
+
+`references.bib` in the repository root and each decision log outside `research/` hold only the
+source of a published or decided thing.
+Research-only work goes in `research/`: its note, and its sources in `research/references.bib`.
+Only a file under `research/` cites an entry of `research/references.bib`.
+A key is in one of the two bibliography files only.
+When the work of a research note is decided, move its sources to `references.bib` in the commit of
+the decision entry. Keep each key.
+`research/` is a module. Its `AGENTS.md` gives the rules of a research note. Its decision log is in
+`research/decisions/`.
+`uv run pytest tools/tests` checks the markers and the two bibliography files.
+<!-- /kit -->
 
 ## 6. Git Rules
 

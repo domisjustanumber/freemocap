@@ -18,8 +18,8 @@ def test_the_pr_branch_is_development() -> None:
     assert cdl.TARGET_BRANCH == "development"
 
 
-def test_the_two_module_logs() -> None:
-    assert cdl.LOG_DIRS == (Path("decisions"), Path("freemocap/decisions"), Path("freemocap-ui/decisions"))
+def test_the_three_module_logs() -> None:
+    assert cdl.LOG_DIRS == (Path("decisions"), Path("freemocap/decisions"), Path("freemocap-ui/decisions"), Path("research/decisions"))
 
 
 def test_the_limits_are_the_kit_defaults() -> None:

@@ -10,8 +10,13 @@ task. Delete an item when its work is done. The PR that closes an item records t
   user-folder path. `openapi.json` holds a redacted copy; a refresh keeps each existing example. Give the example
   a fixed `~/skellycam_data/...` string in skellycam.
 - **Kit units that wait for the owner** ([ADR-J18H](entries/J18H-kit-adoption-with-kit-sync-and-kit-toml.md)).
-  `[sync] skip` of `kit.toml` holds `.github/workflows/doc-checks.yml`, `CITATIONS.md`, the block `AGENTS.md#sources`
-  (and with it the `research/` module log), `tools/check_other_systems.py` with its test and its hook block. The owner decides each one.
+  `[sync] skip` of `kit.toml` holds `tools/check_other_systems.py` with its test and its hook block. The owner decides.
+- **The citation request to the kit** ([ADR-2QMW](entries/2QMW-take-the-kit-citation-rules-and-the-research-module.md)).
+  `CITATIONS.md`, `tools/check_references.py` and `tools/test_references.py` wait in `[kit.pending]`. Part a is staged:
+  when the kit check accepts the biblatex types and the kit line no longer says "that `tools/check_references.py`
+  accepts", take it with `pull`. Until then the local check keeps its types. If the kit refuses a part, take its text with
+  `pull --replace <unit>`. 8 entries of `references.bib` point at `main` or `master` and 1 at a repository root; pin
+  each one when the kit takes part c.
   The kit skill `verify-on-other-systems` gives the skellycam check name `<label>:usb3-trial` as its example; a
   kit change can make the example a placeholder.
 - **The skill `kit-or-local` goes to the kit after use** ([ADR-GXD2](entries/GXD2-local-skill-kit-or-local.md)).

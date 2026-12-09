@@ -1,7 +1,11 @@
 # 6GRW — A charuco line on a live tile in real-time mode
 
-**Status:** accepted, 2026-12-09 (owner: hand test of 2026-12-09, relayed by the coordinator; rules 3 to 5 are readings
-of the agent).
+**Status:** absorbed into
+[freemocap-ui/src/services/server/server-helpers/live-tiles.test.ts](../../src/services/server/server-helpers/live-tiles.test.ts),
+[freemocap-ui/src/services/server/server-helpers/image-overlay/skeleton-overlay.test.ts](../../src/services/server/server-helpers/image-overlay/skeleton-overlay.test.ts),
+[freemocap-ui/src/components/camera-views/camera-view.test.tsx](../../src/components/camera-views/camera-view.test.tsx),
+2026-12-09 (PR: pending). It was accepted on 2026-12-09 (owner: hand test of 2026-12-09, relayed by the coordinator;
+rules 3 to 5 are readings of the agent).
 
 ## Decision
 

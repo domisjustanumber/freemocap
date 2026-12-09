@@ -19,18 +19,27 @@ stays local and which change goes to the kit as a request.
   not collect cases from it.
 - You do not have to prove that other repositories need the change. Give the evidence of this
   repository. The kit, or the contract owner, decides for the others.
+- A text here can belong to a subject that another repository owns. Do not look into that repository
+  to see if it already has the text. Send the text to the owner as a request. Delete it here when the
+  owner answers that it took the text or already has it.
 
 ## Steps
 
 1. Read the kit at its newest text. `uv run python tools/kit_sync.py check` prints a note when the
-   kit has a newer text. In the kit checkout, run `git fetch`. Read the log from the commit in
-   `[kit]` of `kit.toml` to the remote head, the open branches and the `## Requests` list of
+   kit has a newer text. In the kit checkout, run `git fetch`. The kit branch is the remote branch
+   that `git -C <kit> branch -r --contains <commit>` lists, with the commit of `[kit]` in `kit.toml`.
+   If it lists two or more branches, ask the user. `pull` and `propose` use the HEAD of the
+   checkout, so the checkout must be on the kit branch. Read the log from the commit to the head of
+   the kit branch, the open branches and the `## Requests` list of
    `agents-and-adr-process/decisions/open-work.md`.
    - The kit already fixed the fault: run `pull`, delete the local workaround and propose nothing.
    - A kit rule did not prevent the fault: request a reword of that rule, with the evidence of the
      fault. Do not add a local rule next to it.
    - The kit or a contract has a grammar, a list or a format for the subject: use it. Do not propose
      a setting that holds a copy of data that another file owns.
+   - The kit unit is in `skip` of `[sync]` in `kit.toml`: remove it from `skip`, run
+     `uv run python tools/kit_sync.py pull --replace <unit>`, and add the module or the template that
+     the unit needs.
 2. Choose the place by the first true test. Use only the knowledge of this repository.
    - True only here (a path, a name, a product rule of this repository): local text.
    - A general rule with a value of this repository that no other file owns: the rule goes to the
@@ -48,18 +57,29 @@ stays local and which change goes to the kit as a request.
      definition. Make it from the real cases of this repository.
    - Name the fault that each sentence prevents.
    - When nobody here uses the premise of a rule, remove the rule locally after the user agrees.
-   - A weaker check now and the full check later is a staged change. Report it as staged.
+   - A weaker check now and the full check later is a staged change. The request line says "staged"
+     and what this repository does until the kit answers. The kit text must be true against the kit
+     check of today.
    - Agents read each sentence of `AGENTS.md` on each task. An addition there is three sentences or
      fewer. Put a longer procedure in a skill and a check in a tool.
 5. Make the change.
-   - Add a decision entry in this repository.
+   - Add a decision entry in this repository. One entry can cover two or more parts of one request,
+     and a taken unit with its request, when they are one decision.
    - Make the local change, or change the kit text and run `uv run python tools/kit_sync.py propose`.
      It writes only into the kit checkout.
+   - Before each write into the kit checkout, run `git -C <kit> status --short` and
+     `git -C <kit> branch --show-current`. If the checkout is on another branch, or holds an
+     uncommitted change that is not yours, do not write. Put the text in your report and tell the user.
+   - `propose` freezes the text. Finish the text of a unit before you run it. To change a unit that
+     is in `[kit.pending]`, first make its kit file hold the text of the kit commit or your new text,
+     for example with `git -C <kit> checkout -- <file>` when the file holds no other change. Then run
+     `propose` again. Else it refuses with "the kit working tree has another change".
    - In the same kit change, write the request line under `## Requests` in
      `agents-and-adr-process/decisions/open-work.md`. If the heading is not there, add it.
    - The request line gives the fault with a path, a commit or a test output of this repository, the
      proposed text, the kind and the size, what this repository does until the kit answers, and
-     "not assessed for other repositories".
+     "not assessed for other repositories". For a long text, it names the unit and the section, and
+     it does not copy the text.
    - A PR to the kit needs the approval of the user.
    - For the certify contract, send the request to its owner as section 5.5 of `report-format.md`
      tells. Do not edit the contract.

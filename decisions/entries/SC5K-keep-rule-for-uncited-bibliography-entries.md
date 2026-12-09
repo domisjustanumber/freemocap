@@ -1,6 +1,7 @@
 # SC5K — Keep rule for an entry of `references.bib` that no file cites
 
-**Status:** absorbed into
+**Status:** superseded by [F877](F877-repair-the-skill-kit-or-local-and-send-an-owned-subject-as-a-request.md),
+2026-12-09 (owner; PR: pending). It was absorbed into
 [CITATIONS.md#an-entry-with-no-citation](../../CITATIONS.md#an-entry-with-no-citation),
 2026-12-09 (owner; PR: pending). It was accepted on 2026-12-09 (owner).
 

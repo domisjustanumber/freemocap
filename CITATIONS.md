@@ -40,8 +40,8 @@ When no file cites an entry, give it a citation only when all three are true. De
 
 1. The source is an external document. A PR, a commit or a source tree of a repository of the project
    is not an external document. Its record is the PR page or the git history.
-2. This repository owns the subject. If another repository owns it, move the entry to the research
-   bibliography of that repository. If that repository has an equal entry, delete the entry.
+2. This repository owns the subject. If another repository owns it, send the entry to the owner as a
+   request. Delete it here when the owner has answered, not before.
 3. The subject still exists. For a built thing, the code that it supports is at HEAD. For a refused
    option or an option that is not built, a contributor can propose it again.
 

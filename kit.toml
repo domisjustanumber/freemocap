@@ -106,6 +106,6 @@ values = "2b2f3ce9a2db5d693eac4acdd63b9b6b5bb18013ed4aad07429297b53e4529aa"
 "tools/tests/test_tools_import_no_product.py" = "3358386e689cc71f6e82796ede8bdc968aca342df289038d3afc4c9e1ea4434f"
 
 [kit.pending]
-"CITATIONS.md" = "7a8daff6e7f402a68c30e1bd8752a382762acbeab0bb3a93a1c8546a2c6b5557"
+"CITATIONS.md" = "4e7457298b1b04b0d8bad78167928cde23898250ff6b851531f9819bec10a202"
 "tools/check_references.py" = "e54b132100813e88214f0dc0a1863d98b219f1bf51f790a24fbf6eedd2b41f20"
 "tools/test_references.py" = "ee0aeb007215b56adac181ba9184cc2e12e8566ed2345973a5ecb821198349e1"

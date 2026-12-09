@@ -18,8 +18,8 @@ import {FullBenchmarkSection} from './FullBenchmarkSection';
 export function CertificationButton() {
     const {isConnected, certification} = useAppSelector(state => state.connection);
     const suffix = certificationButtonSuffix(certification, !isLocalHost(serverUrls.getHost()));
-    // Dimmed by opacity: the quaternary button's own rule sets its text colour, so a colour class has no effect.
-    return <div style={isConnected ? undefined : {opacity: 0.5}}>
+    // Dimmed to the inactive tab colour (5.8:1); the quaternary rule colours its label with --color-text-primary, so a class has no effect.
+    return <div style={isConnected ? undefined : {'--color-text-primary': 'var(--color-text-muted)'} as React.CSSProperties}>
         <ButtonSm text={suffix ? `${CERTIFICATION_TEXT.button} ${suffix}` : CERTIFICATION_TEXT.button} buttonType="quaternary"
                   onClick={openCertification}/>
     </div>;

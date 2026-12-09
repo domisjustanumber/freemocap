@@ -51,7 +51,7 @@ golden_paths = []  # This repository has no golden reference files yet, so nothi
 
 # The table [kit] is written by tools/kit_sync.py pull and propose. Do not edit it.
 [kit]
-commit = "8dcb267372f48a3318ff9208b55236e176181694"
+commit = "046785f0fe0033f647783e219d8a7f8633777f2c"
 values = "2b2f3ce9a2db5d693eac4acdd63b9b6b5bb18013ed4aad07429297b53e4529aa"
 
 [kit.hashes]

@@ -30,7 +30,6 @@ These entries are `accepted`.
 | [FS03](entries/FS03-crash-record-and-incomplete-reports.md) | Crash record; no automatic re-run; incomplete reports; `abandon` | accepted |
 | [8BP8](entries/8BP8-report-file-and-format-1-10-0.md) | Report file: format 1.10.0, built at hand-in, note cleaning, privacy | accepted |
 | [5XXN](entries/5XXN-hand-in-relay-and-test-mode.md) | Hand-in: stores, send after view, outbox, retry, relay off, issue form | accepted |
-| [D2VX](entries/D2VX-skellytracker-from-the-working-checkout.md) | skellytracker from `../skellytracker`; no pin clone | accepted |
 | [7RFY](entries/7RFY-skellycam-checkout-and-its-certify-in-the-start-check.md) | skellycam from `../skellycam`; its certify runs first; freemocap keeps its reports | accepted |
 | [SF47](entries/SF47-no-camera-pause.md) | No camera pause in the UI, the state or the client | accepted |
 | [2X7F](entries/2X7F-one-camera-backend-in-the-validation-tools.md) | Validation tools: one camera backend; `workload.backend` stays `python` | accepted |
@@ -48,9 +47,7 @@ These entries are `accepted`.
 | [4ZPY](entries/4ZPY-hand-in-leaves-out-a-refused-report.md) | Hand-in: leave out a refused report; mark only the reports in the file | accepted |
 | [S7CX](entries/S7CX-tree-rule-version-2-and-gitignore.md) | Tree rule 2: an untracked `.gitignore` counts; `dist/.gitignore` allowed | accepted |
 | [BW3J](entries/BW3J-repo-table-version-2-of-the-tree-rule.md) | Tree rule `[repo]` 2: `benchmarks/` and `current-work-plans/` allowed | accepted |
-| [T295](entries/T295-capture-step-times-in-the-pipeline-metrics-window.md) | Capture step times of skellycam in the metrics window; switch follows the window | accepted |
 | [2MN9](entries/2MN9-camera-tile-lines-from-the-model-tracker-connections-and-dot-outline.md) | Camera tile: detector lines from `tracker_connections` of the model in the same frame; dot outline | accepted |
-| [42TW](entries/42TW-freemocap-ui-takes-the-skellycam-player-as-a-checked-copy.md) | freemocap-ui takes the skellycam player as a checked copy; two players for now | accepted |
 | [3C92](entries/3C92-the-server-holds-the-clear-of-the-live-calibration.md) | The server holds the clear of the live calibration; three events end it | accepted |
 | [77EQ](entries/77EQ-rtmpose-pipeline-choice-and-the-quick-check-runs-default.md) | RTMPose "Pipeline" choice: Default and High res; the quick check always runs Default | accepted |
 | [4YW3](entries/4YW3-model-file-download-from-the-pipeline-row.md) | Model files of the chosen pipeline: row state from the plan, dialog, consent rule, one job, no hold | accepted |

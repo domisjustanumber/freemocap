@@ -1,6 +1,13 @@
 # 42TW — freemocap-ui takes the player of skellycam as a checked copy
 
-**Status:** accepted, 2026-12-08 (owner, relayed by the coordinator).
+**Status:** absorbed into [AGENTS.md#5-decision-log](../../AGENTS.md#5-decision-log),
+[freemocap-ui/AGENTS.md#module-rules](../../freemocap-ui/AGENTS.md#module-rules),
+[tools/player_copy.py](../../tools/player_copy.py),
+[tools/tests/test_player_copy.py](../../tools/tests/test_player_copy.py), 2026-12-09 (owner approved the absorb;
+PR: pending). Item 6 gave the scope of phase 1 only, and item 8 left the next phases to later entries. freemocap-ui
+[ADR-PKC9](../../freemocap-ui/decisions/entries/PKC9-live-preview-texts-anchored-to-the-camera-view.md) and
+[ADR-BDY2](../../freemocap-ui/decisions/entries/BDY2-new-recordings-open-in-the-shared-player-in-electron.md) use
+the copy now, so no rule of item 6 stays. It was accepted on 2026-12-08 (owner, relayed by the coordinator).
 
 ## Decision
 

@@ -1,6 +1,9 @@
 # T295 — Capture step times of skellycam in the pipeline metrics window
 
-**Status:** accepted, 2026-12-08 (owner: approved the design of this feature).
+**Status:** absorbed into
+[current-work-plans/03-transport/message-protocol.md#kinds-flat-split-by-source](../../current-work-plans/03-transport/message-protocol.md#kinds-flat-split-by-source),
+2026-12-09 (owner approved the absorb; PR: pending). It was accepted on 2026-12-08 (owner: approved the design of
+this feature).
 
 ## Decision
 

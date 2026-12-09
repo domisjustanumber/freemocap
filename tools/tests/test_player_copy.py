@@ -1,4 +1,7 @@
-"""Tests of tools/player_copy.py, with a temporary git repository as the skellycam checkout."""
+"""Tests of tools/player_copy.py, with a temporary git repository as the skellycam checkout.
+
+The first test runs the real ``check`` on this repository, so ``uv run pytest tools/tests`` enforces the copy.
+"""
 
 from __future__ import annotations
 

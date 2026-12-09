@@ -49,6 +49,12 @@ The rules in this file also apply.
 Run `uv sync --group dev`.
 The sibling checkouts that `[tool.uv.sources]` of `pyproject.toml` names must be next to this
 checkout.
+skellytracker comes from the working checkout `../skellytracker`, on the skellytracker branch
+`dom/sidecars-pipelines-jpegs`. `[tool.uv.sources]` names it as an editable path.
+Do not use a separate clone that holds a pin, for example `../skellytracker-pin`.
+The skellytracker line of `[tool.freemocap.workspace.sources]` names the fork of the owner and that branch.
+The skellytracker session tells the freemocap session before the history of that checkout changes
+([ADR-D2VX](decisions/entries/D2VX-skellytracker-from-the-working-checkout.md)).
 Then run `uv run pre-commit install` once in the clone ([section 8](#8-private-data)).
 It installs the pre-commit hooks, the commit-msg hook and the pre-push hook.
 Run it again in each clone after `.pre-commit-config.yaml` changes.
@@ -57,6 +63,8 @@ Do not depend on an activated virtual environment.
 
 Run `uv run pytest freemocap/tests -m "not e2e and not slow"`.
 These tests must pass.
+After a change of skellycam or skellytracker, they must pass before a certify run and before a push of freemocap
+([ADR-D2VX](decisions/entries/D2VX-skellytracker-from-the-working-checkout.md)).
 Run `uv run pytest tools/tests` to run only the doc checks.
 The doc checks test the decision log, the relative links, the private-data rule, the other-systems rule, the camera-media
 rule, the line ends, the citations and the kit text.

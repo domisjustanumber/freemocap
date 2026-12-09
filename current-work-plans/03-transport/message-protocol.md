@@ -97,12 +97,18 @@ null). It rides the pipeline messages, so live load needs a pipeline; no other k
 system information (host, GPUs, runtime, EP status, the models of each live run) is HTTP
 (`GET /freemocap/onnx/system_information`), fetched by the window on every connect.
 While at least one connection asks for timing, the server sets skellycam's capture timings switch
-(`log_capture_times`) on. When the last such connection ends, the server sets it off. There is no UI setting for
-it. Each realtime message carries `capture_steps`: camera id to skellycam step id to the step entry (`kind`,
-`cadence`, `where`, `n`, `p50_ms`, `p95_ms`, `max_ms`) of skellycam's newest summary of each camera of its group
-(`CameraGroupManager.capture_timings()`). The server and the window have no list of step names: each step that
-arrives gets one row, labelled with the camera id and the step id. When skellycam has no summary, or its `version`
-is not 1, the set is empty and the window shows no capture row. A posthoc message has no `capture_steps`
+(`log_capture_times`) on with `CameraGroupManager.set_log_capture_times(True)`. When the last such connection
+ends, the server sets it off. `PipelineTimingRelay.add_interest` and `remove_interest` do this. There is no UI
+setting for it. At each build, the relay calls the Python call `CameraGroupManager.capture_timings()` one time. It
+does not send an HTTP request to itself. Each realtime message carries `capture_steps`: camera id to skellycam
+step id to the step entry (`kind`, `cadence`, `where`, `n`, `p50_ms`, `p95_ms`, `max_ms`) of skellycam's newest
+summary of each camera of its group. The server and the window have no list of step names: each step that
+arrives gets one row, labelled with the camera id and the step id. When skellycam has no summary (no camera, a
+camera in its start-up, or a switch set on less than about 2 s before), or its `version` is not 1, the set is
+empty and the window shows no capture row. This is not an error. A posthoc message has no `capture_steps`.
+The window adds the capture rows to the per-stage table of its run summary. The engine is `skellycam`.
+"ms/frame" is `p50_ms`, "range" is `p95_ms` and `max_ms`, and "frames" is `n`. FPS is `1000 / p50_ms`, only for
+a step of cadence `frame`. A null value shows as "–". A value under 1 ms shows with 3 decimals
 ([ADR-T295](../../decisions/entries/T295-capture-step-times-in-the-pipeline-metrics-window.md)).
 
 On connect the relay sends the current value of the replace kinds (app_state), then streams frames. A

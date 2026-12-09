@@ -30,3 +30,19 @@ Run the type check with `npx tsc --noEmit`.
 Run the tests of the player copy with `npm run test:player`.
 Do not edit a file in `src/player/`. It is a copy of the skellycam player. A change goes to skellycam first
 ([root `AGENTS.md`](../AGENTS.md#5-decision-log)).
+The copy is not an npm package and not an npm workspace.
+`npm run test:player` skips the two T-TIM-24 tests with `--test-skip-pattern=T-TIM-24`.
+These tests read Python files of skellycam by a path from the root of skellycam, so they can pass only in skellycam.
+skellycam runs them.
+`tsconfig.json` sets `allowImportingTsExtensions` and excludes `src/player/tests`.
+`tools/test-sdk-integration.mjs` and `tools/check-ui-styles.mjs` skip the copy.
+For now there are two players.
+The shared player of the copy shows the live preview and the new recordings.
+The `<video>` player shows the older recordings and the imported mp4 files.
+[ADR-BDY2](decisions/entries/BDY2-new-recordings-open-in-the-shared-player-in-electron.md) gives the conditions.
+
+`package.json` must pin `electron` to the exact version that `skellycam-ui` of skellycam pins.
+`package-lock.json` must resolve `electron` to that version.
+When skellycam changes its pin, change the pin of freemocap-ui in the same period.
+Change a related package only when the new Electron needs it.
+Check the changes of each Electron major version from the old pin to the new pin.

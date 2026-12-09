@@ -7,7 +7,7 @@ Usage::
     python tools/player_copy.py pull [REF]    # take the player of ../skellycam at REF (default HEAD)
 
 The folder ``freemocap-ui/src/player/`` is a copy of the folder ``skellycam-ui/src/player/`` of the
-skellycam repository. Do not edit a file in it. A change goes to skellycam first. Then run ``pull``.
+skellycam repository, at the same relative depth. Do not edit a file in it. A change goes to skellycam first. Then run ``pull``.
 
 ``pull`` reads only committed content, with ``git ls-tree`` and ``git cat-file``. It replaces the
 copy and writes ``freemocap-ui/player-copy.toml``: the skellycam commit and the SHA-256 of the

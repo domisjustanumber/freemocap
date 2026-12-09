@@ -1,6 +1,7 @@
 # SHP0 — freemocap-ui uses the Electron version of skellycam-ui
 
-**Status:** accepted, 2026-12-08 (owner).
+**Status:** absorbed into [freemocap-ui/AGENTS.md#module-rules](../../AGENTS.md#module-rules), 2026-12-09 (owner
+approved the absorb; PR: pending). It was accepted on 2026-12-08 (owner).
 
 ## Decision
 

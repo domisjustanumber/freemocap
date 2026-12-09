@@ -1,6 +1,7 @@
 # D2VX — freemocap takes skellytracker from the working checkout
 
-**Status:** accepted, 2026-12-02 (owner).
+**Status:** absorbed into [AGENTS.md#3-install-and-test](../../AGENTS.md#3-install-and-test), 2026-12-09 (owner
+approved the absorb; PR: pending). It was accepted on 2026-12-02 (owner).
 
 ## Decision
 

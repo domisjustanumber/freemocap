@@ -1,7 +1,7 @@
 // Run: node src/components/realtime-processing/run-realtime-processing-tests.mjs
 // The UI rules of the model file download (ADR-4YW3):
-// - Under the "Pipeline" row of `DetectorSettingRows` (realtime and posthoc), a note shows the state of the model
-//   files of the chosen pipeline, from the plan of the server. When files are absent, it shows "Model files not on
+// - Under the "Skeleton detection pipeline" drop-down of `DetectorSettingRows` (realtime and posthoc), for an RTMW
+//   option (ADR-KFW1), a note shows the state of the model files of the chosen pipeline, from the plan of the server. When files are absent, it shows "Model files not on
 //   this system" and "Download". No code reads a reason text of skellytracker.
 // - "Download" reads a fresh plan and opens "Download model files": "freemocap downloads these files from <host>.
 //   They stay on this system.", one row for each absent file (tick box, file name, precision text, licence id of the

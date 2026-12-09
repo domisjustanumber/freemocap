@@ -37,10 +37,6 @@ export interface PosthocFilterConfig {
 export type DetectorType = "rtmpose" | "mediapipe";
 /** The RTMPose pipeline choice; the server maps each name to one skellytracker pipeline. */
 export type RtmPosePipeline = "default" | "high_res";
-export const RTMPOSE_PIPELINES: {label: string; value: RtmPosePipeline}[] = [
-    {label: "Default", value: "default"},
-    {label: "High res", value: "high_res"},
-];
 export type {ExecutionProviderName} from '@/types/execution-provider';
 
 /** Exported after processing unless turned off; the recording's Parquet file is always written. */

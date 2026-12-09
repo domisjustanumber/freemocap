@@ -19,6 +19,7 @@ These entries are `accepted`.
 
 | # | Decision | Status |
 |---|----------|--------|
+| [KFW1](entries/KFW1-skeleton-detection-pipeline-drop-down-and-one-settings-list.md) | One "Skeleton detection pipeline" drop-down (RTMW, RTMW high res, MediaPipe, realtime hands only); one shared settings list with fold-outs | accepted |
 
 ### Proposed
 

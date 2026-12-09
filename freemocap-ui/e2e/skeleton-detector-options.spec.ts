@@ -1,10 +1,12 @@
+// The "Skeleton detection pipeline" drop-down of the real-time processing settings (ADR-KFW1): each option sends the
+// pair of `detector_type` and `rtmpose_pipeline` to the real realtime store. No server and no camera.
 import {test, expect} from '@playwright/test';
 import {build} from 'esbuild';
 import {resolve} from 'node:path';
 
 test.use({channel: process.env.PLAYWRIGHT_CHANNEL || undefined});
 
-test('Skeleton Setup switches detectors through the real realtime store', async ({page}) => {
+test('the skeleton detection pipeline drop-down sets the detector and the RTMW pipeline in the real realtime store', async ({page}) => {
     page.on('pageerror', error => {throw error;});
     // Every request is intercepted; this test cannot contact the user's server.
     await page.route('**/*', route => route.fulfill({contentType: 'text/html',
@@ -16,28 +18,37 @@ test('Skeleton Setup switches detectors through the real realtime store', async 
             import {createRoot} from 'react-dom/client';
             import {Provider} from 'react-redux';
             import {store} from './src/store/store';
-            import SkeletonSetup from './src/components/pipeline-progress/realtime/realtimepipeline-mediapipedetector-settings';
+            import RealtimeProcessingSettings from './src/components/realtime-processing/RealtimeProcessingSettings';
             window.readPipelineConfig = () => store.getState().realtime.pipelineConfig;
             createRoot(document.getElementById('root')).render(
-                <Provider store={store}><SkeletonSetup open onClose={() => {}} /></Provider>);
+                <Provider store={store}><RealtimeProcessingSettings onClose={() => {}} /></Provider>);
         `, resolveDir: resolve('.'), loader: 'tsx'},
         bundle: true, write: false, outdir: 'skeleton-test-bundle', format: 'esm',
-        loader: {'.yaml': 'text'}, alias: {'@': resolve('src')},
+        // The development-only benchmark rows read import.meta.env, which Vite gives and esbuild does not.
+        define: {'import.meta.env.DEV': 'false'},
+        loader: {'.yaml': 'text', '.svg': 'dataurl', '.png': 'dataurl', '.webp': 'dataurl'}, alias: {'@': resolve('src')},
     });
     for (const file of bundle.outputFiles) {
         if (file.path.endsWith('.css')) await page.addStyleTag({content: file.text});
         else await page.addScriptTag({content: file.text, type: 'module'});
     }
-    await expect(page.getByText('Skeleton Setup', {exact: true})).toBeVisible();
-    const detector = page.getByRole('combobox', {name: 'Skeleton detector', exact: true});
-    await detector.selectOption('mediapipe');
-    await expect.poll(() => page.evaluate(() =>
-        (window as any).readPipelineConfig().camera_node_config.detector_type)).toBe('mediapipe');
-    await expect(page.getByText('Execution provider', {exact: true})).toHaveCount(0);
-    await expect(page.getByText('Model', {exact: true})).toHaveCount(0);
-    await detector.selectOption('rtmpose');
-    await expect.poll(() => page.evaluate(() =>
-        (window as any).readPipelineConfig().camera_node_config.detector_type)).toBe('rtmpose');
-    await expect(page.getByText('Model', {exact: true})).toBeVisible();
-    await expect(page.getByText('Execution provider', {exact: true})).toBeVisible();
+    const dialog = page.getByRole('dialog', {name: 'Real-time processing settings', exact: true});
+    await expect(dialog).toBeVisible();
+    const camera = () => page.evaluate(() => {
+        const config = (window as any).readPipelineConfig().camera_node_config;
+        return [config.detector_type, config.rtmpose_pipeline ?? 'default'];
+    });
+    const pipeline = dialog.getByRole('combobox', {name: 'Skeleton detection pipeline', exact: true});
+    await expect(dialog.getByRole('combobox', {name: 'Pipeline', exact: true})).toHaveCount(0);
+    expect(await pipeline.locator('option').allTextContents()).toEqual(['RTMW', 'RTMW high res', 'MediaPipe', 'Hands only (MediaPipe)']);
+    await pipeline.selectOption('rtmpose_high_res');
+    await expect.poll(camera).toEqual(['rtmpose', 'high_res']);
+    await expect(dialog.getByText('Execution provider', {exact: true})).toBeVisible();
+    // A MediaPipe option keeps the saved RTMW pipeline and has no execution provider.
+    await pipeline.selectOption('mediapipe');
+    await expect.poll(camera).toEqual(['mediapipe', 'high_res']);
+    await expect(dialog.getByText('Execution provider', {exact: true})).toHaveCount(0);
+    await pipeline.selectOption('rtmpose');
+    await expect.poll(camera).toEqual(['rtmpose', 'default']);
+    await expect(pipeline).toHaveValue('rtmpose');
 });

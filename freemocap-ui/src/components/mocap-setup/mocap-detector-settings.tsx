@@ -9,13 +9,13 @@ import SettingsGroupHeading from '@/components/common/settings-layout/settings-g
 import SettingToggleSwitch from '@/components/common/settings-layout/setting-toggle-switch';
 import {useMocap} from '@/hooks/useMocap';
 import {RTMW_CONFIDENCE_THRESHOLD} from '@/types/rtmw-confidence';
-import {useDetectorOptions, DETECTOR_OPTIONS} from './detector-options';
+import {useDetectorOptions, DETECTION_PIPELINE_OPTIONS} from './detector-options';
 import {LegacyExecutionProviderNotice} from './legacy-execution-provider-notice';
 import {OldConfidenceThresholdPrompt} from './old-confidence-threshold-prompt';
 import {BOARD_GROUP_INFO, CHARUCO_INFO, DetectorSettingRows, type DetectorSettingsValue} from './detector-setting-rows';
 
 export default function MocapDetectorSettings() {
-    const detectorOptions = useDetectorOptions(DETECTOR_OPTIONS);
+    const detectorOptions = useDetectorOptions(DETECTION_PIPELINE_OPTIONS);
     const dispatch = useAppDispatch();
     const detectBoard = useAppSelector(state => state.mocap.config.charucoTrackingEnabled);
     const pipeline = useAppSelector(state => state.mocap.config.rtmPosePipeline);
@@ -43,7 +43,7 @@ export default function MocapDetectorSettings() {
     };
     /** Each field the rows report goes to its own setting in the store. */
     const applyChange = (change: Partial<DetectorSettingsValue>) => {
-        // The posthoc rows offer only DETECTOR_OPTIONS, never hands only.
+        // The posthoc rows offer only DETECTION_PIPELINE_OPTIONS, never hands only.
         if (change.detector !== undefined && change.detector !== 'mediapipe_hands') setDetectorType(change.detector);
         if (change.provider !== undefined) setExecutionProvider(change.provider);
         if (change.device !== undefined) setExecutionDevice(change.device);

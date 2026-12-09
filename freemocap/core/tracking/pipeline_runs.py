@@ -42,7 +42,7 @@ its true position."""
 STAGE = "body"
 """The one stage of a converted observation; its point names are the `<group>/<point>` names of the run."""
 RUNNING_MODES = {"realtime": "live", "posthoc": "video"}
-MODEL_FILES_ABSENT = "Model files not on this system. Download them in the Pipeline row of the settings."
+MODEL_FILES_ABSENT = "Model files not on this system. Download them in the Skeleton detection pipeline row of the settings."
 """The user's text when a run cannot start because model files of its pipeline are absent (ADR-V7Y4)."""
 
 

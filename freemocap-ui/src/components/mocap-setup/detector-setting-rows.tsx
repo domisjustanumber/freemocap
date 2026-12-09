@@ -4,7 +4,7 @@ import type {ReactNode} from 'react';
 import SettingRow from '@/components/common/settings-layout/setting-row';
 import SettingSelectInput from '@/components/common/settings-layout/setting-select-input';
 import ValueSelector from '@/components/ui-components/ValueSelector';
-import {type DetectorType, RTMPOSE_PIPELINES, type RtmPosePipeline} from '@/store/slices/mocap';
+import type {RtmPosePipeline} from '@/store/slices/mocap';
 import type {ExecutionProviderName} from '@/types/execution-provider';
 import type {RealtimeDetectorType} from '@/store/slices/realtime/realtime-types';
 import type {ExecutionProviderChoices} from '@/hooks/useExecutionProviderOptions';
@@ -12,13 +12,18 @@ import {AutoOffersNote} from './execution-provider-info';
 import {QuickCheckPanel} from './quick-check-panel';
 import {EpPackPanel} from './ep-pack-panel';
 import {ModelFilesNote} from './model-files-note';
+import {type DetectionPipelineOption, detectionPipelineValue} from './detector-options';
 
 export const DETECTOR_INFO = {
-    title: "Skeleton detector",
+    title: "Skeleton detection pipeline",
     text: <>
-        <p><strong>RTMW</strong> — body, hand and face keypoints from the wholebody model, following YOLOX person detection.</p>
+        <p><strong>RTMW</strong> — body, hand and face keypoints from the wholebody model (256x192 input), following YOLOX
+            person detection.</p>
+        <p><strong>RTMW high res</strong> — the same model family with a larger input (384x288): more accurate for small
+            or far persons, and slower. It needs its own model files (about 115 to 230 MB).</p>
         <p><strong>MediaPipe</strong> — separate pose, cropped hand and face detectors.</p>
-        <p><em>The detector decides which parameters below apply.</em></p>
+        <p>The quick check of an execution provider always runs the RTMW pipeline.</p>
+        <p><em>The pipeline decides which parameters below apply.</em></p>
     </>,
 };
 
@@ -30,16 +35,6 @@ export const DEVICE_INFO = {
 /** A device as the select shows it: its name and VRAM, as skellytracker gives them, and the marker of its state (F9). */
 const deviceLabel = ({key, name, vram_total_bytes, marker}: {key: string; name: string | null; vram_total_bytes: number | null; marker?: string}) =>
     `${name ?? key}${vram_total_bytes === null ? '' : ` (${(vram_total_bytes / 2 ** 30).toFixed(1)} GiB)`}${marker ? ` (${marker})` : ''}`;
-
-export const PIPELINE_INFO = {
-    title: "Pipeline",
-    text: <>
-        <p><strong>Default</strong> — the standard whole-body model (256x192 input).</p>
-        <p><strong>High res</strong> — the same model family with a larger input (384x288): more accurate for small or far
-            persons, and slower. It needs its own model files (about 115 to 230 MB).</p>
-        <p>The quick check of an execution provider always runs the Default pipeline.</p>
-    </>,
-};
 
 export const CONFIDENCE_INFO = {
     title: "Confidence threshold",
@@ -98,11 +93,12 @@ interface DetectorSettingRowsProps {
     value: DetectorSettingsValue;
     /** Receives only the fields a control changes. */
     onChange: (change: Partial<DetectorSettingsValue>) => void;
-    detectors: readonly {label: string; value: RealtimeDetectorType}[];
+    /** The options of the "Skeleton detection pipeline" drop-down. */
+    detectors: readonly DetectionPipelineOption[];
     /** The server's execution provider choices (the one with no value is Auto), their explanation, and which detectors take one. */
     providers: ExecutionProviderChoices;
     context: 'posthoc' | 'realtime';
-    /** 'key' is the detector and, for RTMW, its pipeline row. 'all' is every row the detector has. */
+    /** 'key' is the detection pipeline row. 'all' is every row the detector has. */
     rows: 'all' | 'key';
     /** What the rows belong to is switched off: they stay on screen, dimmed. */
     inactive?: boolean;
@@ -125,13 +121,17 @@ export function DetectorSettingRows({value, onChange, detectors, providers, cont
     };
 
     return <>
-        {/* In the posthoc section the detector reframes every row beneath it, so it leads the section. */}
-        <SettingRow promoted={context === 'posthoc'} inactive={inactive} label="Skeleton detector" info={detectorInfo}
-            control={<SettingSelectInput label="Skeleton detector" value={detector} options={detectors}
-                onChange={(selected: RealtimeDetectorType) => {
+        {/* In the posthoc section the detector reframes every row beneath it, so it leads the section. One option is the
+            pair of the detector and its RTMW pipeline that goes to the server. */}
+        <SettingRow promoted={context === 'posthoc'} inactive={inactive} label="Skeleton detection pipeline" info={detectorInfo}
+            control={<SettingSelectInput label="Skeleton detection pipeline" value={detectionPipelineValue(detector, value.pipeline)}
+                options={detectors}
+                onChange={(selected: string) => {
+                    const option = detectors.find(candidate => candidate.value === selected)!;
                     quickCheck.choose();
-                    onChange({detector: selected});
+                    onChange(option.pipeline ? {detector: option.detector, pipeline: option.pipeline} : {detector: option.detector});
                 }}/>}/>
+        {rtmw && <ModelFilesNote source={providers.modelFiles} pipeline={value.pipeline}/>}
 
         {takesProvider && <SettingRow inactive={inactive} label="Execution provider" info={providers.info}
             control={<SettingSelectInput label="Execution provider" value={value.provider ?? 'auto'}
@@ -153,11 +153,6 @@ export function DetectorSettingRows({value, onChange, detectors, providers, cont
 
         {takesProvider && <QuickCheckPanel value={value} onChange={onChange} providers={providers}/>}
         {takesProvider && <EpPackPanel providers={providers}/>}
-
-        {rtmw && <SettingRow inactive={inactive} label="Pipeline" info={PIPELINE_INFO}
-            control={<SettingSelectInput label="Pipeline" value={value.pipeline} options={RTMPOSE_PIPELINES}
-                onChange={(pipeline: RtmPosePipeline) => onChange({pipeline})}/>}/>}
-        {rtmw && <ModelFilesNote source={providers.modelFiles} pipeline={value.pipeline}/>}
 
         {all && rtmw && <SettingRow inactive={inactive} label="Confidence threshold" info={CONFIDENCE_INFO}
             control={<ValueSelector ariaLabel="Confidence threshold" value={value.confidence} min={0} max={1}

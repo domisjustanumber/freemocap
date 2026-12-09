@@ -20,9 +20,10 @@ The RTMPose pipeline choice (ADR-77EQ):
 Absent model files at a start (ADR-V7Y4): `start_detector_run` catches `MissingDependencyError` of
 `skellytracker.core.errors` from `start_pipeline`. When its `extra` is None (absent files), it raises
 `ModelFilesAbsentError` with the text `MODEL_FILES_ABSENT`: "Model files not on this system. Download them in the
-Pipeline row of the settings." This applies to realtime and posthoc and to each pipeline choice. The skellytracker
-error is its `__cause__`, and the server log keeps the file names. A missing extra stays the skellytracker error.
-The error type selects the text: no code reads the text of a skellytracker error.
+Skeleton detection pipeline row of the settings." The row name is from ADR-KFW1. This applies to realtime
+and posthoc and to each pipeline choice. The skellytracker error is its `__cause__`, and the server log keeps the file
+names. A missing extra stays the skellytracker error. The error type selects the text: no code reads the text of a
+skellytracker error.
 """
 from types import SimpleNamespace
 
@@ -80,7 +81,7 @@ def test_absent_model_files_give_the_users_text_and_keep_skellytrackers_error_as
     with pytest.raises(pipeline_runs.ModelFilesAbsentError) as raised:
         pipeline_runs.start_detector_run(detector_type="rtmpose", camera_ids=["0"], running_mode="video",
                                          execution_provider="cpu", rtmpose_pipeline=choice)
-    assert str(raised.value) == "Model files not on this system. Download them in the Pipeline row of the settings."
+    assert str(raised.value) == "Model files not on this system. Download them in the Skeleton detection pipeline row of the settings."
     assert raised.value.__cause__ is original
 
 

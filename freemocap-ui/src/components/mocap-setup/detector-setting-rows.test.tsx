@@ -1,8 +1,16 @@
 // Run: node src/components/realtime-processing/run-realtime-processing-tests.mjs
-// The RTMPose pipeline choice (ADR-77EQ): the realtime settings and the posthoc settings show one row "Pipeline" when
-// the detector is RTMPose (`rtmpose`), in the shared `DetectorSettingRows`. The row has two options, "Default"
-// (`default`) and "High res" (`high_res`). The option name is the wire value and the saved value
-// (`rtmPosePipeline` of `mocap.config`). The UI holds no skellytracker key.
+// The skeleton detection pipeline choice (ADR-KFW1, which replaces rule 1 of ADR-77EQ):
+// - The realtime settings and the posthoc settings show one drop-down "Skeleton detection pipeline" in the shared
+//   `DetectorSettingRows`. There is no separate "Pipeline" row. The drop-down has one explanation for all options.
+// - The options are "RTMW", "RTMW high res" and "MediaPipe". The realtime settings also offer "Hands only (MediaPipe)".
+// - Each option maps to the pair of values that goes to the server, and these values do not change: `detector_type` /
+//   `detectorType` (`rtmpose`, `mediapipe`, `mediapipe_hands`) and `rtmpose_pipeline` / `rtmPosePipeline` (`default`
+//   for "RTMW", `high_res` for "RTMW high res"). A MediaPipe option sends only the detector and keeps the saved
+//   pipeline. The pipeline name is the wire value and the saved value (`rtmPosePipeline` of `mocap.config`). The UI
+//   holds no skellytracker key.
+// - An option with a `disabledReason` (the MediaPipe options when the server gives `mediapipe_unavailable_reason`) is
+//   disabled. The Execution provider and Device rows show only for a detector that takes an EP. The model-files note
+//   is under the drop-down for an RTMW option (model-files-note.test.tsx).
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {Children, isValidElement, type ReactElement, type ReactNode} from 'react';
@@ -14,10 +22,10 @@ import {executionProviderOptions, menuDevices, pairToCheck} from '@/services/ser
 import type {ExecutionProviderChoices} from '@/hooks/useExecutionProviderOptions';
 import type {QuickCheckControls} from '@/hooks/useQuickCheck';
 import {ModelFilesControl} from '@/services/server/model-files';
-import {DETECTOR_OPTIONS, REALTIME_DETECTOR_OPTIONS} from './detector-options';
+import {DETECTION_PIPELINE_OPTIONS, REALTIME_DETECTION_PIPELINE_OPTIONS} from './detector-options';
 import type {RealtimeDetectorType} from '@/store/slices/realtime/realtime-types';
 import {
-    CONFIDENCE_INFO, DETECTOR_INFO, DetectorSettingRows, type DetectorSettingsValue, PIPELINE_INFO, REALTIME_DETECTOR_NOTES,
+    CONFIDENCE_INFO, DETECTOR_INFO, DetectorSettingRows, type DetectorSettingsValue, REALTIME_DETECTOR_NOTES,
 } from './detector-setting-rows';
 import {executionProviderInfo} from './execution-provider-info';
 import {OutlierRejectionRows} from './outlier-rejection-rows';
@@ -56,7 +64,7 @@ const PROVIDERS: ExecutionProviderChoices = {
 
 /** The detector rows' props as the realtime controls pass them, for one detector. */
 const detectorProps = (detector: RealtimeDetectorType, rows: 'all' | 'key', more: Partial<DetectorRowsProps> = {}): DetectorRowsProps => ({
-    value: {...VALUE, detector}, onChange: () => {}, detectors: REALTIME_DETECTOR_OPTIONS, providers: PROVIDERS,
+    value: {...VALUE, detector}, onChange: () => {}, detectors: REALTIME_DETECTION_PIPELINE_OPTIONS, providers: PROVIDERS,
     context: 'realtime', rows, ...more,
 });
 const detectorRows = (detector: RealtimeDetectorType, rows: 'all' | 'key', more?: Partial<DetectorRowsProps>): string =>
@@ -107,28 +115,42 @@ const textOf = (info: Info): string => renderToStaticMarkup(<>{info.text}</>);
 
 /** The posthoc explanation of each detector row. */
 const POSTHOC_INFO: Record<string, Info> = {
-    'Skeleton detector': DETECTOR_INFO, 'Execution provider': PROVIDERS.info, 'Pipeline': PIPELINE_INFO,
-    'Confidence threshold': CONFIDENCE_INFO,
+    'Skeleton detection pipeline': DETECTOR_INFO, 'Execution provider': PROVIDERS.info, 'Confidence threshold': CONFIDENCE_INFO,
 };
 /** What the realtime Skeleton Setup dialog says about the selected detector. */
 const DETECTOR_NOTES: Partial<Record<RealtimeDetectorType, string>> = REALTIME_DETECTOR_NOTES;
 
-test('key rows are the detector and, for RTMW only, its pipeline in both contexts', () => {
-    // Each pipeline option is one skellytracker pipeline; its file sets the model and its size.
-    const expected: Record<RealtimeDetectorType, string[]> = {rtmpose: ['Skeleton detector', 'Pipeline'], mediapipe: ['Skeleton detector'],
-        mediapipe_hands: ['Skeleton detector']};
+const PIPELINE = 'Skeleton detection pipeline';
+/** The value of the option that the select shows as selected. */
+const selectedOf = (row: string): string | undefined => row.match(/<option value="([^"]*)" selected=""/)?.[1];
+
+test('one drop-down holds the detector and the RTMW pipeline, with no Pipeline row, in both contexts', () => {
     for (const context of ['posthoc', 'realtime'] as const) {
-        for (const detector of DETECTORS) assert.deepEqual(labels(detectorRows(detector, 'key', {context})), expected[detector], `${context} ${detector}`);
-        assert.deepEqual(optionsOf(rowLabelled(detectorRows('rtmpose', 'all', {context}), 'Pipeline')), ['default', 'high_res'], context);
+        for (const detector of DETECTORS) assert.deepEqual(labels(detectorRows(detector, 'key', {context})), [PIPELINE], `${context} ${detector}`);
     }
-    assert.deepEqual(optionsOf(rowLabelled(detectorRows('rtmpose', 'key'), 'Skeleton detector')), DETECTORS);
+    assert.deepEqual(optionsOf(rowLabelled(detectorRows('rtmpose', 'key'), PIPELINE)), ['rtmpose', 'rtmpose_high_res', 'mediapipe', 'mediapipe_hands']);
+    assert.deepEqual(REALTIME_DETECTION_PIPELINE_OPTIONS.map(option => option.label), ['RTMW', 'RTMW high res', 'MediaPipe', 'Hands only (MediaPipe)']);
+    // The option that the saved pair selects.
+    const shown = (detector: RealtimeDetectorType, pipeline: 'default' | 'high_res') =>
+        selectedOf(rowLabelled(detectorRows(detector, 'key', {value: {...VALUE, detector, pipeline}}), PIPELINE));
+    assert.equal(shown('rtmpose', 'default'), 'rtmpose');
+    assert.equal(shown('rtmpose', 'high_res'), 'rtmpose_high_res');
+    assert.equal(shown('mediapipe', 'high_res'), 'mediapipe');
+    assert.equal(shown('mediapipe_hands', 'default'), 'mediapipe_hands');
+});
+
+test('an option with a reason is disabled', () => {
+    const detectors = REALTIME_DETECTION_PIPELINE_OPTIONS.map(option =>
+        ({...option, disabledReason: option.value.startsWith('mediapipe') ? 'MediaPipe is not installed.' : undefined}));
+    const row = rowLabelled(detectorRows('rtmpose', 'key', {detectors}), PIPELINE);
+    assert.deepEqual([...row.matchAll(/<option value="([^"]*)"[^>]* disabled=""/g)].map(match => match[1]), ['mediapipe', 'mediapipe_hands']);
 });
 
 test('all rows follow the detector', () => {
     const expected: Record<RealtimeDetectorType, string[]> = {
-        rtmpose: ['Skeleton detector', 'Execution provider', 'Pipeline', 'Confidence threshold'],
-        mediapipe: ['Skeleton detector'],
-        mediapipe_hands: ['Skeleton detector'],
+        rtmpose: [PIPELINE, 'Execution provider', 'Confidence threshold'],
+        mediapipe: [PIPELINE],
+        mediapipe_hands: [PIPELINE],
     };
     for (const detector of DETECTORS) assert.deepEqual(labels(detectorRows(detector, 'all')), expected[detector], detector);
 });
@@ -144,7 +166,7 @@ test('a device row follows an EP with more than one device and reports the devic
     const two = [{key: 'gpu:0', name: 'Big GPU', vram_total_bytes: 24 * 2 ** 30}, {key: 'gpu:1', name: null, vram_total_bytes: null}];
     const providers = {...PROVIDERS, devicesOf: (provider: string | null) => provider === 'gpu-ep' ? two : two.slice(0, 1)};
     const html = detectorRows('rtmpose', 'all', {providers, value: {...VALUE, provider: 'gpu-ep'}});
-    assert.deepEqual(labels(html), ['Skeleton detector', 'Execution provider', 'Device', 'Pipeline', 'Confidence threshold']);
+    assert.deepEqual(labels(html), [PIPELINE, 'Execution provider', 'Device', 'Confidence threshold']);
     assert.deepEqual(optionsOf(rowLabelled(html, 'Device')), ['auto', 'gpu:0', 'gpu:1']);
     assert.match(rowLabelled(html, 'Device'), /Big GPU \(24\.0 GiB\)/);
     assert.ok(!labels(detectorRows('rtmpose', 'all', {providers, value: {...VALUE, provider: 'cpu'}})).includes('Device'));
@@ -201,12 +223,15 @@ test('each control reports its own field', () => {
     const rtmw = all('rtmpose');
     handlerOf(rtmw, 'Execution provider')('cpu');
     handlerOf(rtmw, 'Execution provider')('auto');
-    handlerOf(rtmw, 'Pipeline')('high_res');
+    handlerOf(rtmw, PIPELINE)('rtmpose_high_res');
     handlerOf(rtmw, 'Confidence threshold')(0.3);
-    handlerOf(all('mediapipe'), 'Skeleton detector')('rtmpose');
-    handlerOf(DetectorSettingRows(detectorProps('rtmpose', 'all', {context: 'posthoc', onChange: change => changes.push(change)})), 'Pipeline')('default');
-    assert.deepEqual(changes, [{provider: 'cpu', device: null}, {provider: null, device: null}, {pipeline: 'high_res'}, {confidence: 0.3},
-        {detector: 'rtmpose'}, {pipeline: 'default'}]);
+    handlerOf(all('mediapipe'), PIPELINE)('rtmpose');
+    handlerOf(DetectorSettingRows(detectorProps('rtmpose', 'all', {context: 'posthoc', detectors: DETECTION_PIPELINE_OPTIONS,
+        onChange: change => changes.push(change)})), PIPELINE)('mediapipe');
+    handlerOf(rtmw, PIPELINE)('mediapipe_hands');
+    // A MediaPipe option sends only the detector: the saved RTMW pipeline stays.
+    assert.deepEqual(changes, [{provider: 'cpu', device: null}, {provider: null, device: null}, {detector: 'rtmpose', pipeline: 'high_res'},
+        {confidence: 0.3}, {detector: 'rtmpose', pipeline: 'default'}, {detector: 'mediapipe'}, {detector: 'mediapipe_hands'}]);
 
     // The outlier rows report the whole configuration with the one field changed.
     const configs: TriangulationConfig[] = [];
@@ -220,14 +245,14 @@ test('each control reports its own field', () => {
 });
 
 test('posthoc keeps its promoted detector row and its confidence step', () => {
-    const posthoc = detectorRows('rtmpose', 'all', {context: 'posthoc', detectors: DETECTOR_OPTIONS});
+    const posthoc = detectorRows('rtmpose', 'all', {context: 'posthoc', detectors: DETECTION_PIPELINE_OPTIONS});
     const realtime = detectorRows('rtmpose', 'all');
     assert.equal(posthoc.match(ROW)?.[0], '<div class="setting-row setting-row-promoted">', posthoc);
     assert.equal(realtime.match(ROW)?.[0], '<div class="setting-row">', realtime);
     assert.equal(posthoc.split('setting-row-promoted').length - 1, 1, posthoc);
     assert.ok(rowLabelled(posthoc, 'Confidence threshold').includes(' step="0.05" '), posthoc);
     assert.ok(rowLabelled(realtime, 'Confidence threshold').includes(' step="0.05" '), realtime);
-    assert.deepEqual(optionsOf(rowLabelled(posthoc, 'Skeleton detector')), ['rtmpose', 'mediapipe']);
+    assert.deepEqual(optionsOf(rowLabelled(posthoc, PIPELINE)), ['rtmpose', 'rtmpose_high_res', 'mediapipe']);
 });
 
 test('inactive dims every row', () => {
@@ -262,7 +287,7 @@ test('number fields are named after their rows', () => {
 test('realtime explanations carry the Skeleton Setup notes', () => {
     /** The note that ends a realtime row's explanation for this detector, where the dialog has one about that row. */
     const noteFor = (label: string, detector: RealtimeDetectorType): string | undefined =>
-        label === 'Skeleton detector' ? DETECTOR_NOTES[detector] : undefined;
+        label === PIPELINE ? DETECTOR_NOTES[detector] : undefined;
     const shown = new Set<string>();
     for (const detector of DETECTORS) {
         for (const set of ['key', 'all'] as const) {
@@ -286,8 +311,8 @@ test('realtime explanations carry the Skeleton Setup notes', () => {
 });
 
 test('posthoc explanations are unchanged', () => {
-    for (const {value: detector} of DETECTOR_OPTIONS) {
-        const posthoc = {context: 'posthoc', detectors: DETECTOR_OPTIONS} as const;
+    for (const {detector} of DETECTION_PIPELINE_OPTIONS) {
+        const posthoc = {context: 'posthoc', detectors: DETECTION_PIPELINE_OPTIONS} as const;
         const rows = DetectorSettingRows(detectorProps(detector, 'all', posthoc));
         const shown = labels(detectorRows(detector, 'all', posthoc));
         assert.ok(shown.length > 0, detector);

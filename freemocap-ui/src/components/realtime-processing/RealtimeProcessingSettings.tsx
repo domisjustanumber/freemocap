@@ -3,7 +3,7 @@ import {RTMW_CONFIDENCE_THRESHOLD} from '@/types/rtmw-confidence';
 import {useRealtimePipelineSync} from '@/hooks/useRealtimePipelineSync';
 import {useExecutionProviderOptions} from '@/hooks/useExecutionProviderOptions';
 import {DetectorSettingRows, type DetectorSettingsValue} from '@/components/mocap-setup/detector-setting-rows';
-import {useDetectorOptions, REALTIME_DETECTOR_OPTIONS} from '@/components/mocap-setup/detector-options';
+import {useDetectorOptions, REALTIME_DETECTION_PIPELINE_OPTIONS} from '@/components/mocap-setup/detector-options';
 import TrackerSettingsDialog from '@/components/mocap-setup/tracker-settings-dialog';
 import ProcessingOutline from '@/components/mocap-setup/processing-outline';
 import StageSection from '@/components/mocap-setup/stage-section';
@@ -22,7 +22,7 @@ const PREPROCESS_OPTIONS = [{value: 'auto', label: 'Auto'}, {value: 'cpu', label
 
 /** Presentation reuses posthoc sections; all commands and observations use the existing realtime interfaces. */
 export default function RealtimeProcessingSettings({onClose}: {onClose: () => void}) {
-    const detectorOptions = useDetectorOptions(REALTIME_DETECTOR_OPTIONS);
+    const detectorOptions = useDetectorOptions(REALTIME_DETECTION_PIPELINE_OPTIONS);
     const [active, setActive] = useState<Section>('tracking');
     const {pipelineConfig, cameraNodeConfig: camera, aggregatorConfig: aggregator, applyOrUpdatePipelineConfig} = useRealtimePipelineSync();
     const provider = pipelineConfig.skeleton_inference_node_config.execution_provider ?? null;

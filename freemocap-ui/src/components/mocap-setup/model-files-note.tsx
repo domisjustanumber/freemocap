@@ -22,7 +22,7 @@ const cell = {padding: '4px 6px', verticalAlign: 'middle' as const};
 const table = {width: '100%', borderCollapse: 'collapse' as const};
 const action = (text: string, onClick: () => void) => <ButtonSm text={text} className="setting-action-button" onClick={onClick}/>;
 
-/** The state of the model files of the chosen pipeline, under its "Pipeline" row (ADR-4YW3). Everything comes from the
+/** The state of the model files of the chosen pipeline, under the "Skeleton detection pipeline" row (ADR-4YW3, ADR-KFW1). Everything comes from the
  * plan this window read last and the server's download state; "Download" never changes label or disables. */
 export function ModelFilesRow({view, job, pipeline, onDownload, onCancel}: {
     view: ModelFilesView; job: ModelDownload | null; pipeline: RtmPosePipeline; onDownload: () => void; onCancel: () => void;

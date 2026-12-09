@@ -1,4 +1,18 @@
-"""Delayed native facades exercise API-loop responsiveness and cleanup ownership."""
+"""Delayed native facades exercise API-loop responsiveness and cleanup ownership.
+
+The clear of the live calibration (ADR-3C92):
+
+- `FreemocapApplication.calibration_cleared` holds the clear, also when no realtime pipeline runs, in memory only.
+  `PUT /freemocap/realtime/calibration-clear` with `{"cleared": true}` clears the live calibration, and
+  `{"cleared": false}` ends the clear. The response gives the value of the server. Each running pipeline takes the
+  value through `RealtimePipeline.set_calibration_cleared`, and a new pipeline starts with the value of the
+  application. The clear needs no camera group and no pipeline.
+- Only three events end a clear: the user loads or selects a calibration (the UI sends `{"cleared": false}`); a new
+  successful calibration (`end_calibration_clear_after_new_calibration` compares the time stamp of the most recent
+  calibration file with its time stamp at the clear; the application collector calls it each 0.5 s, also with no
+  pipeline); and a server restart, because the server saves no clear on disk. A stop and a new start of real-time
+  processing do not end it.
+"""
 
 import asyncio
 import contextlib

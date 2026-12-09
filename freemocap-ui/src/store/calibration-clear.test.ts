@@ -1,3 +1,12 @@
+// The UI reads the clear of the live calibration from the server (ADR-3C92):
+// - The `state` of each `app_state` message has `calibration_cleared`, also when no pipeline runs. `calibration-slice.ts`
+//   keeps the last observation of the server in `serverCalibrationCleared`, and sets `loadedCalibration` to null while
+//   the server reports a clear. A default or a restored selection does not show while the server reports a clear.
+//   When a reported clear ends, `calibration-selection-listener.ts` reads the server selection again with
+//   `restoreCalibrationSelection`. The UI keeps no clear flag of its own.
+// - In streaming mode, the control beside the calibration menu (icon `cancelcalibrate-icon`, tip "Clear calibration")
+//   sends the explicit clear. It is disabled only when the UI has no connection to the server. The menu item "Load most
+//   recent calibration TOML (default)" stays. Playback mode does not change.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import type {RealtimeAggregatorNodeConfig, RealtimePipelineConfig} from '@/store/slices/realtime/realtime-types';

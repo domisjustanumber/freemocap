@@ -1,7 +1,13 @@
 # 3C92 — The server holds the clear of the live calibration
 
-**Status:** accepted, 2026-12-08 (owner: approved the feature, chose the three events that end a clear, and chose
-the application as the owner of the clear).
+**Status:** absorbed into
+[freemocap/tests/test_realtime_startup_lifecycle.py](../../freemocap/tests/test_realtime_startup_lifecycle.py),
+[freemocap/tests/pipelines/test_realtime_calibration_resume.py](../../freemocap/tests/pipelines/test_realtime_calibration_resume.py),
+[freemocap/tests/calibration/test_calibration_state_latch.py](../../freemocap/tests/calibration/test_calibration_state_latch.py),
+[freemocap/tests/test_realtime_lifecycle.py](../../freemocap/tests/test_realtime_lifecycle.py),
+[freemocap-ui/src/store/calibration-clear.test.ts](../../freemocap-ui/src/store/calibration-clear.test.ts), 2026-12-09
+(the owner asked for the clean-up of the decision logs; PR: pending). It was accepted on 2026-12-08 (owner: approved
+the feature, chose the three events that end a clear, and chose the application as the owner of the clear).
 
 ## Decision
 

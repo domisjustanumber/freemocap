@@ -1,4 +1,9 @@
-"""Calibration recording must preserve the live inference worker and its subscriptions."""
+"""Calibration recording must preserve the live inference worker and its subscriptions.
+
+`RealtimeAggregatorNodeConfig.calibration_cleared` gives the clear to the aggregator. `RealtimePipeline.update_config`
+keeps the value of the pipeline: a value in settings from a client, from `PUT /realtime/filter-config` or from the
+settings that a calibration recording restores has no effect (ADR-3C92).
+"""
 
 from unittest.mock import Mock, patch
 from concurrent.futures import Future

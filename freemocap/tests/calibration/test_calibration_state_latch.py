@@ -1,5 +1,9 @@
 """A calibration that does not fit the live cameras is reported ONCE, not per frame.
 
+With a clear (ADR-3C92), `CalibrationStateTracker` loads no file and `check_for_update` watches no file. Two or more
+cameras get 2D results only, and one camera keeps its planar points. `calibration_toml_path: None` with no clear keeps
+its meaning: the most recent calibration, with hot reload.
+
 These are the regression tests for the log storm: `_calibrated_cameras()` logged at
 ERROR on every emitted frame, and `try_angulate()` counted every camera-identity
 mismatch as a triangulation failure until it destroyed the calibration.

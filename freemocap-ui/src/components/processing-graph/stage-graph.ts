@@ -110,7 +110,7 @@ export function nodeOf(node: ProcessingPlan['graph']['nodes'][number]): NodeId {
 export function mergedBar(label: string, steps: TaskOperation[]): NodeBar {
     const has = (status: OperationState): boolean => steps.some(step => step.status === status);
     const state: OperationState = has('failed') ? 'failed' : has('cancelled') ? 'cancelled' : has('running') ? 'running'
-        : steps.every(step => step.status === 'complete') ? 'complete' : has('complete') ? 'running' : 'waiting';
+        : steps.length > 0 && steps.every(step => step.status === 'complete') ? 'complete' : has('complete') ? 'running' : 'waiting';
     const counted = steps.filter(step => step.total !== null && step.completed !== null);
     const one = counted.length === 1 ? counted[0] : null;
     return {label, state, fraction: state === 'complete' ? 1 : one ? one.progress_fraction : null, text: one ? `${one.completed}/${one.total}` : state};
@@ -137,8 +137,22 @@ export interface GraphInputs {
 
 const isLoad = (id: string): boolean => id.startsWith('load_saved_');
 
+/** The stages a launched run asked for, from its own plan: the stage controls can change after the start. */
+function runStages(run: LaunchedRun): Record<ResumeStage, DraftStage> {
+    const {start_stage: start, stop_stage: stop, base_run_id: base} = run.plan.configuration;
+    const order = PROCESSING_STAGES.map(([stage]) => stage);
+    const first = order.indexOf(start as ResumeStage);
+    const last = order.indexOf(stop as ResumeStage);
+    if (first < 0 || last < first || typeof base !== 'number') {
+        throw new Error(`Task ${run.taskId} reports a plan without its start stage, stop stage or starting run`);
+    }
+    return Object.fromEntries(order.map((stage, index): [ResumeStage, DraftStage] =>
+        [stage, {runs: index >= first && index <= last, reusedFrom: index < first ? `from Run ${base}` : null}])) as Record<ResumeStage, DraftStage>;
+}
+
 export function stageGraph(input: GraphInputs): StageGraph {
     const {run} = input;
+    const stages = run ? runStages(run) : input.stages;
     const plan = run ? run.plan : input.plan;
     const operations = run ? new Map(run.operations.map(operation => [operation.operation_id, operation])) : null;
     const live = operations !== null && operations.size > 0;
@@ -166,12 +180,13 @@ export function stageGraph(input: GraphInputs): StageGraph {
             : PORTS[id].inputs, outputs: PORTS[id].outputs, provenance: null, reads: reads(ids), writes: writes(ids),
             saves: plan ? saves(ids) : [], members: ids};
         if (id === 'recording') {
-            const used = NODE_ORDER.slice(1).some(node => input.stages[node as ResumeStage]?.runs && ['observations', 'triangulation'].includes(node));
+            const used = NODE_ORDER.slice(1).some(node => stages[node as ResumeStage]?.runs && ['observations', 'triangulation'].includes(node));
             return {...base, reads: [...(plan?.read_paths.load_and_track ?? []), ...(plan?.read_paths.match_and_triangulate ?? [])],
-                state: live ? 'complete' : used ? 'will run' : 'not run', bars: []};
+                state: live && used ? 'complete' : used ? 'will run' : 'not run', bars: []};
         }
         if (id === 'blender' || id === 'exports') {
-            const on = id === 'blender' ? input.blenderOn : input.exportsOn;
+            // A run has these sections only when its plan has their nodes.
+            const on = run ? ids.length > 0 : id === 'blender' ? input.blenderOn : input.exportsOn;
             if (!on) return {...base, state: 'off', bars: []};
             if (live && ids.length) {
                 const bars = id === 'blender' ? [mergedBar('Export to Blender', steps(ids))]
@@ -180,7 +195,7 @@ export function stageGraph(input: GraphInputs): StageGraph {
             }
             return {...base, state: ids.length || !plan ? 'will run' : 'not run', bars: []};
         }
-        const draft = input.stages[id];
+        const draft = stages[id];
         if (!draft.runs) {
             return {...base, state: draft.reusedFrom ? 'reused' : 'not run', provenance: draft.reusedFrom, bars: []};
         }

@@ -37,10 +37,24 @@ export function applyTaskSnapshot(
                     recordingParentDirectory: recording.base_directory}));
             }
         }
-        if (task.task_type === PipelineType.MOCAP) {
-            dispatch({type: 'mocap/posthocProgressReceived', payload: task.progress});
-        } else {
-            dispatch({type: 'calibration/calibrationPipelineProgressReceived', payload: task.progress});
-        }
     }
+    // The slices hold one busy flag per task type: only the current task of the type may set it.
+    for (const [type, action] of [[PipelineType.MOCAP, 'mocap/posthocProgressReceived'],
+        [PipelineType.CALIBRATION, 'calibration/calibrationPipelineProgressReceived']] as const) {
+        const task = currentTask(snapshot.tasks, type);
+        if (!task) continue;
+        const previous = before.serverInstanceId === snapshot.server_instance_id ? before.activePipelines[task.task_id] : undefined;
+        const terminal = (status: string | undefined) => status === 'complete' || status === 'failed' || status === 'cancelled';
+        // An end already applied is not applied again: a later start sets the busy flag before its task is listed.
+        if (terminal(task.status) && terminal(previous?.taskStatus)) continue;
+        dispatch({type: action, payload: task.progress});
+    }
+}
+
+/** The current task of a type: the newest one that runs, else the newest one. The server lists retained ended tasks too. */
+export function currentTask(tasks: TaskRegistrySnapshot['tasks'], type: string): TaskRegistrySnapshot['tasks'][number] | null {
+    const own = tasks.filter(task => task.task_type === type && task.recording);
+    const running = own.filter(task => task.status === 'queued' || task.status === 'running');
+    return (running.length ? running : own).reduce<TaskRegistrySnapshot['tasks'][number] | null>((latest, task) =>
+        !latest || Date.parse(task.created_at) >= Date.parse(latest.created_at) ? task : latest, null);
 }

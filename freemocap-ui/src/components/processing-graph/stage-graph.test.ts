@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {ProcessingPlanSchema, type TaskOperation} from '@/services/server/transport/message-contract';
+import {type ProcessingPlan, ProcessingPlanSchema, type TaskOperation} from '@/services/server/transport/message-contract';
 import type {ResumeStage} from '@/services/recording/posthoc-processing';
 import type {LaunchedRun} from './graph-model';
-import {type DraftStage, type GraphInputs, NODE_ORDER, stageGraph} from './stage-graph';
+import {type DraftStage, type GraphInputs, mergedBar, NODE_ORDER, stageGraph} from './stage-graph';
 import {portOffset, stageLayout} from './stage-layout';
 // Plans from the production recipes; regenerate with tools/make-processing-plan-fixtures.py.
 import full from './fixtures/plan-full.json';
@@ -53,8 +53,49 @@ test('exports take one input per chosen channel, in their producers\' order', ()
     assert.deepEqual(graph.nodes.find(node => node.id === 'exports')!.inputs, ['keypoints2d', 'filtered3d', 'landmarks']);
 });
 
+/** The plan as a task reports it: the generated fixtures leave out the configuration. */
+const asRun = (plan: ProcessingPlan, start: ResumeStage, stop: ResumeStage, baseRunId = 0): ProcessingPlan =>
+    ({...plan, configuration: {start_stage: start, stop_stage: stop, base_run_id: baseRunId}});
+/** Only the nodes of the 2D tracking stage, as a run that stops after it has them. */
+const only2d = (() => {
+    const keep = new Set(plans.full.graph.nodes.filter(node => node.stage === 'observations').map(node => node.id));
+    return asRun({...plans.full, topological_order: plans.full.topological_order.filter(id => keep.has(id)), graph: {
+        nodes: plans.full.graph.nodes.filter(node => keep.has(node.id)),
+        edges: plans.full.graph.edges.filter(edge => keep.has(edge.source.node) && keep.has(edge.target.node))}}, 'observations', 'observations', 1);
+})();
+
+test('a run shows the stages it ran, not the stage controls changed after its start', () => {
+    // The controls after the run ended: 2D reused from the new run, stages 2 to 5 ticked, Blender and exports on.
+    const controls: GraphInputs = {...inputs, blenderOn: true, exportsOn: true,
+        stages: {...runs({runs: true, reusedFrom: null}), observations: {runs: false, reusedFrom: 'from Run 3'}}};
+    const state = (graph: ReturnType<typeof stageGraph>) => Object.fromEntries(graph.nodes.map(node => [node.id, node.state]));
+    for (const [status, operationStatus] of [['complete', 'complete'], ['failed', 'failed']] as const) {
+        const run: LaunchedRun = {taskId: 'task', status, plan: only2d, cameras: [],
+            operations: only2d.topological_order.map(id => operation(id, {status: operationStatus}))};
+        assert.deepEqual(state(stageGraph({...controls, run})), {recording: 'complete', observations: operationStatus,
+            triangulation: 'not run', filtering: 'not run', scale_fit: 'not run', reconstruction: 'not run', blender: 'off', exports: 'off'});
+    }
+    const fromFiltering = asRun(plans.fromFiltering, 'filtering', 'reconstruction', 1);
+    const graph = stageGraph({...controls, run: {taskId: 'task', status: 'running', plan: fromFiltering, cameras: [],
+        operations: fromFiltering.topological_order.map(id => operation(id))}});
+    const node = (id: string) => graph.nodes.find(item => item.id === id)!;
+    assert.equal(node('recording').state, 'not run');
+    assert.equal(node('observations').state, 'reused');
+    assert.equal(node('triangulation').provenance, 'from Run 1');
+    assert.equal(node('filtering').state, 'waiting');
+});
+
+test('a run whose plan has no stage range fails loudly', () => {
+    const run: LaunchedRun = {taskId: 'task', status: 'running', plan: plans.full, cameras: [], operations: []};
+    assert.throws(() => stageGraph({...inputs, run}), /start stage/);
+});
+
+test('a bar of no operations is not complete', () => {
+    assert.equal(mergedBar('', []).state, 'waiting');
+});
+
 test('a run shows each stage from its operations, with one bar per tracked video', () => {
-    const plan = plans.full;
+    const plan = asRun(plans.full, 'observations', 'reconstruction');
     const states: Record<string, Partial<TaskOperation>> = {
         load_and_track: {status: 'complete', progress_fraction: 1, completed: 2700, total: 2700},
         match_and_triangulate: {status: 'running', progress_fraction: 0.3, completed: 270, total: 900},
@@ -73,7 +114,7 @@ test('a run shows each stage from its operations, with one bar per tracked video
 });
 
 test('a run missing an operation for a plan node fails loudly', () => {
-    const plan = plans.full;
+    const plan = asRun(plans.full, 'observations', 'reconstruction');
     const run: LaunchedRun = {taskId: 'task', status: 'running', plan, cameras: [], operations: plan.topological_order.slice(1).map(id => operation(id))};
     assert.throws(() => stageGraph({...inputs, run}), /load_and_track/);
 });

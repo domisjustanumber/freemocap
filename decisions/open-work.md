@@ -51,8 +51,7 @@ records.
 - **Q80, `error`.** A start check whose freemocap `certify()` raises (`error`) writes the crash marker like a `fail`,
   with the exception class as `crashed` (the coordinator's reading, built in `e9576021`). The owner must confirm
   it ([ADR-YZC3](entries/YZC3-start-check-required-run-and-lock.md) item 4).
-- **The realtime check.** Four questions ([ADR-6YY0](entries/6YY0-quick-level-budget-session-checks-and-preview-payload.md)): must
-  it also run when the post-hoc check used most of the budget on a slow system (today `over-budget`)? Is
+- **The realtime check.** Three questions ([ADR-6YY0](entries/6YY0-quick-level-budget-session-checks-and-preview-payload.md)): is
   `REALTIME_TRACKED` 3 enough "run"? Can the aggregator read the latest calibration file of the person in the
   check? Is the wording of its reason sentence right?
 - **Setups.** Since format 1.8.0 the app must ask a setup question for each setup of a plan (spec 2.6). The app

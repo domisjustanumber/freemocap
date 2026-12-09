@@ -1,6 +1,9 @@
 # RCP7 — Level quick: a target time of 30 s, and no check is skipped for time
 
-**Status:** accepted, 2026-12-09 (owner).
+**Status:** absorbed into
+[current-work-plans/02-pipeline/certification.md#levels-and-run-order](../../current-work-plans/02-pipeline/certification.md#levels-and-run-order),
+[current-work-plans/02-pipeline/certification.md#level-quick-the-checks-of-freemocap](../../current-work-plans/02-pipeline/certification.md#level-quick-the-checks-of-freemocap),
+2026-12-09 (PR: pending). It was accepted on 2026-12-09 (owner).
 
 ## Decision
 

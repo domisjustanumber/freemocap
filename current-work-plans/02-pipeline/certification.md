@@ -44,7 +44,7 @@ Origin: [ADR-4TK3](../../decisions/entries/4TK3-certification-work-division-run-
 and 8, [ADR-YZC3](../../decisions/entries/YZC3-start-check-required-run-and-lock.md) item 3,
 [ADR-7RFY](../../decisions/entries/7RFY-skellycam-checkout-and-its-certify-in-the-start-check.md) items 1 to 5, 8,
 9 and 11, [ADR-6YY0](../../decisions/entries/6YY0-quick-level-budget-session-checks-and-preview-payload.md) items 1
-and 2.
+and 2, [ADR-RCP7](../../decisions/entries/RCP7-quick-level-target-time-and-no-skipped-check.md).
 
 1. **skellycam source.** freemocap takes skellycam from the working checkout `../skellycam`, on the skellycam branch
    `dom/native-jpeg`. `[tool.uv.sources]` of `pyproject.toml` names it as an editable path. freemocap does not use
@@ -71,9 +71,30 @@ and 2.
    the camera close of skellycam, so the start check can take more than 2 minutes. The quick run downloads nothing.
    It must show that a recording, a realtime session and a post-hoc session can each start and run, where a package
    has them.
-9. **Shares.** The quick shares are skellycam 30 s, skellytracker 65 s and freemocap 25 s (`QUICK_BUDGET_SECONDS` in
-   `freemocap/certification.py`). skellytracker sets its share in its own repository. freemocap does not pass or
-   assume the share of skellytracker. The "up to about N seconds" of the UI is the sum of the plans.
+9. **Shares.** The quick shares are skellycam 30 s and skellytracker 65 s. The part of freemocap has a target of 30 s
+   (item 10). skellytracker sets its share in its own repository. freemocap does not pass or assume the share of
+   skellytracker. The "up to about N seconds" of the UI is the sum of the plans.
+10. **Target of freemocap** ([ADR-RCP7](../../decisions/entries/RCP7-quick-level-target-time-and-no-skipped-check.md)).
+    The target of the quick module of freemocap is 30 s (`QUICK_TARGET_SECONDS` in `freemocap/certification.py`). It
+    is a target, not a limit. It is the `seconds_estimate` of the quick plan, and nothing else. The module always runs
+    all nine checks. No check is skipped for time, and freemocap gives no `over-budget` at level quick. freemocap
+    keeps no time estimate of a single quick check. Each long check keeps its own timeout and ends with `timed-out`
+    when it hangs. A run can take a few seconds more than the target. A slower system takes more time, and a faster
+    system less. The table gives the measured times. Measure them again when a check changes.
+
+    | Part (2026-12-09, median of 5 runs) | Time |
+    |---|---|
+    | The git tree read before the first check (a source checkout only) | 3.0 s |
+    | `spawn-child` | 0.7 s |
+    | `posthoc-session` | 12.2 s |
+    | `realtime-session` | 10.6 s |
+    | `preview-payload` | 0.4 s |
+    | The other five checks | 0.3 s |
+    | The whole module: the call `certify("quick")` in a new process | 27.65 s (26.70 to 30.83 s) |
+
+    System: one Windows 11 system with a 20-core Intel desktop CPU, 64 GiB RAM and an NVIDIA RTX 3070, Python
+    3.13.18, a source checkout. `[NV]`: a slower system, an installed build and a cold file cache. The entry gives
+    the tool and the runs.
 
 ## Start check
 
@@ -108,28 +129,29 @@ Origin: [ADR-YZC3](../../decisions/entries/YZC3-start-check-required-run-and-loc
 
 Origin: [ADR-6YY0](../../decisions/entries/6YY0-quick-level-budget-session-checks-and-preview-payload.md) items 3 to
 5 and 9, [ADR-YZC3](../../decisions/entries/YZC3-start-check-required-run-and-lock.md) item 8,
-[ADR-H059](../../decisions/entries/H059-full-benchmark-stages-order-measures-and-row-count.md) item 6.
+[ADR-H059](../../decisions/entries/H059-full-benchmark-stages-order-measures-and-row-count.md) item 6,
+[ADR-RCP7](../../decisions/entries/RCP7-quick-level-target-time-and-no-skipped-check.md).
 
 1. **Checks.** freemocap has nine quick checks, in this order: `build-identity`, `spawn-child`, `bundle-imports`,
-   `data-folder`, `posthoc-session`, `realtime-session`, `preview-payload`, `install-facts` and `blender`. The module
+   `data-folder`, `posthoc-session`, `realtime-session`, `preview-payload`, `install-facts` and `blender`. Each check
+   always runs. No check is skipped for time
+   ([ADR-RCP7](../../decisions/entries/RCP7-quick-level-target-time-and-no-skipped-check.md)). The module
    docstring of `freemocap/certification.py` gives the pass rule, the numbers and the reason codes of each check.
 2. **Session checks.** `posthoc-session` and `realtime-session` run the sessions of freemocap in its own processes on
    the bundled frames of skellytracker (`certify_frames`). The two run one after the other. With no model files a
-   session check is `not-run` with `models-missing`. `over-budget` and `test-media-missing` also give `not-run`. A
+   session check is `not-run` with `models-missing`. `test-media-missing` also gives `not-run`. A
    `not-run` session check never fails the start check.
 3. **Realtime in a fresh copy.** `realtime-session` runs in a fresh copy of the app, started only for the check, with
    the bundled frames fed through a stand-in camera group (`freemocap/system/certify/stand_in_cameras.py`). The copy
    starts with `--certify-realtime`, which `run_main` of `freemocap/__main__.py` reads before a server starts. The
    copy starts no HTTP server, opens no port and no camera, starts no Electron and reads no app settings. The guard
-   of `PubSubTopicManager.create` stays. The check starts only when `REALTIME_SECONDS` fits in what is left of the
-   budget.
+   of `PubSubTopicManager.create` stays.
 4. **Preview payload.** `preview-payload` runs the preview payload builder of the app (`encode_group_payload` in
    `freemocap/core/pipeline/realtime/frame_rings.py`) on `PREVIEW_FRAMES` (10) frame sets of the stand-in camera
    group, read from its ring. It runs two cases: `upright` (the JPEG goes through) and `rotated` (90 degrees: decode,
    turn, encode). For each case it records the median and the maximum of the ms and of the bytes of one frame set. It
    is `record-only` and never fails the system. A median above `PREVIEW_LIMIT_MS` (33.33 ms, one frame period at
-   30 fps) gives the reason `over-frame-period`. It gives no projection to other camera counts. It starts only when
-   `PREVIEW_SECONDS` (2) fits in what is left of the budget.
+   30 fps) gives the reason `over-frame-period`. It gives no projection to other camera counts.
 5. **Blender path.** The `blender` check and the Blender export of the full benchmark use the Blender path chosen in
    the Blender settings, else the best guess. `POST /freemocap/certify/start_check` takes the optional body
    `{blenderExePath}` from the UI.

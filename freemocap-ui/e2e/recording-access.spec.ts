@@ -63,7 +63,7 @@ test('recording ownership unmounts playback and release restores the session', a
                 export const selectActiveRecordingFullPath = () => 'C:/recordings/recording';
                 export const selectPlaybackBundle = () => () => ({});
                 export const selectPlaybackBundleError = () => () => null;
-                export const fetchTaskSnapshot = Object.assign(() => ({}), {fulfilled: {match: action => action.type === 'snapshot/fulfilled'}}), fetchPlaybackBundle = () => ({});
+                export const fetchTaskSnapshot = Object.assign(() => ({}), {fulfilled: {match: action => action.type === 'snapshot/fulfilled'}}), fetchPlaybackBundle = () => ({}), fetchAllRecordings = () => ({});
             `}));
             builder.onResolve({filter: /RecordingPlaybackSession$/}, () => ({path: 'session', namespace: 'session'}));
             builder.onLoad({filter: /.*/, namespace: 'session'}, () => ({loader: 'tsx', resolveDir: path.resolve('.'), contents: `

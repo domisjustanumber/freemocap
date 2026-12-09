@@ -57,6 +57,10 @@ Do not use a separate clone that holds a pin, for example `../skellytracker-pin`
 The skellytracker line of `[tool.freemocap.workspace.sources]` names the fork of the owner and that branch.
 The skellytracker session tells the freemocap session before the history of that checkout changes
 ([ADR-D2VX](decisions/entries/D2VX-skellytracker-from-the-working-checkout.md)).
+The `freemocap_blender_addon` line of `[tool.freemocap.workspace.sources]` and the clone command of the add-on
+in `README.md` name the fork of the owner and the branch `dom/mkv-videos`.
+When `freemocap/freemocap_blender_addon` merges that branch, both go back to that repository
+([ADR-Y4J8](decisions/entries/Y4J8-blender-add-on-source-from-the-fork-branch-dom-mkv-videos.md)).
 Then run `uv run pre-commit install` once in the clone ([section 8](#8-private-data)).
 It installs the pre-commit hooks, the commit-msg hook and the pre-push hook.
 Run it again in each clone after `.pre-commit-config.yaml` changes.

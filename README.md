@@ -30,7 +30,7 @@ git clone -b dom/native-jpeg https://github.com/domisjustanumber/skellycam
 git clone -b dom/sidecars-pipelines-jpegs https://github.com/domisjustanumber/skellytracker
 git clone -b dom/deps-bump https://github.com/domisjustanumber/skellyforge
 git clone -b dom/deps-bump https://github.com/domisjustanumber/skellysync
-git clone -b development https://github.com/freemocap/freemocap_blender_addon
+git clone -b dom/mkv-videos https://github.com/domisjustanumber/freemocap_blender_addon
 git clone https://github.com/freemocap/skellylogs utils/skellylogs
 git clone https://github.com/freemocap/skellypings utils/skellypings
 ```

@@ -24,6 +24,14 @@ class ReferencesTests(unittest.TestCase):
             with self.subTest(text=text), self.assertRaises(ValueError):
                 parse_bib(text)
 
+    def test_biblatex_entry_types(self):
+        for kind in ('online', 'software', 'dataset', 'report', 'thesis', 'electronic', 'www', 'techreport'):
+            with self.subTest(kind=kind):
+                self.assertEqual(set(parse_bib(VALID.replace('@misc', '@' + kind))), {'example'})
+        for kind in ('set', 'xdata', 'customa', 'artwork', 'webpage'):
+            with self.subTest(kind=kind), self.assertRaises(ValueError):
+                parse_bib(VALID.replace('@misc', '@' + kind))
+
     def test_duplicate_keys_and_fields_fail(self):
         for text in (VALID + VALID, VALID.replace('review =', 'title = {Other}, review =')):
             with self.assertRaises(ValueError):

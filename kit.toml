@@ -51,7 +51,7 @@ golden_paths = []  # This repository has no golden reference files yet, so nothi
 
 # The table [kit] is written by tools/kit_sync.py pull and propose. Do not edit it.
 [kit]
-commit = "087eb9799c046c10b9871040157317a1abd4253a"
+commit = "8dcb267372f48a3318ff9208b55236e176181694"
 values = "2b2f3ce9a2db5d693eac4acdd63b9b6b5bb18013ed4aad07429297b53e4529aa"
 
 [kit.hashes]
@@ -77,7 +77,7 @@ values = "2b2f3ce9a2db5d693eac4acdd63b9b6b5bb18013ed4aad07429297b53e4529aa"
 "AGENTS.md#sources" = "faf70abbfdbe0d86845c5f417f5d30a9964875a47645ffc0a50462af449be3ea"
 "AGENTS.md#tool-calls" = "9952d10d703cd9e1c93a8ac57809adb428db46e7afd85c3ef486f04ac79186a3"
 "AGENTS.md#writing-rules" = "abbd8c642d92191178e2305ba75a462de3b001a53365e5b5316aa004284cf879"
-"CITATIONS.md" = "f71514e06e91a014838ee969f101dd65cfec0dbeca3c0cd9cfba3b4c226ea457"
+"CITATIONS.md" = "273ec06c1edb733e7150414402984a2d79afe1838499db4453a70e91a24d4fab"
 "certify-tree-rule-cases.toml" = "7f862f21f13766482cd45a64c97b075cc79991074441f72c45d6c11eee25a203"
 "certify-tree-rule.toml#certify-tree-rule" = "2ff7cf6f1a2c20c02ff9eb958433ddfe00476b1f6dedd9fb70fa76cf32fec6d5"
 "decisions/README.md#reading-rules" = "e3626a0190ff72885a529700b7166dc301f9cc336940c002a02fadc23b790fc4"
@@ -90,10 +90,10 @@ values = "2b2f3ce9a2db5d693eac4acdd63b9b6b5bb18013ed4aad07429297b53e4529aa"
 "tools/check_line_ends.py" = "c8ddfb6cf72133c6f3d6691ff919a0ae4504b6891c308b17e32d6b16a1edddd2"
 "tools/check_links.py" = "cb32fa8513010058711ecee52ac5b0ddd1688878393cddda31eeb44223b53969"
 "tools/check_private_data.py" = "efb2f18b02f6cca2df80ab304e531c9d9dd6760536dbfe0962fbb21baa5a43a5"
-"tools/check_references.py" = "ed17d107818e4baef6029729556ad5c4c7b1b4c41296917d47cfbd386ec1112d"
+"tools/check_references.py" = "f75031311cfa00c832485f40f8ad773cc423a7c294fc20080d965a62ba5c2986"
 "tools/kit_config.py" = "d030e5614f1ae4209438b7ca8581defa952b7fc9b018638c5e065228455746c7"
-"tools/kit_sync.py" = "9f14084b82b0e8f5b58992d6e6a9b6c832db640e072c94ae95207b5917a2fc1e"
-"tools/test_references.py" = "f70f71805bacc4525a32222fb5e18e0f48e18aec48c36a8acc318e9b0ca8b194"
+"tools/kit_sync.py" = "8a0a20f2117be973663c0ca07f8c47c2da749712a9d44f87583ce77109922f08"
+"tools/test_references.py" = "12b6b48be5c9f38fea9a9ad175540761d350c3a1ed8515e93d078bdcff85dbb2"
 "tools/tests/conftest.py" = "c75d4f61e97a6b96e3ce9b67641621459e51ff29ddaf0095282ce0d77d2d11ee"
 "tools/tests/test_camera_media.py" = "f5296c9f74bd054eb9799313315d1c2517cf21a836348b8406418df641ef711b"
 "tools/tests/test_check_ai_attribution.py" = "f197963b5b68005e7949d5e553a098e3f23ce7bbf2944a19f7b178bbdece45da"
@@ -104,8 +104,3 @@ values = "2b2f3ce9a2db5d693eac4acdd63b9b6b5bb18013ed4aad07429297b53e4529aa"
 "tools/tests/test_private_data.py" = "554941bd3fdab2507cb03d1bb2089e2e43769950f0a783d753527067f28ffd82"
 "tools/tests/test_references_repo.py" = "c23c8899be0fff1d764ee962280543d6ffaf790854615219b8ffc802fdeb3f0b"
 "tools/tests/test_tools_import_no_product.py" = "3358386e689cc71f6e82796ede8bdc968aca342df289038d3afc4c9e1ea4434f"
-
-[kit.pending]
-"CITATIONS.md" = "4e7457298b1b04b0d8bad78167928cde23898250ff6b851531f9819bec10a202"
-"tools/check_references.py" = "e54b132100813e88214f0dc0a1863d98b219f1bf51f790a24fbf6eedd2b41f20"
-"tools/test_references.py" = "ee0aeb007215b56adac181ba9184cc2e12e8566ed2345973a5ecb821198349e1"

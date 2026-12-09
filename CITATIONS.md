@@ -16,8 +16,7 @@ holds its entry.
 
 ## Entry
 
-- The file is biblatex. Use an entry type of the biblatex manual that `tools/check_references.py`
-  accepts.
+- The file is biblatex. Use a regular entry type of the biblatex manual or its alias.
 - Write each value in braces, for example `@misc{<key>, title = {<title>}, ...}`. Do not use a value
   in double quotes, `#` or `@string`.
 - Each entry must have `title`, `author` or `editor`, `url`, `urldate`, `review` and `claim`.

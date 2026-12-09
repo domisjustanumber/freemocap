@@ -1,4 +1,4 @@
-"""Offline validation of the repository's documented braced BibTeX subset.
+"""Offline validation of the repository's documented braced biblatex subset.
 
 The walk skips each folder whose name is in ``SKIP`` or in ``skipped_folders`` of the table
 ``[check_references]`` of ``kit.toml`` (decision 0001).
@@ -22,6 +22,12 @@ SKIP = {'repos', '.agents', '.codex', '.git', '.venv', 'venv', 'node_modules', '
 EXTENSIONS = {'.md', '.mdx', '.py', '.rs', '.ts', '.tsx', '.js', '.jsx',
               '.yaml', '.yml', '.json', '.toml', '.tex'}
 
+# The regular entry types of the biblatex manual and their aliases; not set, xdata or custom[a-f].
+ENTRY_TYPES = {'article', 'book', 'mvbook', 'inbook', 'bookinbook', 'suppbook', 'booklet', 'collection',
+               'mvcollection', 'incollection', 'suppcollection', 'dataset', 'manual', 'misc', 'online',
+               'patent', 'periodical', 'suppperiodical', 'proceedings', 'mvproceedings', 'inproceedings',
+               'reference', 'mvreference', 'inreference', 'report', 'software', 'thesis', 'unpublished',
+               'conference', 'electronic', 'mastersthesis', 'phdthesis', 'techreport', 'www'}
 
 def parse_bib(text: str) -> dict[str, dict[str, str]]:
     """Fail closed on malformed/unsupported input; allow nested braced values."""
@@ -53,9 +59,7 @@ def parse_bib(text: str) -> dict[str, dict[str, str]]:
         if pos == len(text):
             return entries
         kind = match(r'@[A-Za-z]+')[1:].lower()
-        if kind not in {'article', 'book', 'inbook', 'incollection', 'inproceedings',
-                        'proceedings', 'manual', 'mastersthesis', 'phdthesis',
-                        'techreport', 'misc', 'unpublished', 'booklet'}:
+        if kind not in ENTRY_TYPES:
             raise ValueError(f'Unsupported entry type: {kind}')
         match(r'\{')
         key = match(KEY)

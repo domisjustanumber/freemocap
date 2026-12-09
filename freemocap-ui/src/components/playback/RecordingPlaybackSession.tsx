@@ -7,6 +7,7 @@ import ErrorBoundary from '@/components/common/ErrorBoundary';
 import {PlaybackControls} from '@/components/playback/PlaybackControls';
 import type {PlaybackSurface} from '@/components/playback/useTakeController';
 import {PlaybackPanes} from '@/components/playback/PlaybackPanes';
+import {loadsForTrackedPoints} from '@/components/playback/tracked-points';
 import {hasTakeBridge} from '@/components/playback/take-route';
 import {serverUrls} from '@/constants/server-urls';
 import {isLocalHost} from '@/services/server/certification-hand-in';
@@ -104,6 +105,22 @@ const RecordingPlaybackSession: React.FC = () => {
     // local server; each other case, and a take that does not open, stays on the <video> player (ADR-BDY2).
     const takeEligible = hasTakeBridge() && selectedSource === 'synchronized' && isLocalHost(serverUrls.getHost());
 
+    const playbackData = (controller: PlaybackSurface, canvas?: React.ReactNode): React.ReactNode => (
+        <RecordingPlaybackProvider
+            recordingId={activeRecordingName}
+            recordingParentDirectory={activeRecordingBaseDirectory}
+            getRecordingTime={controller.getRecordingTime}
+            mediaAvailable={videoEntries.length > 0}
+            manifest={controller.manifest}
+            reloadManifest={controller.reloadManifest}
+            onPlaybackRun={controller.setPlaybackRun}
+            onDataReady={onDataReady}
+            onTrackedPoints={controller.setTrackedPoints}
+        >
+            {canvas}
+        </RecordingPlaybackProvider>
+    );
+
     const renderBody = (controller: PlaybackSurface, grid: React.ReactNode): React.ReactNode => <>
 
                         <div className="playback-mode-below-main p-1 flex flex-col flex-1 min-h-0">
@@ -129,22 +146,15 @@ const RecordingPlaybackSession: React.FC = () => {
 
                                     <Panel defaultSize={40} minSize={10}>
                                         <div className="h-full">
-                                            <RecordingPlaybackProvider
-                                                recordingId={activeRecordingName}
-                                                recordingParentDirectory={activeRecordingBaseDirectory}
-                                                getRecordingTime={controller.getRecordingTime}
-                                                mediaAvailable={videoEntries.length > 0}
-                                                manifest={controller.manifest}
-                                                reloadManifest={controller.reloadManifest}
-                                                onPlaybackRun={controller.setPlaybackRun}
-                                                onDataReady={onDataReady}
-                                            >
-                                                <ThreeJsCanvas calibration={bundle?.calibration ?? null}/>
-                                            </RecordingPlaybackProvider>
+                                            {playbackData(controller, <ThreeJsCanvas calibration={bundle?.calibration ?? null}/>)}
                                         </div>
                                     </Panel>
                                 </PanelGroup>
-                            ) : grid}
+                            ) : <>
+                                {grid}
+                                {/* the tiles of a take keep their tracked points with the 3D view hidden (ADR-QCY3) */}
+                                {loadsForTrackedPoints(controller) && <div hidden>{playbackData(controller)}</div>}
+                            </>}
                         </div>
 
                         {controller.error && <p role="alert" className="text-error">{controller.error}</p>}

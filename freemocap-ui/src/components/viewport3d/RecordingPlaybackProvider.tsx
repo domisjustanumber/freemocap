@@ -6,20 +6,24 @@ import type {ResolvedModelFrame} from '@/services/server/transport/frame-types';
 import {prepareRecordedKeypoints, prepareRecordedModelFrame, RecordingChannelKind, type PlaybackManifest, type PlaybackChannelData, type PlaybackRun} from '@/services/recording/playback-data';
 
 import {PlaybackLoadResultSchema} from '@/services/recording/playback-parquet-messages';
+import {TrackedPointRunsSchema, type TrackedPointChannel, type TrackedPoints} from '@/components/playback/tracked-points';
 import {RecordingSelectionContext, type RecordingSelection} from './RecordingSelectionContext';
 
 interface PlaybackState {models: ModelDefinition[]; frames: ResolvedModelFrame[]; points: KeypointsFrame | null}
 
-export function RecordingPlaybackProvider({recordingId, recordingParentDirectory, getRecordingTime, mediaAvailable, manifest, reloadManifest, onPlaybackRun, onDataReady, children}: {
+export function RecordingPlaybackProvider({recordingId, recordingParentDirectory, getRecordingTime, mediaAvailable, manifest, reloadManifest, onPlaybackRun, onDataReady, onTrackedPoints, children}: {
     recordingId: string | null; recordingParentDirectory: string | null | undefined;
     getRecordingTime: () => number | null; mediaAvailable: boolean; children: ReactNode;
     manifest: PlaybackManifest | null; reloadManifest: () => void; onPlaybackRun: (run: PlaybackRun) => void;
     onDataReady?: (manifest: PlaybackManifest, ready: boolean) => void;
+    /** The tracked 2D points of the selected run for the tiles of a take; null while the data loads. */
+    onTrackedPoints?: (points: TrackedPoints | null) => void;
 }): React.ReactElement {
     const [runId, setRunId] = useState<number | null>(null);
     const [group, setGroup] = useState('');
     const [error, setError] = useState<string | null>(null);
-    const [loaded, setLoaded] = useState<{manifest: PlaybackManifest; runs: Record<string, PlaybackChannelData[]>} | null>(null);
+    const [loaded, setLoaded] = useState<{manifest: PlaybackManifest; runs: Record<string, PlaybackChannelData[]>;
+        overlays: Record<string, TrackedPointChannel[]>} | null>(null);
     const [dataTime, setDataTime] = useState(0);
     const [dataPlaying, setDataPlaying] = useState(false);
     const dataTimeRef = useRef(0);
@@ -55,6 +59,12 @@ export function RecordingPlaybackProvider({recordingId, recordingParentDirectory
     }, [manifest]);
 
     useEffect(() => {if (run) onPlaybackRun(run);}, [run, onPlaybackRun]);
+    // the tiles of a take show the points of the run that this viewport shows (ADR-QCY3)
+    useEffect(() => {
+        if (!run || !onTrackedPoints || loaded?.manifest !== manifest) return;
+        onTrackedPoints({run, channels: loaded.overlays[run.run_id] ?? []});
+        return () => onTrackedPoints(null);
+    }, [run, loaded, manifest, onTrackedPoints]);
 
     // Decode once per manifest; seeking and selecting a run reuse the retained arrays.
     useEffect(() => {
@@ -67,7 +77,8 @@ export function RecordingPlaybackProvider({recordingId, recordingParentDirectory
             try {
                 const result = PlaybackLoadResultSchema.parse(event.data);
                 if (!result.success) throw new Error(result.message);
-                setLoaded({manifest, runs: result.runs});
+                const overlays = TrackedPointRunsSchema.parse((event.data as {overlays?: unknown}).overlays ?? {});
+                setLoaded({manifest, runs: result.runs, overlays});
             } catch (failure) {
                 setError(failure instanceof Error ? failure.message : String(failure));
             } finally {

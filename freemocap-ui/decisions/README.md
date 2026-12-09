@@ -20,6 +20,7 @@ These entries are `accepted`.
 | [783D](entries/783D-live-preview-draws-through-the-shared-tile.md) | The live preview draws each camera through the shared tile; overlays in its draw callback on the main thread; worker pipeline removed | accepted |
 | [P9YK](entries/P9YK-auto-launch-asks-the-port-first.md) | The auto-launch of the server asks `/health` of the port first and skips when a server answers; one fired flag for the app | accepted |
 | [WHQ3](entries/WHQ3-recording-list-is-read-again-on-new-server-state.md) | The recording list is read again when a recording ends, when the playback page opens and when the connection connects | accepted |
+| [QCY3](entries/QCY3-take-playback-draws-the-tracked-2d-points-of-the-selected-run.md) | The playback of a take draws the tracked 2D points of the selected run on each tile, by the row of its image; one switch | accepted |
 
 ### Proposed
 

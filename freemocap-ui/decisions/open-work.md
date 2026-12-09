@@ -26,9 +26,10 @@ result.
 - **Per-check rows in the start-check table.** The table has one row for each package. A row for each check needs
   the server to send the name and state of each check in the `certification` snapshot.
 - **The tile of a take can show the row one later than frame k**
-  ([ADR-BDY2](entries/BDY2-new-recordings-open-in-the-shared-player-in-electron.md)). The shared player selects the
-  image by time, so the image and the frame label of the controls can differ by one row. Solve it in skellycam before
-  overlays come into the playback of a take.
+  ([ADR-BDY2](entries/BDY2-new-recordings-open-in-the-shared-player-in-electron.md),
+  [ADR-QCY3](entries/QCY3-take-playback-draws-the-tracked-2d-points-of-the-selected-run.md)). The shared player
+  selects the image by time, so the image, with its tracked points, can be one row later than the frame label and the
+  3D viewport. skellycam ADR-JHK0 is accepted and not built. Take it into the copy when it lands.
 - **A later privileged scheme of freemocap needs an export from skellycam**
   ([ADR-BDY2](entries/BDY2-new-recordings-open-in-the-shared-player-in-electron.md)). Electron registers privileged
   schemes only one time. `registerTakeScheme` of the copy registers the take scheme. A freemocap scheme must go in
@@ -36,9 +37,15 @@ result.
 - **Remove the codec copy of the image field** ([ADR-783D](entries/783D-live-preview-draws-through-the-shared-tile.md)).
   `cbor-codec.ts` of `@freemocap/client` copies the `image` bytes of each frame. The tile reads views, so the copy
   has no consumer that needs it now. The removal needs its own decision.
-- **Overlays in the playback of a take** ([ADR-783D](entries/783D-live-preview-draws-through-the-shared-tile.md)).
-  The live preview draws its overlays in the draw callback of the tile. The playback of a take can use the same
-  renderer with `drawData` and `row`. It waits for the row item above.
+- **A selected run with no 2D points shows no points on the tiles** ([ADR-QCY3](entries/QCY3-take-playback-draws-the-tracked-2d-points-of-the-selected-run.md)). A fall back to the
+  base run is the owner's choice (Q164: no for now).
+- **Suspected fault: the 3D view can show frame k-1 at frame k** ([ADR-QCY3](entries/QCY3-take-playback-draws-the-tracked-2d-points-of-the-selected-run.md)). Found by reading only, not
+  verified by a run. `getRecordingTime` (`src/components/playback/useTakeController.ts`) gives the capture time of
+  camera 0 at frame k. The 3D data carries the mean time of the cameras, and `sampleAtTime` of
+  `packages/freemocap-client/src/recording/playback-data.ts` picks the last sample at or before that time. When camera
+  0 captures before the mean, the 3D view picks frame k-1. Do not repair it without a decision.
+- **Check the tracked points of a take in the real app** ([ADR-QCY3](entries/QCY3-take-playback-draws-the-tracked-2d-points-of-the-selected-run.md)). Not verified `[NV]`: the overlay
+  in the real app, and a turned take (none exists).
 - **The live preview in a plain browser over `http` from another host**
   ([ADR-783D](entries/783D-live-preview-draws-through-the-shared-tile.md)). `ImageDecoder` exists only in a secure
   context, so such a page shows no camera images. Decide if this case must work.

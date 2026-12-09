@@ -8,6 +8,7 @@ import type {PlaybackBundle} from '@/store/slices/playback-data/playback-data-sl
 import type {PlaybackSettings} from './SyncedVideoPlayer';
 import type {PlaybackController} from './usePlaybackController';
 import {openIfTake} from './take-route';
+import type {TrackedPoints} from './tracked-points';
 
 /** The part of a controller that the controls, the timeline, the status and the viewport read. */
 export type PlaybackSurface = Omit<PlaybackController, 'setVideoRef' | 'setFrameOverlayRef' | 'currentFrameRef' | 'erroredVideos' | 'isSeeking'
@@ -15,6 +16,8 @@ export type PlaybackSurface = Omit<PlaybackController, 'setVideoRef' | 'setFrame
     handleSeekDrag: (frame: number) => void;
     handleSeekCommit: (frame: number) => void;
     handlePlaybackRateChange: (rate: number) => void;
+    /** Only a take has it: the 3D data load gives the tracked 2D points of the selected run (ADR-QCY3). */
+    setTrackedPoints?: (points: TrackedPoints | null) => void;
 };
 
 // shortcut: no buffer bar and no measured display rate for a take ("—"); add them if the player reports them
@@ -33,7 +36,8 @@ export function useTakeController({player, videos, bundle, reloadManifest, onFra
     const [state, setState] = useState<PlayerState>(player.state);
     const [error, setError] = useState<string | null>(null);
     const [drawn, setDrawn] = useState(new Set<number>());
-    const [settings, setSettings] = useState<PlaybackSettings>({showOverlays: true, timestampFormat: 'seconds'});
+    const [settings, setSettings] = useState<PlaybackSettings>({showOverlays: true, showTrackedPoints: true, timestampFormat: 'seconds'});
+    const [trackedPoints, setTrackedPoints] = useState<TrackedPoints | null>(null);
     const [media, setMedia] = useState<PlaybackMedia[]>([]);
     const drag = useRef<{wasPlaying: boolean} | null>(null);
     const onFrameChangeRef = useRef(onFrameChange); onFrameChangeRef.current = onFrameChange;
@@ -117,8 +121,8 @@ export function useTakeController({player, videos, bundle, reloadManifest, onFra
         duration: state.lastTime / 1e9, playbackRate: state.speed, fps: state.nominalFps || 30, currentTime: state.time / 1e9,
         settings, isLooping: state.loop, videosReady: drawn.size, allReady: cameraCount > 0 && drawn.size >= cameraCount,
         setSettings, handlePlayPause, handleSeekDrag, handleSeekCommit, handleFrameStep, handlePlaybackRateChange,
-        handleSeekToStart, handleSeekToEnd, handleToggleLoop, tileDrawn,
-    } satisfies PlaybackSurface & {tileDrawn: (camera: number) => void};
+        handleSeekToStart, handleSeekToEnd, handleToggleLoop, tileDrawn, trackedPoints, setTrackedPoints,
+    } satisfies PlaybackSurface & {tileDrawn: (camera: number) => void; trackedPoints: TrackedPoints | null};
 }
 export type TakeController = ReturnType<typeof useTakeController>;
 

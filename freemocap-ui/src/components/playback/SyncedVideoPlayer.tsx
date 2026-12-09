@@ -15,6 +15,8 @@ interface VideoEntry {
 
 export interface PlaybackSettings {
     showOverlays: boolean;
+    /** Only the playback of a take has it: the tracked 2D points on the tiles (ADR-QCY3). */
+    showTrackedPoints?: boolean;
     timestampFormat: 'timecode' | 'seconds';
 }
 
@@ -74,7 +76,7 @@ export const SyncedVideoPlayer: React.FC<SyncedVideoPlayerProps> = ({
         <div
             ref={containerRef}
             className="br-2 pos-rel overflow-hidden w-full h-full"
-            
+
         >
             <ReactGridLayout
                 width={width}
@@ -89,7 +91,7 @@ export const SyncedVideoPlayer: React.FC<SyncedVideoPlayerProps> = ({
                     <div
                         key={video.videoId}
                         className="video-feed-tile overflow-hidden br-1"
-                      
+
                     >
                         <ZoomableVideoTile
                             videoId={video.videoId}

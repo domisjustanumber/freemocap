@@ -367,6 +367,13 @@ export const PlaybackControls: React.FC<PlaybackControlsProps> = ({
                                         isToggled={settings.showOverlays}
                                         onToggle={(state) => updateSetting("showOverlays", state)}
                                     />
+                                    {settings.showTrackedPoints !== undefined && (
+                                        <ToggleComponent
+                                            text="Show tracked points"
+                                            isToggled={settings.showTrackedPoints}
+                                            onToggle={(state) => updateSetting("showTrackedPoints", state)}
+                                        />
+                                    )}
                                     <div className="timestamp-format-section flex flex-col gap-2 p-1">
                                         <div className="flex items-center justify-between">
                                             <p className="text sm text-gray">Timestamp format</p>

@@ -7,7 +7,6 @@
 [sync]
 skip = [
     # Each of these units waits for a decision of the owner (ADR-J18H). The files stay repo-owned.
-    ".github/workflows/doc-checks.yml",
     "CITATIONS.md",
     "AGENTS.md#sources",
     # The kit copy holds the check names of skellycam. This repository keeps its own copy (ADR-W3V7).
@@ -55,7 +54,7 @@ golden_paths = []  # This repository has no golden reference files yet, so nothi
 
 # The table [kit] is written by tools/kit_sync.py pull and propose. Do not edit it.
 [kit]
-commit = "f143f41162175c12d1089c6f8dbc691ce3223785"
+commit = "2b1119b23986287b224a41d66653c41bbf9abb6e"
 values = "0c661176bc0bf44c41593050816076dc7fb0b28734a9f895181ca0930b411afd"
 
 [kit.hashes]
@@ -64,7 +63,8 @@ values = "0c661176bc0bf44c41593050816076dc7fb0b28734a9f895181ca0930b411afd"
 ".claude/skills/commit-files/SKILL.md" = "e30cd83155ed46be265dff34cd26c76ce5b2a53dcb8597c6f0d75bb09c52a920"
 ".claude/skills/verify-on-other-systems/SKILL.md" = "a2eeddb7bd41d5e8e0b67bc4fec4efae665754f54dfd0b39aad582e278ebc5fa"
 ".gitattributes#line-ends" = "5ff3ed9bd1a535220169721be60a4fd39e4625386cfc880d8416a465ed5e931e"
-".github/workflows/secrets.yml" = "c6c6aea8f3eba3fcc7435e6071c5eef5ceb4aa34bd48d2b71cf1a88ace4b3e8f"
+".github/workflows/doc-checks.yml" = "5a61563cba4cba4c8659c07fa678735301a456be244ba9deee49d87afd030527"
+".github/workflows/secrets.yml" = "d900f1bf090f805d44da00f88a545099115960d0ddd4f281a18a575248fb8d11"
 ".gitignore#ignores" = "811e062ad60ff16c09ca32a9d316fb8f96e6a8adca8c7253fe6e2dd2346df033"
 ".gitleaks.toml#gitleaks-config" = "b68c7b85f94590da2631cc3bf62b667163aa0d943460e0c19010b58b08b6637e"
 ".pre-commit-config.yaml#gitleaks-hook" = "66032979eaa023970680af93b12e7e1fafb08aa41e0eda660b56fac9213e789f"

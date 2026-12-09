@@ -15,10 +15,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
-      - uses: astral-sh/setup-uv@v10.0.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         with:
-          python-version: "3.12"
-      # The doc checks use only the standard library. `uv sync` needs the sibling checkouts of
-      # [tool.uv.sources], which CI does not have. The pytest version is the one in uv.lock.
-      - run: uv run --no-project --with pytest==9.1.1 pytest tools/tests
+          version: "0.13.7" # The same uv in each repo. A release at least 14 days old.
+          python-version: "3.13.18"
+      # The doc checks need only pytest. pyproject.toml has it in the dev group.
+      # --frozen installs uv.lock as it is, so a path source that CI does not have does not stop it.
+      - run: uv sync --only-group dev --frozen
+      - run: uv run --no-sync pytest tools/tests

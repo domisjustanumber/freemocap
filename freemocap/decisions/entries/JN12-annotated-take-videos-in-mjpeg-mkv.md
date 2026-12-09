@@ -1,6 +1,9 @@
 # JN12 — Annotated videos of a take are also written as JPEG frames in MKV
 
-**Status:** accepted, 2026-12-09 (user, through the freemocap session).
+**Status:** absorbed into
+[freemocap/tests/test_annotated_take_video.py](../../tests/test_annotated_take_video.py),
+2026-12-09 (PR: pending). It was accepted on 2026-12-09 (user, through the freemocap session; the kept MP4 of
+item 1 and items 4, 5 and 7 are readings of the agent).
 
 ## Decision
 

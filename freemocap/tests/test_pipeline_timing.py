@@ -77,8 +77,8 @@ class TestDroppedEventAccounting:
             camera_id="cam_0",
         )
 
-        assert not pub_queue.empty()
-        msg: PipelineTimingMessage = pub_queue.get_nowait()
+        # The feeder thread of a multiprocessing queue delivers a little later than `put`.
+        msg: PipelineTimingMessage = pub_queue.get(timeout=5)
         assert msg.node_kind == "skeleton_inference"
         assert msg.node_label == "test_node"
         assert msg.camera_id == "cam_0"

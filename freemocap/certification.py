@@ -10,9 +10,10 @@ none.
 `certify(level, progress, cancel, *, ui_remote=None, blender_exe_path=None, abandon=None, setups=None)` returns
 freemocap's module report; `certify_plan(level)` takes the same options but `abandon` and gives its plan. freemocap has
 no setup check (format 1.8.0, 2.6): its plan has an empty `setups` list, and the option `setups` changes nothing.
-`import freemocap` does not import this module: the two names load it on first use. The level `quick` runs these nine
-checks in this order within `QUICK_BUDGET_SECONDS`: `build-identity`, `spawn-child`, `bundle-imports`, `data-folder`,
-`posthoc-session`, `realtime-session`, `preview-payload`, `install-facts` and `blender`. The list of all check names with
+`import freemocap` does not import this module: the two names load it on first use. The level `quick` always runs these
+nine checks in this order: `build-identity`, `spawn-child`, `bundle-imports`, `data-folder`, `posthoc-session`,
+`realtime-session`, `preview-payload`, `install-facts` and `blender`. No check is skipped for time: `QUICK_TARGET_SECONDS`
+is a target and the plan's estimate, not a limit (ADR-RCP7). The list of all check names with
 their levels is `specs/certify-checks.yaml` (skellycertify ADR-J96E, ADR-DDP1).
 
 `build-identity` reads the version, the commit and the tree state of the build (`package`), with `tree_check`,
@@ -60,8 +61,7 @@ The group has one camera, so a frame set is one frame. The check runs two cases:
 and, for each case, `<case>_median_ms`, `<case>_max_ms`, `<case>_median_bytes` and `<case>_max_bytes`: the build time and
 the payload bytes of one frame set. It answers this question: does the preview payload of one frame set build in one
 frame period at 30 fps on this system? A median above `PREVIEW_LIMIT_MS` (33.33 ms) gives the reason
-`over-frame-period`. The check never fails the system. It starts only when `PREVIEW_SECONDS` fits in what is left of the
-budget. When the owner sets a pass rule for the preview payload, the check becomes a judged check.
+`over-frame-period`. The check never fails the system. When the owner sets a pass rule for the preview payload, the check becomes a judged check.
 
 Each check of freemocap's own module has `module` set to the name of its part (`COMPONENTS`; a `posthoc:<label>` check
 has the EP's name) and, when it ran, one summary item of the group `component` with its result (format 1.5.0, 3.7). A
@@ -75,7 +75,7 @@ skellytracker's `quick_frames.zip` (once) when `posthoc-session` or `realtime-se
 SHA-256 is the one of skellytracker's record), and `freemocap_sample_data.zip` (`shared`) once the `recording` check has checked the archive's SHA-256.
 
 freemocap's reason codes (report format 5.4), besides the common ones (`models-missing`, `test-media-missing`,
-`over-budget`, `timed-out`, `crashed`, `hung-at-exit`):
+`timed-out`, `crashed`, `hung-at-exit`):
 - `spawn-failed`: the spawn child of `spawn-child` gave no answer, so the later checks did not run.
 - `import-failed`: a module of the bundle did not import in the spawn child (`numbers.failed` names them).
 - `session-failed`: the post-hoc session ended without completing, or the realtime session stopped while it ran.
@@ -154,13 +154,9 @@ SPAWN_TIMEOUT_SECONDS = 120
 # worker instead counts as an unclean exit of the EP in skellytracker; two in a row mark the EP as failed on this PC.
 STOP_GRACE_SECONDS = 1.5
 BLENDER_TIMEOUT_SECONDS = 30
-QUICK_BUDGET_SECONDS = 25  # freemocap's share of the level quick (owner, Q53 to Q56; raised from 15 s, Q58)
-POSTHOC_SECONDS = 10  # its estimate (8.5 to 9.1 s measured on one Windows PC, CPU): it starts only when it fits the budget
+QUICK_TARGET_SECONDS = 30  # the target time of the quick module and its plan estimate, not a limit (ADR-RCP7)
 POSTHOC_TIMEOUT_SECONDS = 30
 POSTHOC_FRAMES = 3
-# Its estimate: 8.5 to 8.7 s from the start of the fresh copy to its end (one Windows PC, CPU, 2026-11-21); it starts only
-# when it fits the budget.
-REALTIME_SECONDS = 10
 REALTIME_TIMEOUT_SECONDS = 40  # the fresh copy's start, the drive and the clean end
 REALTIME_DRIVE_SECONDS = 20  # the copy ends its session itself after this, with `timed-out`
 # A copy ends its session in 0.2 to 2.0 s after a stop (the same PC; the inference thread can be loading models). Within
@@ -169,7 +165,6 @@ REALTIME_STOP_GRACE_SECONDS = 3
 REALTIME_FRAMES = 30  # at most each of skellytracker's test frames
 REALTIME_TRACKED = 3  # it ends once this many frames after frame 0 are tracked
 PREVIEW_FRAMES = 10  # the frame sets of each case of `preview-payload`
-PREVIEW_SECONDS = 2  # its estimate (0.8 s measured, imports included); it starts only when it fits the budget
 PREVIEW_LIMIT_MS = 33.33  # one frame period at 30 fps: a median above it gives `over-frame-period`
 SEMVER = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$")
 COMMIT = re.compile(r"^[0-9a-f]{40}$")
@@ -189,13 +184,13 @@ def opencv_checks_requested() -> bool:
 def certify_plan(level: str, *, ui_remote: bool | None = None, blender_exe_path: str | None = None,
                  test_media_dir: str | os.PathLike | None = None, remove_data: bool = False, setups=None) -> dict:
     """What `certify(level)` runs: no change outside freemocap's data folder and the test media folder, no question, no
-    risk to a device. `total` counts the checks that run. At `quick`: its nine checks, no download, and the budget that
-    its two session checks and `preview-payload` keep to. At `full`: its checks for the pairs of this system, the sample recording in `downloads`
+    risk to a device. `total` counts the checks that run. At `quick`: its nine checks, no download, and the target time
+    `QUICK_TARGET_SECONDS` as the estimate. At `full`: its checks for the pairs of this system, the sample recording in `downloads`
     when it is not yet in the test media folder, and the measured estimate. It takes the options of `certify` (report
     format 2.2)."""
     _check_level(level)
     if level == "quick":
-        return {"package": "freemocap", "kind": level, "seconds_estimate": QUICK_BUDGET_SECONDS, "total": len(QUICK_CHECKS),
+        return {"package": "freemocap", "kind": level, "seconds_estimate": QUICK_TARGET_SECONDS, "total": len(QUICK_CHECKS),
                 "risks": [], "downloads": [], "system_changes": [], "questions": [], "setups": [],
                 "details": {"checks": list(QUICK_CHECKS)}}
     pairs = _pairs()
@@ -1116,19 +1111,12 @@ def certify(level: str, progress=None, cancel=None, *, ui_remote: bool | None = 
         elif name == "data-folder":
             record(row, *_data_folder())
         elif name in ("posthoc-session", "realtime-session"):
-            posthoc = name == "posthoc-session"
-            if time.monotonic() - begun + (POSTHOC_SECONDS if posthoc else REALTIME_SECONDS) > QUICK_BUDGET_SECONDS:
-                record(row, "not-run", "over-budget")  # it would not end in the budget
-            else:
-                record(row, *(_posthoc(cancelled, cleanup, media, test_media_dir) if posthoc
-                              else _realtime(cancelled, media, test_media_dir)))
-                if row["reason"] == "cancelled":
-                    stopped = "cancelled"
+            record(row, *(_posthoc(cancelled, cleanup, media, test_media_dir) if name == "posthoc-session"
+                          else _realtime(cancelled, media, test_media_dir)))
+            if row["reason"] == "cancelled":
+                stopped = "cancelled"
         elif name == "preview-payload":
-            if time.monotonic() - begun + PREVIEW_SECONDS > QUICK_BUDGET_SECONDS:
-                record(row, "not-run", "over-budget")
-            else:
-                record(row, *_preview_payload(media, test_media_dir))
+            record(row, *_preview_payload(media, test_media_dir))
         elif name == "install-facts":
             record(row, "record-only", None, _install_facts(ui_remote))
         elif name == "blender":

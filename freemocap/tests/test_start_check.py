@@ -720,7 +720,7 @@ def test_the_start_check_routes_give_each_packages_plan_and_start_or_refuse(monk
     application.camera_group_manager.hung_camera_ids.clear()
     accepted = client.post("/certify/start_check")
     assert accepted.status_code == 202 and accepted.json()["items"] == []
-    assert accepted.json()["seconds_estimate"] == 30 + certification.QUICK_BUDGET_SECONDS + 90  # the plans' estimates
+    assert accepted.json()["seconds_estimate"] == 30 + certification.QUICK_TARGET_SECONDS + 90  # the plans' estimates
     assert started[0]["pair"] is None and started[0]["ui_remote"] is True  # the test client's host is not loopback
     assert client.post("/certify/start_check", json={"blenderExePath": "C:/Blender/blender.exe"}).status_code == 202
     assert started[0]["blender_exe_path"] is None and started[1]["blender_exe_path"] == "C:/Blender/blender.exe"

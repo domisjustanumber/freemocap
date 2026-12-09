@@ -1,5 +1,5 @@
-"""freemocap's `posthoc-session` and `realtime-session` quick checks: their not-run reasons, the time budget, their
-child's failures, the removal of the post-hoc work folder and the fresh copy of the app. The post-hoc pass path on the real
+"""freemocap's `posthoc-session` and `realtime-session` quick checks: their not-run reasons, the run of each check after a
+slow check, their child's failures, the removal of the post-hoc work folder and the fresh copy of the app. The post-hoc pass path on the real
 frames and models is in test_start_check.py; the realtime one is the `slow` test at the end."""
 import json
 import os
@@ -95,15 +95,23 @@ def test_the_frames_file_the_session_ran_on_is_listed_with_the_hash_of_the_bytes
                                      "bytes": len(data), "source": "shared" if shared else "bundled"}]
 
 
-def test_a_session_that_does_not_fit_the_budget_is_over_budget_and_not_started(quick, monkeypatch):
-    monkeypatch.setattr(certification, "QUICK_BUDGET_SECONDS", certification.POSTHOC_SECONDS - 1)
-    monkeypatch.setattr(certification, "_spawn", lambda *args: pytest.fail("started"))
-    monkeypatch.setattr(certification, "_fresh_app", lambda *args: pytest.fail("started"))
+def test_a_slow_earlier_check_does_not_stop_a_later_check(quick, monkeypatch):
+    """ADR-RCP7: the level quick always runs all nine checks. `QUICK_TARGET_SECONDS` is only the plan's estimate, so a
+    run that goes past it skips no check and gives no `over-budget`. The clock jumps one hour in `posthoc-session`."""
+    real = time.monotonic
+
+    def slow_posthoc(*args):
+        monkeypatch.setattr(time, "monotonic", lambda: real() + 3600)
+        return {"result": "pass", "reason": None}, None
+    monkeypatch.setattr(certification, "_spawn", slow_posthoc)
+    monkeypatch.setattr(certification, "_fresh_app", lambda *args: ({"result": "pass", "reason": None}, None))
     rows, report = quick()
-    assert (rows["posthoc-session"]["result"], rows["posthoc-session"]["reason"]) == ("not-run", "over-budget")
-    assert (rows["realtime-session"]["result"], rows["realtime-session"]["reason"]) == ("not-run", "over-budget")
-    assert report["test_media"] == []
-    assert certification.module_result(report) == ("pass", None)
+    assert report["seconds"] > certification.QUICK_TARGET_SECONDS
+    assert [row["name"] for row in report["checks"]] == list(certification.QUICK_CHECKS)
+    assert [rows[name]["result"] for name in ("posthoc-session", "realtime-session", "preview-payload", "install-facts")] == [
+        "pass", "pass", "record-only", "record-only"]
+    assert not any(row["reason"] == "over-budget" for row in report["checks"])
+    assert certification.certify_plan("quick")["seconds_estimate"] == certification.QUICK_TARGET_SECONDS
 
 
 @pytest.mark.parametrize("reason", ["crashed", "timed-out", "hung-at-exit"])
@@ -273,16 +281,6 @@ def test_a_realtime_copy_that_fails_fails_the_module_and_lists_the_frames(quick,
     assert (rows["realtime-session"]["result"], rows["realtime-session"]["reason"]) == expected
     assert certification.module_result(report) == ("fail", "realtime-session")
     assert [item["name"] for item in report["test_media"]] == ["quick_frames.zip"]
-
-
-def test_a_realtime_check_that_does_not_fit_what_is_left_of_the_budget_is_over_budget(quick, monkeypatch):
-    monkeypatch.setattr(certification, "_spawn", answer("pass"))
-    monkeypatch.setattr(certification, "REALTIME_SECONDS", certification.QUICK_BUDGET_SECONDS + 1)
-    monkeypatch.setattr(certification, "_fresh_app", lambda *args: pytest.fail("started"))
-    rows, report = quick()
-    assert rows["posthoc-session"]["result"] == "pass"
-    assert (rows["realtime-session"]["result"], rows["realtime-session"]["reason"]) == ("not-run", "over-budget")
-    assert certification.module_result(report) == ("pass", None)
 
 
 @pytest.mark.parametrize("abandoned", [True, False])

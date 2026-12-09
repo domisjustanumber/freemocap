@@ -22,7 +22,12 @@ const answer = (providers: unknown[], auto_offers: unknown[] = [OFFER]) => ({pro
 test('the options are Auto and the usable server rows in their order, with their labels', () => {
     assert.deepEqual(executionProviderOptions(null, []), [{label: 'Auto', value: null}]);
     assert.deepEqual(executionProviderOptions(null, [GPU, PACK, CPU]),
-        [{label: 'Auto', value: null}, {label: 'GPU EP', value: 'gpu-ep'}, {label: 'CPU', value: 'cpu'}]);
+        [{label: 'Auto', value: null}, {label: 'GPU EP', value: 'gpu-ep'}, {label: 'CPU (full precision)', value: 'cpu'}]);
+});
+
+test('only the CPU EP, whose one precision is fp32, is labelled full precision', () => {
+    const labels = executionProviderOptions(null, [GPU, ep([pair(null, true, true)]), {...CPU, key: 'other-cpu-like-ep'}, CPU]).map(option => option.label);
+    assert.deepEqual(labels.filter(label => label.includes('full precision')), ['CPU (full precision)']);
 });
 
 // skellytracker's per-GPU checks (decision 17): a pair is offered only when its check is usable.
@@ -46,7 +51,7 @@ test('an EP and GPU pair is offered from its own check, not from the EP-wide fla
 
 test('a saved EP that is no longer usable on any GPU stays visible as itself, with the same label', () => {
     assert.deepEqual(executionProviderOptions('gpu-ep', [ep([pair('failed', true, false)]), CPU]),
-        [{label: 'Auto', value: null}, {label: 'CPU', value: 'cpu'}, {label: 'GPU EP', value: 'gpu-ep'}]);
+        [{label: 'Auto', value: null}, {label: 'CPU (full precision)', value: 'cpu'}, {label: 'GPU EP', value: 'gpu-ep'}]);
 });
 
 test('the explanation marks a pair that passed here and has no reviewed row, and an EP offered on no GPU as not usable', () => {
@@ -161,7 +166,7 @@ test('a choice asks for the check of one pair only when it cannot run now (F1, F
     assert.equal(pairToCheck(CPU, null, items), undefined, 'an EP with no GPU checks');
     assert.equal(pairToCheck(undefined, null, items), undefined, 'Auto');
     assert.deepEqual(executionProviderOptions(null, [provider, CPU], items).map(({label}) => label),
-        ['Auto', 'GPU EP (passed on this system, not yet reviewed)', 'CPU']);
+        ['Auto', 'GPU EP (passed on this system, not yet reviewed)', 'CPU (full precision)']);
 });
 
 test('the six result lines, a cancel included, from last_result', () => {

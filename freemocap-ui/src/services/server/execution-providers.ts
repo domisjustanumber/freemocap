@@ -51,14 +51,16 @@ export const isOffered = ({usable, checks}: ExecutionProviderOption) => usable &
 /**
  * Auto, then the server's offered EPs in its order; a saved key that is not offered stays visible as itself.
  * With the server's certification items (F1, F2), an EP with GPU checks is offered from its menu pairs instead, its
- * label marked with the state of the pair that a device choice of Auto would take.
+ * label marked with the state of the pair that a device choice of Auto would take. The CPU EP is marked "full precision".
  */
 export function executionProviderOptions(selected: ExecutionProviderName | null,
     providers: readonly ExecutionProviderOption[], items?: readonly CertificationItem[]): {label: string; value: ExecutionProviderName | null}[] {
     const byPairs = (provider: ExecutionProviderOption) => items !== undefined && provider.checks.length > 0;
     const shown = providers.filter(provider => byPairs(provider) ? menuPairs(provider, items).length > 0 : isOffered(provider));
     const label = (provider: ExecutionProviderOption) => {
-        const marker = byPairs(provider) ? PAIR_MARKERS[autoPair(menuPairs(provider, items))?.state ?? 'reviewed'] : '';
+        // skellytracker's EP catalog (core/eps/ep_catalog.yaml) gives `cpu` only fp32; each GPU EP prefers fp16.
+        const marker = provider.key === 'cpu' ? 'full precision'
+            : byPairs(provider) ? PAIR_MARKERS[autoPair(menuPairs(provider, items))?.state ?? 'reviewed'] : '';
         return marker ? `${provider.label} (${marker})` : provider.label;
     };
     const options = [{label: 'Auto', value: null}, ...shown.map(provider => ({label: label(provider), value: provider.key}))];

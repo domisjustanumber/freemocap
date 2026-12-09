@@ -94,13 +94,9 @@ request = RealtimePipelineConnectRequest.model_validate(json.load(sys.stdin))
 camera = request.realtime_config.camera_node_config
 assert camera.charuco_board.square_length_mm == 42
 assert camera.rtmpose_confidence_threshold == 0.0065
-if camera.detector_type != 'rtmpose':
-    hands = [child for child in camera.skeleton_tracker_config.stages[0].children if child.name.endswith('_hand')]
-    assert len(hands) == 2
-    assert all(hand.object_detector.scale_factor == 3.0 for hand in hands)
-    assert all(hand.object_detector.center_keypoint_names for hand in hands)
-    assert all(hand.bbox_smoothing.min_cutoff > 0 for hand in hands)
-`], {cwd: resolve('..'), input: JSON.stringify(request), timeout: 20000});
+# Tracker owns the detector recipe; Core keeps only the selected detector.
+assert camera.detector_type == sys.argv[1]
+`, detector], {cwd: resolve('..'), input: JSON.stringify(request), timeout: 20000});
     }
 });
 

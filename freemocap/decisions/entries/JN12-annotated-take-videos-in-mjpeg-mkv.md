@@ -1,0 +1,70 @@
+# JN12 — Annotated videos of a take are also written as JPEG frames in MKV
+
+**Status:** accepted, 2026-12-09 (user, through the freemocap session).
+
+## Decision
+
+The owner said: "Annotated recordings must also be saved to the new format (jpegs in mkv)."
+freemocap writes the annotated video of each take camera in the form of skellyspecs ADR-4WBW
+([permalink](https://github.com/domisjustanumber/skellyspecs/blob/811c294c05081dd39649a98ff401f1ed0a54e667/recording-files/decisions/entries/4WBW-annotated-videos-in-mjpeg-mkv.md))
+and of section 18.2 of the skellyspecs recording-files `SPEC.md`
+([permalink](https://github.com/domisjustanumber/skellyspecs/blob/811c294c05081dd39649a98ff401f1ed0a54e667/recording-files/SPEC.md#182-annotated-videos)).
+
+1. **Both files.** `AnnotationVideoOutput` in `core/pipeline/posthoc/annotation_output.py` writes the H.264 MP4
+   as before. When the source video is a take camera file (a `.mkv` with a sidecar whose first line is
+   `# skellyspecs=video_timing`), it also writes `annotated_videos/<rec>.<camera_label>.annotated.mkv` and
+   `<rec>.<camera_label>.annotated.csv`. For run N other than 0, the two files are in
+   `annotated_videos/run-<N>/` and have `.run-<N>` before the suffix (`run_output_path`).
+2. **Blocks.** Block k of the MKV is camera block k, at the container time of position k. The block holds the
+   camera JPEG bytes unchanged when the run did not process position k or when its row is `missing`. Each other
+   block is the drawn frame, encoded by `cv2.imencode` at quality 90.
+3. **Sidecar.** The sidecar is a copy of the camera sidecar. Only `format_version`, `format_prerelease`,
+   `writer`, `byte_offset`, `byte_size` and `crc32` change. A row with no camera block keeps empty byte fields.
+   freemocap writes `format_version` `2.0`, `format_prerelease` `1` and the writer `freemocap <version>`.
+4. **Partial files.** The writer writes `.<name>.partial.csv` and `.<name>.partial.mkv`, where `<name>` is the
+   final name with no suffix. It renames the sidecar first and the video second. A stopped write removes both
+   partial files.
+5. **Manifest.** After the renames, freemocap adds or replaces one `files` item for each file: role
+   `annotated_video`, owner `freemocap` and the SHA-256 of the file. It keeps `cameras` and the items of each other
+   owner, sorts `files` by `path` and sets `writer`. It holds `.processing.lock` for this write and waits up to
+   30 s for the lock, because other freemocap stages hold the lock while they save.
+6. **Reuse.** `core/pipeline/posthoc/annotated_take_video.py` uses `MkvFile`, `sidecar` and `folder_files` of
+   skellycam `core/take_recorder`. It does not copy them.
+7. **Playback stays on the MP4.** `discover_video_paths` in `core/playback/media_selection.py` and the annotated
+   stage of `system/recording_status/recording_status.py` do not list a file that ends in `.annotated.mkv`, until
+   the shared player of skellycam can open it.
+
+## Reason
+
+- The owner asked for the new format. skellyspecs ADR-4WBW gives the form.
+- The owner wrote "also". The UI plays the annotated MP4 today, and playback of the MKV waits for an option of the
+  skellycam player. So the MP4 stays, and the MKV does not show in playback yet.
+- A camera block that the run did not draw on keeps its bytes. This keeps the 1:1 position rule of SFF-850.
+- SFF-723 requires the `files` items, and no freemocap code wrote them before this entry.
+- The same writer code is in both paths that write annotated videos: the recording graph
+  (`dataflow/annotation_workers.py`) and the calibration video node (`posthoc/video_node.py`).
+
+## Evidence
+
+- skellycam `MkvFile` (`skellycam/core/take_recorder/mkv.py`) and the offset rule of `CameraTakeWriter._write`
+  and `_finish_files` (`skellycam/core/take_recorder/camera_writer.py`), at skellycam
+  33162c1eb5ad24916075983f4eea903d173610a9 (local, not pushed on 2026-12-09).
+- `freemocap/tests/test_annotated_take_video.py` writes synthetic takes (no camera, no server). It checks the names
+  for run 0 and run 2, the block order and container times, the unchanged camera bytes, the sidecar fields and
+  CRCs, the IJG quality 90 tables, the rename order and the manifest items with their SHA-256.
+- [NV] A real processing run of a take with annotated videos.
+- [NV] skellyspecs SFT-742. It is external and `not_run_here()` in skellyspecs. Its input is a freemocap
+  processing of the golden takes G3 and G4, which needs a full processing run.
+
+## Alternatives rejected
+
+- **Replace the MP4 with the MKV.** The UI cannot play the MKV yet, so "Annotated" playback would stop.
+- **Copy the MKV and sidecar code of skellycam.** freemocap can import it.
+- **Find the block offsets by a walk of the MKV after the close.** It costs a second read of the file. The
+  skellycam rule gives the offsets during the write.
+- **Take `.processing.lock` with no wait, as `recording_write_lock` does.** The graph does not order annotation after the save. Annotation and
+  the save of the recording can run, so the annotation would fail when the save holds the lock.
+
+## Open work
+
+[open-work.md](../open-work.md)

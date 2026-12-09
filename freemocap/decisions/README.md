@@ -14,6 +14,7 @@ These entries are `accepted`.
 
 | # | Decision | Status |
 |---|----------|--------|
+| [JN12](entries/JN12-annotated-take-videos-in-mjpeg-mkv.md) | Annotated video of a take camera: also `.annotated.mkv` (JPEG blocks) and `.annotated.csv`, manifest `files` items; playback stays on the MP4 | accepted |
 
 ### Proposed
 

@@ -15,6 +15,7 @@ from freemocap.core.pipeline.posthoc.annotation_style import ObservationAnnotato
 from skellytracker.core.data_primitives.observation import Observation
 
 from freemocap.core.pipeline.posthoc.annotation_input import AnnotationInput
+from freemocap.core.pipeline.posthoc.annotated_take_video import AnnotatedTakeVideo, camera_sidecar_path
 from freemocap.core.pipeline.posthoc.video_group_helper import VideoMetadata
 from freemocap.system.default_paths import ANNOTATED_VIDEOS_FOLDER_NAME
 
@@ -31,6 +32,8 @@ class AnnotationOutputRequest:
 
 
 class AnnotationVideoOutput:
+    take_video: AnnotatedTakeVideo | None = None  # the MKV form of a take camera (ADR-JN12), beside the MP4
+
     def __init__(self, request: AnnotationOutputRequest) -> None:
         self.request = request
         directory = request.recording_path / ANNOTATED_VIDEOS_FOLDER_NAME
@@ -63,6 +66,11 @@ class AnnotationVideoOutput:
                 source_video=source.resolve().relative_to(request.recording_path.resolve()).as_posix(),
                 frame_count=request.video.frame_count,
             ).to_container_metadata())
+            camera_sidecar = camera_sidecar_path(source)
+            if camera_sidecar is not None:
+                self.take_video = AnnotatedTakeVideo(recording_path=request.recording_path, camera_video=source,
+                    camera_sidecar=camera_sidecar, run_id=request.run_id,
+                    width=request.video.width, height=request.video.height)
         except Exception:
             self.close()
             raise
@@ -84,6 +92,8 @@ class AnnotationVideoOutput:
             annotated = annotator.annotate(image=image, observation=observation)
         with performance.measure(f"{label}.encode_write") if performance is not None else nullcontext():
             self.writer.write(annotated)
+            if self.take_video is not None:
+                self.take_video.add(annotated)
         self.frames_written += 1
 
     def publish(self) -> None:
@@ -108,6 +118,8 @@ class AnnotationVideoOutput:
                 'or any other program using this video, then retry processing. '
                 'If the problem continues, check the file and folder write permissions.'
             ) from error
+        if self.take_video is not None:
+            self.take_video.publish()
 
     def close(self) -> None:
         try:
@@ -120,3 +132,5 @@ class AnnotationVideoOutput:
                 self.base_reader = None
             if self.temporary.exists():
                 self.temporary.unlink()
+            if self.take_video is not None:
+                self.take_video.close()

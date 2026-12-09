@@ -4,7 +4,7 @@ import {
     type CheckIntent, checkIntentOutcome, type MenuPair, quickCheckResultShows, type QuickCheckLines, requestQuickCheck,
     requestQuickCheckCancel, settleQuickCheckLines,
 } from "@/services/server/execution-providers";
-import type {DetectorType, RtmPosePipeline} from "@/store/slices/mocap";
+import type {DetectorType} from "@/store/slices/mocap";
 import type {ExecutionProviderName} from "@/types/execution-provider";
 import {describeError} from "@/store/slices/thunk-helpers";
 
@@ -53,7 +53,7 @@ export function useQuickCheck(endpoint: string, serverKey: string, certification
     }, [update, resultKey]);
 
     const run = useCallback(async (pair: {execution_provider: string; device_key: string}, change: QuickCheckPrompt['change'] | null,
-        detector: {detector_type: DetectorType; rtmpose_pipeline: RtmPosePipeline}) => {
+        detector: {detector_type: DetectorType}) => {
         const started = ++generation.current, key = serverKey, before = resultKey ?? undefined;
         update({prompt: null, intent: null, refusal: null});
         const refusal = await requestQuickCheck(endpoint, pair, detector).catch(error => describeError(error) || String(error));

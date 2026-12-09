@@ -12,7 +12,6 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
 from freemocap.core.pipeline.realtime.camera_node_config import CameraNodeConfig
-from freemocap.core.tracking.pipeline_runs import RtmposePipeline
 from freemocap.core.streaming.message_model import CertificationPair, CertificationRun
 from freemocap.system.certify.quick_check import StartRefused
 
@@ -80,7 +79,6 @@ class QuickCheckRequest(BaseModel):
     execution_provider: str = Field(description="skellytracker's EP key.")
     device_key: str = Field(description="skellytracker's device key of the GPU (the Device row's choice).")
     detector_type: Literal["rtmpose", "mediapipe"] = _DEFAULTS.detector_type
-    rtmpose_pipeline: RtmposePipeline = _DEFAULTS.rtmpose_pipeline
     # An old client's `rtmpose_model_name` is an unknown field, which pydantic's default `extra="ignore"` drops.
 
 
@@ -162,8 +160,7 @@ def start_quick_check(request: QuickCheckRequest) -> QuickCheckRunState:
             "message": f"{app.quick_checks.describe(pair)} cannot run here: {reason_code}."})
     try:
         run = app.quick_checks.start(
-            pair=pair, detector_type=request.detector_type, rtmpose_pipeline=request.rtmpose_pipeline,
-            seconds_estimate=plan.get("seconds_estimate"),
+            pair=pair, detector_type=request.detector_type, seconds_estimate=plan.get("seconds_estimate"),
             holds=app.pipeline_holds)
     except StartRefused as error:
         raise HTTPException(status_code=error.status, detail=error.detail) from None

@@ -5210,12 +5210,6 @@ export interface components {
              * @enum {string}
              */
             detector_type?: "rtmpose" | "mediapipe";
-            /**
-             * Rtmpose Pipeline
-             * @default default
-             * @enum {string}
-             */
-            rtmpose_pipeline?: "default" | "high_res";
         };
         /** QuickCheckPairState */
         QuickCheckPairState: {

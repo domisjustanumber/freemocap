@@ -19,6 +19,10 @@ result.
   - "Sent!" for 1.5 s;
   - the describing sub-title when the start check is not required; a send without a prior view; "Continue" also when
     the dialog opens again later in the same server session; the dialog anchored 10vh from the top.
+- **The page of the active recording has no "Pipeline" row**
+  ([ADR-77EQ](../../decisions/entries/77EQ-rtmpose-pipeline-choice-and-the-quick-check-runs-default.md)).
+  `RealtimePipelineConfigTree.tsx`, which `MocapPanel` in `ActiveRecordingPage.tsx` uses, is the older realtime
+  settings tree. It does not show the "Pipeline" row of `DetectorSettingRows`. The owner decided to leave it (Q145).
 - **Per-check rows in the start-check table.** The table has one row for each package. A row for each check needs
   the server to send the name and state of each check in the `certification` snapshot.
 - **The tile of a take can show the row one later than frame k**

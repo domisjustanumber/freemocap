@@ -1,6 +1,6 @@
 # FYW1 — The RTMPose pipeline choice: Default and High res, each one skellytracker pipeline
 
-**Status:** accepted, 2026-12-08 (owner, Q136).
+**Status:** superseded by [77EQ](77EQ-rtmpose-pipeline-choice-and-the-quick-check-runs-default.md), 2026-12-08 (owner; PR: pending).
 
 ## Decision
 

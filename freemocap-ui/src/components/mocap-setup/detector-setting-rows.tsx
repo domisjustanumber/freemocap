@@ -36,6 +36,7 @@ export const PIPELINE_INFO = {
         <p><strong>Default</strong> — the standard whole-body model (256x192 input).</p>
         <p><strong>High res</strong> — the same model family with a larger input (384x288): more accurate for small or far
             persons, and slower. It needs its own model files (about 115 to 230 MB).</p>
+        <p>The quick check of an execution provider always runs the Default pipeline.</p>
     </>,
 };
 

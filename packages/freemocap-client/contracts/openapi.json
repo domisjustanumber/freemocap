@@ -12279,15 +12279,6 @@
             ],
             "title": "Detector Type",
             "default": "rtmpose"
-          },
-          "rtmpose_pipeline": {
-            "type": "string",
-            "enum": [
-              "default",
-              "high_res"
-            ],
-            "title": "Rtmpose Pipeline",
-            "default": "default"
           }
         },
         "type": "object",

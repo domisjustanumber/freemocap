@@ -19,7 +19,6 @@ These entries are `accepted`.
 
 | # | Decision | Status |
 |---|----------|--------|
-| [TV0V](entries/TV0V-modified-code-standard-of-format-1-11-0-in-freemocap.md) | Format 1.11.0 modified-code standard: `tree_check`, `tree_rule`, `dependencies`, `<label>:pair` | accepted |
 
 ### Proposed
 

@@ -1,6 +1,10 @@
 # TV0V — The modified-code standard of format 1.11.0 in freemocap: `tree_check`, `tree_rule`, `dependencies` and `<label>:pair`
 
-**Status:** accepted, 2026-12-09 (owner approved parts 1 to 3 of the standard; coordinator session).
+**Status:** absorbed into
+[current-work-plans/02-pipeline/certification.md#build-identity-facts-and-the-tree-rule](../../current-work-plans/02-pipeline/certification.md#build-identity-facts-and-the-tree-rule),
+[current-work-plans/02-pipeline/certification.md#full-benchmark](../../current-work-plans/02-pipeline/certification.md#full-benchmark),
+2026-12-09 (PR: pending). It was accepted on 2026-12-09 (owner approved parts 1 to 3 of the standard; coordinator
+session).
 
 ## Decision
 

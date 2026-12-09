@@ -217,7 +217,9 @@ Origin: [ADR-5ZRX](../../decisions/entries/5ZRX-full-benchmark-offer-consent-loc
 13. **Failures.** A provider that fails its probe, video or live check is treated as after a failed quick check: the
     pair is failed on this system. A failed JPEG check (`<label>:jpeg`, `<label>:jpeg:<name>`) and a failed timing row
     (`<label>:pipeline-<n>`) are reported only. They do not change the result of the package. The UI lists them in a
-    "Reported only" line.
+    "Reported only" line. The roll-up check of a pair is `<label>:pair` in a report of format 1.11.0 or later, and
+    `<label>` in an earlier report (skellycertify ADR-J96E). freemocap reads both names: for the row of a pair in the
+    progress, and for the result of the quick check of one pair ([ADR-TV0V](../../decisions/entries/TV0V-modified-code-standard-of-format-1-11-0-in-freemocap.md)).
 14. **Blender.** The Blender export runs one time, on the recording of the first finished pair, and it is timed as its
     own row. It runs only when Blender is already installed. The app never installs Blender for it. With no Blender,
     the check is `not-run` with `not-installed`, and its row reads "Skipped".
@@ -523,7 +525,8 @@ to 3, [ADR-4ZPY](../../decisions/entries/4ZPY-hand-in-leaves-out-a-refused-repor
 
 Origin: [ADR-NAN5](../../decisions/entries/NAN5-build-identity-by-the-shared-tree-rule.md),
 [ADR-S7CX](../../decisions/entries/S7CX-tree-rule-version-2-and-gitignore.md),
-[ADR-BW3J](../../decisions/entries/BW3J-repo-table-version-2-of-the-tree-rule.md).
+[ADR-BW3J](../../decisions/entries/BW3J-repo-table-version-2-of-the-tree-rule.md),
+[ADR-TV0V](../../decisions/entries/TV0V-modified-code-standard-of-format-1-11-0-in-freemocap.md).
 
 1. **ONNX Runtime through skellytracker.** freemocap must not declare `onnx` or `onnxruntime` as a dependency. The dev
    pin `onnx==1.22.0` stays only for the legacy tracker benchmark. `freemocap.spec` collects no ONNX Runtime file.
@@ -539,22 +542,39 @@ Origin: [ADR-NAN5](../../decisions/entries/NAN5-build-identity-by-the-shared-tre
 6. **UTF-8 output.** `freemocap/__main__.py` sets stdout and stderr to UTF-8 before each other import. A frozen app
    ignores `PYTHONUTF8`. skellylogs does not change for this.
 7. **Build identity.** `source_read()` in `freemocap/system/certify/report_file.py` gives `package.commit`,
-   `package.tree_modified`, `details.tree_rule` and `details.tree_read`, one time for each process.
+   `package.tree_modified`, `package.tree_rule` and `details.tree_read`, one time for each process. The module report
+   and the report file declare format 1.11.0.
    `source_identity()` gives the first two and the `commit` of the `app` block.
    - A CI build (`BUILD_GIT_SHA` is 40 hex digits): `BUILD_GIT_SHA`, `BUILD_TREE_MODIFIED`, `null`, `build-file`. The
      workflow computes `BUILD_TREE_MODIFIED` before it writes `build_info.py`. The value in the repository stays
      `None`.
    - A frozen app, or no `.git` beside the package folder: `null`, `null`, `null`, `build-file`.
-   - Else `freemocap/system/certify/source_tree.py` reads the checkout: four read-only git calls with one deadline of
-     10 s, a kill of the process tree at the deadline, no `GIT_` variable of the caller and no console window on
+   - Else `freemocap/system/certify/source_tree.py` reads the checkout: up to six read-only git calls with one deadline
+     of 10 s, a kill of the process tree at the deadline, no `GIT_` variable of the caller and no console window on
      Windows. Call 1 must give an empty prefix, else `not-top`: a root inside another repository never gives the
      commit of that repository. No answer gives `null` values and `no-git`, `git-failed`, `git-timed-out` or
      `not-top`. Call 4 also lists each ignored untracked `.gitignore` of the tree with the pathspec
      `:(top,glob,icase)**/.gitignore` (`IGNORE_FILES`).
-8. **The tree rule.** `judge` applies the shared tree rule of the kit (`certify-tree-rule.toml`, block
+   - After call 1, `ls-tree HEAD -- certify-tree-rule.toml` reads the rule file of the commit, and `cat-file blob` reads
+     its bytes. `tree_rule` is the sha256 of these bytes, or `null` when they are not a valid rule.
+   - `tree_check` (`report_file.tree_check`): `git` for the word `git`, `build-file` for a CI value, else `none`. An
+     installed or frozen build has no check at run time yet. It gives `none`, or `build-file` from CI.
+   - `package.dependencies` (`report_file.dependencies`) has one item for each sibling whose code the run loads:
+     skellycam, skellyforge, skellylogs and skellytracker (`SIBLINGS`), and at level full also the Blender add-on,
+     which Blender runs for the export. freemocap-stream is in this repository, so its code roots cover it. An item has
+     `name`, `version` (the version of the distribution), `commit`, `tree_modified` and `tree_check`. A sibling that is
+     an editable checkout gets `source_read` of the root of its `direct_url.json`. Another install, a frozen app or a
+     missing distribution gives `commit` `null`, `tree_modified` `null` and `tree_check` `none`. The reads of the
+     siblings run at the same time, one time for each process.
+   - The reasons (format 7.1 statement 3): `modified-tree` when `tree_modified` is not `false`; `tree-not-checked`
+     when it is `false` and `tree_check` is not `git`, `record` or `manifest`; `dependency-modified` when an item of
+     `dependencies` is not `false` with one of these three checks. `build-identity` is then `record-only` with the
+     first reason.8. **The tree rule.** `judge` applies the shared tree rule of the kit (`certify-tree-rule.toml`, block
    `certify-tree-rule`). A path of class A makes `tree_modified` true: code, tests, tools, lock files, `.gitignore`,
    the rule file, each unknown untracked file and each ignored file in a code root. Class B does not count: the
-   `allowed` patterns. Mode bits never count. No rule file gives `true` and a `null` rule. `judge` checks an ignored
+   `allowed` patterns. Mode bits never count. A commit with no rule file gives `tree_modified` `null` with the word
+   `no-rule` and `tree_check` `none`, also when the tree has a rule file. A commit that holds a rule file and a tree
+   with no valid rule file give `true`. `judge` checks an ignored
    path that is named `.gitignore` (case ignored) against `allowed`, not against `ignored_in_code`. Thus an untracked
    `.gitignore` outside the allowed folders makes the tree modified, also outside a code root and also when git
    ignores it.
@@ -564,8 +584,10 @@ Origin: [ADR-NAN5](../../decisions/entries/NAN5-build-identity-by-the-shared-tre
     `allowed` holds the two module logs, `benchmarks/**` and `current-work-plans/**`. `ignored_in_code` holds the
     `node_modules` folders, `.test-artifacts` and the UI build output. `experiments/` is not in `code_roots` and not
     in `allowed`, so a change of a tracked file in it makes the tree modified. The `version` of the table is 2, and
-    it is the second number of `tree_rule`. With `[shared]` version 2, a report gives `tree_rule` `2.2`.
-11. **Tests.** A test runs each case of `certify-tree-rule-cases.toml` through `judge`. No path, file name, count or
+    it changes the sha256 of `tree_rule`. This repository has no generated version file in a code root: the version
+    is a fixed string that bumpver writes, so `ignored_in_code` names no such file.
+11. **Tests.** A test runs each case of `certify-tree-rule-cases.toml` through `judge`. The case
+    `rule = "not-in-commit"` runs through `read`, with a git stand-in whose commit has no rule file. No path, file name, count or
     git text goes into the report or the log.
 
 ## EP packs

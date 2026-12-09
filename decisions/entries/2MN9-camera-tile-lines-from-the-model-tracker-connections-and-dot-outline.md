@@ -1,7 +1,11 @@
 # 2MN9 — Camera tile lines from the model tracker connections, and dot outline
 
-**Status:** accepted, 2026-12-08 (owner: approved the fix of the tester report, and chose no second copy of the
-connection list on the wire).
+**Status:** absorbed into
+[freemocap/tests/test_detector_streaming.py](../../freemocap/tests/test_detector_streaming.py),
+[freemocap-ui/src/services/server/transport/frame-resolution.test.ts](../../freemocap-ui/src/services/server/transport/frame-resolution.test.ts),
+[freemocap-ui/src/services/server/server-helpers/image-overlay/skeleton-overlay.test.ts](../../freemocap-ui/src/services/server/server-helpers/image-overlay/skeleton-overlay.test.ts),
+2026-12-09 (the owner asked for the clean-up of the decision logs; PR: pending). It was accepted on 2026-12-08 (owner:
+approved the fix of the tester report, and chose no second copy of the connection list on the wire).
 
 ## Decision
 

@@ -1,3 +1,12 @@
+// The texts of a live camera view (ADR-PKC9):
+// - The box of the camera view, at its bottom left, outside the zoom, holds the statistics on a line above the camera
+//   line: "N keypoints · N landmarks · frame N" (`overlayStatsText`). The font and the size are those of the camera line
+//   (10 px, `--font-mono`). The line shows while the tile draws an observation. It updates with the rates, one time
+//   each second, with no React render.
+// - `cameraLabel` (`src/store/slices/cameras/cameras-types.ts`) gives "Cam <index>". The camera line of the live view
+//   ("Cam <index> - <camera id>") and the camera list use it.
+// - The tile of a take shows the label that the player copy makes ("Camera <index> · <name>"). The change to "Cam" goes
+//   to skellycam first. The playback of a take shows no statistics.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {renderToStaticMarkup} from 'react-dom/server';

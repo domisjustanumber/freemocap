@@ -1,3 +1,12 @@
+// `SkeletonOverlayRenderer` draws the `connections` of a detection layer when the layer has no connection groups. It
+// draws a pair only when the layer has both names. A line takes the style of its end points by name (face, hand, left,
+// right). Each detection dot has a fill in `pointColor` and a 2 px outline in `pointStroke`; the radii do not change
+// (ADR-2MN9).
+// `SkeletonOverlayRenderer.draw` draws in the draw callback of the tile, on the main thread, with the scale
+// `info.width / image_width` and `info.height / image_height`. It has no canvas and draws no image. A frame with no
+// observation draws no overlay. The skeleton toggle redraws each tile with its current image. The renderer draws no
+// statistics box, in the live preview and in the playback of a take, and `draw` returns the counts of the keypoints
+// and landmarks that it drew (ADR-PKC9).
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {appendOverlay, type SkeletonObservation} from './skeleton-types';

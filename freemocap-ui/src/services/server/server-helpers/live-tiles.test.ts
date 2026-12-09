@@ -1,3 +1,12 @@
+// The live preview draws through the shared tile (ADR-PKC9):
+// - Each camera view (`CameraView.tsx`) makes a `Tile` of the player copy on its canvas, attaches it with `attachTile`,
+//   and closes it at unmount. The copy does not change.
+// - For each image payload, `LiveTiles.present` calls `tile.update` for each attached camera with the JPEG view,
+//   `rotationCwDeg: 0` (the server sends upright images), and as `drawData` the overlay of the same frame. No worker.
+// - The tile draws none of its own texts (`label`, `rateText`, `cameraState` and `mark` are `null`).
+// - "D:" counts the tile updates that resolve as `drawn`. The frame acknowledgement keeps `displayImageSizes` from the
+//   tile canvases. `tools/hardware-ui-entry.ts` measures the tile updates; `tools/hardware-ui.mjs` requires a drawn
+//   image of each camera. The worker pipeline files that ADR-783D removed stay removed.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {Tile, type DecodedImage, type TileUpdate} from '@/player/index.ts';

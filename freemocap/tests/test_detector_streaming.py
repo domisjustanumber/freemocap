@@ -1,4 +1,9 @@
-"""Every selectable human detector must reach the actual WebSocket message encoder."""
+"""Every selectable human detector must reach the actual WebSocket message encoder.
+
+The server sends no `connection_groups` for a body tracker; a tracked hand keeps its groups. Each frame message
+already holds `ModelDefinition.tracker_connections` (skellytracker `detector_connections`) for each tracked skeleton
+(ADR-2MN9).
+"""
 from typing import get_args
 
 import cbor2

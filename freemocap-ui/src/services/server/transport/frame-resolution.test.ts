@@ -1,3 +1,6 @@
+// The resolver sets `connections` of an `OVERLAY_2D` detection overlay to `tracker_connections` of the model of its
+// tracker in the same frame. The client keeps no state from an earlier message. The overlay of a detector with no
+// model has no `connections` (ADR-2MN9).
 // The client reads `handedness` of each hand tracker of the hands-only pipeline again, for the overlay (ADR-J8XF).
 import assert from 'node:assert/strict';
 import {test} from 'node:test';

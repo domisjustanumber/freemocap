@@ -1,7 +1,12 @@
 # PKC9 — The live preview draws through the shared tile; its texts are in the camera view
 
-**Status:** accepted, 2026-12-08 (owner: request of 2026-12-08, relayed by the coordinator; the readings are of the
-agent). Supersedes [ADR-783D](783D-live-preview-draws-through-the-shared-tile.md).
+**Status:** absorbed into
+[freemocap-ui/src/services/server/server-helpers/live-tiles.test.ts](../../src/services/server/server-helpers/live-tiles.test.ts),
+[freemocap-ui/src/services/server/server-helpers/image-overlay/skeleton-overlay.test.ts](../../src/services/server/server-helpers/image-overlay/skeleton-overlay.test.ts),
+[freemocap-ui/src/components/camera-views/camera-view.test.tsx](../../src/components/camera-views/camera-view.test.tsx),
+2026-12-09 (the owner asked for the clean-up of the decision logs; PR: pending). It was accepted on 2026-12-08 (owner:
+request of 2026-12-08, relayed by the coordinator; the readings are of the agent). Supersedes
+[ADR-783D](783D-live-preview-draws-through-the-shared-tile.md).
 
 ## Decision
 

@@ -66,10 +66,12 @@ repos:
         stages: [commit-msg]
         verbose: true
       # /kit
-      # A script that names or guards for a system must state its purpose (decision W3V7).
+      # kit:other-systems-hook
+      # A new script that names or guards for a system needs a script-purpose field.
       # Only the files that the commit adds. The doc test and CI check each tracked file.
       - id: other-systems
         name: other systems only through certify
-        entry: uv run --no-project python tools/check_other_systems.py
+        entry: uv run python tools/check_other_systems.py
         language: system
         pass_filenames: false
+      # /kit

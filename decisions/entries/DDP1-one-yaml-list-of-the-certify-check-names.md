@@ -11,7 +11,7 @@
    skellycertify ADR-J96E
    ([permalink](https://github.com/domisjustanumber/skellycertify/blob/2874c9c79b78eae623d16f302e68fd7195ec6745/decisions/entries/J96E-one-form-for-the-list-of-check-names.md)):
    a block list under the top-level key `checks`, and `name` and `level` in each entry.
-2. The top-level key `certify_spec` of `kit.toml` names the list.
+2. The key `certify_spec` of the table `[check_other_systems]` of `kit.toml` names the list.
 3. The test [`test_certify_checks_list.py`](../../freemocap/tests/test_certify_checks_list.py) fails
    when the list and the checks of `freemocap/certification.py` differ, in either direction. It
    also checks the placeholder grammar, and that the module docstring names each check. Its

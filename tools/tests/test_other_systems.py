@@ -3,9 +3,10 @@
 You can test only on the system that you work on. Each other system is reached only through the
 self-test of the project (``SELF_TEST``). A script outside the product code that names or guards for
 any system has the comment ``script-purpose: <kind> ...`` in its first lines. A ``certify-check``
-name must be a check name of the spec ``CERTIFY_SPEC``. Each mode gives the same result on each
+name must match a check name of the list ``CERTIFY_SPEC``. Each mode gives the same result on each
 system. The product folders and the CI workflows (``EXEMPT_PATHS``) and the tests are exempt. The
-pre-commit hook runs the tool on the files that a commit adds.
+pre-commit hook runs the tool on the files that a commit adds. The values come from ``kit.toml``.
+Each repository tests its own values in a test of its own.
 """
 
 from __future__ import annotations
@@ -22,7 +23,22 @@ REPO_ROOT = Path(cos.__file__).resolve().parents[1]
 PLATFORMS = ("win32", "darwin", "linux")
 
 DARWIN_GUARD = 'import sys\nif sys.platform == "darwin":\n    print(1)\n'
-SPEC = "Checks: `data-folder`, `posthoc-session`, `posthoc:<label>`, `posthoc:<label>:rate`, `record-only`.\n"
+SPEC = """# The list of the check names (format 5.7).
+version: 1
+checks:
+  - name: "system:disk"
+    level: [quick, full]
+  - name: detect  # a comment
+    level:
+      - quick
+    details: {name: not-a-check}
+  - level: full
+    name: '<label>:usb3-trial'
+  - name: "<label>:rate:<w>x<h>@60"
+    numbers:
+      name: not-a-check
+other: {name: not-a-check-either}
+"""
 WORKFLOW = {".github/workflows/ring-arm64.yml": "name: ring\n"}
 ADVICE = (
     ": add the comment 'script-purpose: <kind> ...' in the first 5 lines; the kinds are 'certify-check <name>',"
@@ -70,7 +86,7 @@ def test_the_repository_has_no_finding() -> None:
 def test_the_pre_commit_hook_runs_the_tool_on_added_files() -> None:
     config = (REPO_ROOT / ".pre-commit-config.yaml").read_text(encoding="utf-8")
     hook = config.split("- id: other-systems", 1)[1].split("- id:", 1)[0]
-    assert "entry: uv run --no-project python tools/check_other_systems.py\n" in hook
+    assert "entry: uv run python tools/check_other_systems.py\n" in hook
     assert "pass_filenames: false" in hook
 
 
@@ -134,10 +150,10 @@ def test_a_guard_in_a_shell_script_is_not_read(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     "purpose",
     [
-        "# script-purpose: certify-check data-folder",
-        "// script-purpose: certify-check posthoc:<label>",
-        "# script-purpose: certify-check posthoc:<label>:rate",
-        "# script-purpose: certify-check posthoc-session",
+        "# script-purpose: certify-check system:disk",
+        "// script-purpose: certify-check <label>:usb3-trial",
+        "# script-purpose: certify-check <label>:rate:<w>x<h>@60",
+        "# script-purpose: certify-check detect",
         "  # script-purpose: local-study (frame timing of the cameras of this system)",
         "# script-purpose: tool (formats the evidence tables)",
         "# script-purpose: ci (ring-arm64.yml)",
@@ -169,10 +185,13 @@ def test_an_invalid_purpose_field_is_refused(tmp_path: Path, purpose: str, reaso
 @pytest.mark.parametrize(
     "name",
     [
-        "data-folders",  # not in the spec
-        "posthoc:cpu",  # a filled-in name of a template
-        "posthoc:<label>:rate:fast",
-        "record-only",  # a code span of the spec, but not a check name
+        "system:disks",  # not in the list
+        "<label>:usb3",  # a part of a name
+        "cam:usb3-trial:x",  # more than the name
+        "cam/0:usb3-trial",  # a character outside the alphabet of a check name
+        "<label>:rate:1920x1080@60",  # a name filled in only in part: `<` is not in the alphabet
+        "not-a-check",  # a value of another key
+        "not-a-check-either",  # a value outside the list
         "",
     ],
 )
@@ -183,10 +202,37 @@ def test_a_certify_check_name_that_is_not_in_the_spec_is_refused(tmp_path: Path,
     ]
 
 
+@pytest.mark.parametrize(
+    "name", ["cam.media-foundation.046d-085c.0:usb3-trial", "cuda@10de-2484-0:usb3-trial", "a:b:rate:1920x1080@60"],
+)
+def test_a_placeholder_matches_one_or_more_characters_of_a_check_name(tmp_path: Path, name: str) -> None:
+    assert refused(tmp_path, {"probe.py": f"# script-purpose: certify-check {name}\nprint(1)\n"}) == []
+
+
+@pytest.mark.parametrize(
+    ("spec", "reason"),
+    [
+        ("checks:\n  - name: \"<label>\"\n", "its name '<label>' is only a placeholder"),
+        ("checks:\n  - level: full\n", "its entry 1 has no scalar 'name'"),
+        ("checks:\n  - name: [a, b]\n", "its entry 1 has no scalar 'name'"),
+        ("checks: [{name: detect}]\n", "it has no top-level key 'checks:' with a block list"),
+        ("checks:\n  - {name: detect}\n", "the line '- {name: detect}' is not in the form of the list"),
+        ("checks:\nother: 1\n", "its list 'checks:' has no entry"),
+        ("Checks: `detect`.\n", "it has no top-level key 'checks:' with a block list"),
+    ],
+)
+def test_a_list_in_another_form_refuses_each_certify_check(tmp_path: Path, spec: str, reason: str) -> None:
+    write(tmp_path, {cos.CERTIFY_SPEC: spec, "probe.py": "# script-purpose: certify-check detect\nprint(1)\n"})
+    assert cos.check(["probe.py"], tmp_path) == [
+        f"probe.py: its certify-check name 'detect' is not a check name of {cos.CERTIFY_SPEC} ({reason}): "
+        + cos.ADD_CHECK_FIRST
+    ]
+
+
 def test_a_missing_spec_refuses_each_certify_check(tmp_path: Path) -> None:
-    write(tmp_path, {"probe.py": "# script-purpose: certify-check data-folder\nprint(1)\n", "lab.py": "print(1)\n"})
+    write(tmp_path, {"probe.py": "# script-purpose: certify-check system:disk\nprint(1)\n", "lab.py": "print(1)\n"})
     assert cos.check(["probe.py", "lab.py"], tmp_path) == [
-        f"probe.py: its certify-check name 'data-folder' is not a check name of {cos.CERTIFY_SPEC}"
+        f"probe.py: its certify-check name 'system:disk' is not a check name of {cos.CERTIFY_SPEC}"
         " (the file is missing): " + cos.ADD_CHECK_FIRST
     ]
 
@@ -198,7 +244,7 @@ def test_the_pointer_to_the_process_is_one_constant() -> None:
 
 
 @pytest.mark.parametrize(
-    "marker", ["# certify-check: data-folder", "# other-systems: not applicable (lab only)"]
+    "marker", ["# certify-check: system:disk", "# other-systems: not applicable (lab only)"]
 )
 def test_an_old_marker_is_refused_and_named(tmp_path: Path, marker: str) -> None:
     write(tmp_path, {cos.CERTIFY_SPEC: SPEC, "run_mac.py": marker + "\nprint(1)\n"})
@@ -209,7 +255,7 @@ def test_an_old_marker_is_refused_and_named(tmp_path: Path, marker: str) -> None
 
 
 def test_a_purpose_field_is_checked_also_with_no_signal(tmp_path: Path) -> None:
-    assert refused(tmp_path, {"plain.py": "# script-purpose: certify-check data-folders\nprint(1)\n"}) == ["plain.py"]
+    assert refused(tmp_path, {"plain.py": "# script-purpose: certify-check x:y\nprint(1)\n"}) == ["plain.py"]
 
 
 @pytest.mark.parametrize(
@@ -324,20 +370,3 @@ def test_file_mode_and_exit_codes(repo: Path) -> None:
     with pytest.raises(SystemExit) as stop:
         cos.main(["check_other_systems.py", "--all", "ok.py"])
     assert stop.value.code == 2
-
-
-def test_the_values_of_the_other_systems_check() -> None:
-    """The product folders, the file of the check names and the self-test (decision W3V7)."""
-    assert cos.EXEMPT_PATHS == ("freemocap/", "freemocap-ui/", "freemocap-docs/", "packages/", ".github/")
-    assert cos.CERTIFY_SPEC == "freemocap/certification.py"
-    assert cos.PURPOSE_ADVICE.endswith("test other systems only through freemocap.certify (see AGENTS.md, Project Rules)")
-    assert cos.ADD_CHECK_FIRST == (
-        "the check must be in freemocap/certification.py first: follow sections 5.5 (How a package adds a check) and 5.6"
-        " (When a check can exist, and its level) of report-format.md of the skellycertify repository (skill"
-        " verify-on-other-systems)"
-    )
-
-
-@pytest.mark.parametrize("name", ["freemocap/system/macos/source.py", "freemocap-ui/scripts/linux.sh", "packages/x/win.py"])
-def test_the_product_folders_of_this_repository_are_exempt(name: str) -> None:
-    assert not cos.in_scope(name)

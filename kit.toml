@@ -4,16 +4,8 @@
 # read their tables. Keep each table, also when it is empty: a tool stops when its table is missing,
 # when a key is unknown, or when a value has the wrong type.
 
-certify_spec = "specs/certify-checks.yaml"  # The list of the certify check names (skellycertify ADR-J96E, ADR-DDP1).
-
 [sync]
-skip = [
-    # The kit copy holds the check names of skellycam. This repository keeps its own copy (ADR-W3V7).
-    "tools/check_other_systems.py",
-    "tools/tests/test_other_systems.py",
-    # The kept test of the copy checks that the hook runs `uv run --no-project` (ADR-W3V7).
-    ".pre-commit-config.yaml#other-systems-hook",
-]
+skip = []
 # kit = "../project"  # The path of the freemocap/project checkout.
 
 [values]
@@ -24,7 +16,7 @@ SIBLING_PATH = "../skellytracker/"  # A path relative to the repository, as an e
 SECRET_SCAN_BRANCHES = "[development]"  # The branches of a PR that the secret scan checks.
 PYTHON_VERSION = "3.13.18"  # The Python of the doc checks in CI (.python-version).
 SELF_TEST = "freemocap.certify"  # The self-test of the project (ADR-W3V7).
-CERTIFY_SPEC = "freemocap/certification.py"  # Its docstring holds the certify check names.
+CERTIFY_SPEC = "specs/certify-checks.yaml"  # The list of the certify check names (ADR-DDP1).
 CERTIFY_REPO = "skellycertify"  # The repository of the certify contract report-format.md.
 RULES_ENTRY_LINK = "[ADR-J18H](decisions/entries/J18H-kit-adoption-with-kit-sync-and-kit-toml.md)"  # The entry of the rules of the log, of plans/ and of private data.
 
@@ -48,19 +40,25 @@ skipped_folders = []  # This repository has no folder of frozen copies.
 [check_references]
 skipped_folders = ["research"]  # The tool reads only the root file; the tests check research/ with its own file.
 
+[check_other_systems]
+exempt_paths = ["freemocap/", "freemocap-ui/", "freemocap-docs/", "packages/", ".github/"]  # The product folders and the CI workflows.
+certify_spec = "specs/certify-checks.yaml"  # The list of the certify check names (skellycertify ADR-J96E, ADR-DDP1).
+self_test = "freemocap.certify"
+certify_contract = "report-format.md of the skellycertify repository"
+
 [check_camera_media]
 golden_paths = []  # This repository has no golden reference files yet, so nothing is allowed.
 
 # The table [kit] is written by tools/kit_sync.py pull and propose. Do not edit it.
 [kit]
-commit = "046785f0fe0033f647783e219d8a7f8633777f2c"
-values = "2b2f3ce9a2db5d693eac4acdd63b9b6b5bb18013ed4aad07429297b53e4529aa"
+commit = "39fac7afbe9a46fd87ade50091a09536e0d66956"
+values = "e9a60566a15034658da0db1c3ffd7b3da1b198ddd892e684074d7b324df5bbdb"
 
 [kit.hashes]
-".claude/skills/change-decision-log/SKILL.md#log-change-rules" = "7e6b1015ee4e5aadf77dfd05435031069e3254baac3b542d7d0c2844453e9567"
+".claude/skills/change-decision-log/SKILL.md#log-change-rules" = "a44d3c5fc2e56429da87a9040c613ecd5b8e1266d04897f7ca6e2e5b851e5fb0"
 ".claude/skills/change-decision-log/SKILL.md#log-change-steps" = "434a452001eb0602ba754a6b4a1d2e34ba671938d6c9ba9bc8c590ae6644ea78"
 ".claude/skills/commit-files/SKILL.md" = "e30cd83155ed46be265dff34cd26c76ce5b2a53dcb8597c6f0d75bb09c52a920"
-".claude/skills/verify-on-other-systems/SKILL.md" = "a2eeddb7bd41d5e8e0b67bc4fec4efae665754f54dfd0b39aad582e278ebc5fa"
+".claude/skills/verify-on-other-systems/SKILL.md" = "ce267a500cc2a8551db2435211968a18fa3a0f52fea11317cac1edd885e4f802"
 ".gitattributes#line-ends" = "5ff3ed9bd1a535220169721be60a4fd39e4625386cfc880d8416a465ed5e931e"
 ".github/workflows/doc-checks.yml" = "5a61563cba4cba4c8659c07fa678735301a456be244ba9deee49d87afd030527"
 ".github/workflows/secrets.yml" = "d900f1bf090f805d44da00f88a545099115960d0ddd4f281a18a575248fb8d11"
@@ -68,6 +66,7 @@ values = "2b2f3ce9a2db5d693eac4acdd63b9b6b5bb18013ed4aad07429297b53e4529aa"
 ".gitleaks.toml#gitleaks-config" = "b68c7b85f94590da2631cc3bf62b667163aa0d943460e0c19010b58b08b6637e"
 ".pre-commit-config.yaml#gitleaks-hook" = "66032979eaa023970680af93b12e7e1fafb08aa41e0eda660b56fac9213e789f"
 ".pre-commit-config.yaml#local-hooks" = "000d530c2ec851d36e6f00f25f8966b4d6b81fde8a550cef416e1db902e9eebf"
+".pre-commit-config.yaml#other-systems-hook" = "2d94aa51754db9ef383f32e8a274c3aeb1ee3764dd6758e93fde12402b8ef223"
 "AGENTS.md#decision-log" = "07e40c56ffda175e51c4bc4a7a48ce7b10f45801380b952425516900327c7dd6"
 "AGENTS.md#kit-text" = "14778b6220fe852d0ebfacc07030544f2c47c937f96a98f0c7cdaf09cade77ac"
 "AGENTS.md#line-ends" = "efd65fe70060456f6329529f4f48bb8aa9e216fe54e1bf33d07d963918c80a48"
@@ -80,17 +79,18 @@ values = "2b2f3ce9a2db5d693eac4acdd63b9b6b5bb18013ed4aad07429297b53e4529aa"
 "AGENTS.md#tool-calls" = "9952d10d703cd9e1c93a8ac57809adb428db46e7afd85c3ef486f04ac79186a3"
 "AGENTS.md#writing-rules" = "abbd8c642d92191178e2305ba75a462de3b001a53365e5b5316aa004284cf879"
 "CITATIONS.md" = "273ec06c1edb733e7150414402984a2d79afe1838499db4453a70e91a24d4fab"
-"certify-tree-rule-cases.toml" = "7f862f21f13766482cd45a64c97b075cc79991074441f72c45d6c11eee25a203"
+"certify-tree-rule-cases.toml" = "55a7353aa8f0ce2c3bdf2ece4543a57f510f3cc601f8cbf626372a69c8474644"
 "certify-tree-rule.toml#certify-tree-rule" = "2ff7cf6f1a2c20c02ff9eb958433ddfe00476b1f6dedd9fb70fa76cf32fec6d5"
 "decisions/README.md#reading-rules" = "e3626a0190ff72885a529700b7166dc301f9cc336940c002a02fadc23b790fc4"
 "decisions/evidence.md#evidence-intro" = "b59149330913b70baf3ef90ed1702dfc262f0766bf2850b84d2e608f266c7cdd"
 "decisions/historical.md#historical-intro" = "01d42a29ca311bb750f0bf614b79de414cf96cd039dc1349bab394db7040e2d1"
-"decisions/template.md" = "fc2c1882f20ab407304019056dc2cd042b717897c2fdfcc5e2bc3a380a2dcb3d"
+"decisions/template.md" = "da48ff55fca85d1fc12f7c21b65ce6e38efef877d46da8f28519f91b024c7c36"
 "tools/check_ai_attribution.py" = "84f333261878045d7060e6bed5d530ba95ec561b0063a1a55cf48d85523b6253"
 "tools/check_camera_media.py" = "56a00c42fcc6edd277bc5cdc67165e170b356eeb5d28d78b9abf0bf37dc4c170"
 "tools/check_decision_log.py" = "de5e316c5ce67a744add75db6494fffea9671cc9c2cecbcf0d2ef72af11dc737"
 "tools/check_line_ends.py" = "c8ddfb6cf72133c6f3d6691ff919a0ae4504b6891c308b17e32d6b16a1edddd2"
 "tools/check_links.py" = "cb32fa8513010058711ecee52ac5b0ddd1688878393cddda31eeb44223b53969"
+"tools/check_other_systems.py" = "30d4664d057840dc6af3b90ec555c8ca7e8396f05b74ffddb7a408faf8c10d8b"
 "tools/check_private_data.py" = "efb2f18b02f6cca2df80ab304e531c9d9dd6760536dbfe0962fbb21baa5a43a5"
 "tools/check_references.py" = "f75031311cfa00c832485f40f8ad773cc423a7c294fc20080d965a62ba5c2986"
 "tools/kit_config.py" = "d030e5614f1ae4209438b7ca8581defa952b7fc9b018638c5e065228455746c7"
@@ -103,6 +103,7 @@ values = "2b2f3ce9a2db5d693eac4acdd63b9b6b5bb18013ed4aad07429297b53e4529aa"
 "tools/tests/test_kit_sync.py" = "be8657f108adddc118d5e733120d9998a07f3a733bf4de803d24e1e2f9946e9c"
 "tools/tests/test_line_ends.py" = "da6929899ad275bfb756c37afa39e5c0e8ce7fd82af4ff493bff1ecd6373dbce"
 "tools/tests/test_links.py" = "3261f5ea4f46120a0fc0e111836f9e72cd2fcc7d5e9b8d0f207569015a1a3bce"
+"tools/tests/test_other_systems.py" = "dd487a3678bedcdc6dc69e8e4b79728224a275938ec9e623d31a8c40e8aae056"
 "tools/tests/test_private_data.py" = "554941bd3fdab2507cb03d1bb2089e2e43769950f0a783d753527067f28ffd82"
 "tools/tests/test_references_repo.py" = "c23c8899be0fff1d764ee962280543d6ffaf790854615219b8ffc802fdeb3f0b"
 "tools/tests/test_tools_import_no_product.py" = "3358386e689cc71f6e82796ede8bdc968aca342df289038d3afc4c9e1ea4434f"

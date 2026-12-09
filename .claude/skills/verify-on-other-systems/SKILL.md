@@ -11,7 +11,7 @@ The rules of [`AGENTS.md`](../../../AGENTS.md#other-systems-only-through-certify
 ## Steps
 
 1. Do not write a script or a manual step for a person to run on another system. Name the check of
-   `freemocap.certify(level)` that gives the fact (`freemocap/certification.py`).
+   `freemocap.certify(level)` that gives the fact (`specs/certify-checks.yaml`).
 2. If no check gives the fact, add a check to the spec and to the self-test. Sections 5.5 and 5.6
    of the skellycertify contract (step 7) tell when a check can exist, its level and its safety
    rules.
@@ -23,7 +23,8 @@ The rules of [`AGENTS.md`](../../../AGENTS.md#other-systems-only-through-certify
 6. A script outside the product code that names or guards for a system has the comment
    `script-purpose: <kind> ...` in one of its first 5 lines. Use one of these kinds:
    - `certify-check <name>`: the script serves this certify check. `<name>` is a check name as
-     `freemocap/certification.py` writes it, for example `<label>:usb3-trial`, not a filled-in name.
+     `specs/certify-checks.yaml` writes it, for example `<label>:usb3-trial`, or that name with each
+     placeholder filled in, for example `cuda@10de-2484-0:usb3-trial`.
    - `local-study (<what>)`: a measurement on your own system. Its result is a fact about your
      system only. Mark it not verified for each other system.
    - `tool (<what>)`: the script builds, formats or checks files. It tests no product behaviour.
@@ -32,4 +33,4 @@ The rules of [`AGENTS.md`](../../../AGENTS.md#other-systems-only-through-certify
    `tools/check_other_systems.py` refuses each other script that names or guards for a system.
 7. To add a check, follow the sections "5.5 How a package adds a check" and "5.6 When a check can
    exist, and its level" of `report-format.md` of the skellycertify repository. Then write the name
-   in `freemocap/certification.py`, in the same commit as the script or before it.
+   in `specs/certify-checks.yaml`, in the same commit as the script or before it.

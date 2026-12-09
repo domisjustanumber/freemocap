@@ -41,8 +41,8 @@ the root log or the log of a module.
 - **Decision.** What is decided, written so that a reader can apply it. An entry that supersedes an
   old entry links the heading that states each kept rule, and writes text only for a changed rule and
   for a kept rule that no heading states.
-- **Absorb at landing.** When the absorb documents state all the rules of the entry, absorb it in
-  the last commit of the group that writes it ([Rules](../.claude/skills/change-decision-log/SKILL.md#rules)).
+- **Absorb at landing.** The group that lands the entry writes each of its rules into an absorb
+  document and absorbs it in its last commit ([Rules](../.claude/skills/change-decision-log/SKILL.md#rules)).
 - **Reason.** Why. Each entry gives its own reasons.
 - **Consequences.** Optional. What becomes harder, what must change later and what the decision
   costs.

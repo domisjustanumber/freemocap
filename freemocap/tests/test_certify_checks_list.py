@@ -2,7 +2,8 @@
 
 The tests check these rules:
 
-- The key `certify_spec` of `kit.toml` in the repository root names the list. The list is one YAML file.
+- The key `certify_spec` of the table `[check_other_systems]` of `kit.toml` in the repository root names the list.
+  The list is one YAML file.
 - Its top-level key `checks` holds a block list of entries. Each entry has `name` (text) and `level` (a list of
   `quick`, `full` or both, with no repeat). An entry can also have `device_classes` (a list of text). The names are
   unique.
@@ -33,7 +34,7 @@ LEVELS = {"quick", "full"}
 
 def _entries() -> list[dict]:
     with (ROOT / "kit.toml").open("rb") as file:
-        spec = ROOT / tomllib.load(file)["certify_spec"]
+        spec = ROOT / tomllib.load(file)["check_other_systems"]["certify_spec"]
     data = yaml.safe_load(spec.read_text(encoding="utf-8"))
     assert isinstance(data, dict) and isinstance(data.get("checks"), list), "the top-level key `checks` holds a list"
     return data["checks"]

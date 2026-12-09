@@ -195,7 +195,7 @@ The pre-commit hook runs `tools/check_other_systems.py` on the files that the co
 system. It refuses a script outside the product code that names or guards for any system, unless
 one of its first 5 lines is the comment `script-purpose: <kind> ...`. The kinds are
 `certify-check <name>`, `local-study (<what>)`, `tool (<what>)` and `ci (<workflow>)` (see its
-docstring). `<name>` must be a check name of `freemocap/certification.py`. If the check is not
+docstring). `<name>` must match a check name of the list `specs/certify-checks.yaml`. If the check is not
 there, add it first (see the skill). The result of a `local-study` is a fact about the system of its
 author only. Mark it not verified for each other system.
 The refusal line of the tool says "see AGENTS.md, Project Rules". In this file, the rule is under

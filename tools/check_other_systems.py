@@ -13,9 +13,13 @@ the rule. It cannot see a proposal in chat; the rule and the skill ``verify-on-o
 cover that. It checks the whole repository, also when you run it from a subfolder. Each mode gives
 the same result on each system: no system is special.
 
-The constants ``EXEMPT_PATHS`` (the path prefixes of the product folders and the CI workflows),
-``CERTIFY_SPEC`` (the file that holds the check names), ``SELF_TEST`` (the name of the self-test) and
-``CERTIFY_CONTRACT`` (the document of the certify contract) set the values of the repository.
+The table ``[check_other_systems]`` of ``kit.toml`` in the repository root sets the values of the
+repository: ``exempt_paths`` (the path prefixes of the product folders and the CI workflows,
+``EXEMPT_PATHS``), ``certify_spec`` (the list of the check names of the repository, ``CERTIFY_SPEC``),
+``self_test`` (the name of the self-test, ``SELF_TEST``) and ``certify_contract`` (the document of
+the certify contract, ``CERTIFY_CONTRACT``). ``tools/kit_config.py`` reads the table: with a
+``kit.toml``, a missing table, an unknown key or a value of the wrong type stops the tool. With no
+``kit.toml``, the defaults below apply.
 
 - **Scope.** It checks only a script file (``SCRIPT_SUFFIXES``) outside ``EXEMPT_PATHS`` and
   outside a ``tests`` folder. The product code, its tests, the docs site and the CI workflows can
@@ -27,8 +31,8 @@ The constants ``EXEMPT_PATHS`` (the path prefixes of the product folders and the
 - **The purpose field.** A script with a signal must have, in one of its first ``MARKER_LINES``
   lines, a comment (``#`` or ``//``) ``script-purpose: <kind> ...``. ``KINDS`` are:
 
-  - ``certify-check <name>``: the script serves this certify check. ``<name>`` must be a check name
-    of ``CERTIFY_SPEC``. Else the check must be added to the spec first
+  - ``certify-check <name>``: the script serves this certify check. ``<name>`` must match a check
+    name of ``CERTIFY_SPEC``. Else the check must be added to the list first
     (``ADD_CHECK_FIRST``).
   - ``local-study (<what>)``: a measurement on the system of the author. Its result is a fact about
     that system only, and it is "not verified" for each other system.
@@ -39,11 +43,13 @@ The constants ``EXEMPT_PATHS`` (the path prefixes of the product folders and the
   Each other kind, an empty ``(...)`` and a missing spec are refused. A purpose field is checked
   also on a script with no signal. The old markers ``certify-check: <name>`` and
   ``other-systems: not applicable (<reason>)`` are not valid; the refusal line says so.
-- **Check names.** A check name is the whole text of a code span of the spec that matches
-  ``CHECK_NAME`` (a name, or parts joined by ``:``; a ``<word>`` placeholder counts as one
-  part), whose first part is in ``FIRST_PARTS`` and whose other parts are not in ``GENERIC``. So a
-  name matches in the form that the spec writes, for example ``posthoc:<label>``; a filled-in
-  name and a name form (``posthoc:<check>``) do not.
+- **Check names.** ``CERTIFY_SPEC`` is the list of check names of section 5.7 of the certify
+  contract, in its one YAML form: the top-level key ``checks:`` holds a block list, and each entry
+  has the key ``name`` with a plain or quoted scalar value. The tool reads only this form. Each other
+  form, an entry with no ``name``, and a name that is only one placeholder make the list not valid,
+  and each ``certify-check`` is refused. A placeholder is a lower-case word in ``<`` and ``>``. It
+  matches one or more characters of ``PLACEHOLDER_TEXT``. The name of the script must be the name of
+  the list, or match it: ``<label>:pair`` matches ``<label>:pair`` and ``cuda@10de-2484-0:pair``.
 - **Modes.** The default mode checks the files that the commit adds, with rename detection off: a
   moved or a replaced file is a new file. ``--all`` checks each tracked file.
 - It does not catch: an instruction in a shell script or in Markdown (it reads only the path of a
@@ -66,8 +72,17 @@ import subprocess
 import sys
 from pathlib import Path, PurePosixPath
 
-# The product folders and the CI workflows. They can name systems.
-EXEMPT_PATHS: tuple[str, ...] = ("freemocap/", "freemocap-ui/", "freemocap-docs/", "packages/", ".github/")
+from kit_config import kit_values
+
+
+KIT = kit_values(
+    Path(__file__).resolve().parents[1],
+    "check_other_systems",
+    {"exempt_paths": "list[str]", "certify_spec": "str", "self_test": "str", "certify_contract": "str"},
+)
+
+# The product folders and the CI workflows, from kit.toml. They can name systems.
+EXEMPT_PATHS: tuple[str, ...] = tuple(KIT.get("exempt_paths", [".github/"]))
 SCRIPT_SUFFIXES = frozenset(".py .sh .bash .zsh .command .ps1".split())
 SYSTEM_NAMES = {
     "win": "Windows",
@@ -84,18 +99,13 @@ KINDS = ("certify-check", "local-study", "tool", "ci")
 PURPOSE = re.compile(r"script-purpose:\s*(\S*)\s*(.*?)\s*$")
 TEXT = re.compile(r"\(\s*([^)\s][^)]*?)\s*\)")
 OLD_MARKER = re.compile(r"certify-check:|other-systems:")
-CERTIFY_SPEC: str = "freemocap/certification.py"  # The file that holds the check names, in code spans.
-SELF_TEST: str = "freemocap.certify"
-CERTIFY_CONTRACT: str = "report-format.md of the skellycertify repository"
-CODE_SPAN = re.compile(r"`([^`\n]+)`")
-_PART = r"(?:[A-Za-z0-9]|<[a-z]+>)(?:[A-Za-z0-9_.@-]|<[a-z]+>)*"
-CHECK_NAME = re.compile(rf"(?:<[a-z]+>|[a-z][a-z0-9-]*)(?::{_PART})*")
-# The check names of freemocap (`QUICK_CHECKS` and `FULL_CHECKS` of `freemocap/certification.py`), and `posthoc` of `posthoc:<label>`.
-FIRST_PARTS = frozenset(
-    "build-identity spawn-child bundle-imports data-folder posthoc-session realtime-session preview-payload"
-    " install-facts blender recording posthoc".split()
-)
-GENERIC = frozenset("<check> <name> <group> <condition>".split())  # a name form, not a check name
+CERTIFY_SPEC: str = KIT.get("certify_spec", "specs/certify-checks.yaml")  # The list of the check names.
+SELF_TEST: str = KIT.get("self_test", "the self-test of the project")
+CERTIFY_CONTRACT: str = KIT.get("certify_contract", "the certify contract")
+PLACEHOLDER = re.compile(r"<[a-z]+>")
+PLACEHOLDER_TEXT = "[A-Za-z0-9_.:@-]+"  # the alphabet of a check name, `:` included
+LIST_ITEM = re.compile(r"( *)- +([A-Za-z_][A-Za-z0-9_]*):(?: +(.*))?$")
+LIST_KEY = re.compile(r"( *)([A-Za-z_][A-Za-z0-9_]*):(?: +(.*))?$")
 GUARD = re.compile(
     r"(sys\.platform|platform\.system\(\))\s*"
     r"""(?:(==|!=|\.startswith\()\s*("[^"]*"|'[^']*')|((?:not\s+)?in)\s*([\(\[\{][^)\]\}]*))"""
@@ -150,16 +160,66 @@ def read_text(file: Path) -> str:
     return data.decode("utf-8-sig", errors="replace")
 
 
-def spec_names(root: Path) -> frozenset[str] | None:
-    """The check names of the certify spec, or None when the spec is missing."""
+def scalar(value: str | None) -> str | None:
+    """A plain or quoted YAML scalar on one line, or None for each other form."""
+    value = (value or "").strip()
+    quoted = re.fullmatch(r"""(["'])([^"']*)\1(?:\s+#.*)?""", value)
+    if quoted:
+        return quoted.group(2)
+    value = re.sub(r"\s+#.*$", "", value)
+    return value if value and value[0] not in "[{|>&*!\"'#%@`" else None
+
+
+def read_names(text: str) -> list[str]:
+    """The names of the entries of the top-level list ``checks:``. Raises ValueError for each other form."""
+    lines = [line.rstrip() for line in text.splitlines()]
+    start = next((i for i, line in enumerate(lines) if re.fullmatch(r"checks:(\s+#.*)?", line)), None)
+    if start is None:
+        raise ValueError("it has no top-level key 'checks:' with a block list")
+    entries: list[dict[str, str | None]] = []
+    indent = None
+    for line in lines[start + 1:]:
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        if not line.startswith(" ") and not line.startswith("-"):
+            break  # the next top-level key
+        item, key = LIST_ITEM.fullmatch(line), LIST_KEY.fullmatch(line)
+        if item and (indent is None or len(item.group(1)) == indent - 2):
+            indent = len(item.group(1)) + 2
+            entries.append({item.group(2): item.group(3)})
+        elif key and entries and len(key.group(1)) == indent:
+            entries[-1][key.group(2)] = key.group(3)
+        elif not entries or indent is None or len(line) - len(line.lstrip()) <= indent - 2:
+            raise ValueError(f"the line {line.strip()!r} is not in the form of the list")
+    if not entries:
+        raise ValueError("its list 'checks:' has no entry")
+    names = []
+    for number, entry in enumerate(entries, 1):
+        name = scalar(entry.get("name"))
+        if name is None:
+            raise ValueError(f"its entry {number} has no scalar 'name'")
+        if PLACEHOLDER.fullmatch(name):
+            raise ValueError(f"its name {name!r} is only a placeholder")
+        names.append(name)
+    return names
+
+
+def spec_names(root: Path) -> frozenset[str] | str:
+    """The check names of the list, or why the list is not valid."""
     spec = root / CERTIFY_SPEC
     if not spec.is_file():
-        return None
-    return frozenset(
-        span
-        for span in CODE_SPAN.findall(read_text(spec))
-        if CHECK_NAME.fullmatch(span) and span.split(":")[0] in FIRST_PARTS and not GENERIC & set(span.split(":")[1:])
-    )
+        return "the file is missing"
+    try:
+        return frozenset(read_names(read_text(spec)))
+    except ValueError as error:
+        return str(error)
+
+
+def matches(name: str, names: frozenset[str]) -> bool:
+    """True when the name is a name of the list, or fills in its placeholders."""
+    def pattern(listed: str) -> str:
+        return PLACEHOLDER_TEXT.join(re.escape(part) for part in PLACEHOLDER.split(listed))
+    return name in names or any(re.fullmatch(pattern(listed), name) for listed in names)
 
 
 def signal_of(rel: str, text: str) -> str | None:
@@ -174,15 +234,15 @@ def signal_of(rel: str, text: str) -> str | None:
     return None
 
 
-def purpose_error(kind: str, rest: str, root: Path, names: frozenset[str] | None) -> tuple[str, str] | None:
+def purpose_error(kind: str, rest: str, root: Path, names: frozenset[str] | str) -> tuple[str, str] | None:
     """Why the purpose field is not valid, and what to do, or None."""
     if kind not in KINDS:
         return f"its script-purpose kind {kind!r} is not one of {', '.join(KINDS)}", PURPOSE_ADVICE
     if kind == "certify-check":
         name = rest.split()[0] if rest else ""
-        if names is not None and name in names:
+        if isinstance(names, frozenset) and name and matches(name, names):
             return None
-        where = CERTIFY_SPEC if names is not None else f"{CERTIFY_SPEC} (the file is missing)"
+        where = CERTIFY_SPEC if isinstance(names, frozenset) else f"{CERTIFY_SPEC} ({names})"
         return f"its certify-check name {name!r} is not a check name of {where}", ADD_CHECK_FIRST
     text = TEXT.fullmatch(rest)
     if not text:
@@ -193,7 +253,7 @@ def purpose_error(kind: str, rest: str, root: Path, names: frozenset[str] | None
     return None
 
 
-def reason_of(rel: str, root: Path, names: frozenset[str] | None) -> tuple[str, str] | None:
+def reason_of(rel: str, root: Path, names: frozenset[str] | str) -> tuple[str, str] | None:
     """Why the script is refused and what to do, or None."""
     file = root / rel
     if not in_scope(rel) or not file.is_file():

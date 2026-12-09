@@ -11,9 +11,14 @@
 #   digits `1`).
 # - `ignored`: the paths of the call `ls-files --others --ignored`.
 # - `repo`: the keys of `[repo]` that replace or add to the keys of the table `[repo]` below.
-# - `rule = false`: no valid rule file.
-# - `expected`: the expected `tree_modified`.
-version = 2
+# - `rule = false`: the commit holds a valid rule file, and the tree has no valid rule file.
+# - `rule = "not-in-commit"`: the commit has no rule file.
+# - `expected`: the expected `tree_modified`, `true` or `false`. `"no-rule"`: `tree_modified` is `null`, with the
+#   word `no-rule`.
+#
+# The meaning of `true`, `false` and `null` is that of section 3.2 of `report-format.md`, the certify report format. A case
+# that changes that meaning needs a change of that section first. A case that only adds a path pattern does not.
+version = 3
 
 [repo]
 version = 1
@@ -326,12 +331,28 @@ repo = { code = ["docs/*.json"], ignored_in_code = ["docs/*.json"] }
 expected = true
 
 [[case]]
-name = "no-rule"
+name = "generated-version-file"
+ignored = ["pkg/_version.py"]
+repo = { ignored_in_code = ["pkg/_version.py"] }
+expected = false
+
+[[case]]
+name = "generated-version-file"
+ignored = ["pkg/_version.py"]
+expected = true
+
+[[case]]
+name = "rule-file-gone-from-tree"
 changes = [{ status = "M", path = "docs/guide.md", numstat = "1\t0" }]
 rule = false
 expected = true
 
 [[case]]
-name = "no-rule"
+name = "rule-file-gone-from-tree"
 rule = false
 expected = true
+
+[[case]]
+name = "no-rule"
+rule = "not-in-commit"
+expected = "no-rule"

@@ -1,4 +1,4 @@
-"""freemocap's own certify checks (skellycertify report format 1.10.0; ep-certification-integration.md, "freemocap's own
+"""freemocap's own certify checks (skellycertify report format 1.11.0; ep-certification-integration.md, "freemocap's own
 checks"): only what freemocap owns. No check uses a camera. Only `posthoc-session` and `realtime-session` load models,
 on the EP that the app selects by default, and they run on skellytracker's test frames (`certify_frames`), downloading
 none.
@@ -15,8 +15,9 @@ checks in this order within `QUICK_BUDGET_SECONDS`: `build-identity`, `spawn-chi
 `posthoc-session`, `realtime-session`, `preview-payload`, `install-facts` and `blender`. The list of all check names with
 their levels is `specs/certify-checks.yaml` (skellycertify ADR-J96E, ADR-DDP1).
 
-`build-identity` reads the version, the commit and the tree state of the build (`package`). It passes when each is
-valid. Else it is `record-only` with the first evidence reason. `spawn-child` starts a `spawn` child that imports the
+`build-identity` reads the version, the commit and the tree state of the build (`package`), with `tree_check`,
+`tree_rule` and `dependencies` (format 1.11.0, 3.2). It passes when each is valid. Else it is `record-only` with the
+first evidence reason, also `tree-not-checked` or `dependency-modified` (format 7.1 statement 3). `spawn-child` starts a `spawn` child that imports the
 modules of the bundle (`BUNDLE_MODULES`). `bundle-imports` gives the result of these imports (`import-failed`) and
 whether each module came from the bundle. `data-folder` writes and reads a probe file in the data folder, at both
 levels. `install-facts` is `record-only`: it records facts of the install folder and of the paths. At `quick`,
@@ -92,9 +93,12 @@ freemocap's reason codes (report format 5.4), besides the common ones (`models-m
 The hand-in list, with the shapes of skellytracker's (`pending_reports`, `read_report`, `mark_reports`): `certify()`
 keeps each report with a check that ended `pass` or `fail` in `<base data folder>/certify/reports/<id>.json`, and its
 hand-in state in `<base data folder>/certify/hand-in.json`. A new quick report deletes each older report of a pass that
-it repeats, when the person did not hand that report in. `package.commit` and `package.tree_modified` come from
-`report_file.source_read()`: the values that CI wrote, else git's in a source checkout under the shared tree rule
-(ADR-NAN5), with `details.tree_rule` and `details.tree_read`. Until the commit of a freemocap build is on a pushed branch of
+it repeats, when the person did not hand that report in. `package.commit`, `package.tree_modified` and
+`package.tree_rule` (the sha256 of the rule file of the commit) come from `report_file.source_read()`: the values that CI
+wrote (`tree_check` `build-file`), else git's in a source checkout under the shared tree rule (`git`; ADR-NAN5), with
+`details.tree_read`. An installed or frozen build has no check at run time yet (`none`). `package.dependencies` has one
+item for each sibling whose code the run loads (`report_file.SIBLINGS`, and at `full` the Blender add-on): git under
+the tree rule of the sibling when it is an editable checkout, else no commit and `tree_check` `none`. Until the commit of a freemocap build is on a pushed branch of
 freemocap's public repository (report format 9), the reviewer treats its module as a record only (`commit-not-public`).
 """
 import importlib
@@ -118,7 +122,7 @@ import freemocap
 
 logger = logging.getLogger(__name__)
 
-SCHEMA = "skellycertify.report/1.10.0"  # `summary`: the `component` items, and at `full` the `benchmark` items
+SCHEMA = "skellycertify.report/1.11.0"  # `summary`: the `component` items, and at `full` the `benchmark` items
 SCHEMA_PREFIX = "skellycertify.report/1."
 REPORT_STATES = ("pending", "opened", "covered")  # as skellytracker's: `opened` = issue form opened, `covered` = an issue holds it
 REPORT_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$")  # a safe file name only; ids are v4 UUIDs, never parsed
@@ -930,16 +934,25 @@ def remove_benchmark_data(downloaded: bool, test_media_dir) -> list[dict]:
     return rows
 
 
-def _identity() -> tuple[dict, list[str], dict]:
-    """`package`, the reasons it gives and `details` with `tree_rule` and `tree_read` (ADR-NAN5; the format has no
-    `package.tree_rule` yet)."""
+def _identity(full: bool = False) -> tuple[dict, list[str], dict]:
+    """`package` with `tree_check`, `tree_rule` and `dependencies` (format 1.11.0, 3.2), the reasons it gives
+    (format 7.1 statement 3) and `details` with `tree_read` (ADR-NAN5). `full`: the run is at the level full, so the
+    Blender add-on is a dependency too."""
     from freemocap.system.certify import report_file
     commit, modified, tree_rule, tree_read = report_file.source_read()
-    package = {"name": "freemocap", "version": freemocap.__version__, "commit": commit, "tree_modified": modified}
-    reasons = [code for code, bad in (("no-version", not SEMVER.match(str(package["version"]))),
-                                      ("no-commit", not COMMIT.match(str(package["commit"]))),
-                                      ("modified-tree", modified is not False)) if bad]
-    return package, reasons, {"tree_rule": tree_rule, "tree_read": tree_read}
+    check = report_file.tree_check(modified, tree_read)
+    dependencies = [dict(item) for item in report_file.dependencies(
+        report_file.FULL_SIBLINGS if full else report_file.SIBLINGS)]
+    package = {"name": "freemocap", "version": freemocap.__version__, "commit": commit, "tree_modified": modified,
+               "tree_check": check, "tree_rule": tree_rule, "dependencies": dependencies}
+    reasons = [code for code, bad in (
+        ("no-version", not SEMVER.match(str(package["version"]))),
+        ("no-commit", not COMMIT.match(str(package["commit"]))),
+        ("modified-tree", modified is not False),
+        ("tree-not-checked", modified is False and check not in report_file.PROVED),
+        ("dependency-modified", any(item["tree_modified"] is not False or item["tree_check"] not in report_file.PROVED
+                                    for item in dependencies))) if bad]
+    return package, reasons, {"tree_read": tree_read}
 
 
 def _host() -> dict:
@@ -1021,7 +1034,7 @@ def certify(level: str, progress=None, cancel=None, *, ui_remote: bool | None = 
     _check_level(level)
     begun = time.monotonic()
     created = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-    package, reasons, details = _identity()
+    package, reasons, details = _identity(level == "full")
     pairs = _pairs() if level == "full" else []
     by_name = {f"posthoc:{label}": (label, key, device_key, module) for label, key, device_key, module in pairs}
     names = QUICK_CHECKS if level == "quick" else _full_names(pairs)

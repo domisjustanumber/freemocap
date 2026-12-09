@@ -124,7 +124,9 @@ def _full_rows(message: dict, items: tuple[CertificationItem, ...]) -> tuple[Cer
     rows = []
     for name, checks in groups.items():
         results = [check.get("result") for check in checks]
-        rollup = next((check.get("result") for check in checks if check["name"] == name), None)
+        # the roll-up check of a pair: `<label>:pair` from report format 1.11.0, `<label>` before (skellycertify ADR-J96E)
+        source = next((check for check in checks if check["name"] in (name, f"{name}:pair")), None)
+        rollup = source and source.get("result")
         pair = package == "skellytracker" or name.startswith("posthoc:")
         label = name.split(":")[-1]
         key, device_key = (label.split("@")[0], None) if pair else (None, None)
@@ -140,7 +142,7 @@ def _full_rows(message: dict, items: tuple[CertificationItem, ...]) -> tuple[Cer
         result = rollup or next((result for result in ("fail", "pass", "record-only", "not-run") if result in counted), None)
         if any(check.get("crashed") for check in checks):  # a crashed timing check fails its row, not its pair (owner: TBC)
             result = "fail"
-        source = next((check for check in checks if check["name"] == name), None)             or next((check for check in checks if check.get("result") == result), {})
+        source = source or next((check for check in checks if check.get("result") == result), {})
         rows.append(CertificationRunRow(name=name, package=package, execution_provider=key, device_key=device_key,
                                         state=state, result=result if state == "done" else None,
                                         reason=source.get("reason") if state == "done" and result == "not-run" else None))
@@ -175,8 +177,10 @@ def _counted(message: dict) -> tuple[int, int]:
 
 
 def _report_result(report: dict) -> tuple[str, str | None]:
-    """The EP check's result and reason: the one check whose name has no `:` (decision 9's reader rule)."""
-    row = next((row for row in report.get("checks", ()) if ":" not in str(row.get("name"))), None)
+    """The EP check's result and reason: the one check whose name has no `:` (decision 9's reader rule), or from report
+    format 1.11.0 the one whose name ends with `:pair` (skellycertify ADR-J96E)."""
+    row = next((row for row in report.get("checks", ()) if ":" not in str(row.get("name"))
+                or str(row.get("name")).endswith(":pair")), None)
     if row is None:
         reasons = (report.get("evidence") or {}).get("reasons") or [None]
         return "not-run", reasons[0]

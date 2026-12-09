@@ -127,6 +127,15 @@ def test_a_failed_check_reports_skellytrackers_reason(manager):
     assert (manager.last_result.result, manager.last_result.reason) == ("fail", "probe-l3-failed")
 
 
+@pytest.mark.parametrize("name", [LABEL, f"{LABEL}:pair"])
+def test_the_result_of_a_pair_comes_from_its_roll_up_check_by_the_old_and_the_new_name(name):
+    """The roll-up check of a pair is `<label>` before report format 1.11.0 and `<label>:pair` from 1.11.0
+    (skellycertify ADR-J96E). The other checks of the pair do not give the result."""
+    report = {"checks": [{"name": f"{LABEL}:probe", "result": "pass", "reason": None},
+                         {"name": name, "result": "fail", "reason": "video-failed"}]}
+    assert quick_check._report_result(report) == ("fail", "video-failed")
+
+
 def test_cancel_stops_the_check_and_its_report_says_cancelled(manager):
     _start(manager, certify_until_cancelled)
     deadline = time.monotonic() + 60

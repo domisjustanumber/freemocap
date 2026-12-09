@@ -159,6 +159,10 @@ records.
   tested in a frozen build. A frozen build from editable sibling installs does not start (skellycam and skellylogs
   are not visible to PyInstaller); this blocks release builds
   ([ADR-NAN5](entries/NAN5-build-identity-by-the-shared-tree-rule.md)).
+- **The tree check of an installed build** ([ADR-TV0V](entries/TV0V-modified-code-standard-of-format-1-11-0-in-freemocap.md)).
+  Part 4 of skellycertify ADR-BDJ3 is not built: `tree_check` `record` (the files of a wheel against its `RECORD`) and
+  `manifest` (the files of a frozen bundle against a hash manifest of the build), for freemocap and its siblings. Until
+  then an installed or frozen build is a record only (`tree-not-checked`, `dependency-modified`).
 - **Linux and macOS.** No run. Not covered: the `select` branch of the realtime stop, `coreml` in the full benchmark
   pairs, a `coreml` pair failure after a crash. Linux runs the check with the `fork` start method until the
   `ManagedProcess` of skellycam takes a context. [NV] on Linux and macOS: the git read of a checkout, the kill of

@@ -1,4 +1,4 @@
-"""The certify report file: one Markdown file that merges module reports (skellycertify report format 1.10.0, section 4).
+"""The certify report file: one Markdown file that merges module reports (skellycertify report format 1.11.0, section 4).
 
 `build_report_file()` is pure: the same module reports, note and app block give the same bytes, so the file the
 person views is the file that is sent. It refuses a file that breaks privacy rules 1 to 11 of section 6, the rules
@@ -7,18 +7,20 @@ applies rules 12 and 13 to the person's note before the file is built, and `clea
 whatever note reaches `build_report_file()`. At hand-in, `build_shareable_report_file()` leaves out each module report
 that these checks refuse alone and builds the file from the others (ADR-4ZPY).
 
-The file declares 1.10.0, the format of its layout. Each module report keeps its own schema id: a module of an older
+The file declares 1.11.0, the format of its layout (1.11.0 has the layout of 1.10.0). Each module report keeps its own schema id: a module of an older
 1.x report (one kept from an earlier version of a package) is a module the reader of major version 1 accepts (spec 8),
 and the JSON block holds each report as its package wrote it.
 """
 
 import getpass
+import importlib.metadata
 import json
 import re
 import socket
 import sys
 import textwrap
 import unicodedata
+from concurrent.futures import ThreadPoolExecutor
 from functools import cache
 from pathlib import Path
 
@@ -26,9 +28,14 @@ import freemocap
 from freemocap.build_info import BUILD_GIT_SHA, BUILD_TREE_MODIFIED
 from freemocap.system.certify import source_tree
 
-SCHEMA = "skellycertify.report/1.10.0"  # the file declares the format of its Markdown layout (spec 4.1, 4.2)
+SCHEMA = "skellycertify.report/1.11.0"  # the file declares the format of its Markdown layout (spec 4.1, 4.2)
 NOTE_MAX_CHARS = 2000
 COMMIT = re.compile(r"^[0-9a-f]{40}$")
+# The siblings whose code a certify run of freemocap loads (report format 1.11.0, 3.2 `dependencies`); the Blender
+# add-on runs in Blender only for the export of the level full. freemocap-stream is in this repository.
+SIBLINGS = ("skellycam", "skellyforge", "skellylogs", "skellytracker")
+FULL_SIBLINGS = (*SIBLINGS, "freemocap_blender_addon")
+PROVED = ("git", "record", "manifest")  # the values of `tree_check` that prove a `false` in this run (format 7.1)
 CREATED_UTC = re.compile(r"^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})Z$")
 
 # Privacy rules 1 to 11 (report-format.md section 6), as skellycertify relay/src/privacy.js checks them.
@@ -85,6 +92,43 @@ def source_read() -> tuple[str | None, bool | None, str | None, str]:
     if getattr(sys, "frozen", False) or not (root / ".git").exists():
         return None, None, None, "build-file"
     return source_tree.read(root)
+
+
+def tree_check(modified: bool | None, tree_read: str) -> str:
+    """`package.tree_check` (report format 1.11.0, 3.2): `git` for a read under the tree rule, `build-file` for a value
+    that only the build wrote, else `none`. An installed or frozen build has no check at run time yet."""
+    if tree_read == "git":
+        return "git"
+    return "build-file" if tree_read == "build-file" and modified is not None else "none"
+
+
+def _dependency(name: str) -> dict:
+    """One item of `package.dependencies`: git under the tree rule of the sibling when it is an editable checkout, else
+    no commit and no check."""
+    item = {"name": name, "version": None, "commit": None, "tree_modified": None, "tree_check": "none"}
+    try:
+        distribution = importlib.metadata.distribution(name)
+        item["version"] = distribution.version
+        direct = json.loads(distribution.read_text("direct_url.json") or "{}")
+    except (importlib.metadata.PackageNotFoundError, ValueError):
+        return item
+    if getattr(sys, "frozen", False) or not (direct.get("dir_info") or {}).get("editable") \
+            or not str(direct.get("url", "")).startswith("file:"):
+        return item
+    try:
+        root = Path.from_uri(direct["url"])
+    except ValueError:
+        return item
+    item["commit"], item["tree_modified"], _, tree_read = source_tree.read(root)
+    item["tree_check"] = tree_check(item["tree_modified"], tree_read)
+    return item
+
+
+@cache
+def dependencies(names: tuple[str, ...] = SIBLINGS) -> list[dict]:
+    """`package.dependencies` of freemocap: one item for each sibling, read at the same time. Read once."""
+    with ThreadPoolExecutor(max_workers=len(names)) as pool:
+        return list(pool.map(_dependency, names))
 
 
 def source_identity() -> tuple[str | None, bool | None]:

@@ -86,7 +86,7 @@ def interrupted_report(record: dict, exit_code: int | None = None) -> tuple[dict
     media = certification.interrupted_media(checks) if name == "freemocap" else []
     details = None
     if name == "freemocap":
-        package, reasons, details = certification._identity()
+        package, reasons, details = certification._identity(record.get("level") == "full")
     else:  # the package's own commit and tree state are not in its progress
         package, reasons = ({"name": name, "version": version_set().get(name), "commit": None, "tree_modified": None},
                             ["no-commit", "modified-tree"])

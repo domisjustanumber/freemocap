@@ -1,12 +1,15 @@
 """Git in a source checkout and the shared tree rule of certify (`certify-tree-rule.toml`).
 
-`read(root)` gives `(commit, tree_modified, tree_rule, tree_read)` of the source root `root`. It runs four read-only
-git calls with one deadline of `DEADLINE_S`. At the deadline it kills the process tree of the call. It never raises
-because of git. Only the commit, one boolean, the rule version and one word leave it: no path, file name or git text.
+`read(root)` gives `(commit, tree_modified, tree_rule, tree_read)` of the source root `root`. It runs up to six
+read-only git calls with one deadline of `DEADLINE_S`. At the deadline it kills the process tree of the call. It never
+raises because of git. Only the commit, one boolean, the sha256 of the rule file as committed and one word leave it: no
+path, file name or git text. A commit with no rule file gives `tree_modified` None with the word `no-rule`; a commit
+that holds a rule file and a tree that lost it give True (skellycertify ADR-BDJ3, report format 1.11.0, 3.2).
 `judge` is the rule. It is pure: the shared cases of `certify-tree-rule-cases.toml` test it.
 """
 
 import contextlib
+import hashlib
 import os
 import re
 import subprocess
@@ -73,7 +76,7 @@ def _kill_tree(process) -> None:
         process.wait(KILL_WAIT_S)
 
 
-def _call(root: Path, args: list[str], deadline: float) -> str:
+def _call(root: Path, args: list[str], deadline: float, raw: bool = False) -> str | bytes:
     left = deadline - CLOCK()
     if left <= 0:
         raise _NoAnswer("git-timed-out")
@@ -95,7 +98,8 @@ def _call(root: Path, args: list[str], deadline: float) -> str:
         if code != 0:
             raise _NoAnswer("git-failed")
         out.seek(0)
-        return out.read().decode("utf-8", errors="replace")
+        data = out.read()
+        return data if raw else data.decode("utf-8", errors="replace")
     finally:
         with contextlib.suppress(OSError):
             out.close()
@@ -109,9 +113,17 @@ def _strings(table: dict, key: str) -> bool:
 def load_rule(root: Path) -> dict | None:
     """The rule file of `root`, or None when it is missing, does not parse or has another form."""
     try:
-        data = tomllib.loads((Path(root) / RULE_FILE).read_text(encoding="utf-8"))
+        return parse_rule((Path(root) / RULE_FILE).read_bytes())
+    except OSError:
+        return None
+
+
+def parse_rule(text: bytes) -> dict | None:
+    """The rule of the bytes of a rule file, or None when they do not parse or have another form."""
+    try:
+        data = tomllib.loads(text.decode("utf-8"))
         shared, repo = data["shared"], data["repo"]
-    except (OSError, ValueError, KeyError, TypeError):
+    except (ValueError, KeyError, TypeError):
         return None
     for table, keys in ((shared, ("allowed", "ignored_in_code")), (repo, ("code_roots", "allowed", "ignored_in_code"))):
         if not isinstance(table, dict) or type(table.get("version")) is not int or table["version"] < 1 \
@@ -175,16 +187,23 @@ def judge(listing: str, changes: str, ignored: str, rule: dict | None) -> bool:
 
 def read(root: Path) -> tuple[str | None, bool | None, str | None, str]:
     """(commit, tree_modified, tree_rule, tree_read) of the source root `root`. Call 1 must give an empty prefix: a
-    root inside another repository gives `not-top`, never the commit of the other repository."""
+    root inside another repository gives `not-top`, never the commit of the other repository. `tree_rule` is the
+    sha256 of the rule file of the commit, or None when that file is not a valid rule."""
     deadline = CLOCK() + DEADLINE_S
     try:
         lines = _call(root, calls([])[0], deadline).splitlines()
         if len(lines) != 2 or lines[0] or not COMMIT.fullmatch(lines[1]):
             return None, None, None, "not-top"
-        commit, rule = lines[1], load_rule(root)
+        commit = lines[1]
+        entry = _call(root, ["ls-tree", "-z", "HEAD", "--", RULE_FILE], deadline).split("\t", 1)[0].split(" ")
+        if len(entry) != 3 or entry[1] != "blob":
+            return commit, None, None, "no-rule"  # the commit has no rule file: no proof of a change
+        committed = _call(root, ["cat-file", "blob", entry[2]], deadline, raw=True)
+        tree_rule = hashlib.sha256(committed).hexdigest() if parse_rule(committed) else None
+        rule = load_rule(root)
         if rule is None:
-            return commit, True, None, "git"
+            return commit, True, tree_rule, "git"
         listing, changes, ignored = (_call(root, args, deadline) for args in calls(rule["repo"]["code_roots"])[1:])
-        return commit, judge(listing, changes, ignored, rule), f"{rule['shared']['version']}.{rule['repo']['version']}", "git"
+        return commit, judge(listing, changes, ignored, rule), tree_rule, "git"
     except _NoAnswer as answer:
         return None, None, None, answer.args[0]

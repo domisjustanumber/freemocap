@@ -357,7 +357,8 @@
   --color-text-help: #909596;
 
   /* A row whose governing switch is off: still real, still readable.
-     Measured >= 4.5:1 on all three surfaces. */
+     Measured >= 4.5:1 on the three surface rungs (ground, raised, control),
+     but only 3.58:1 on --color-bg-tertiary: use --color-text-muted there. */
   --color-text-inactive: #909596;
 
   /* ========================================

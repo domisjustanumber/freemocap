@@ -48,6 +48,11 @@ When skellycam changes its pin, change the pin of freemocap-ui in the same perio
 Change a related package only when the new Electron needs it.
 Check the changes of each Electron major version from the old pin to the new pin.
 
+Dim a control that still works with a text colour of at least 4.5:1 on its background.
+Do not dim it with `opacity`.
+On `--color-bg-tertiary`, use `--color-text-muted`
+([ADR-TCW5](decisions/entries/TCW5-dim-a-working-control-by-colour-not-opacity.md)).
+
 `npm run test:harness` compares each screen with the baseline set of its own system in `e2e/visual-baselines/`.
 A file is named `<name>-<platform>.png`.
 Do not use one set for two systems, because the text renders differently on each OS.

@@ -32,6 +32,8 @@
     "rtmPoseConfidenceThreshold": 0.5,
     "rtmPosePipeline": "default",
     "executionProvider": null,
+    "executionDevice": null,
+    "logPipelineTimes": false,
     "mediapipeNumHands": 2,
     "calibrationTomlPath": "/recordings/baseline/calibration.toml",
     "triangulationConfig": {

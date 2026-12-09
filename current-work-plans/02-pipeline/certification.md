@@ -288,15 +288,22 @@ In this section, a check is an EP pair quick check, the start check or the full 
 
 - **One gate.** The app has two locks: the lock of the start check and the lock of the full benchmark. One gate
   (`appLocked`) covers the two locks. It covers the `inert` layer, the keyboard shortcuts and the actions of the
-  Electron menu. During each lock, the menu actions are locked. During each lock, the server connection panel and the
-  log terminal stay usable ([ADR-X7JD](../../decisions/entries/X7JD-menu-actions-locked-during-the-certification-locks.md)).
+  Electron menu. During each lock, the whole app is locked: the server connection panel, the log terminal and the menu
+  actions too. Only the certification dialog stays usable
+  ([ADR-X7JD](../../decisions/entries/X7JD-menu-actions-locked-during-the-certification-locks.md)).
 - **Start check.** While the start check is required, the dialog opens in a required mode with no cross, no Close
-  and no Escape. The rest of the app is `inert` and dimmed, the expand button of the collapsed sidebar included. The
-  server connection panel and the log terminal are not in the rest of the app. The server refuses each camera and
-  pipeline start (item 3). The lock comes from the current `certification.start_required` of the server, never from
-  client history.
+  and no Escape. The rest of the app is `inert` and dimmed, the expand button of the collapsed sidebar, the server
+  connection panel and the log terminal included. The server refuses each camera and pipeline start (item 3). The
+  lock comes from the current `certification.start_required` of the server, never from client history.
 - **Full benchmark.** The app is locked during the run, as during the start check. "Cancel check" stays usable, and a
   cancel unlocks the app at once.
+- **What the dialog shows during a lock.** The certification dialog must show all that the user needs during a
+  check, in a minimal way: an animation while the check runs, and the states "hung", "failed" and "server crashed".
+  The animation must freeze when the check hangs
+  ([ADR-X7JD](../../decisions/entries/X7JD-menu-actions-locked-during-the-certification-locks.md)).
+- **The way out.** When a check fails or hangs, the user can close the app. The close of the app must stop the server
+  ([App close and exit notice](#app-close-and-exit-notice) item 1). The user then starts the app again and tries
+  again ([ADR-X7JD](../../decisions/entries/X7JD-menu-actions-locked-during-the-certification-locks.md)).
 
 ## Camera safety
 
@@ -632,7 +639,8 @@ Origin: [ADR-NG3E](../../decisions/entries/NG3E-user-facing-wording-of-certifica
 9. **Layout.** Buttons must look like buttons, not only text. The dialog must not jump while the checks run. It has a
    clear table of the checks with their status and a moving icon that shows that the work goes on. The gap between
    the table and the start button and the gap between "Start now" and the share heading are small. The reports do
-   not show in the dialog until the checks are complete.
+   not show in the dialog until the checks are complete. [The locks](#the-locks) states what the dialog must show
+   during a lock.
 10. **Close and Continue.** The bottom button "Close" changes to "Continue" when the start check is complete.
 11. **View report.** "View report" opens the report in a second pop-up, not in the first dialog. The pop-up reads the
     file as Markdown: the summary for a person at the top, the JSON below it. The Markdown reader is in-house

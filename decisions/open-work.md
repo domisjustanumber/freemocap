@@ -80,14 +80,19 @@ records.
 
 ### Not built
 
-- **The connection panel and the log terminal during a lock**
-  ([ADR-X7JD](entries/X7JD-menu-actions-locked-during-the-certification-locks.md)). The rule: they stay usable during
-  the lock of the start check and of the full benchmark
-  ([The locks](../current-work-plans/02-pipeline/certification.md#the-locks)). The UI does not do this. In
-  `freemocap-ui/src/app/AppContent.tsx`, the `inert` layer of `appLocked` holds the whole layout, the connection
-  panel and the log terminal included. In `freemocap-ui/src/components/certification/CertificationDialog.tsx`, the
-  `block` layer of the required dialog takes each pointer event over the whole window. The lock of the menu actions
-  is built.
+- **What the dialog shows during a lock**
+  ([ADR-X7JD](entries/X7JD-menu-actions-locked-during-the-certification-locks.md),
+  [The locks](../current-work-plans/02-pipeline/certification.md#the-locks)). The lock of the whole app and the
+  state "failed" are built. Not done:
+  - the animation does not freeze when the check hangs. The running icon (`.loader-icon`) turns by a CSS loop of its
+    own, not by the progress of the check;
+  - no state "hung". The server and the UI do not find a check that makes no progress. `CertificationRun` has no
+    time of the last progress. A hung check shows "Running" with a turning icon until the user closes the app;
+  - no state "server crashed". When the WebSocket drops, `serverDisconnected` sets `certification` to null. The lock
+    then ends, the dialog gets its cross, Close and Escape again, and its rows read "Not run in this session". No
+    text says that the server stopped;
+  - the close of the app stops only a server that the app launched. A start of the app connects to a server that
+    still answers on the port, also to a hung one.
 - **Zero-copy frames (after the 2.0.0 release; owner, 2026-12-02: freemocap must not copy frames at all).** Each
   processed group frame costs 3 payload copies for each camera: the camera node, the skeleton inference node and the
   preview each call `read()` of `FrameRingReader`, which copies. The aggregator makes 1 or 2

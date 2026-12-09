@@ -1,6 +1,10 @@
 # 5ZRX — The full benchmark: the offer, the consent step, the lock and the clean-up
 
-**Status:** accepted, 2026-11-21 (owner; migrated from the
+**Status:** absorbed into
+[current-work-plans/02-pipeline/certification.md#full-benchmark](../../current-work-plans/02-pipeline/certification.md#full-benchmark),
+[current-work-plans/02-pipeline/certification.md#the-locks](../../current-work-plans/02-pipeline/certification.md#the-locks),
+2026-12-09 (owner decided the lock, [ADR-X7JD](X7JD-menu-actions-locked-during-the-certification-locks.md); PR:
+pending). It was accepted on 2026-11-21 (owner; migrated from the
 [certification checkpoint](../../current-work-plans/02-pipeline/ep-certification-integration.md), the fifth
 grilling, Q62, Q64, Q72 and Q79).
 

@@ -37,10 +37,7 @@ task. Delete an item when its work is done. The PR that closes an item records t
 ## Certification
 
 The [certification spec](../current-work-plans/02-pipeline/certification.md) states the certification rules in force
-([ADR-M8EC](entries/M8EC-certification-spec-is-a-normative-document.md)).
-[ADR-YZC3](entries/YZC3-start-check-required-run-and-lock.md) and
-[ADR-5ZRX](entries/5ZRX-full-benchmark-offer-consent-lock-and-clean-up.md) stay accepted until the owner decides the
-lock of the start check (below). The
+([ADR-M8EC](entries/M8EC-certification-spec-is-a-normative-document.md)). The
 [checkpoint](../current-work-plans/02-pipeline/ep-certification-integration.md) holds the history and the build
 records.
 
@@ -68,14 +65,6 @@ records.
   Before, it was `record-only` with `not-found`. The owner must confirm it.
 - **The time of a combined file.** The file takes the earliest `created_utc`. For reports of several runs, the owner
   or the skellycertify spec decides.
-- **The lock of the start check.** Decision 14 of the owner keeps the server connection panel, the log terminal
-  and the Electron menu usable during the lock. Two later changes of the coordinator are not confirmed: the
-  full-window layer of the required dialog takes each pointer event, also over the connection panel and the log
-  terminal; and the renderer ignores the Electron menu actions while `appLocked`. The owner must choose
-  ([ADR-YZC3](entries/YZC3-start-check-required-run-and-lock.md) item 5). The entries also conflict:
-  [ADR-5ZRX](entries/5ZRX-full-benchmark-offer-consent-lock-and-clean-up.md) item 5 makes the lock of the full
-  benchmark the same as the lock of the start check, with one gate that covers the menu actions. The spec marks it
-  "Not decided" ([The locks](../current-work-plans/02-pipeline/certification.md#the-locks)).
 - **Duties from the overlap list of skellycam**, accepted by the coordinator only: ask for the macOS camera
   permission before the run; show "Camera <name>: wedged, please replug" from a `cleanup` row `release:<camera>`.
   Neither is built. An open camera group refuses the check ([ADR-7RFY](entries/7RFY-skellycam-checkout-and-its-certify-in-the-start-check.md)).
@@ -91,6 +80,14 @@ records.
 
 ### Not built
 
+- **The connection panel and the log terminal during a lock**
+  ([ADR-X7JD](entries/X7JD-menu-actions-locked-during-the-certification-locks.md)). The rule: they stay usable during
+  the lock of the start check and of the full benchmark
+  ([The locks](../current-work-plans/02-pipeline/certification.md#the-locks)). The UI does not do this. In
+  `freemocap-ui/src/app/AppContent.tsx`, the `inert` layer of `appLocked` holds the whole layout, the connection
+  panel and the log terminal included. In `freemocap-ui/src/components/certification/CertificationDialog.tsx`, the
+  `block` layer of the required dialog takes each pointer event over the whole window. The lock of the menu actions
+  is built.
 - **Zero-copy frames (after the 2.0.0 release; owner, 2026-12-02: freemocap must not copy frames at all).** Each
   processed group frame costs 3 payload copies for each camera: the camera node, the skeleton inference node and the
   preview each call `read()` of `FrameRingReader`, which copies. The aggregator makes 1 or 2

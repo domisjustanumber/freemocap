@@ -190,7 +190,8 @@ Origin: [ADR-5ZRX](../../decisions/entries/5ZRX-full-benchmark-offer-consent-loc
 4. **Downloads guard.** `POST /freemocap/certify/full_benchmark` takes the names of the downloads that the consent step
    listed. When the current plan needs a download that the consent did not list, the server refuses with
    `downloads-changed`. The UI then reads the plan again and shows the new consent step. The guard compares the names
-   only. The UI reads the plan again at each opening of the consent step.
+   only. A consent that lists more downloads than the plan needs now is not refused. The UI reads the plan again at
+   each opening of the consent step.
 5. **Lock.** See [The locks](#the-locks).
 6. **Clean-up.** After a successful run with the checkbox on, the clean-up removes what the run downloaded and the
    processing output of the run. It keeps the report, the bundled test images and the files that were in the shared
@@ -246,7 +247,8 @@ Origin: [ADR-FG8V](../../decisions/entries/FG8V-busy-rule-and-admission-lock.md)
 [ADR-D5NG](../../decisions/entries/D5NG-camera-safety-around-a-check.md) item 2,
 [ADR-BMA1](../../decisions/entries/BMA1-windows-ml-ep-pack-install-and-remove.md) item 3,
 [ADR-YZC3](../../decisions/entries/YZC3-start-check-required-run-and-lock.md) item 5,
-[ADR-5ZRX](../../decisions/entries/5ZRX-full-benchmark-offer-consent-lock-and-clean-up.md) item 5.
+[ADR-5ZRX](../../decisions/entries/5ZRX-full-benchmark-offer-consent-lock-and-clean-up.md) item 5,
+[ADR-X7JD](../../decisions/entries/X7JD-menu-actions-locked-during-the-certification-locks.md).
 
 In this section, a check is an EP pair quick check, the start check or the full benchmark.
 
@@ -284,19 +286,17 @@ In this section, a check is an EP pair quick check, the start check or the full 
 
 ### The locks
 
+- **One gate.** The app has two locks: the lock of the start check and the lock of the full benchmark. One gate
+  (`appLocked`) covers the two locks. It covers the `inert` layer, the keyboard shortcuts and the actions of the
+  Electron menu. During each lock, the menu actions are locked. During each lock, the server connection panel and the
+  log terminal stay usable ([ADR-X7JD](../../decisions/entries/X7JD-menu-actions-locked-during-the-certification-locks.md)).
 - **Start check.** While the start check is required, the dialog opens in a required mode with no cross, no Close
   and no Escape. The rest of the app is `inert` and dimmed, the expand button of the collapsed sidebar included. The
-  server connection panel, the log terminal and the Electron menu stay usable. The server refuses each camera and
+  server connection panel and the log terminal are not in the rest of the app. The server refuses each camera and
   pipeline start (item 3). The lock comes from the current `certification.start_required` of the server, never from
   client history.
-- **Full benchmark.** The app is locked during the run, as during the start check. One gate (`appLocked`) covers the
-  `inert` layer, the keyboard shortcuts and the menu actions. "Cancel check" stays usable, and a cancel unlocks the
-  app at once.
-- **Not decided.** [ADR-YZC3](../../decisions/entries/YZC3-start-check-required-run-and-lock.md) item 5 keeps the
-  Electron menu usable during the lock of the start check.
-  [ADR-5ZRX](../../decisions/entries/5ZRX-full-benchmark-offer-consent-lock-and-clean-up.md) item 5 makes the lock of
-  the full benchmark the same as the lock of the start check, with one gate that covers the menu actions. Neither
-  entry says which rule wins. The owner chooses ([open work](../../decisions/open-work.md#questions-for-the-owner)).
+- **Full benchmark.** The app is locked during the run, as during the start check. "Cancel check" stays usable, and a
+  cancel unlocks the app at once.
 
 ## Camera safety
 

@@ -1,6 +1,7 @@
 # YZC3 — The start check: when it is required, what it runs, the lock and the release
 
-**Status:** accepted, 2026-11-21 (owner; migrated from the
+**Status:** superseded by [X7JD](X7JD-menu-actions-locked-during-the-certification-locks.md), 2026-12-09 (owner;
+PR: pending). It was accepted on 2026-11-21 (owner; migrated from the
 [certification checkpoint](../../current-work-plans/02-pipeline/ep-certification-integration.md), decisions 12 to
 15, J11, J12, J16, J17, the fifth grilling, Q59, Q63, Q79 and Q80).
 

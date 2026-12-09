@@ -19,8 +19,6 @@ These entries are `accepted`.
 
 | # | Decision | Status |
 |---|----------|--------|
-| [YZC3](entries/YZC3-start-check-required-run-and-lock.md) | Start check: when required, what it runs, lock, release, crash marker | accepted |
-| [5ZRX](entries/5ZRX-full-benchmark-offer-consent-lock-and-clean-up.md) | Full benchmark: offer, consent, download guard, lock, cancel, clean-up | accepted |
 | [SF47](entries/SF47-no-camera-pause.md) | No camera pause in the UI, the state or the client | accepted |
 | [2X7F](entries/2X7F-one-camera-backend-in-the-validation-tools.md) | Validation tools: one camera backend; `workload.backend` stays `python` | accepted |
 | [R5WP](entries/R5WP-camera-rows-follow-the-skellycam-ui.md) | Camera rows as in the UI of skellycam | accepted |

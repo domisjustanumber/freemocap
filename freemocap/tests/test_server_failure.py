@@ -198,3 +198,4 @@ async def test_shutdown_signal_sends_the_exit_notice(monkeypatch: pytest.MonkeyP
     await entry._run_application(False, Mock(), Event(), server_port=1)
     notice.assert_called_once_with()
     assert servers[0].should_exit
+    assert servers[0].config.timeout_graceful_shutdown == 5

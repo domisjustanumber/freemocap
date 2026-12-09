@@ -145,6 +145,8 @@ async def _run_application(force_preferred_port, log_relay, producers_stopped, *
             port=port,
             log_level="warning",
             ws=ClosingAwareWebSocketProtocol,
+            # A request that never ends (seen with video range requests of playback) must not hold the exit.
+            timeout_graceful_shutdown=5,
             # Live images are already JPEG-compressed. Compressing the complete
             # CBOR frame again adds synchronous send work on the API event loop.
             ws_per_message_deflate=False,

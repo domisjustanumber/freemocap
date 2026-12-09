@@ -1,6 +1,13 @@
 # KFW1 — One "Skeleton detection pipeline" drop-down, and one list of settings sections for both windows
 
-**Status:** accepted, 2026-12-09 (owner: hand test of 2026-12-09 and the option list, relayed by the coordinator).
+**Status:** absorbed into
+[freemocap-ui/src/components/mocap-setup/detector-setting-rows.test.tsx](../../freemocap-ui/src/components/mocap-setup/detector-setting-rows.test.tsx),
+[freemocap-ui/src/components/mocap-setup/model-files-note.test.tsx](../../freemocap-ui/src/components/mocap-setup/model-files-note.test.tsx),
+[freemocap-ui/src/components/mocap-setup/processing-outline.test.tsx](../../freemocap-ui/src/components/mocap-setup/processing-outline.test.tsx),
+[freemocap-ui/e2e/section-list.spec.ts](../../freemocap-ui/e2e/section-list.spec.ts),
+[freemocap/tests/test_pipeline_runs.py](../../freemocap/tests/test_pipeline_runs.py),
+2026-12-09 (PR: pending). It was accepted on 2026-12-09 (owner: hand test of 2026-12-09 and the option list,
+relayed by the coordinator).
 
 ## Decision
 

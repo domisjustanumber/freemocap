@@ -65,6 +65,8 @@ export interface ProcessingSection<Id extends string = SectionId> {
     quick?: ReactNode;
     /** Things the section switches one by one, each a row under the section's row in the outline. */
     items?: ProcessingSectionItem[];
+    /** The section starts folded in the list, and its settings mount only while it is folded out. */
+    folded?: boolean;
 }
 
 

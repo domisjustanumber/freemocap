@@ -1,4 +1,11 @@
 // Run: node src/components/realtime-processing/run-realtime-processing-tests.mjs
+// The list view (ADR-KFW1): the Mocap processing window and the real-time processing settings share one list of all
+// sections with fold-outs (`useSectionList` of section-list.tsx) beside the outline. A click in the outline folds the
+// section out and scrolls it to the top of the list. The marked link of the outline follows the scroll position: it
+// is the last section whose top is at or above the top of the list (`sectionAtTop`). Space under the last section
+// lets each section reach the top. In the real-time settings, the list scrolls in its own area and the outline stays
+// in view. A section with `folded` starts folded, and its settings mount only while it is folded out (the streaming
+// outputs, whose panel asks the server). The click and the scroll are checked in e2e/section-list.spec.ts.
 // The posthoc baseline in fixtures/processing-outline.posthoc.html is recorded by the same command with
 // RECORD_BASELINE=1. Record it again only when the posthoc outline is meant to change.
 import assert from 'node:assert/strict';
@@ -11,6 +18,7 @@ import {store} from '@/store';
 import ProcessingOutline from './processing-outline';
 import type {ProcessingSection} from './processing-sections';
 import StageSection from './stage-section';
+import {sectionAtTop, useSectionList} from './section-list';
 
 // The tests run from freemocap-ui.
 const BASELINE = 'src/components/mocap-setup/fixtures/processing-outline.posthoc.html';
@@ -51,7 +59,7 @@ test('own switches and states replace the posthoc ones', () => {
 test('a list section header draws the own switch too', () => {
     const posthoc: ProcessingSection = {id: 'triangulation', number: 2, title: 'Triangulation', stage: 'triangulation', summary: null, content: null};
     const header = (section: ProcessingSection): string => renderToStaticMarkup(<Provider store={store}>
-        <StageSection section={section} playback>{null}</StageSection>
+        <StageSection section={section} playback expanded onExpandedChange={() => {}}>{null}</StageSection>
     </Provider>).match(/<div class="settings-section-header mp-section-header">.*?<\/div>/)?.[0] ?? '';
     const own = header({...posthoc, toggle: <input aria-label="Triangulation"/>});
     assert.ok(own.startsWith('<div class="settings-section-header mp-section-header"><input aria-label="Triangulation"/><button type="button" class="mp-section-title"'), own);
@@ -90,4 +98,30 @@ test('after sections go under afterTitle', () => {
     assert.deepEqual(rows(pipeline).map(row => row.match(/aria-label="([^"]+)"/)?.[1]), ['Cameras']);
     assert.deepEqual(rows(after).map(row => row.match(/aria-label="([^"]+)"/)?.[1]), ['VMC', 'LSL']);
     assert.ok(!html.includes('After processing'), html);
+});
+
+test('the marked section is the last one whose top is at or above the top of the list', () => {
+    const at = (tops: [string, number][], listTop = 100) => sectionAtTop(tops, listTop);
+    // At the start, the first section is below the padding of the list: it is still the marked one.
+    assert.equal(at([['a', 118], ['b', 400], ['c', 900]]), 'a');
+    assert.equal(at([['a', -300], ['b', 40], ['c', 600]]), 'b');
+    // A scroll position with a rounding of under 1 px.
+    assert.equal(at([['a', -900], ['b', -500], ['c', 100.6]]), 'c');
+});
+
+test('a section with folded starts folded, and its settings mount only when it is folded out', () => {
+    const sections: ProcessingSection<'tracking' | 'outputs'>[] = [
+        {id: 'tracking', number: 1, title: '2D tracking', stage: null, summary: null, content: <p data-content="tracking"/>},
+        {id: 'outputs', number: null, title: 'Streaming outputs', stage: null, summary: null, content: <p data-content="outputs"/>, folded: true},
+    ];
+    function List() { return useSectionList(sections, false).view; }
+    const html = renderToStaticMarkup(<List/>);
+    assert.ok(html.startsWith('<div class="mp-list settings-layout">'), html);
+    assert.match(html, /aria-expanded="true"[^>]*>.*?2D tracking.*?<div id="[^"]+" class="settings-section-body"><p data-content="tracking"><\/p><\/div>/);
+    assert.match(html, /aria-expanded="false"[^>]*>.*?Streaming outputs.*?<div id="[^"]+" class="settings-section-body" hidden=""><\/div>/);
+    // Folded out, it mounts; a section without folded keeps its settings mounted while it is folded.
+    const body = (section: ProcessingSection<'tracking' | 'outputs'>, expanded: boolean) => renderToStaticMarkup(
+        <StageSection section={section} playback={false} expanded={expanded} onExpandedChange={() => {}}>{section.content}</StageSection>);
+    assert.match(body(sections[1], true), /<p data-content="outputs">/);
+    assert.match(body(sections[0], false), /hidden=""><p data-content="tracking">/);
 });

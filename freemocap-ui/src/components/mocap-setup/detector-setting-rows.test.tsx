@@ -6,8 +6,8 @@
 // - Each option maps to the pair of values that goes to the server, and these values do not change: `detector_type` /
 //   `detectorType` (`rtmpose`, `mediapipe`, `mediapipe_hands`) and `rtmpose_pipeline` / `rtmPosePipeline` (`default`
 //   for "RTMW", `high_res` for "RTMW high res"). A MediaPipe option sends only the detector and keeps the saved
-//   pipeline. The pipeline name is the wire value and the saved value (`rtmPosePipeline` of `mocap.config`). The UI
-//   holds no skellytracker key.
+//   pipeline. The pipeline name is the wire value and the saved value (`rtmPosePipeline` of `mocap.config`). The
+//   drop-down merges two UI option lists: the UI holds no skellytracker key and no detector tree.
 // - An option with a `disabledReason` (the MediaPipe options when the server gives `mediapipe_unavailable_reason`) is
 //   disabled. The Execution provider and Device rows show only for a detector that takes an EP. The model-files note
 //   is under the drop-down for an RTMW option (model-files-note.test.tsx).

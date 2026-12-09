@@ -1,4 +1,3 @@
-import {useState} from 'react';
 import {RTMW_CONFIDENCE_THRESHOLD} from '@/types/rtmw-confidence';
 import {useRealtimePipelineSync} from '@/hooks/useRealtimePipelineSync';
 import {useExecutionProviderOptions} from '@/hooks/useExecutionProviderOptions';
@@ -6,7 +5,7 @@ import {DetectorSettingRows, type DetectorSettingsValue} from '@/components/moca
 import {useDetectorOptions, REALTIME_DETECTION_PIPELINE_OPTIONS} from '@/components/mocap-setup/detector-options';
 import TrackerSettingsDialog from '@/components/mocap-setup/tracker-settings-dialog';
 import ProcessingOutline from '@/components/mocap-setup/processing-outline';
-import StageSection from '@/components/mocap-setup/stage-section';
+import {useSectionList} from '@/components/mocap-setup/section-list';
 import type {ProcessingSection} from '@/components/mocap-setup/processing-sections';
 import SkeletonAnchorSetting from '@/components/mocap-setup/skeleton-anchor-setting';
 import SettingRow from '@/components/common/settings-layout/setting-row';
@@ -23,7 +22,6 @@ const PREPROCESS_OPTIONS = [{value: 'auto', label: 'Auto'}, {value: 'cpu', label
 /** Presentation reuses posthoc sections; all commands and observations use the existing realtime interfaces. */
 export default function RealtimeProcessingSettings({onClose}: {onClose: () => void}) {
     const detectorOptions = useDetectorOptions(REALTIME_DETECTION_PIPELINE_OPTIONS);
-    const [active, setActive] = useState<Section>('tracking');
     const {pipelineConfig, cameraNodeConfig: camera, aggregatorConfig: aggregator, applyOrUpdatePipelineConfig} = useRealtimePipelineSync();
     const provider = pipelineConfig.skeleton_inference_node_config.execution_provider ?? null;
     const device = pipelineConfig.skeleton_inference_node_config.execution_device ?? null;
@@ -75,17 +73,16 @@ export default function RealtimeProcessingSettings({onClose}: {onClose: () => vo
                 ...pipelineConfig, aggregator_config: {...aggregator, skeleton_fitting_enabled: enabled}})),
             content: <SkeletonAnchorSetting value={aggregator.anchor_segment_name} onChange={anchor_segment_name =>
                 applyOrUpdatePipelineConfig({...pipelineConfig, aggregator_config: {...aggregator, anchor_segment_name}})}/>},
-        {id: 'outputs', number: null, title: 'Streaming outputs', stage: null, after: true, summary: null,
-            content: active === 'outputs' ? <StreamingOutputsPanel/> : null},
+        // Folded at first: its panel asks the server for the outputs only while it is folded out.
+        {id: 'outputs', number: null, title: 'Streaming outputs', stage: null, after: true, summary: null, folded: true,
+            content: <StreamingOutputsPanel/>},
     ];
-    const selected = sections.find(section => section.id === active)!;
+    const list = useSectionList(sections, false);
     return <TrackerSettingsDialog title="Real-time processing settings" onClose={onClose}>
-        <div className="realtime-processing-layout">
-            <ProcessingOutline sections={sections} active={active} playback={false} states={null}
-                label="Real-time processing stages" afterTitle="Outputs" onPick={setActive}/>
-            <div className="realtime-processing-detail" key={active}>
-                <StageSection section={selected} playback={false}>{selected.content}</StageSection>
-            </div>
+        <div className="mp-body realtime-processing-layout">
+            <ProcessingOutline sections={sections} active={list.active} playback={false} states={null}
+                label="Real-time processing stages" afterTitle="Outputs" onPick={list.pick}/>
+            <main className="mp-main">{list.view}</main>
         </div>
     </TrackerSettingsDialog>;
 }

@@ -1,10 +1,5 @@
-.realtime-processing-layout {
-    display: grid;
-    grid-template-columns: minmax(200px, 260px) minmax(0, 1fr);
-    gap: 20px;
-    align-items: start;
-}
-.realtime-processing-detail { min-width: 0; }
-@media (max-width: 700px) {
-    .realtime-processing-layout { grid-template-columns: minmax(0, 1fr); }
+/* The list view of the Mocap processing window (section-list.tsx) in the narrower settings window: the list
+   scrolls in its own area, and the outline stays in view. */
+.realtime-processing-layout .mp-outline {
+    flex-basis: 250px;
 }

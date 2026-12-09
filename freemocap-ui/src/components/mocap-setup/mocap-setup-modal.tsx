@@ -1,4 +1,4 @@
-import React, {useEffect, useMemo, useRef, useState} from "react";
+import React, {useEffect, useMemo, useState} from "react";
 import ButtonSm from "@/components/ui-components/ButtonSm";
 import {useMocap} from "@/hooks/useMocap";
 import {useBlender} from "@/hooks/useBlender";
@@ -13,7 +13,7 @@ import type {LaunchedRun} from '@/components/processing-graph/graph-model';
 import {type DraftStage, type NodeId, stageGraph, type StageGraph} from '@/components/processing-graph/stage-graph';
 import ProcessingPipelineSelect from './processing-pipeline-select';
 import ProcessingOutline from './processing-outline';
-import StageSection from './stage-section';
+import {useSectionList} from './section-list';
 import {SaveResultsSelect, StageInventoryStatus, StartFromSelect} from './processing-run-controls';
 import {type SectionId, useProcessingSections} from './processing-sections';
 import './mocap-processing.css';
@@ -95,26 +95,10 @@ const MocapSetupModal: React.FC<MocapSetupModalProps> = ({onClose, mode = "playb
         return null;
     }, [canProcessMocapRecording, isRecording, isLoading, mocapRecordingPath, stageSelection]);
 
-    const [activeSection, setActiveSection] = useState<SectionId>('recording');
-    const listRef = useRef<HTMLDivElement>(null);
-    const panels = useRef<Partial<Record<SectionId, HTMLDivElement>>>({});
-    useEffect(() => {
-        if (graphView) return;
-        const observer = new IntersectionObserver(entries => {
-            for (const entry of entries) {
-                if (!entry.isIntersecting) continue;
-                const id = (Object.keys(panels.current) as SectionId[]).find(key => panels.current[key] === entry.target);
-                if (id) setActiveSection(id);
-            }
-        }, {root: listRef.current, rootMargin: '0px 0px -65% 0px', threshold: 0});
-        Object.values(panels.current).forEach(panel => panel && observer.observe(panel));
-        return () => observer.disconnect();
-    }, [graphView]);
-
+    const list = useSectionList(sections, playback);
     const pick = (id: SectionId): void => {
-        setActiveSection(id);
         if (graphView) setFocus({id: id as NodeId, explain: false});
-        else panels.current[id]?.scrollIntoView({behavior: 'smooth', block: 'start'});
+        else list.pick(id);
     };
     const runStates = run && 'nodes' in graph ? Object.fromEntries(graph.nodes.map(node => [node.id, node.state])) as Partial<Record<SectionId, string>> : null;
     const notice = launching ? <p role="status" className="pg-notice">Starting the run…</p>
@@ -153,16 +137,11 @@ const MocapSetupModal: React.FC<MocapSetupModalProps> = ({onClose, mode = "playb
                     : <ButtonSm text="Done" textColor="text-white" buttonType="" className="primary accent mp-process" onClick={onClose}/>}
             </div>
             <div className="mp-body">
-                <ProcessingOutline sections={sections} active={graphView ? focus?.id ?? null : activeSection} playback={playback} states={runStates} onPick={pick}/>
+                <ProcessingOutline sections={sections} active={graphView ? focus?.id ?? null : list.active} playback={playback} states={runStates} onPick={pick}/>
                 <main className="mp-main">
                     {graphView
                         ? <ProcessingGraphView graph={graph} sections={sections} notice={notice} locked={active} focus={focus} onFocus={setFocus}/>
-                        : <div ref={listRef} className="mp-list settings-layout">
-                            {sections.map(section => <div key={section.id} ref={element => {
-                                if (element) panels.current[section.id] = element;
-                                else delete panels.current[section.id];
-                            }}><StageSection section={section} playback={playback}>{section.content}</StageSection></div>)}
-                        </div>}
+                        : list.view}
                 </main>
             </div>
         </div>

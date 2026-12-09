@@ -334,6 +334,13 @@
   gap: 14px;
 }
 
+/* Space under the last section, so that a click in the outline can scroll each section to the top. */
+.mp-list::after {
+  content: "";
+  flex: none;
+  height: 100%;
+}
+
 .mp-section-header {
   display: flex;
   align-items: center;

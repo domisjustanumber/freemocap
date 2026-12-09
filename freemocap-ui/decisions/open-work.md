@@ -44,12 +44,18 @@ result.
   ([ADR-PKC9](entries/PKC9-live-preview-texts-anchored-to-the-camera-view.md)). `ImageDecoder` exists only in a secure
   context, so such a page shows no camera images. Decide if this case must work.
 - **Check the live preview with real cameras** ([ADR-PKC9](entries/PKC9-live-preview-texts-anchored-to-the-camera-view.md)).
-  Not verified `[NV]`: one camera, several cameras, a turned camera, the toggles, a resize, a server restart, and a
-  start and stop of real-time processing; the statistics line and the "Cam N" label.
+  Verified on 2026-12-09 with three cameras on Windows 11: the statistics line, the "Cam N" label, a resize, and a
+  start and stop of real-time processing. Not verified `[NV]`: one camera, a turned camera, the toggles and a server
+  restart.
 - **Check the realtime control and the inclusion icons with real cameras**
   ([ADR-M6VA](entries/M6VA-the-realtime-control-shows-the-start-state-of-the-server.md),
-  [ADR-XAK5](entries/XAK5-realtime-inclusion-of-a-camera-follows-its-tick.md)). Not verified `[NV]`: the states of the
-  control through a start, a TensorRT engine build, a failed start and a stop; an untick and a tick of a camera.
+  [ADR-XAK5](entries/XAK5-realtime-inclusion-of-a-camera-follows-its-tick.md)). Verified on 2026-12-09 with three
+  cameras on Windows 11: the states through a start and a stop, a click on "Failed", and an untick and a tick of a
+  camera. Not verified `[NV]`: a TensorRT engine build and a start that fails by itself.
+- **A stop that a camera change caused shows red "Failed"**
+  ([ADR-M6VA](entries/M6VA-the-realtime-control-shows-the-start-state-of-the-server.md)). The owner decided on
+  2026-12-09: such a stop shows a neutral stopped state, and red stays for a real failure. Not built: it waits for the
+  UI review of the owner. Also seen: a stop shows green "Running" for about 0.5 s before "Off".
 - **A refused start shows no failed state** ([ADR-M6VA](entries/M6VA-the-realtime-control-shows-the-start-state-of-the-server.md)).
   The server refuses some starts before `RealtimeStartupStatus.begin`, so no task tells the client. A red control for
   them needs a server change.

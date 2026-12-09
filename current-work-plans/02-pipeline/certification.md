@@ -579,7 +579,7 @@ Origin: [ADR-NAN5](../../decisions/entries/NAN5-build-identity-by-the-shared-tre
    `.gitignore` outside the allowed folders makes the tree modified, also outside a code root and also when git
    ignores it.
 9. **Kit units.** `certify-tree-rule.toml` (block `certify-tree-rule`) and `certify-tree-rule-cases.toml` are a byte
-   copy of kit commit f143f41: `[shared]` version 2 and the cases file version 2.
+   copy of the kit text that `kit.toml` pins: `[shared]` version 2 and the cases file version 3.
 10. **The `[repo]` table.** `code_roots` are `freemocap/`, `freemocap-ui/`, `packages/`, `shared/` and `tools/`.
     `allowed` holds the two module logs, `benchmarks/**` and `current-work-plans/**`. `ignored_in_code` holds the
     `node_modules` folders, `.test-artifacts` and the UI build output. `experiments/` is not in `code_roots` and not

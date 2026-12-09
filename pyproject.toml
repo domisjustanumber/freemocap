@@ -42,6 +42,7 @@ dependencies = [
 
 [tool.uv.sources]
 # Development uses the sibling checkouts managed by the project workspace.
+# An editable path source installs the local checkout, so a source edit needs no reinstall [@astralUvDependencySources].
 # The working checkout of the new skellycam (owner, 2026-12-02), on dom/native-jpeg (ADR-7RFY).
 skellycam = { path = "../skellycam", editable = true }
 # The working checkout (owner, 2026-12-02), on dom/sidecars-pipelines-jpegs; the separate pin clone is not used.

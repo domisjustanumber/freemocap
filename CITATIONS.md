@@ -8,10 +8,27 @@ pre-create empty bibliographies. This follows SkellySpeak's repository conventio
 
 Register sources that materially inform scientific claims, algorithms, architecture,
 implementation choices or tutorials: papers, books, standards, websites, source
-repositories and documentation all count. Prefer primary sources. Retain useful
-background sources with an honest claim/review record rather than deleting unused
-entries. This is an intellectual paper trail, not a requirement to cite trivial
-syntax or invent evidence for original design decisions.
+repositories and documentation all count. Prefer primary sources. This is an
+intellectual paper trail, not a requirement to cite trivial syntax or invent
+evidence for original design decisions.
+
+Keep an entry that no file cites only when all three are true
+([ADR-SC5K](decisions/entries/SC5K-keep-rule-for-uncited-bibliography-entries.md)):
+
+1. It is an external document, for example a paper, a vendor or docs page, a README
+   or a model card. A PR, a commit or a source tree of a FreeMoCap repository is not
+   a source. Its record is the PR page or the git history.
+2. This repository owns the subject. If not, move the entry to the research
+   bibliography of the owner. If the owner has an equal entry, delete the entry.
+3. The subject still exists. For a built thing, the code that it supports is at
+   HEAD. For a refused or never-built option, a contributor can propose it again.
+
+A kept entry must have a citation. For a built thing, put it beside the statement in
+that file. For a refused or never-built option, cite it from a research note in
+`research/`. The note states the option, the status ("refused" or "not built") and
+the reason with its entry ID or commit. If the reason was never written down, the
+note says "Reason: not recorded" and gives the commit that added the source. Delete
+each other entry. The commit body names each deleted key and its reason.
 
 ## Bibliography format
 

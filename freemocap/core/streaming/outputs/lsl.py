@@ -34,6 +34,7 @@ class LslConfig(BaseModel):
     stream_name: str = Field(default='FreeMoCap', min_length=1, max_length=128)
     channel_kinds: tuple[ChannelKind, ...] | None = Field(default=None, min_length=1)
     model_ids: tuple[str, ...] | None = Field(default=None, min_length=1)
+    # For an irregular stream, pylsl counts max_buffered in units of 100 samples [@pylsl1186InstalledWheel].
     max_buffered: int = Field(default=1, ge=1, le=60,
         description='LSL buffer units: 100 samples per unit for these irregular streams.')
 
@@ -270,6 +271,7 @@ class LslEmitter:
         self._pending.update((descriptor.schema.identity, descriptor) for descriptor in descriptors)
         return False
 
+    # LSL discovery (UDP) is separate from inlet subscription (TCP), so outlets are advertised first [@lslUserGuideDiscovery].
     def prepare(self, sample: OutputSample) -> OutputEmission:
         """Advertise the schema without publishing the preparation frame."""
         self._preparing = True

@@ -219,6 +219,7 @@ export function StreamingOutputsPanel({onClose}: {onClose?: () => void} = {}) {
                         {protocol === 'vmc' && <span className="text sm text-gray">{String(draft.config.host ?? '127.0.0.1')}:{String(draft.config.port ?? 39539)}</span>}
                     </div>
                     {capability?.unavailable_reason && <p className="text sm text-gray" role="status">{capability.unavailable_reason}</p>}
+                    {/* The LabRecorder steps [@labRecorderWorkflow] */}
                     {protocol === 'lsl' && <p className="text sm text-gray">In LabRecorder: Update, select the FreeMoCap streams, then Start. Refresh status here to check connections. Connected does not confirm recording to disk. Frames before a receiver connects are not buffered.</p>}
                     {states.map(output => <div key={output.id} aria-label={`Output ${output.id}`} className="flex flex-row items-center justify-between gap-1">
                         <span className="text sm"><span data-testid="output-state">{outputStatusLabel(output)}</span>

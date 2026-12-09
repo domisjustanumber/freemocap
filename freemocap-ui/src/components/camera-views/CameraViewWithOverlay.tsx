@@ -19,6 +19,7 @@ import {
 } from "@/store/slices/cameras/cameras-types";
 import { CameraView } from "./CameraView";
 
+// Windows exposure units: log2 seconds [@microsoftCameraExposureUnits]. The units on other systems are [NV].
 const EXPOSURE_MIN = -13;
 const EXPOSURE_MAX = -5;
 
@@ -176,13 +177,13 @@ export const CameraViewWithOverlay: React.FC<CameraViewWithOverlayProps> = ({
                 </div>
               )}
 
-          
+
 
               {/* Footer */}
               <div className="flex flex-col gap-1">
                 <ToggleComponent
                   text="Auto-apply"
-                  
+
                   isToggled={isAutoApply}
                   onToggle={() => dispatch(autoApplyToggled())}
                 />
@@ -195,7 +196,7 @@ export const CameraViewWithOverlay: React.FC<CameraViewWithOverlayProps> = ({
                 >
                   <p
                     className="text md text-white"
-                    
+
                   >
                     {isApplying ? "Applying..." : "Apply"}
                   </p>

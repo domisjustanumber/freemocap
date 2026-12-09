@@ -41,8 +41,9 @@ Intel Mac is verified only by a report of `freemocap.certify` from an Intel Mac
   which is now item 6 of its entry N6E8. The decision is absorbed into the `pyproject.toml` of skellytracker.
   The test `tools/tests/test_dependency_pins.py` of skellytracker enforces it.
 - The reasons of that decision: MediaPipe 0.10.30 and later and ONNX Runtime 1.24 and later have no Intel Mac
-  wheel; a fallback to MediaPipe 0.10.21 needs `numpy<2` [@mediapipe01021Intel; @mediapipe01021Requirements];
-  Apple stated that macOS 26 is the last release for Intel Macs.
+  wheel; a fallback to MediaPipe 0.10.21 needs `numpy<2`. The 0.10.21 release has the pose Tasks API that
+  skellytracker uses, so the API is not the blocker
+  [@mediapipe01021Intel; @mediapipe01021Requirements; @mediapipe01021Pose]; Apple stated that macOS 26 is the last release for Intel Macs.
 
 ## 4. The blockers
 

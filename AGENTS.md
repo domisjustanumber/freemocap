@@ -43,6 +43,7 @@ The rules in this file also apply.
 | [`commit-files`](.claude/skills/commit-files/SKILL.md) | Make a commit, or add a recording, a camera frame, an image or another large file |
 | [`change-decision-log`](.claude/skills/change-decision-log/SKILL.md) | Add a decision entry, change a status, absorb or supersede an entry, or move a row of a log |
 | [`verify-on-other-systems`](.claude/skills/verify-on-other-systems/SKILL.md) | Get a fact from another system: another OS, or hardware that the system that you work on does not have |
+| [`kit-or-local`](.claude/skills/kit-or-local/SKILL.md) | Decide if a change of kit text or of the certify contract stays local or goes to the kit as a request |
 
 ## 3. Install and Test
 

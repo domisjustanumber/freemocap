@@ -135,7 +135,7 @@ or a claim that hand quality is already acceptable.
    test the overlay end to end. Do not restore duplicate keypoints into mapping
    or triangulation inputs merely to preserve crop information.
 4. Compare crop placement, detection/presence rejection, handedness and temporal
-   reacquisition on identical inputs. Measure missing intervals as well as hand
+   reacquisition [@mediapipeHandLandmarkerPython] on identical inputs. Measure missing intervals as well as hand
    coordinate changes; user visual assessment remains required. Pure MediaPipe
    and the hybrid are distinct presets and must be identified in every report.
 5. Tracker owns any ONNX hand adapter and model equivalence checks. Reuse sidecar

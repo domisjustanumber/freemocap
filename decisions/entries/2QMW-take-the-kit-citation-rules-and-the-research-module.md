@@ -1,6 +1,11 @@
 # 2QMW — Take the kit citation rules and the research module; propose four citation changes to the kit
 
-**Status:** accepted, 2026-12-09 (owner).
+**Status:** absorbed into [CITATIONS.md#entry](../../CITATIONS.md#entry),
+[CITATIONS.md#an-entry-with-no-citation](../../CITATIONS.md#an-entry-with-no-citation),
+[CITATIONS.md#check](../../CITATIONS.md#check), [AGENTS.md#5-decision-log](../../AGENTS.md#5-decision-log),
+[research/AGENTS.md#research-notes](../../research/AGENTS.md#research-notes),
+[tools/tests/test_references_repo.py](../../tools/tests/test_references_repo.py), 2026-12-09 (the owner asked for the
+clean-up of the decision logs; PR: pending). It was accepted on 2026-12-09 (owner).
 
 ## Decision
 

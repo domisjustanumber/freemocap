@@ -30,7 +30,6 @@ These entries are `accepted`.
 | [77EQ](entries/77EQ-rtmpose-pipeline-choice-and-the-quick-check-runs-default.md) | RTMPose "Pipeline" choice: Default and High res; the quick check always runs Default | accepted |
 | [4YW3](entries/4YW3-model-file-download-from-the-pipeline-row.md) | Model files of the chosen pipeline: row state from the plan, dialog, consent rule, one job, no hold | accepted |
 | [V7Y4](entries/V7Y4-user-text-when-model-files-are-absent-at-a-start.md) | Absent model files at a start: freemocap's own text, from the error type, realtime and posthoc | accepted |
-| [2QMW](entries/2QMW-take-the-kit-citation-rules-and-the-research-module.md) | Kit `CITATIONS.md` and `sources` taken; `research/` module and bibliography; four citation changes proposed to the kit (biblatex types staged) | accepted |
 
 ### Proposed
 

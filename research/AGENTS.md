@@ -38,3 +38,5 @@ A research note is not a decision. It changes no rule.
 - When the work of a note is built or is refused, write a decision entry. Then change the status
   line of the note to cite that entry.
 - Add a row for each note to the table [Notes](README.md#notes).
+- `skipped_folders` of `[check_references]` in `kit.toml` must hold `research`, because
+  `tools/check_references.py` reads only the root `references.bib`.

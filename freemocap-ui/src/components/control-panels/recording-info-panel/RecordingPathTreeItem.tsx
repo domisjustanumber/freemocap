@@ -8,6 +8,32 @@ import {recordingDirectoryChanged} from '@/store/slices/recording/recording-slic
 import {useElectronIPC} from '@/services';
 import IconButton from '@/components/ui-components/IconButton';
 
+/** The parent of `folder`, with its separators kept; null for a folder with no parent. */
+export function parentFolder(folder: string): string | null {
+    const trimmed = folder.replace(/[\\/]+$/, '');
+    const cut = Math.max(trimmed.lastIndexOf('/'), trimmed.lastIndexOf('\\'));
+    if (cut <= 0) return null;
+    const parent = trimmed.slice(0, cut);
+    return parent.endsWith(':') ? trimmed.slice(0, cut + 1) : parent; // "C:" alone is not the drive root
+}
+
+/** The parent of `folder` when `folder` is itself a recording, else null. The sign of a recording is the one of
+ *  `validateMocapDirectory`: video files in the folder or in its `synchronized_videos`. `isTakeFolder` of the player
+ *  cannot do this check: the take bridge refuses a saved folder that was not picked in this run. */
+export async function parentIfRecording(folder: string, validate: (folder: string) => Promise<{hasVideos: boolean}>): Promise<string | null> {
+    return folder !== '' && (await validate(folder)).hasVideos ? parentFolder(folder) : null;
+}
+
+/** The warning of the picker for a recording folder that is itself a recording. It does not block. */
+export const RecordingFolderWarning: React.FC<{parent: string; onUseParent: () => void}> = ({parent, onUseParent}) => (
+    <div role="alert" className="flex flex-col gap-1 p-2 border-1 border-warning br-1">
+        <p className="text sm text-warning text-wrap">
+            {`This folder is itself a recording, so new recordings go inside it. Use its parent folder: ${parent}`}
+        </p>
+        <button className="button sm bg-middark br-1 border-1 border-black" onClick={onUseParent}>Use the parent folder</button>
+    </div>
+);
+
 interface RecordingPathTreeItemProps {
     recordingDirectory: string;
     countdown: number | null;
@@ -52,6 +78,17 @@ export const RecordingPathTreeItem: React.FC<RecordingPathTreeItemProps> = ({
     const dispatch = useAppDispatch();
     const {api, isElectron} = useElectronIPC();
     const [previewTimestamp, setPreviewTimestamp] = useState<string>(() => getTimestampString());
+    const [suggestedParent, setSuggestedParent] = useState<string | null>(null);
+
+    // a picked folder and the saved folder at start get the same check
+    useEffect(() => {
+        setSuggestedParent(null);
+        if (!isElectron || !api) return;
+        let current = true;
+        parentIfRecording(recordingDirectory, directoryPath => api.fileSystem.validateMocapDirectory.query({directoryPath}))
+            .then(parent => {if (current) setSuggestedParent(parent);}, error => console.error('Failed to check the recording folder:', error));
+        return () => {current = false;};
+    }, [api, isElectron, recordingDirectory]);
 
     useEffect(() => {
         if (isRecording) return;
@@ -105,6 +142,10 @@ export const RecordingPathTreeItem: React.FC<RecordingPathTreeItemProps> = ({
                     title="Add subfolder"
                 />
             </div>
+
+            {suggestedParent && (
+                <RecordingFolderWarning parent={suggestedParent} onUseParent={() => dispatch(recordingDirectoryChanged(suggestedParent))}/>
+            )}
 
             {/* Subfolder row */}
             {createSubfolder && (

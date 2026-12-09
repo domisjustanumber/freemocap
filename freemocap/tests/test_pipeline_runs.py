@@ -1,5 +1,22 @@
 """The detector choice selects a skellytracker 2.0 built-in pipeline and its EP; the pipeline file sets each model.
 
+The RTMPose pipeline choice (ADR-77EQ):
+
+- `RTMPOSE_PIPELINE_KEYS`, next to `PIPELINE_KEYS`, is the one map from the option to a built-in pipeline of
+  skellytracker: `default` to `yolox-rtmw-wholebody@skellytracker` (RTMW size `l-256`) and `high_res` to
+  `yolox-rtmw-wholebody-high-res@skellytracker` (RTMW size `l-384`).
+- freemocap passes the key and no model and no size. `load_detector_pipeline` returns the config of `load_pipeline`
+  of the key with no change. Other detectors ignore the choice.
+- The wire value and the saved value is the option name: `rtmpose_pipeline` in `CameraNodeConfig` and
+  `rtmPosePipeline` in `PosthocMocapPipelineConfig`, of the type `Literal["default", "high_res"]`. pydantic refuses
+  each other value (HTTP 422). A setting or a request without the field gets `default`. A realtime change of the
+  choice changes `skeleton_settings`, so the inference starts again.
+- freemocap accepts and ignores an old model name (`rtmw-x-l_256x192`, `rtmw-x-l_384x288`, `rtmw-l-m_256x192`) in a
+  saved setting, a saved recording configuration and an API request. An old name never selects a pipeline: also the
+  old High Res name gives Default. No migration changes a file of a user. `rtmpose_model_name` is in
+  `RETIRED_REALTIME_FIELDS` of `CameraNodeConfig`; `PosthocMocapPipelineConfig` and `QuickCheckRequest` drop it with
+  the pydantic default `extra="ignore"`.
+
 Absent model files at a start (ADR-V7Y4): `start_detector_run` catches `MissingDependencyError` of
 `skellytracker.core.errors` from `start_pipeline`. When its `extra` is None (absent files), it raises
 `ModelFilesAbsentError` with the text `MODEL_FILES_ABSENT`: "Model files not on this system. Download them in the

@@ -1,3 +1,4 @@
+// The client reads `handedness` of each hand tracker of the hands-only pipeline again, for the overlay (ADR-J8XF).
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {FrameMessageSchema} from './message-contract';

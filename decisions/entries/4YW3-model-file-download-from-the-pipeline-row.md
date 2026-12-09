@@ -1,6 +1,9 @@
 # 4YW3 — Download of the model files of the chosen pipeline, from the "Pipeline" row
 
-**Status:** accepted, 2026-12-08 (owner, Q146 to Q150).
+**Status:** absorbed into [freemocap/tests/test_model_download.py](../../freemocap/tests/test_model_download.py),
+[freemocap-ui/src/components/mocap-setup/model-files-note.test.tsx](../../freemocap-ui/src/components/mocap-setup/model-files-note.test.tsx),
+2026-12-09 (the owner asked for the clean-up of the decision logs; PR: pending). It was accepted on 2026-12-08 (owner,
+Q146 to Q150).
 
 ## Decision
 

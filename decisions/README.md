@@ -22,12 +22,9 @@ These entries are `accepted`.
 | [SF47](entries/SF47-no-camera-pause.md) | No camera pause in the UI, the state or the client | accepted |
 | [2X7F](entries/2X7F-one-camera-backend-in-the-validation-tools.md) | Validation tools: one camera backend; `workload.backend` stays `python` | accepted |
 | [R5WP](entries/R5WP-camera-rows-follow-the-skellycam-ui.md) | Camera rows as in the UI of skellycam | accepted |
-| [J8XF](entries/J8XF-hands-only-realtime-pipeline.md) | Hands-only realtime pipeline: names, mapping, pairing | accepted |
 | [VW2S](entries/VW2S-upright-images-for-calibration-and-tracking-and-no-v2-alpha-takes.md) | Upright images for calibration and tracking in both paths; no v2 alpha takes | accepted |
 | [2MN9](entries/2MN9-camera-tile-lines-from-the-model-tracker-connections-and-dot-outline.md) | Camera tile: detector lines from `tracker_connections` of the model in the same frame; dot outline | accepted |
 | [3C92](entries/3C92-the-server-holds-the-clear-of-the-live-calibration.md) | The server holds the clear of the live calibration; three events end it | accepted |
-| [77EQ](entries/77EQ-rtmpose-pipeline-choice-and-the-quick-check-runs-default.md) | RTMPose "Pipeline" choice: Default and High res; the quick check always runs Default | accepted |
-| [4YW3](entries/4YW3-model-file-download-from-the-pipeline-row.md) | Model files of the chosen pipeline: row state from the plan, dialog, consent rule, one job, no hold | accepted |
 
 ### Proposed
 

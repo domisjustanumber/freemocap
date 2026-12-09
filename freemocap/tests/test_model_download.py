@@ -1,6 +1,30 @@
 """The model file download of the RTMPose pipeline choice (ADR-4YW3): the plan route, the consent rule, one job at a time,
 cancel, failure, the `model_download` field of `app_state`, and skellytracker's real `download_models` with a stand-in
-opener. Nothing here uses the network."""
+opener. Nothing here uses the network.
+
+The server rules of the download (ADR-4YW3):
+
+- `GET /freemocap/onnx/model_files?rtmpose_pipeline=` gives `files` (`name`, `filename`, `model`, `size`,
+  `precision`, `bytes`, `licence`), `total_bytes`, `hosts`, `no_address` and `complete`, and 422 for an unknown
+  choice. `POST /freemocap/onnx/model_files/download` (`rtmpose_pipeline`, `files`) answers 202. `DELETE` of the same
+  path asks the job to stop. No answer holds a path or an address.
+- The state comes from `plan_pipeline_download` of skellytracker, not from `available`. The files are present only
+  when the plan has no item and no `no_address` file. Core keeps no cache of model availability.
+- Consent rule: a file name is `<model key>:<filename>`, and the request lists the ticked names. The server
+  downloads exactly the items of its own fresh plan whose name the request lists, and never uses an address from a
+  client. A ticked file of the pipeline (each precision of the size of each model node) that the plan does not list
+  is on this system now, and the server skips it. A ticked name that is not a file of the pipeline gets 409
+  `download-not-in-plan`, and nothing starts. A request with no name gets 422 `download-no-files`.
+- One download at a time for the app; a second start gets 409 `download-running`. `ModelDownloadManager` runs it in
+  a thread with a `threading.Event` cancel. It takes no `PipelineHold`: it does not stop a pipeline, a check or an
+  EP pack install, and they do not stop it.
+- `app_state.model_download` (`ModelDownloadRun`) has `rtmpose_pipeline`, `state` (`running`, `cancelling`, `done`,
+  `failed`, `cancelled`), `bytes_done` and `total_bytes` of the whole job, `current_file`, `error` (the text of
+  skellytracker), `error_code` (the `code` of `ArtifactDownloadError`) and `downloaded`. The last state stays, in
+  memory only.
+- A subset goes to `download_models` as `dataclasses.replace(plan, items=...)`. The job catches the public
+  `DownloadCancelledError` of `skellytracker.core.detectors`.
+"""
 import hashlib
 import io
 import threading

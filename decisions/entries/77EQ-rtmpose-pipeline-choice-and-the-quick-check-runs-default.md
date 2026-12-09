@@ -1,6 +1,13 @@
 # 77EQ — The RTMPose pipeline choice: Default and High res; the quick check runs Default
 
-**Status:** accepted, 2026-12-08 (owner, Q136 and Q144).
+**Status:** absorbed into
+[TRACKER_COMPOSITION_INTEGRATION.md#built-in-pipeline-choices](../../TRACKER_COMPOSITION_INTEGRATION.md#built-in-pipeline-choices),
+[freemocap/tests/test_pipeline_runs.py](../../freemocap/tests/test_pipeline_runs.py),
+[freemocap/tests/test_recording_pipeline.py](../../freemocap/tests/test_recording_pipeline.py),
+[freemocap/tests/test_quick_check.py](../../freemocap/tests/test_quick_check.py),
+[freemocap-ui/src/components/mocap-setup/detector-setting-rows.test.tsx](../../freemocap-ui/src/components/mocap-setup/detector-setting-rows.test.tsx),
+2026-12-09 (the owner asked for the clean-up of the decision logs; PR: pending). It was accepted on 2026-12-08 (owner,
+Q136 and Q144).
 
 ## Decision
 

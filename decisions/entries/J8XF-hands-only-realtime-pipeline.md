@@ -1,6 +1,11 @@
 # J8XF — Hands-only realtime pipeline: hand type, names, mapping, pairing and the choice
 
-**Status:** accepted, 2026-12-03 (owner: yes to the entry, with the two post-hoc guards and the pairing rule).
+**Status:** absorbed into
+[TRACKER_COMPOSITION_INTEGRATION.md#built-in-pipeline-choices](../../TRACKER_COMPOSITION_INTEGRATION.md#built-in-pipeline-choices),
+[freemocap/tests/test_hands_only_pipeline.py](../../freemocap/tests/test_hands_only_pipeline.py),
+[freemocap-ui/src/services/server/transport/frame-resolution.test.ts](../../freemocap-ui/src/services/server/transport/frame-resolution.test.ts),
+2026-12-09 (the owner asked for the clean-up of the decision logs; PR: pending). It was accepted on 2026-12-03 (owner:
+yes to the entry, with the two post-hoc guards and the pairing rule).
 
 ## Decision
 

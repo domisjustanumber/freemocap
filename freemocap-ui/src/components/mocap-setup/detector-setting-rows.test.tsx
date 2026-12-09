@@ -1,4 +1,8 @@
 // Run: node src/components/realtime-processing/run-realtime-processing-tests.mjs
+// The RTMPose pipeline choice (ADR-77EQ): the realtime settings and the posthoc settings show one row "Pipeline" when
+// the detector is RTMPose (`rtmpose`), in the shared `DetectorSettingRows`. The row has two options, "Default"
+// (`default`) and "High res" (`high_res`). The option name is the wire value and the saved value
+// (`rtmPosePipeline` of `mocap.config`). The UI holds no skellytracker key.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {Children, isValidElement, type ReactElement, type ReactNode} from 'react';

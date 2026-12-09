@@ -23,6 +23,21 @@ Tracker's `TRACKER_COMPOSITION.md` defines the schema and crop contract. Adding 
 Charuco stage through `with_charuco_tracker` preserves the preset identity and
 assembly declaration in both post-hoc implementations.
 
+## Built-in pipeline choices
+
+The tests of each choice state the rules that they check. These rules have no test:
+
+- Realtime runs pass the running mode `live` and posthoc runs pass `video` (`RUNNING_MODES`)
+  ([ADR-77EQ](decisions/entries/77EQ-rtmpose-pipeline-choice-and-the-quick-check-runs-default.md)).
+- A saved `mocap.config` of the UI can still hold `rtmPoseModelName`. The slice keeps the unknown
+  key, and the request thunk does not send it (ADR-77EQ).
+- The hands-only choice `mediapipe_hands` is realtime only. It saves nothing, and the posthoc
+  settings do not offer it. The overlay labels the wrist of each hand
+  ([ADR-J8XF](decisions/entries/J8XF-hands-only-realtime-pipeline.md)).
+- `REMOVED_DETECTORS` of `freemocap-ui/src/store/export-settings-migration.ts` and the refusal in
+  `freemocap/core/recording/result_processing/saved_observations.py` keep `mediapipe_hands`. They
+  apply only to posthoc settings and saved observations (ADR-J8XF).
+
 ## Validation
 
 Completed on 2026-10-31 using the existing environments and local source checkouts:
@@ -119,9 +134,13 @@ or a claim that hand quality is already acceptable.
    TypeScript checking passed. A browser regression exercises the actual popup
    and real Redux store, including detector changes and conditional settings.
    Every browser request is intercepted; the user's server/cameras are untouched.
-2. Tracker removes the misleading pose-model GPU probe and explicitly requests
-   CPU for hand, body and face tasks. The default and `disable_gpu=True` select
-   CPU; `disable_gpu=False` now rejects the unsupported native GPU request.
+2. Tracker removed the misleading pose-model GPU probe and explicitly requested
+   CPU for hand, body and face tasks. Correction, 2026-12-09: the current Tracker
+   does not do this. `MediaPipeSession.create`
+   ([`mediapipe_session.py`](https://github.com/domisjustanumber/skellytracker/blob/72f92e61efadd120f24d3ea4ce99929afd1e417a/skellytracker/core/sessions/mediapipe_session.py))
+   runs a GPU probe with the lite pose model when `disable_gpu` is `None` (the default).
+   `disable_gpu=True` sets `MEDIAPIPE_DISABLE_GPU`. `disable_gpu=False` removes it and
+   rejects nothing. The text that follows records the 2026-11-01 work.
    Twenty-one device/session tests passed, including native hand-output equality
    against the previous implicit CPU default on three frames per camera from
    both reference recordings (18 camera frames total, not full-recording replay).

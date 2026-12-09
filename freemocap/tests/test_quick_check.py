@@ -1,5 +1,9 @@
 """The quick check of one EP on one GPU: the job in a real spawn child with a stand-in for skellytracker's `certify`,
-the busy rule both ways, the `certification` field of `app_state`, the routes and F4's refused start."""
+the busy rule both ways, the `certification` field of `app_state`, the routes and F4's refused start.
+
+The quick check of one EP and GPU pair, the start check, the full benchmark and freemocap `certify()` always run the
+default RTMPose pipeline: the stored result of a quick check has no pipeline key, so a pass would count for both
+choices. `QuickCheckRequest` has no field for the choice (ADR-77EQ)."""
 import multiprocessing
 import os
 import threading

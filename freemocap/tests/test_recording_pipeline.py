@@ -1,4 +1,13 @@
-"""Real checkpoint persistence under failed reconstruction and strict graph bindings."""
+"""Real checkpoint persistence under failed reconstruction and strict graph bindings.
+
+The models that a recording stores (ADR-77EQ): `detector_model_name` reads the key and the size of a node from
+`export_pipeline(config, resolved=True)` of the selected pipeline. The tracker source is `keypoint_model:<key>-<size>`
+(`keypoint_model:rtmw-wholebody133-l-256` for Default, `keypoint_model:rtmw-wholebody133-l-384` for High res), and
+the box source is `object_detector:yolox-person-m` for both. The source definition keeps `rtmpose_pipeline` and the
+run record of skellytracker. A restart from saved observations (`start_stage` `triangulation`) keeps the saved names:
+the tracker source name comes from the saved 2D keypoint channels of the base run, also for an old name, and the
+restart adds no box source.
+"""
 from freemocap.tests import test_dataflow_recording_processing as fixtures
 from freemocap.core.pipeline.dataflow.recording_processing import ObservationCollection
 from freemocap.core.pipeline.dataflow.recording_pipeline import build_recording_pipeline

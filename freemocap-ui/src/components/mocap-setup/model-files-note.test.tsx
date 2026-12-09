@@ -1,4 +1,20 @@
 // Run: node src/components/realtime-processing/run-realtime-processing-tests.mjs
+// The UI rules of the model file download (ADR-4YW3):
+// - Under the "Pipeline" row of `DetectorSettingRows` (realtime and posthoc), a note shows the state of the model
+//   files of the chosen pipeline, from the plan of the server. When files are absent, it shows "Model files not on
+//   this system" and "Download". No code reads a reason text of skellytracker.
+// - "Download" reads a fresh plan and opens "Download model files": "freemocap downloads these files from <host>.
+//   They stay on this system.", one row for each absent file (tick box, file name, precision text, licence id of the
+//   model, size), the total of the ticked files, "Download" and "Cancel". Each file is ticked at first. There is no
+//   accept step for the licence. fp16 is "for GPU providers"; fp32 is "for the CPU provider". When an absent file of
+//   a precision is not ticked, a line says "With these files only, a run on the CPU provider cannot start." (fp32) or
+//   "... on a GPU provider cannot start." (fp16). Sizes are in MB with one decimal (1 MB = 1,000,000 bytes).
+// - The note shows "Not enough free disk space for the model files." for `disk-full`, "No connection to the download
+//   host." for `offline`, and the text of skellytracker for each other failure.
+// - Stable controls: the note reads the plan when it opens, and when the pipeline, the server identity, the connection
+//   or the end of a job changes. A late answer of an older read, start or server changes nothing. "Download" keeps its
+//   label, and a failure does not disable it. A failure shows its text next to the row; the next click reads a fresh
+//   plan. A running job shows "Downloading <file>: <done> MB of <total> MB" and "Cancel", or "Cancelling".
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {renderToStaticMarkup} from 'react-dom/server';

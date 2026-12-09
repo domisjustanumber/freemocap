@@ -1,4 +1,26 @@
-"""The hands-only realtime pipeline: the rows of the output `hands`, the pairing of hands, the hand mapping and the stream."""
+"""The hands-only realtime pipeline: the rows of the output `hands`, the pairing of hands, the hand mapping and the stream.
+
+The rules of the hands-only pipeline (ADR-J8XF):
+
+- The realtime choice `mediapipe_hands` runs the built-in pipeline `mediapipe-hands-tasks@skellytracker` in the
+  running mode `live`.
+- freemocap holds its own hand type in `freemocap/core/tracking/tracked_hand.py`: `TrackedHand` (`track_id`,
+  `handedness`, `keypoints`) and `HandsStageObservation`, a `StageObservation` with the field `hands`. The stage
+  `hands` has `keypoints` None.
+- `observations_from_results` makes one `TrackedHand` for each present row of the output `hands`, with the point
+  names `{side}_hand/<name>`. A present row must have the side 0 or 1. Another side raises `ValueError`, and the run
+  stops with that error. The side is not swapped.
+- `load_hand_only_mapping(side)` takes the entries of that side from the shared hand file. The hand wrist
+  `{side}_hand/wrist` is the carpal origin and replaces the body wrist in each CMC estimate. Each hand is one
+  instance of the bundle `left_hand` or `right_hand` (`build_hand_bundles`).
+- The pairing in `hand_observations.py` must not read a new local track id as a new hand. A camera-local id keeps
+  its hand for `HISTORY_FRAMES` (10) frames after it was last seen. A group of views with a history keeps its hand
+  first. A group with no history then takes the hand of its side that was seen last and is free in this frame. Only
+  when no such hand is in the history, the group gets a new hand.
+- The stream sends one tracker observation for each hand, with `tracker_id` `hand-<n>`, `handedness` and the edges
+  of its side as `connection_groups`. A hand with a reconstruction also sends one model instance with the instance
+  id `<n>`.
+"""
 from types import SimpleNamespace
 
 import numpy as np

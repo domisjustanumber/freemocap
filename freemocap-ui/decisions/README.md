@@ -14,7 +14,6 @@ These entries are `accepted`.
 
 | # | Decision | Status |
 |---|----------|--------|
-| [WX6N](entries/WX6N-pipeline-metrics-window-tabs-and-timing-words.md) | Pipeline metrics window: summary stays put, then tabs "Timeline" (default) and "All stages"; tabs keep 240 px; timing words | accepted |
 
 ### Proposed
 

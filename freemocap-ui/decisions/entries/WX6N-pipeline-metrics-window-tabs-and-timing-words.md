@@ -1,7 +1,9 @@
 # WX6N — The pipeline metrics window: two tabs, a timeline that keeps its height, and timing words
 
-**Status:** accepted, 2026-12-09 (owner: hand test of 2026-12-09, relayed by the coordinator; the timing words of rule 5
-are a proposal of the coordinator, see [open-work.md](../open-work.md)).
+**Status:** absorbed into
+[freemocap-ui/src/components/pipeline-metrics/pipelineMetricsState.test.tsx](../../src/components/pipeline-metrics/pipelineMetricsState.test.tsx),
+2026-12-09 (PR: pending). It was accepted on 2026-12-09 (owner: hand test of 2026-12-09, relayed by the coordinator;
+the timing words of rule 5 are a proposal of the coordinator, see [open-work.md](../open-work.md)).
 
 ## Decision
 

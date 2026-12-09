@@ -1,4 +1,4 @@
-// The layout of the pipeline metrics window (ADR-WX6N):
+// The layout and the timing words of the pipeline metrics window (ADR-WX6N):
 // - From the top, these parts stay put: the header bar, the system information panel, and the summary lines of
 //   `RunSummary` down to the "Dropped timing events" line. When the window is short, this part shrinks and scrolls.
 // - Under it, a tab bar (`TabbedContent`, with the roles `tablist`, `tab` and `tabpanel` and `aria-selected`). Tab 1
@@ -7,6 +7,9 @@
 //   (`StageTable`) in a box that scrolls inside.
 // - The tab content fills the rest of the window. It keeps a minimum height (`TAB_MIN_HEIGHT_PX`, 240 px), so it
 //   never has 0 height.
+// - The timing lines say that they are about the timing display: "timing of N frame(s) still arriving" and
+//   "<kind> timing reports <frames> frame(s) behind". Both have the tooltip "This is about the timing display only.
+//   No camera frame is dropped. The dropped-frame count is in the server log." The colours do not change.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {renderToStaticMarkup} from 'react-dom/server';
@@ -34,10 +37,10 @@ test('a posthoc run is labelled by its recording, else its pipeline id', () => {
 
 test('lag and stall show for a realtime run and are hidden for a posthoc run', () => {
     const realtime = renderToStaticMarkup(<RunSummary run={run()}/>);
-    assert.match(realtime, /aggregator \+2/);
+    assert.match(realtime, /aggregator timing reports 2 frame\(s\) behind/);
     assert.match(realtime, /stalled: skeleton_inference/);
     const posthoc = renderToStaticMarkup(<RunSummary run={run({mode: 'posthoc', key: 'posthoc:p1', cameraGroupId: null})}/>);
-    assert.doesNotMatch(posthoc, /aggregator \+2|stalled/);
+    assert.doesNotMatch(posthoc, /aggregator timing|stalled/);
     assert.match(posthoc, /whole posthoc run/);
 });
 
@@ -88,6 +91,16 @@ test('each capture step that the server sends shows as one row, with no list of 
     // No capture summary (a posthoc run, or no camera): no capture row and no error.
     const posthoc = decodeMessage(encode({...wire, mode: 'posthoc', capture_steps: undefined})) as PipelineTimingMessage;
     assert.deepEqual(posthoc.capture_steps, {});
+});
+
+test('the timing lines say they are about the timing display, with a tooltip', () => {
+    const tooltip = 'This is about the timing display only. No camera frame is dropped. The dropped-frame count is in the server log.';
+    const html = renderToStaticMarkup(<RunSummary run={run({incompleteFrames: [7, 8],
+        nodeLag: {aggregator: 2, skeleton_inference: 5}})}/>);
+    assert.match(html, new RegExp(`<span title="${tooltip}" style="color:var\\(--warning-400\\)"> · timing of 2 frame\\(s\\) still arriving</span>`));
+    assert.match(html, new RegExp(`<span title="${tooltip}" style="color:var\\(--warning-300\\)"> · aggregator timing reports 2 frame\\(s\\) behind</span>`));
+    assert.match(html, new RegExp(`<span title="${tooltip}" style="color:var\\(--red-300\\)"> · skeleton_inference timing reports 5 frame\\(s\\) behind</span>`));
+    assert.doesNotMatch(html, /incomplete frame|\+2/);
 });
 
 test('the summary ends at the dropped timing events; the stage table is only in the All stages tab', () => {

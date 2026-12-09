@@ -42,6 +42,8 @@ export function StateNotice({state, run}: {state: Exclude<MetricsState, 'ready'>
     </p>;
 }
 
+/** The tooltip of the timing lines that read like frame loss. */
+const TIMING_ONLY = 'This is about the timing display only. No camera frame is dropped. The dropped-frame count is in the server log.';
 // The tabs keep at least this height; the part above them shrinks and scrolls first.
 const TAB_MIN_HEIGHT_PX = 240;
 
@@ -189,9 +191,9 @@ export function RunSummary({run}: {run: RunTimingSnapshot}): React.ReactElement 
                 {run.mode === 'realtime'
                     ? `Dropped timing events: ${run.droppedInLastMessage} in the newest message, ${run.droppedSinceOpened} since this window opened.`
                     : 'Dropped timing events are not counted for a posthoc run: its buffer drops its oldest records silently while nothing reads them.'}
-                {run.incompleteFrames.length > 0 && <span style={{color: 'var(--warning-400)'}}> · {run.incompleteFrames.length} incomplete frame(s)</span>}
+                {run.incompleteFrames.length > 0 && <span title={TIMING_ONLY} style={{color: 'var(--warning-400)'}}> · timing of {run.incompleteFrames.length} frame(s) still arriving</span>}
                 {/* Lag and stall follow the camera rate; a posthoc run reads its videos as fast as it tracks. */}
-                {run.mode === 'realtime' && lag.map(([kind, frames]) => <span key={kind} style={{color: frames <= 3 ? 'var(--warning-300)' : 'var(--red-300)'}}> · {kind} +{frames}</span>)}
+                {run.mode === 'realtime' && lag.map(([kind, frames]) => <span key={kind} title={TIMING_ONLY} style={{color: frames <= 3 ? 'var(--warning-300)' : 'var(--red-300)'}}> · {kind} timing reports {frames} frame(s) behind</span>)}
                 {run.mode === 'realtime' && run.staleNodes.length > 0 && <span style={{color: 'var(--red-400)'}}> · stalled: {run.staleNodes.join(', ')}</span>}
             </p>
         </div>

@@ -19,6 +19,11 @@ result.
   - "Sent!" for 1.5 s;
   - the describing sub-title when the start check is not required; a send without a prior view; "Continue" also when
     the dialog opens again later in the same server session; the dialog anchored 10vh from the top.
+- **The timing words of the pipeline metrics window**
+  ([ADR-WX6N](entries/WX6N-pipeline-metrics-window-tabs-and-timing-words.md)). "timing of N frame(s) still arriving",
+  "<kind> timing reports <frames> frame(s) behind" and the tooltip "This is about the timing display only. No camera
+  frame is dropped. The dropped-frame count is in the server log." are a proposal of the coordinator. The owner has
+  not confirmed them.
 - **Per-check rows in the start-check table.** The table has one row for each package. A row for each check needs
   the server to send the name and state of each check in the `certification` snapshot.
 - **The tile of a take can show the row one later than frame k**

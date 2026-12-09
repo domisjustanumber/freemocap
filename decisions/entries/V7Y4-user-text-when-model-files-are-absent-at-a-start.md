@@ -1,6 +1,10 @@
 # V7Y4 — The user's text when model files are absent at the start of a run
 
-**Status:** accepted, 2026-12-08 (owner, Q155).
+**Status:** absorbed into [freemocap/tests/test_pipeline_runs.py](../../freemocap/tests/test_pipeline_runs.py),
+[freemocap/tests/test_inference_service.py](../../freemocap/tests/test_inference_service.py),
+[freemocap/tests/test_realtime_lifecycle.py](../../freemocap/tests/test_realtime_lifecycle.py),
+[freemocap/tests/test_application_graph.py](../../freemocap/tests/test_application_graph.py), 2026-12-09 (the owner
+asked for the clean-up of the decision logs; PR: pending). It was accepted on 2026-12-08 (owner, Q155).
 
 ## Decision
 

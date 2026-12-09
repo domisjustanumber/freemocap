@@ -1,4 +1,11 @@
-"""Failure cleanup must stay local to a pipeline, including dead workers."""
+"""Failure cleanup must stay local to a pipeline, including dead workers.
+
+`RealtimePipeline.failure` gives the message of a `ModelFilesAbsentError` in place of the exit code of the inference
+node. The UI shows the `error` of `realtime_pipelines` as it is, with no button and no link (ADR-V7Y4).
+When the rings of the camera group change, the pipeline stops and `failure` is `RINGS_CHANGED_STOP`: "Real-time
+processing stopped because a camera was opened or closed. Start real-time processing again." (ADR-R5WP item 9,
+ADR-0QFM).
+"""
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 

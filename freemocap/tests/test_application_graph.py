@@ -1,4 +1,9 @@
-"""Application graph routing and export ownership regression checks."""
+"""Application graph routing and export ownership regression checks.
+
+`execute_recording_graph` keeps each failure error in `failure_errors`. `run_application_graph` raises its
+`RuntimeError` from the `ModelFilesAbsentError` of a node, and `_run_mocap_pipeline` gives the failed stage the
+message of that cause, with no prefix. Each other failure keeps its type and its full text (ADR-V7Y4).
+"""
 from concurrent.futures import CancelledError
 from freemocap.core.pipeline.abcs.pipeline_ipc import PipelineIPC
 from pathlib import Path

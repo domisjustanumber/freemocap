@@ -6,6 +6,11 @@ ring frame N - `first_group_frame` (skellycam host-api.md 5), and it stops when 
 A ring whose `first_group_frame` is -1 has no frame yet. The newest group frame is the minimum, over the cameras, of
 `first_group_frame` + the newest ring frame. `CaptureGroup` takes the ring generation and the ring infos from one
 `ring_snapshot()` (3). Do not compare the ring frame numbers of two rings (ADR-0QFM).
+
+The camera node, the skeleton inference node, the aggregator and the preview of a processed frame read through
+`read_group` of `freemocap/core/pipeline/realtime/frame_rings.py`. The stand-in camera group of the certify checks and
+the mock camera group of the e2e tests call `set_first_group_frame(0)` before the first write. Each gives
+`ring_snapshot()` with no lock, because no thread changes its rings (ADR-0QFM).
 """
 import threading
 

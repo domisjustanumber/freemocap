@@ -2,7 +2,9 @@
 
 A fatal error stops the server with "Server stopped after a fatal application error", so its exit status is not 0.
 When the close result of `POST /shutdown` names a camera, the server logs it at the error level and sets
-`app.state.fatal_error` to `CamerasNotClosed(result)`. `POST /shutdown` still answers 200 (ADR-0QFM).
+`app.state.fatal_error` to `CamerasNotClosed(result)`, if no earlier fatal error is set. `POST /shutdown` still answers
+200. The close at exit is `close_cameras_before_exit` of `freemocap/api/http/app/shutdown.py`, which calls
+`close_camera_groups_before_exit`; the lifespan end uses the same function (ADR-0QFM).
 `_run_application` gives `uvicorn.Config` the value `timeout_graceful_shutdown=5`: after a stop request, uvicorn
 waits at most 5 s for open requests and connections, then cancels them and runs the shutdown of the app (ADR-SNA3).
 """

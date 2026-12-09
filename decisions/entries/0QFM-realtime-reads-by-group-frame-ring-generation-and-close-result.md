@@ -1,7 +1,11 @@
 # 0QFM — Realtime reads by group frame, the ring generation, and the close result at exit
 
-**Status:** accepted, 2026-12-04 (owner: yes to the removal of the arrival check, to the stop on a camera change and
-to the fatal error for a camera that does not close at exit).
+**Status:** absorbed into [freemocap/tests/test_capture_group.py](../../freemocap/tests/test_capture_group.py),
+[freemocap/tests/test_realtime_inference_adapter.py](../../freemocap/tests/test_realtime_inference_adapter.py),
+[freemocap/tests/test_realtime_lifecycle.py](../../freemocap/tests/test_realtime_lifecycle.py),
+[freemocap/tests/test_server_failure.py](../../freemocap/tests/test_server_failure.py), 2026-12-09 (the owner asked
+for the clean-up of the decision logs; PR: pending). It was accepted on 2026-12-04 (owner: yes to the removal of the
+arrival check, to the stop on a camera change and to the fatal error for a camera that does not close at exit).
 
 ## Decision
 

@@ -1,4 +1,12 @@
-"""The detector choice selects a skellytracker 2.0 built-in pipeline and its EP; the pipeline file sets each model."""
+"""The detector choice selects a skellytracker 2.0 built-in pipeline and its EP; the pipeline file sets each model.
+
+Absent model files at a start (ADR-V7Y4): `start_detector_run` catches `MissingDependencyError` of
+`skellytracker.core.errors` from `start_pipeline`. When its `extra` is None (absent files), it raises
+`ModelFilesAbsentError` with the text `MODEL_FILES_ABSENT`: "Model files not on this system. Download them in the
+Pipeline row of the settings." This applies to realtime and posthoc and to each pipeline choice. The skellytracker
+error is its `__cause__`, and the server log keeps the file names. A missing extra stays the skellytracker error.
+The error type selects the text: no code reads the text of a skellytracker error.
+"""
 from types import SimpleNamespace
 
 import numpy as np

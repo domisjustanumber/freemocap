@@ -1,3 +1,8 @@
+"""The realtime inference service.
+
+When a start raises `ModelFilesAbsentError`, the service records its message as the startup error and keeps the
+error (`startup_failure`) (ADR-V7Y4).
+"""
 import multiprocessing
 import unittest
 from concurrent.futures import CancelledError

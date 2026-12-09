@@ -4,6 +4,8 @@
 # read their tables. Keep each table, also when it is empty: a tool stops when its table is missing,
 # when a key is unknown, or when a value has the wrong type.
 
+certify_spec = "specs/certify-checks.yaml"  # The list of the certify check names (skellycertify ADR-J96E, ADR-DDP1).
+
 [sync]
 skip = [
     # The kit copy holds the check names of skellycam. This repository keeps its own copy (ADR-W3V7).

@@ -1,0 +1,27 @@
+# The list of the certify check names of freemocap, in the form of skellycertify ADR-J96E
+# (report-format.md 5.7). `certify_spec` of kit.toml names this file. The docstring of
+# freemocap/certification.py tells what each check does.
+# freemocap/tests/test_certify_checks_list.py keeps this list equal to the checks of the code.
+checks:
+  - name: build-identity
+    level: [quick]
+  - name: spawn-child
+    level: [quick]
+  - name: bundle-imports
+    level: [quick]
+  - name: data-folder
+    level: [quick, full]
+  - name: posthoc-session
+    level: [quick]
+  - name: realtime-session
+    level: [quick]
+  - name: preview-payload
+    level: [quick]
+  - name: install-facts
+    level: [quick]
+  - name: blender
+    level: [quick, full]
+  - name: recording
+    level: [full]
+  - name: posthoc:<label>
+    level: [full]

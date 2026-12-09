@@ -10,8 +10,17 @@ none.
 `certify(level, progress, cancel, *, ui_remote=None, blender_exe_path=None, abandon=None, setups=None)` returns
 freemocap's module report; `certify_plan(level)` takes the same options but `abandon` and gives its plan. freemocap has
 no setup check (format 1.8.0, 2.6): its plan has an empty `setups` list, and the option `setups` changes nothing.
-`import freemocap` does not import this module: the two names load it on first use. The level `quick` runs the nine checks below within
-`QUICK_BUDGET_SECONDS`.
+`import freemocap` does not import this module: the two names load it on first use. The level `quick` runs these nine
+checks in this order within `QUICK_BUDGET_SECONDS`: `build-identity`, `spawn-child`, `bundle-imports`, `data-folder`,
+`posthoc-session`, `realtime-session`, `preview-payload`, `install-facts` and `blender`. The list of all check names with
+their levels is `specs/certify-checks.yaml` (skellycertify ADR-J96E, ADR-DDP1).
+
+`build-identity` reads the version, the commit and the tree state of the build (`package`). It passes when each is
+valid. Else it is `record-only` with the first evidence reason. `spawn-child` starts a `spawn` child that imports the
+modules of the bundle (`BUNDLE_MODULES`). `bundle-imports` gives the result of these imports (`import-failed`) and
+whether each module came from the bundle. `data-folder` writes and reads a probe file in the data folder, at both
+levels. `install-facts` is `record-only`: it records facts of the install folder and of the paths. At `quick`,
+`blender` is `record-only`: it records the Blender version, or `not-installed`.
 
 The level `full` (fifth grilling, "Full benchmark") is the end-to-end post-hoc benchmark on the freemocap sample
 recording: `data-folder` (write access only), `recording` (the archive `<sha256>.zip` in the shared test media folder,

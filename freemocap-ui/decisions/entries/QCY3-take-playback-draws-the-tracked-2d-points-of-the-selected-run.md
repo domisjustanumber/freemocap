@@ -13,9 +13,9 @@
    reload replace the points. While the data loads, the value is `null`. The tiles have no run choice of their own.
 3. The playback settings of a take have one new switch, "Show tracked points", on by default (Q162). It only hides or
    shows the points. "Show frame overlays" keeps its job in a take: the tile label. Only `useTakeController` sets the
-   optional `showTrackedPoints`. The points do not need the 3D view: when the 3D view is hidden and the switch is on,
-   `RecordingPlaybackSession` mounts the provider with no canvas, in a hidden element (`loadsForTrackedPoints`). A
-   change of the 3D view mounts a new provider, so the file loads again and the points go away while it loads.
+   optional `showTrackedPoints`. The points do not need the 3D view. `PlaybackMain` keeps the provider and the tile
+   grid at one place in the tree, so a 3D view change keeps the data, the run choice, the play state and the tiles.
+   The provider loads a new manifest only while the 3D view or the switch is on (`loadsForTrackedPoints`).
 4. A tile keys the points on the row of the image that it shows: `info.row` of the draw callback (Q163). It does not
    use the frame of the controls. The row goes through the `frame_numbers` of the channel, never the array index. A
    row with no frame number draws no points.
@@ -54,7 +54,7 @@
 - Memory: the 2D values are Float32: 137 points, 3 cameras, 30 fps give about 9 MB for each minute and run. The
   worker decodes them as Float64 first.
 - The draw callback does a lookup, a copy with the rotation into a reused array, and the renderer call.
-- With the 3D view hidden, the provider still samples the 3D data at each frame, with no draw.
+- With the 3D view hidden, the provider keeps its data and samples it at each frame, with no draw.
 
 ## Evidence
 
@@ -64,7 +64,7 @@
   `tracker_connections` name points after the prefix strip. The reader takes 0.6 to 1.9 µs for each row.
 - `src/components/playback/tests/unit/tracked-points.test.ts`: the match and a no-match, the prefix strip, the row
   lookup, the rotation for 0, 90, 180 and 270, a point that was not detected, the draw of `info.row` with a real
-  `Tile`, the switch, a run change, and the mount rule with the 3D view hidden.
+  `Tile`, the switch, a run change, the load rule. `playback-main.test.tsx`: the tree of both layouts.
 - Not verified `[NV]`: the overlay in the real app; a turned take (none exists).
 
 ## Alternatives rejected

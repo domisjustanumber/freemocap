@@ -1,4 +1,4 @@
-import {useEffect, useMemo, useRef, useState, type ReactNode} from 'react';
+import {createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode} from 'react';
 import {serverUrls} from '@/constants/server-urls';
 import {KeypointsSourceProvider, type KeypointsSource, type KeypointsFrame, type KeypointsCallback, type ModelsCallback, type ModelFramesCallback} from './KeypointsSourceContext';
 import type {ModelDefinition} from '@/services/server/transport/message-contract';
@@ -11,14 +11,33 @@ import {RecordingSelectionContext, type RecordingSelection} from './RecordingSel
 
 interface PlaybackState {models: ModelDefinition[]; frames: ResolvedModelFrame[]; points: KeypointsFrame | null}
 
-export function RecordingPlaybackProvider({recordingId, recordingParentDirectory, getRecordingTime, mediaAvailable, manifest, reloadManifest, onPlaybackRun, onDataReady, onTrackedPoints, children}: {
+// The status line and the texts of the data load: only RecordingPlaybackPanel shows them, in the 3D panel.
+const StatusContext = createContext<ReactNode>(null);
+
+/** The 3D panel of a recording: the status of the data load above `children` (the canvas). */
+export function RecordingPlaybackPanel({children}: {children: ReactNode}): React.ReactElement {
+    return <div className="flex flex-col h-full">
+        {useContext(StatusContext)}
+        <div className="flex-1 min-h-0" style={{position: 'relative'}}>
+        {children}
+        </div>
+    </div>;
+}
+
+export function RecordingPlaybackProvider({recordingId, recordingParentDirectory, getRecordingTime, mediaAvailable, manifest, reloadManifest, onPlaybackRun, onDataReady, onTrackedPoints, load = true, children}: {
     recordingId: string | null; recordingParentDirectory: string | null | undefined;
     getRecordingTime: () => number | null; mediaAvailable: boolean; children: ReactNode;
     manifest: PlaybackManifest | null; reloadManifest: () => void; onPlaybackRun: (run: PlaybackRun) => void;
     onDataReady?: (manifest: PlaybackManifest, ready: boolean) => void;
     /** The tracked 2D points of the selected run for the tiles of a take; null while the data loads. */
     onTrackedPoints?: (points: TrackedPoints | null) => void;
+    /** false: a manifest that is not loaded yet does not load; the data that is loaded stays (ADR-QCY3). */
+    load?: boolean;
 }): React.ReactElement {
+    // the last manifest that `load` asked for: a change of `load` alone never loads again or drops the data
+    const [wanted, setWanted] = useState<PlaybackManifest | null>(null);
+    useEffect(() => {if (load) setWanted(manifest);}, [load, manifest]);
+    const loadable = wanted === manifest;
     const [runId, setRunId] = useState<number | null>(null);
     const [group, setGroup] = useState('');
     const [error, setError] = useState<string | null>(null);
@@ -69,7 +88,7 @@ export function RecordingPlaybackProvider({recordingId, recordingParentDirectory
     // Decode once per manifest; seeking and selecting a run reuse the retained arrays.
     useEffect(() => {
         setLoaded(null);
-        if (!manifest || !baseUrl) return;
+        if (!manifest || !baseUrl || !loadable) return;
         const parameters = new URLSearchParams(query);
         parameters.set('revision', manifest.revision);
         const worker = new Worker(new URL('../../services/recording/playback-parquet.worker.ts', import.meta.url), {type: 'module'});
@@ -94,7 +113,7 @@ export function RecordingPlaybackProvider({recordingId, recordingParentDirectory
             worker.onmessage = null; worker.onerror = null;
             worker.terminate();
         };
-    }, [manifest, baseUrl, query]);
+    }, [manifest, baseUrl, query, loadable]);
 
     useEffect(() => {
         if (!run || !manifest || !group) return;
@@ -204,7 +223,7 @@ export function RecordingPlaybackProvider({recordingId, recordingParentDirectory
         reload: reloadManifest,
     }), [runIds, runId, manifest, groups, group, units, reloadManifest, run]);
 
-    return <KeypointsSourceProvider source={source}><RecordingSelectionContext.Provider value={selection}><div className="flex flex-col h-full">
+    const status = <>
         {!mediaAvailable && clock && <div className="flex items-center gap-2 p-1">
             <button disabled={loaded?.manifest !== manifest || !!error} onClick={() => setDataPlaying(value => !value)}>{dataPlaying ? 'Pause' : 'Play data'}</button>
             <input aria-label="Recording time" type="range" min={clock.timestamps_s[0]} max={clock.timestamps_s[clock.timestamps_s.length - 1]}
@@ -214,8 +233,8 @@ export function RecordingPlaybackProvider({recordingId, recordingParentDirectory
         {manifest && loaded?.manifest !== manifest && !error && <p role="status" className="p-2">Loading recording data…</p>}
         {error && <p role="alert" className="text-error p-2">{error}</p>}
         {!manifest && !error && <p className="p-2">No reconstruction loaded.</p>}
-        <div className="flex-1 min-h-0" style={{position: 'relative'}}>
-        {children}
-        </div>
-    </div></RecordingSelectionContext.Provider></KeypointsSourceProvider>;
+    </>;
+    return <KeypointsSourceProvider source={source}><RecordingSelectionContext.Provider value={selection}>
+        <StatusContext.Provider value={status}>{children}</StatusContext.Provider>
+    </RecordingSelectionContext.Provider></KeypointsSourceProvider>;
 }

@@ -60,6 +60,8 @@ class ReferencesTests(unittest.TestCase):
                          {'known', 'missing', 'code'})
         self.assertEqual(citation_keys('decorator @property and array[index]'), set())
         self.assertEqual(citation_keys('["@scope/package"] and [@user](https://example.org)'), set())
+        self.assertEqual(citation_keys("TimeCreated[@SystemTime>='{since}'] and [@id=3]"), set())
+        self.assertEqual(citation_keys('[@a]; [-@b; @c.d, p. 3] [@e chap. 2]'), {'a', 'b', 'c.d', 'e'})
 
     def test_repository_check_reports_unknown_key_and_skips_dependency_directories(self):
         root = Path('/repository')

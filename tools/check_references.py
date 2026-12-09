@@ -15,6 +15,7 @@ from urllib.parse import urlsplit
 from kit_config import kit_values
 
 KEY = r"[A-Za-z][A-Za-z0-9_:.+-]*"
+END = r"(?=[\s;,\]]|$)"  # the end of a key in a marker
 SKIP = {'repos', '.agents', '.codex', '.git', '.venv', 'venv', 'node_modules', '__pycache__', '.test-artifacts',
         '.pytest_cache', '.mypy_cache', '.ruff_cache', '.docusaurus', 'build',
         'dist', 'target', 'generated', 'evidence'} | set(
@@ -140,9 +141,10 @@ def validate_entries(entries: dict[str, dict[str, str]]) -> list[str]:
 
 
 def citation_keys(text: str) -> set[str]:
-    # Bracketed Pandoc-style citations, including groups and page locators.
-    return {key for group in re.findall(r'\[(\s*-?@[A-Za-z][^\[\]\n]*)\](?!\()', text)
-            for key in re.findall(r'@(' + KEY + r')', group)}
+    # Bracketed Pandoc-style citations, including groups and page locators. A key ends at a space, `;`, `,` or
+    # the `]`, so an XPath predicate such as `[@SystemTime>='x']` is not a citation.
+    return {key for group in re.findall(r'\[(\s*-?@' + KEY + END + r'[^\[\]\n]*)\](?!\()', text)
+            for key in re.findall(r'@(' + KEY + r')' + END, group)}
 
 
 def check(root: Path) -> tuple[int, list[str]]:

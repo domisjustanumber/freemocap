@@ -51,7 +51,7 @@ golden_paths = []  # This repository has no golden reference files yet, so nothi
 
 # The table [kit] is written by tools/kit_sync.py pull and propose. Do not edit it.
 [kit]
-commit = "39fac7afbe9a46fd87ade50091a09536e0d66956"
+commit = "b4b86f9b32a5c4db2be4159e800bac1ba254cff7"
 values = "e9a60566a15034658da0db1c3ffd7b3da1b198ddd892e684074d7b324df5bbdb"
 
 [kit.hashes]
@@ -92,10 +92,10 @@ values = "e9a60566a15034658da0db1c3ffd7b3da1b198ddd892e684074d7b324df5bbdb"
 "tools/check_links.py" = "cb32fa8513010058711ecee52ac5b0ddd1688878393cddda31eeb44223b53969"
 "tools/check_other_systems.py" = "30d4664d057840dc6af3b90ec555c8ca7e8396f05b74ffddb7a408faf8c10d8b"
 "tools/check_private_data.py" = "efb2f18b02f6cca2df80ab304e531c9d9dd6760536dbfe0962fbb21baa5a43a5"
-"tools/check_references.py" = "f75031311cfa00c832485f40f8ad773cc423a7c294fc20080d965a62ba5c2986"
+"tools/check_references.py" = "49b5181996b986d89450973c86f71feefe43f1fbb63b2ff3a08e132a5bd89636"
 "tools/kit_config.py" = "d030e5614f1ae4209438b7ca8581defa952b7fc9b018638c5e065228455746c7"
 "tools/kit_sync.py" = "8a0a20f2117be973663c0ca07f8c47c2da749712a9d44f87583ce77109922f08"
-"tools/test_references.py" = "12b6b48be5c9f38fea9a9ad175540761d350c3a1ed8515e93d078bdcff85dbb2"
+"tools/test_references.py" = "696cb3a7d9774a411183ee19e9ba51698c4e2bf33aa8b38a53ed41a2645959e6"
 "tools/tests/conftest.py" = "c75d4f61e97a6b96e3ce9b67641621459e51ff29ddaf0095282ce0d77d2d11ee"
 "tools/tests/test_camera_media.py" = "f5296c9f74bd054eb9799313315d1c2517cf21a836348b8406418df641ef711b"
 "tools/tests/test_check_ai_attribution.py" = "f197963b5b68005e7949d5e553a098e3f23ce7bbf2944a19f7b178bbdece45da"
@@ -105,5 +105,5 @@ values = "e9a60566a15034658da0db1c3ffd7b3da1b198ddd892e684074d7b324df5bbdb"
 "tools/tests/test_links.py" = "3261f5ea4f46120a0fc0e111836f9e72cd2fcc7d5e9b8d0f207569015a1a3bce"
 "tools/tests/test_other_systems.py" = "dd487a3678bedcdc6dc69e8e4b79728224a275938ec9e623d31a8c40e8aae056"
 "tools/tests/test_private_data.py" = "554941bd3fdab2507cb03d1bb2089e2e43769950f0a783d753527067f28ffd82"
-"tools/tests/test_references_repo.py" = "c23c8899be0fff1d764ee962280543d6ffaf790854615219b8ffc802fdeb3f0b"
+"tools/tests/test_references_repo.py" = "093d8c6b33de4e24a57aa87713efa6569b96285e9345412c5b45ad53e413f754"
 "tools/tests/test_tools_import_no_product.py" = "3358386e689cc71f6e82796ede8bdc968aca342df289038d3afc4c9e1ea4434f"

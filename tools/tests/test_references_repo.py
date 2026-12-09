@@ -29,7 +29,7 @@ from test_references import ReferencesTests  # noqa: F401  pytest runs the tests
 ROOT = Path(__file__).resolve().parents[2]
 PINNED = re.compile(r"^https://(github\.com/[^/]+/[^/]+/(blob|tree|commit)|raw\.githubusercontent\.com/[^/]+/[^/]+)/[0-9a-f]{40}(/|$)")
 GITHUB = re.compile(r"^https://(github\.com|raw\.githubusercontent\.com)/")
-OPEN_GROUP = re.compile(r"\[\s*-?@[A-Za-z][^\[\]\n]*$", re.MULTILINE)
+OPEN_GROUP = re.compile(r"\[\s*-?@" + cr.KEY + cr.END + r"[^\[\]\n]*$", re.MULTILINE)
 
 
 def tracked_texts() -> dict[str, str]:

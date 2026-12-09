@@ -8,6 +8,8 @@ export default defineConfig({
   outputDir:'../.test-artifacts/harness-results',
   snapshotPathTemplate:'{testDir}/visual-baselines/{arg}{ext}',
   reporter:[['list'],['json',{outputFile:'../.test-artifacts/harness-results/results.json'}]],
+  // The UI at the harness URL, with no Electron auto-start; it also builds the dist-electron of the Electron case.
+  webServer:{command:'npm run dev',env:{VSCODE_DEBUG:'1'},url:process.env.UI_HARNESS_URL || 'http://127.0.0.1:7777',reuseExistingServer:true,timeout:120000},
   use:{
     viewport:{width:1280,height:720},locale:'en-US',timezoneId:'America/New_York',colorScheme:'dark',trace:'retain-on-failure',
     launchOptions:{args:['--font-render-hinting=none','--disable-lcd-text','--disable-font-subpixel-positioning','--force-color-profile=srgb','--force-device-scale-factor=1','--disable-gpu','--num-raster-threads=1','--disable-partial-raster']},

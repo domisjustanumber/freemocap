@@ -30,7 +30,7 @@ test('characterize UI defaults at the backend config boundary', async ({page}, i
     }
     await expect(page.locator('#result')).toHaveText('done');
     expect(requests).toHaveLength(1);
-    const python = process.env.FREEMOCAP_TEST_PYTHON ?? path.resolve('../../freemocap/.venv/bin/python');
+    const python = process.env.FREEMOCAP_TEST_PYTHON ?? path.resolve(process.platform === 'win32' ? '../.venv/Scripts/python.exe' : '../.venv/bin/python');
     const output = execFileSync(python, ['-B','-c', `
 import json, sys
 from freemocap.core.tasks.mocap.mocap_task_config import PosthocMocapPipelineConfig
@@ -38,7 +38,7 @@ requests=json.load(sys.stdin)
 result={'backend_default': PosthocMocapPipelineConfig().rtmpose_confidence_threshold}
 result['ui_effective']=PosthocMocapPipelineConfig.model_validate(requests[0]['config']).rtmpose_confidence_threshold
 print(json.dumps(result))
-`], {input:JSON.stringify(requests),encoding:'utf8'});
+`], {cwd:path.resolve('..'),input:JSON.stringify(requests),encoding:'utf8'});
     const result=JSON.parse(output.trim().split('\n').at(-1)!);
     await info.attach('actual-ui-requests',{body:JSON.stringify(requests,null,2),contentType:'application/json'});
     await info.attach('backend-validation',{body:JSON.stringify(result,null,2),contentType:'application/json'});

@@ -47,3 +47,9 @@ The header comment of `e2e/take-playback.spec.ts` gives the conditions
 When skellycam changes its pin, change the pin of freemocap-ui in the same period.
 Change a related package only when the new Electron needs it.
 Check the changes of each Electron major version from the old pin to the new pin.
+
+`npm run test:harness` compares each screen with the baseline set of its own system in `e2e/visual-baselines/`.
+A file is named `<name>-<platform>.png`.
+Do not use one set for two systems, because the text renders differently on each OS.
+Make or refresh a set only on its own system
+([ADR-4BG5](decisions/entries/4BG5-one-harness-baseline-set-for-each-system.md)).

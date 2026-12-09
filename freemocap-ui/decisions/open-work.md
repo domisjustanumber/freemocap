@@ -78,6 +78,10 @@ result.
 - **One player for all files** ([module rules](../AGENTS.md#module-rules)). The `<video>` player stays for the
   older recordings and the imported mp4 files. To use one player for all files, the player of skellycam must read
   the older files. This work depends on the legacy reader of skellycam.
+- **The macOS baselines of the harness are stale**
+  ([ADR-4BG5](entries/4BG5-one-harness-baseline-set-for-each-system.md)). The `darwin` set of `e2e/visual-baselines/`
+  is from 2026-11-03 and older code. Not verified `[NV]`. The harness cannot pass on macOS until a Mac makes the set
+  again. There is no `linux` set.
 - **The camera rows** ([ADR-R5WP](../../decisions/entries/R5WP-camera-rows-follow-the-skellycam-ui.md)). The UI does
   not close all cameras and connect again when skellycam leaves cameras out (`cameras_left_out`, more than 4 new
   cameras), as the UI of skellycam does. A tick sends nothing when the auto-apply switch is off, and the UI of

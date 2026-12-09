@@ -55,7 +55,7 @@ test('camera geometry keeps its summary visible without repeating the calibratio
     await expect(page.getByRole('button', {name: 'Set up calibration'})).toHaveCount(1);
     await expect(page.locator('.calibration-module-calibarted')).toHaveCount(0);
     await expect(page.getByRole('button', {name: 'Use recording calibration'})).toHaveCount(0);
-    await expect(page.getByRole('button', {name: 'Calibrate from active recording', exact: true})).toHaveClass(/accent-outline/);
+    await expect(page.getByRole('button', {name: 'Calibrate from active recording', exact: true})).toHaveClass(/(^|\s)accent(\s|$)/);
     await expect(page.getByText('Mocap capture volume alignment', {exact: true})).toBeVisible();
     const charuco = page.getByRole('switch', {name: 'Align to ChArUco ground plane', exact: true});
     const person = page.getByRole('combobox', {name: 'Alignment', exact: true});

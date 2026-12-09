@@ -6,7 +6,7 @@ from skellytracker.core.detectors.calibration import (
     CharucoBoardDefinition,
 )
 
-from freemocap.core.tracking.pipeline_runs import RTMW_MIN_SCORE
+from freemocap.core.tracking.pipeline_runs import RTMW_MIN_SCORE, RtmposePipeline
 
 
 # The one definition point for the default skeleton detector. Everything that
@@ -18,7 +18,8 @@ RETIRED_REALTIME_FIELDS = frozenset({
     "skeleton_tracker_config", "charuco_tracker_config", "mediapipe_model_complexity",
     "mediapipe_detection_confidence", "mediapipe_presence_confidence", "mediapipe_tracking_confidence",
     "mediapipe_num_faces",
-    # skellytracker's pipeline file sets the RTMW model and size; a saved choice of the three old models is ignored.
+    # skellytracker's pipeline file sets the RTMW model and size; a saved choice of the three old models is ignored,
+    # also the old High Res name: only `rtmpose_pipeline` selects a pipeline.
     "rtmpose_model_name"})
 
 
@@ -33,6 +34,7 @@ class CameraNodeConfig(BaseModel):
     detector_type: Literal["rtmpose", "mediapipe", "mediapipe_hands"] = DEFAULT_DETECTOR_TYPE
     # RTMW settings (only used when detector_type="rtmpose")
     rtmpose_confidence_threshold: float = RTMW_MIN_SCORE
+    rtmpose_pipeline: RtmposePipeline = "default"
     # MediaPipe config (only used when detector_type="mediapipe")
     mediapipe_num_hands: Literal[2] = 2
     charuco_board: CharucoBoardDefinition = Field(
@@ -49,7 +51,7 @@ class CameraNodeConfig(BaseModel):
     @property
     def skeleton_settings(self) -> tuple:
         """Settings consumed when constructing either live skeleton tracker."""
-        return (self.detector_type, self.rtmpose_confidence_threshold,
+        return (self.detector_type, self.rtmpose_pipeline, self.rtmpose_confidence_threshold,
                 self.mediapipe_num_hands)
 
     @property

@@ -30,6 +30,7 @@
     },
     "detectorType": "rtmpose",
     "rtmPoseConfidenceThreshold": 0.5,
+    "rtmPosePipeline": "default",
     "executionProvider": null,
     "mediapipeNumHands": 2,
     "calibrationTomlPath": "/recordings/baseline/calibration.toml",

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {Children, isValidElement, type ReactElement, type ReactNode} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
-// The store import follows the application entry order: the detector rows take their model list from the mocap slice.
+// The store import follows the application entry order: the detector rows take their pipeline list from the mocap slice.
 import '@/store';
 import type {DetectorType, TriangulationConfig} from '@/store/slices/mocap';
 import {executionProviderOptions, menuDevices, pairToCheck} from '@/services/server/execution-providers';
@@ -12,7 +12,7 @@ import type {QuickCheckControls} from '@/hooks/useQuickCheck';
 import {DETECTOR_OPTIONS, REALTIME_DETECTOR_OPTIONS} from './detector-options';
 import type {RealtimeDetectorType} from '@/store/slices/realtime/realtime-types';
 import {
-    CONFIDENCE_INFO, DETECTOR_INFO, DetectorSettingRows, type DetectorSettingsValue, REALTIME_DETECTOR_NOTES,
+    CONFIDENCE_INFO, DETECTOR_INFO, DetectorSettingRows, type DetectorSettingsValue, PIPELINE_INFO, REALTIME_DETECTOR_NOTES,
 } from './detector-setting-rows';
 import {executionProviderInfo} from './execution-provider-info';
 import {OutlierRejectionRows} from './outlier-rejection-rows';
@@ -26,7 +26,7 @@ interface RowProps {label?: ReactNode; info?: Info; control?: ReactElement<{onCh
 const DETECTORS: RealtimeDetectorType[] = ['rtmpose', 'mediapipe', 'mediapipe_hands'];
 /** The realtime pipeline's detector defaults. */
 const VALUE: DetectorSettingsValue = {
-    detector: 'rtmpose', provider: null, confidence: 0.0025, device: null,
+    detector: 'rtmpose', provider: null, confidence: 0.0025, device: null, pipeline: 'default',
 };
 const CONFIG: TriangulationConfig = {
     use_outlier_rejection: true, minimum_cameras_for_triangulation: 2, maximum_cameras_to_drop: 1, target_reprojection_error: 0.02,
@@ -101,22 +101,26 @@ const textOf = (info: Info): string => renderToStaticMarkup(<>{info.text}</>);
 
 /** The posthoc explanation of each detector row. */
 const POSTHOC_INFO: Record<string, Info> = {
-    'Skeleton detector': DETECTOR_INFO, 'Execution provider': PROVIDERS.info,
+    'Skeleton detector': DETECTOR_INFO, 'Execution provider': PROVIDERS.info, 'Pipeline': PIPELINE_INFO,
     'Confidence threshold': CONFIDENCE_INFO,
 };
 /** What the realtime Skeleton Setup dialog says about the selected detector. */
 const DETECTOR_NOTES: Partial<Record<RealtimeDetectorType, string>> = REALTIME_DETECTOR_NOTES;
 
-test('the key row is the detector: no detector offers a model choice', () => {
-    // skellytracker's pipeline file sets the model and its size, so the settings offer no model.
-    for (const detector of DETECTORS) assert.deepEqual(labels(detectorRows(detector, 'key')), ['Skeleton detector'], detector);
+test('key rows are the detector and, for RTMW only, its pipeline in both contexts', () => {
+    // Each pipeline option is one skellytracker pipeline; its file sets the model and its size.
+    const expected: Record<RealtimeDetectorType, string[]> = {rtmpose: ['Skeleton detector', 'Pipeline'], mediapipe: ['Skeleton detector'],
+        mediapipe_hands: ['Skeleton detector']};
+    for (const context of ['posthoc', 'realtime'] as const) {
+        for (const detector of DETECTORS) assert.deepEqual(labels(detectorRows(detector, 'key', {context})), expected[detector], `${context} ${detector}`);
+        assert.deepEqual(optionsOf(rowLabelled(detectorRows('rtmpose', 'all', {context}), 'Pipeline')), ['default', 'high_res'], context);
+    }
     assert.deepEqual(optionsOf(rowLabelled(detectorRows('rtmpose', 'key'), 'Skeleton detector')), DETECTORS);
-    for (const detector of DETECTORS) assert.doesNotMatch(detectorRows(detector, 'all'), /model/i, detector);
 });
 
 test('all rows follow the detector', () => {
     const expected: Record<RealtimeDetectorType, string[]> = {
-        rtmpose: ['Skeleton detector', 'Execution provider', 'Confidence threshold'],
+        rtmpose: ['Skeleton detector', 'Execution provider', 'Pipeline', 'Confidence threshold'],
         mediapipe: ['Skeleton detector'],
         mediapipe_hands: ['Skeleton detector'],
     };
@@ -134,7 +138,7 @@ test('a device row follows an EP with more than one device and reports the devic
     const two = [{key: 'gpu:0', name: 'Big GPU', vram_total_bytes: 24 * 2 ** 30}, {key: 'gpu:1', name: null, vram_total_bytes: null}];
     const providers = {...PROVIDERS, devicesOf: (provider: string | null) => provider === 'gpu-ep' ? two : two.slice(0, 1)};
     const html = detectorRows('rtmpose', 'all', {providers, value: {...VALUE, provider: 'gpu-ep'}});
-    assert.deepEqual(labels(html), ['Skeleton detector', 'Execution provider', 'Device', 'Confidence threshold']);
+    assert.deepEqual(labels(html), ['Skeleton detector', 'Execution provider', 'Device', 'Pipeline', 'Confidence threshold']);
     assert.deepEqual(optionsOf(rowLabelled(html, 'Device')), ['auto', 'gpu:0', 'gpu:1']);
     assert.match(rowLabelled(html, 'Device'), /Big GPU \(24\.0 GiB\)/);
     assert.ok(!labels(detectorRows('rtmpose', 'all', {providers, value: {...VALUE, provider: 'cpu'}})).includes('Device'));
@@ -191,10 +195,12 @@ test('each control reports its own field', () => {
     const rtmw = all('rtmpose');
     handlerOf(rtmw, 'Execution provider')('cpu');
     handlerOf(rtmw, 'Execution provider')('auto');
+    handlerOf(rtmw, 'Pipeline')('high_res');
     handlerOf(rtmw, 'Confidence threshold')(0.3);
     handlerOf(all('mediapipe'), 'Skeleton detector')('rtmpose');
-    assert.deepEqual(changes, [{provider: 'cpu', device: null}, {provider: null, device: null}, {confidence: 0.3},
-        {detector: 'rtmpose'}]);
+    handlerOf(DetectorSettingRows(detectorProps('rtmpose', 'all', {context: 'posthoc', onChange: change => changes.push(change)})), 'Pipeline')('default');
+    assert.deepEqual(changes, [{provider: 'cpu', device: null}, {provider: null, device: null}, {pipeline: 'high_res'}, {confidence: 0.3},
+        {detector: 'rtmpose'}, {pipeline: 'default'}]);
 
     // The outlier rows report the whole configuration with the one field changed.
     const configs: TriangulationConfig[] = [];

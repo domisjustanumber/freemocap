@@ -2349,6 +2349,12 @@ export interface components {
              * @default 0.4
              */
             confidence_threshold?: number;
+            /**
+             * Rtmpose Pipeline
+             * @default default
+             * @enum {string}
+             */
+            rtmpose_pipeline?: "default" | "high_res";
         };
         /** CameraNodeConfig */
         "CameraNodeConfig-Output": {
@@ -2387,6 +2393,12 @@ export interface components {
              * @default 0.4
              */
             confidence_threshold?: number;
+            /**
+             * Rtmpose Pipeline
+             * @default default
+             * @enum {string}
+             */
+            rtmpose_pipeline?: "default" | "high_res";
         };
         /** CameraTaskSnapshot */
         CameraTaskSnapshot: {
@@ -3501,6 +3513,13 @@ export interface components {
              * @default true
              */
             autoOpenBlendFile?: boolean;
+            /**
+             * Rtmposepipeline
+             * @description The RTMPose pipeline of skellytracker: 'default' or 'high_res' (a larger RTMW input). Only used when detector_type='rtmpose'.
+             * @default default
+             * @enum {string}
+             */
+            rtmPosePipeline?: "default" | "high_res";
         };
         /** ProcessingAccepted */
         ProcessingAccepted: {
@@ -5191,6 +5210,12 @@ export interface components {
              * @enum {string}
              */
             detector_type?: "rtmpose" | "mediapipe";
+            /**
+             * Rtmpose Pipeline
+             * @default default
+             * @enum {string}
+             */
+            rtmpose_pipeline?: "default" | "high_res";
         };
         /** QuickCheckPairState */
         QuickCheckPairState: {

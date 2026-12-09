@@ -11,6 +11,7 @@ the reason for a decision. The [index](README.md) has the Active and Proposed en
 
 | # | Decision | Status |
 |---|----------|--------|
+| [HMA1](entries/HMA1-the-pipeline-file-of-skellytracker-sets-the-whole-body-model.md) | The skellytracker pipeline file sets the whole-body model; no model choice; old names ignored | superseded by FYW1 |
 | [7QDQ](entries/7QDQ-skellycam-from-the-integration-checkout.md) | skellycam comes from the working checkout `../skellycam`; no certify run until both packages are ready | superseded by 7RFY |
 | [WKC0](entries/WKC0-quick-level-budget-and-session-checks.md) | Level quick: 2 minutes in all, 25 s for freemocap, session checks, realtime check in a fresh copy | superseded by 6YY0 |
 | [1S0R](entries/1S0R-quick-level-run-times-evidence.md) | Run times of level quick on the dev system: freemocap 18.8 to 20.2 s with both session checks, skellytracker 24.5 s | evidence; used by WKC0 |

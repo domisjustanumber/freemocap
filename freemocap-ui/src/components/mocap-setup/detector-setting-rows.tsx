@@ -4,7 +4,7 @@ import type {ReactNode} from 'react';
 import SettingRow from '@/components/common/settings-layout/setting-row';
 import SettingSelectInput from '@/components/common/settings-layout/setting-select-input';
 import ValueSelector from '@/components/ui-components/ValueSelector';
-import {type DetectorType} from '@/store/slices/mocap';
+import {type DetectorType, RTMPOSE_PIPELINES, type RtmPosePipeline} from '@/store/slices/mocap';
 import type {ExecutionProviderName} from '@/types/execution-provider';
 import type {RealtimeDetectorType} from '@/store/slices/realtime/realtime-types';
 import type {ExecutionProviderChoices} from '@/hooks/useExecutionProviderOptions';
@@ -29,6 +29,15 @@ export const DEVICE_INFO = {
 /** A device as the select shows it: its name and VRAM, as skellytracker gives them, and the marker of its state (F9). */
 const deviceLabel = ({key, name, vram_total_bytes, marker}: {key: string; name: string | null; vram_total_bytes: number | null; marker?: string}) =>
     `${name ?? key}${vram_total_bytes === null ? '' : ` (${(vram_total_bytes / 2 ** 30).toFixed(1)} GiB)`}${marker ? ` (${marker})` : ''}`;
+
+export const PIPELINE_INFO = {
+    title: "Pipeline",
+    text: <>
+        <p><strong>Default</strong> — the standard whole-body model (256x192 input).</p>
+        <p><strong>High res</strong> — the same model family with a larger input (384x288): more accurate for small or far
+            persons, and slower. It needs its own model files (about 115 to 230 MB).</p>
+    </>,
+};
 
 export const CONFIDENCE_INFO = {
     title: "Confidence threshold",
@@ -78,7 +87,7 @@ const withDetectorNotes = (info: Info): Map<string, Info> =>
 const REALTIME_DETECTOR_INFO = withDetectorNotes(DETECTOR_INFO);
 
 export interface DetectorSettingsValue {
-    detector: RealtimeDetectorType; provider: ExecutionProviderName | null; confidence: number;
+    detector: RealtimeDetectorType; provider: ExecutionProviderName | null; confidence: number; pipeline: RtmPosePipeline;
     /** A skellytracker device key of the chosen EP; null = skellytracker's choice. */
     device: string | null;
 }
@@ -91,7 +100,7 @@ interface DetectorSettingRowsProps {
     /** The server's execution provider choices (the one with no value is Auto), their explanation, and which detectors take one. */
     providers: ExecutionProviderChoices;
     context: 'posthoc' | 'realtime';
-    /** 'key' is the detector row; skellytracker's pipeline file sets the model. 'all' is every row the detector has. */
+    /** 'key' is the detector and, for RTMW, its pipeline row. 'all' is every row the detector has. */
     rows: 'all' | 'key';
     /** What the rows belong to is switched off: they stay on screen, dimmed. */
     inactive?: boolean;
@@ -142,6 +151,10 @@ export function DetectorSettingRows({value, onChange, detectors, providers, cont
 
         {takesProvider && <QuickCheckPanel value={value} onChange={onChange} providers={providers}/>}
         {takesProvider && <EpPackPanel providers={providers}/>}
+
+        {rtmw && <SettingRow inactive={inactive} label="Pipeline" info={PIPELINE_INFO}
+            control={<SettingSelectInput label="Pipeline" value={value.pipeline} options={RTMPOSE_PIPELINES}
+                onChange={(pipeline: RtmPosePipeline) => onChange({pipeline})}/>}/>}
 
         {all && rtmw && <SettingRow inactive={inactive} label="Confidence threshold" info={CONFIDENCE_INFO}
             control={<ValueSelector ariaLabel="Confidence threshold" value={value.confidence} min={0} max={1}

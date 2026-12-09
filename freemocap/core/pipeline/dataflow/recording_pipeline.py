@@ -102,8 +102,8 @@ def build_recording_pipeline(*, sources: RecordingVideoSources, recording: Recor
         bundles += (build_charuco_board_bundle(board=board),)
     # The models that run, as skellytracker's pipeline file sets them; freemocap sets no model and no size.
     rtmw = config.detector_type == "rtmpose"
-    tracker_source = f"keypoint_model:{detector_model_name('rtmpose', RTMW_NODE) if rtmw else MEDIAPIPE_WHOLEBODY_DEFINITION.name}"
-    detector_source = f"object_detector:{detector_model_name('rtmpose', PERSON_NODE)}" if rtmw else None
+    tracker_source = f"keypoint_model:{detector_model_name('rtmpose', RTMW_NODE, config.rtmpose_pipeline) if rtmw else MEDIAPIPE_WHOLEBODY_DEFINITION.name}"
+    detector_source = f"object_detector:{detector_model_name('rtmpose', PERSON_NODE, config.rtmpose_pipeline)}" if rtmw else None
     timing = RecordingGroupTiming(cameras={source.camera_id: source.camera_timing for source in sources.camera_sources},
                                   synchronized=sources.group_timing)
     videos = {source.camera_id: source.video_metadata for source in sources.camera_sources}
@@ -159,7 +159,7 @@ def build_recording_pipeline(*, sources: RecordingVideoSources, recording: Recor
             adapter = SkellyTrackerAdapter(inference_service=service, detector_type=config.detector_type,
                 performance_report=performance,
                 execution_provider=execution_provider, execution_device=config.execution_device, charuco_board=board,
-                rtmpose_confidence_threshold=config.rtmpose_confidence_threshold,
+                rtmpose_confidence_threshold=config.rtmpose_confidence_threshold, rtmpose_pipeline=config.rtmpose_pipeline,
                 timing_sink=timing_sink, timing_pipeline_id=timing_pipeline_id)
             with closing(adapter.track_recording(sources=sources, execution_id="recording-graph", shutdown_flag=shutdown_flag)) as events:
                 camera_frame_count = 0

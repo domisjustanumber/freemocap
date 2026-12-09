@@ -18,6 +18,34 @@ def test_the_pipeline_is_skellytrackers_built_in_and_the_recorded_model_names_co
         assert pipeline_runs.detector_model_name("rtmpose", node) == f"{params[node].key.split('@')[0]}-{params[node].size}"
 
 
+@pytest.mark.parametrize("choice, size", [("default", "l-256"), ("high_res", "l-384")])
+def test_each_pipeline_choice_loads_one_skellytracker_pipeline_and_names_its_rtmw_size(monkeypatch, choice, size):
+    """Core passes the key: the pipeline file of skellytracker sets the size, which the recorded name gives."""
+    import skellytracker.core.pipelines as pipelines
+    config = pipeline_runs.load_detector_pipeline("rtmpose", choice)
+    assert config == pipelines.load_pipeline(pipeline_runs.RTMPOSE_PIPELINE_KEYS[choice])
+    assert pipeline_runs.detector_model_name("rtmpose", pipeline_runs.RTMW_NODE, choice) == f"rtmw-wholebody133-{size}"
+    assert pipeline_runs.detector_model_name("rtmpose", pipeline_runs.PERSON_NODE, choice) == "yolox-person-m"
+    assert pipeline_runs.load_detector_pipeline("mediapipe", choice) == pipelines.load_pipeline(pipeline_runs.PIPELINE_KEYS["mediapipe"])
+    started = {}
+    monkeypatch.setattr(pipelines, "start_pipeline", lambda config, **kwargs: started.update(config=config) or "run")
+    pipeline_runs.start_detector_run(detector_type="rtmpose", camera_ids=["0"], running_mode="video",
+                                     execution_provider="cpu", rtmpose_pipeline=choice)
+    assert started["config"] == config
+
+
+def test_the_pipeline_choice_defaults_to_default_and_refuses_an_unknown_value():
+    from pydantic import ValidationError
+    from freemocap.core.pipeline.realtime.camera_node_config import CameraNodeConfig
+    from freemocap.core.tasks.mocap.mocap_task_config import PosthocMocapPipelineConfig
+    assert CameraNodeConfig().rtmpose_pipeline == PosthocMocapPipelineConfig().rtmpose_pipeline == "default"
+    assert PosthocMocapPipelineConfig.model_validate({"rtmPosePipeline": "high_res"}).rtmpose_pipeline == "high_res"
+    assert CameraNodeConfig(rtmpose_pipeline="high_res").skeleton_settings != CameraNodeConfig().skeleton_settings
+    for model, field in ((CameraNodeConfig, "rtmpose_pipeline"), (PosthocMocapPipelineConfig, "rtmPosePipeline")):
+        with pytest.raises(ValidationError):
+            model.model_validate({field: "yolox-rtmw-wholebody-high-res@skellytracker"})
+
+
 @pytest.mark.parametrize("old_name", ["rtmw-x-l_256x192", "rtmw-x-l_384x288", "rtmw-l-m_256x192"])
 def test_a_saved_old_model_name_loads_and_the_run_starts_the_built_in_pipeline(monkeypatch, old_name):
     """A saved setting, recording or request that names an old model still loads; the name has no effect."""
@@ -29,6 +57,7 @@ def test_a_saved_old_model_name_loads_and_the_run_starts_the_built_in_pipeline(m
                CameraNodeConfig.model_validate({"rtmpose_model_name": old_name}))
     for config in configs:
         assert config.detector_type == "rtmpose" and "rtmpose_model_name" not in config.model_dump()
+        assert config.rtmpose_pipeline == "default"  # also the old High Res name selects no pipeline
     started = {}
     monkeypatch.setattr(pipelines, "start_pipeline", lambda config, **kwargs: started.update(config=config) or "run")
     pipeline_runs.start_detector_run(detector_type=configs[0].detector_type, camera_ids=["0"], running_mode="video",

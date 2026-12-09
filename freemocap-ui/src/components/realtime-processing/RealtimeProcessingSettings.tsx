@@ -31,12 +31,14 @@ export default function RealtimeProcessingSettings({onClose}: {onClose: () => vo
     const value: DetectorSettingsValue = {
         detector: camera.detector_type ?? 'rtmpose',
         provider, confidence: camera.rtmpose_confidence_threshold ?? RTMW_CONFIDENCE_THRESHOLD, device,
+        pipeline: camera.rtmpose_pipeline ?? 'default',
     };
     const changeDetector = (change: Partial<DetectorSettingsValue>) => applyOrUpdatePipelineConfig({
         ...pipelineConfig,
         camera_node_config: {...camera,
             detector_type: change.detector ?? camera.detector_type,
-            rtmpose_confidence_threshold: change.confidence ?? camera.rtmpose_confidence_threshold},
+            rtmpose_confidence_threshold: change.confidence ?? camera.rtmpose_confidence_threshold,
+            rtmpose_pipeline: change.pipeline ?? camera.rtmpose_pipeline},
         skeleton_inference_node_config: {...pipelineConfig.skeleton_inference_node_config,
             execution_provider: change.provider !== undefined ? change.provider : provider,
             execution_device: change.device !== undefined ? change.device : device},

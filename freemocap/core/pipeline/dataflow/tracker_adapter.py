@@ -74,7 +74,7 @@ class SkellyTrackerAdapter:
     def __init__(self, *, inference_service: InferenceService, detector_type: str,
                  performance_report: PerformanceReport,
                  execution_provider: str | None = None, execution_device: str | None = None, charuco_board=None,
-                 rtmpose_confidence_threshold: float = RTMW_MIN_SCORE,
+                 rtmpose_confidence_threshold: float = RTMW_MIN_SCORE, rtmpose_pipeline: str = "default",
                  timing_sink: Callable[[object], None] | None = None, timing_pipeline_id: str = "") -> None:
         """With a `charuco_board`, each observation also gets the charuco stage of that board.
 
@@ -87,6 +87,7 @@ class SkellyTrackerAdapter:
         self.detector_type = detector_type
         self.charuco_board = charuco_board
         self.rtmpose_confidence_threshold = rtmpose_confidence_threshold
+        self.rtmpose_pipeline = rtmpose_pipeline
         self.performance_report = performance_report
         self.execution_provider = execution_provider
         self.execution_device = execution_device
@@ -112,7 +113,7 @@ class SkellyTrackerAdapter:
             detector_type=self.detector_type, camera_ids=tuple(active_cameras),
             execution_provider=self.execution_provider,
             execution_device=self.execution_device, rtmpose_confidence_threshold=self.rtmpose_confidence_threshold,
-            shutdown_flag=client_shutdown, timing_sink=self.timing_sink,
+            rtmpose_pipeline=self.rtmpose_pipeline, shutdown_flag=client_shutdown, timing_sink=self.timing_sink,
         ))
         frame_count = sources.camera_sources[0].video_metadata.frame_count
         board_detector = None

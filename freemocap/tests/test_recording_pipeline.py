@@ -146,9 +146,11 @@ class RecordingPipelineTests(unittest.TestCase):
                   "execution": {"selected": None, "selected_device": None, "requested": "some-ep", "options": None, "device": None},
                   "models": {"wholebody": {"key": "some-model", "execution_provider": "some-ep", "device": None}}}
         events = self.fixture.events + self.fixture.outcomes
+        adapters = []
 
         class Adapter:
             def __init__(self, **kwargs):
+                adapters.append(kwargs)
                 self.run_record = None
 
             def track_recording(self, *, execution_id, **kwargs):
@@ -160,7 +162,8 @@ class RecordingPipelineTests(unittest.TestCase):
         with patch('freemocap.core.pipeline.dataflow.recording_pipeline.SkellyTrackerAdapter', Adapter):
             source = self.fixture
             config = PosthocMocapPipelineConfig(export_to_blender=False, stop_stage='triangulation', charuco_tracking_enabled=False,
-                calibration_toml_path=str(self.calibration), body_alignment=MocapAlignmentConfig(mode="calibration"))
+                calibration_toml_path=str(self.calibration), body_alignment=MocapAlignmentConfig(mode="calibration"),
+                rtmpose_pipeline='high_res')
             graph, handlers = build_recording_pipeline(sources=source.sources,
                 recording=RecordingInfo(recording_name=source.root.name, recording_directory=str(source.root.parent)),
                 config=config, execution_provider=None)
@@ -172,11 +175,11 @@ class RecordingPipelineTests(unittest.TestCase):
         metadata = read_metadata(path=RecordingStructure(base_directory=source.root.parent, recording_name=source.root.name).data_parquet_path)
         saved = next(item for name, item in metadata.runs[0].sources.items() if name.startswith('keypoint_model:'))
         self.assertEqual(saved.definition['skellytracker'], record)
-        # A recording made now names the models that skellytracker's pipeline file sets, not a model choice of freemocap.
-        from freemocap.core.tracking.pipeline_runs import PERSON_NODE, RTMW_NODE, detector_model_name
+        # A recording made now names the models of the chosen skellytracker pipeline, as its pipeline file sets them.
         self.assertEqual({name for name in metadata.runs[0].sources if name.startswith(('keypoint_model:', 'object_detector:'))},
-                         {f"keypoint_model:{detector_model_name('rtmpose', RTMW_NODE)}",
-                          f"object_detector:{detector_model_name('rtmpose', PERSON_NODE)}"})
+                         {'keypoint_model:rtmw-wholebody133-l-384', 'object_detector:yolox-person-m'})
+        self.assertEqual(adapters[0]['rtmpose_pipeline'], 'high_res')
+        self.assertEqual(definition['rtmpose_pipeline'], 'high_res')
         from freemocap.core.recording.data_descriptors.stage_provenance import stage_provenance
         from freemocap.core.pipeline.posthoc.processing_request import ProcessingStage
         observations = stage_provenance(metadata.runs[0].processing, source.sources.sensor_group).stages[ProcessingStage.OBSERVATIONS]
@@ -187,7 +190,7 @@ class RecordingPipelineTests(unittest.TestCase):
         from freemocap.core.pipeline.dataflow.saved_observation_source import load_saved_observation_source
         from unittest.mock import patch
         # The saved observations name an old model: a restart keeps the saved names and adds no new model source.
-        with patch('freemocap.core.pipeline.dataflow.recording_pipeline.detector_model_name', lambda detector, node: f'old-{node}'):
+        with patch('freemocap.core.pipeline.dataflow.recording_pipeline.detector_model_name', lambda detector, node, pipeline: f'old-{node}'):
             graph, handlers = self.graph(stop_stage='triangulation')
         original = execute_recording_graph(graph=graph, handlers=handlers)
         self.assertTrue(original.complete, original.failures)

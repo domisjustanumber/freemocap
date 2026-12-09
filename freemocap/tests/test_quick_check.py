@@ -456,12 +456,15 @@ def test_routes_plan_start_refuse_and_cancel(route_client):
     assert refused.json()["detail"]["message"] == f"The quick check of {EP} on {DEVICE} cannot run here: ep-not-installed."
     plans["not_run"] = {}
 
+    # An unknown pipeline choice is an error, not a silent default.
+    assert client.post("/certify/quick_check", json={**body, "rtmpose_pipeline": "fast"}).status_code == 422
     # An old client's model name is accepted and ignored: skellytracker's pipeline file sets the model.
     accepted = client.post("/certify/quick_check", json={**body, "rtmpose_model_name": "rtmw-x-l_384x288"})
     assert accepted.status_code == 202
     assert accepted.json() == {"level": "quick", "items": [{"execution_provider": EP, "device_key": DEVICE}],
                                "state": "starting", "done": 0, "total": None, "seconds_estimate": 30, "rows": []}
     assert started[0]["detector_type"] == "rtmpose" and "rtmpose_model_name" not in started[0]
+    assert started[0]["rtmpose_pipeline"] == "default"  # also the old High Res name
     assert client.post("/certify/quick_check", json=body).json()["detail"]["code"] == "quick-check-running"
     assert client.delete("/certify/quick_check").json()["run"]["items"] == [{"execution_provider": EP, "device_key": DEVICE}]
 

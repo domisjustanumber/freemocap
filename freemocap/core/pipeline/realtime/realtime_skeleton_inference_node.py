@@ -148,6 +148,7 @@ class RealtimeSkeletonInferenceNode(SourceNode):
                 pipeline_id=ipc.pipeline_id, mode=InferenceMode.REALTIME,
                 detector_type=settings.detector_type, camera_ids=tuple(camera_ids),
                 rtmpose_confidence_threshold=settings.rtmpose_confidence_threshold,
+                rtmpose_pipeline=settings.rtmpose_pipeline,
                 execution_provider=pipeline_config.skeleton_inference_node_config.execution_provider,
                 execution_device=pipeline_config.skeleton_inference_node_config.execution_device,
                 shutdown_flag=ipc.pipeline_shutdown_flag,

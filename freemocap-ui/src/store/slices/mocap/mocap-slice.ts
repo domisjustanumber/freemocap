@@ -35,6 +35,12 @@ export interface PosthocFilterConfig {
 }
 
 export type DetectorType = "rtmpose" | "mediapipe";
+/** The RTMPose pipeline choice; the server maps each name to one skellytracker pipeline. */
+export type RtmPosePipeline = "default" | "high_res";
+export const RTMPOSE_PIPELINES: {label: string; value: RtmPosePipeline}[] = [
+    {label: "Default", value: "default"},
+    {label: "High res", value: "high_res"},
+];
 export type {ExecutionProviderName} from '@/types/execution-provider';
 
 /** Exported after processing unless turned off; the recording's Parquet file is always written. */
@@ -50,6 +56,7 @@ export interface MocapConfig {
     posthoc_filter: PosthocFilterConfig;
     detectorType: DetectorType;
     rtmPoseConfidenceThreshold: number;
+    rtmPosePipeline: RtmPosePipeline;
     executionProvider: ExecutionProviderName | null;
     /** A skellytracker device key of the chosen EP; null = skellytracker's choice. */
     executionDevice: string | null;
@@ -129,6 +136,7 @@ const DEFAULT_MOCAP_CONFIG: MocapConfig = {
     charucoTrackingEnabled: true,
     detectorType: "rtmpose",
     rtmPoseConfidenceThreshold: RTMW_CONFIDENCE_THRESHOLD,
+    rtmPosePipeline: "default",
     executionProvider: null,
     executionDevice: null,
     mediapipeNumHands: 2,
@@ -264,6 +272,9 @@ export const mocapSlice = createSlice({
             // An edit is the user's answer to a pending old-scale prompt (user M1).
             state.oldConfidenceThreshold = null;
             state.config.rtmPoseConfidenceThreshold = action.payload;
+        },
+        mocapRtmPosePipelineChanged: (state, action: PayloadAction<RtmPosePipeline>) => {
+            state.config.rtmPosePipeline = action.payload;
         },
         /** The user's answer to the old-scale threshold prompt: reset to the new default, or keep the saved value. */
         oldConfidenceThresholdAnswered: (state, action: PayloadAction<'reset' | 'keep'>) => {
@@ -426,6 +437,7 @@ export const {
     mocapCharucoTrackingChanged,
     mocapDetectorTypeChanged,
     mocapRtmPoseConfidenceThresholdChanged,
+    mocapRtmPosePipelineChanged,
     oldConfidenceThresholdAnswered,
     mocapExecutionProviderChanged,
     mocapExecutionDeviceChanged,

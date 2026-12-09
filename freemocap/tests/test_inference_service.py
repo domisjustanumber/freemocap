@@ -103,7 +103,8 @@ class InferenceServiceTests(unittest.TestCase):
         self.assertEqual(rows["inference.process_batch.images=3"]["count"], 2)
         self.assertEqual(self.started, [dict(detector_type="rtmpose", camera_ids=("0", "1", "2"), running_mode="video",
                                              execution_provider="gpu-ep",
-                                             execution_device="gpu:1", timing_sink=None, preprocess="cpu")])
+                                             execution_device="gpu:1", timing_sink=None, preprocess="cpu",
+                                             rtmpose_pipeline="default")])
         self.assertEqual(self.runs[0].process_batch.call_count, 2)
 
     def test_the_registered_timing_sink_reaches_the_run_and_gets_its_events(self) -> None:

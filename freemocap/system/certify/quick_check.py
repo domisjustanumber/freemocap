@@ -227,7 +227,7 @@ class QuickCheckJob(BaseNode):
     package: str | None = None  # the package of the newest progress message taken
 
     @classmethod
-    def create(cls, *, pair: CertificationPair | None, detector_type: str,
+    def create(cls, *, pair: CertificationPair | None, detector_type: str, rtmpose_pipeline: str = "default",
                worker_registry: WorkerRegistry, global_kill_flag: Synchronized, certify=None, own_certify=None,
                camera_certify=None, ui_remote: bool | None = None, blender_exe_path: str | None = None,
                level: str = "quick", remove_data: bool = False) -> "QuickCheckJob":
@@ -243,7 +243,7 @@ class QuickCheckJob(BaseNode):
             owner_shutdown_flag=ipc.pipeline_shutdown_flag, worker_mode=WorkerMode.PROCESS, target=cls._run,
             name=f"QuickCheck-{ipc.pipeline_id}", worker_registry=worker_registry, log_queue=ipc.ws_queue, daemon=False,
             kwargs=dict(ipc=ipc, execution_provider=pair and pair.execution_provider, device_key=pair and pair.device_key,
-                        detector_type=detector_type,
+                        detector_type=detector_type, rtmpose_pipeline=rtmpose_pipeline,
                         progress_pub=progress_queue, result_pub=result_queue, cancel=cancel, certify=certify,
                         own_certify=own_certify, camera_certify=camera_certify, ui_remote=ui_remote,
                         blender_exe_path=blender_exe_path, level=level,
@@ -253,7 +253,7 @@ class QuickCheckJob(BaseNode):
 
     @staticmethod
     def _run(*, ipc: PipelineIPC, execution_provider: str | None, device_key: str | None, detector_type: str,
-             progress_pub, result_pub, cancel, shutdown_self_flag: Synchronized,
+             rtmpose_pipeline: str, progress_pub, result_pub, cancel, shutdown_self_flag: Synchronized,
              certify=None, own_certify=None, camera_certify=None, ui_remote: bool | None = None,
              blender_exe_path: str | None = None, level: str = "quick", remove_data: bool = False) -> None:
         # skellycam's camera processes refuse a fork, and a spawn child takes this method from its parent; this child
@@ -309,7 +309,7 @@ class QuickCheckJob(BaseNode):
                 return
             from freemocap.core.tracking.pipeline_runs import load_detector_pipeline
             report = certify("quick", progress_pub.put, cancel, execution_providers=[execution_provider],
-                             device=device_key, pipeline=load_detector_pipeline(detector_type))
+                             device=device_key, pipeline=load_detector_pipeline(detector_type, rtmpose_pipeline))
             publish(_report_result(report))
         except Exception as error:  # noqa: BLE001 - the class name only: an error text can hold a path
             logger.exception("The quick check of %s on %s raised", execution_provider or "every package", device_key)
@@ -519,7 +519,7 @@ class QuickCheckManager:
         finally:
             self.release(claim)
 
-    def start(self, *, pair: CertificationPair | None, detector_type: str,
+    def start(self, *, pair: CertificationPair | None, detector_type: str, rtmpose_pipeline: str = "default",
               seconds_estimate: int | None, holds: Callable[[], tuple[PipelineHold, ...]],
               ui_remote: bool | None = None, blender_exe_path: str | None = None, level: str = "quick",
               remove_data: bool = False) -> CertificationRun:
@@ -553,7 +553,7 @@ class QuickCheckManager:
                 if level == "full":
                     self.full_rows = ()
             try:  # the spawn is outside the admission lock; the run set above refuses other starts meanwhile
-                job = QuickCheckJob.create(pair=pair, detector_type=detector_type,
+                job = QuickCheckJob.create(pair=pair, detector_type=detector_type, rtmpose_pipeline=rtmpose_pipeline,
                                            worker_registry=self.worker_registry, global_kill_flag=self.global_kill_flag,
                                            certify=self.certify, own_certify=self.own_certify,
                                            camera_certify=self.camera_certify, ui_remote=ui_remote,

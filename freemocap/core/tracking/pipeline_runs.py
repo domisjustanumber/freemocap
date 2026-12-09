@@ -7,7 +7,7 @@ runs, and two runs can run at the same time on two threads.
 from collections.abc import Callable, Mapping, Sequence
 from functools import cache
 import logging
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
 
@@ -20,6 +20,12 @@ PIPELINE_KEYS: dict[str, str] = {
     "mediapipe_hands": "mediapipe-hands-tasks@skellytracker",
 }
 """`mediapipe_hands` is realtime only: the posthoc settings do not offer it."""
+RtmposePipeline = Literal["default", "high_res"]
+RTMPOSE_PIPELINE_KEYS: dict[str, str] = {
+    "default": PIPELINE_KEYS["rtmpose"],
+    "high_res": "yolox-rtmw-wholebody-high-res@skellytracker",
+}
+"""The user's RTMPose pipeline choice, as the one skellytracker pipeline it runs; both have the same outputs and points."""
 RTMW_NODE = "wholebody"
 PERSON_NODE = "person"
 BOXES_OUTPUT = "boxes"
@@ -38,19 +44,20 @@ STAGE = "body"
 RUNNING_MODES = {"realtime": "live", "posthoc": "video"}
 
 
-def load_detector_pipeline(detector_type: str):
-    """The pipeline config of a detector choice, as skellytracker gives it: its file sets each model and size."""
+def load_detector_pipeline(detector_type: str, rtmpose_pipeline: RtmposePipeline = "default"):
+    """The pipeline config of a detector choice, as skellytracker gives it: its file sets each model and size.
+    For RTMPose, `rtmpose_pipeline` selects the pipeline; the other detectors ignore it."""
     from skellytracker.core.pipelines import load_pipeline
-    return load_pipeline(PIPELINE_KEYS[detector_type])
+    return load_pipeline(RTMPOSE_PIPELINE_KEYS[rtmpose_pipeline] if detector_type == "rtmpose" else PIPELINE_KEYS[detector_type])
 
 
 @cache
-def detector_model_name(detector_type: str, node_id: str) -> str:
+def detector_model_name(detector_type: str, node_id: str, rtmpose_pipeline: RtmposePipeline = "default") -> str:
     """The model that a node of the pipeline of a detector choice runs, from skellytracker's resolved config:
-    the catalog key without its source, and the size, e.g. `rtmw-wholebody133-m`."""
+    the catalog key without its source, and the size, e.g. `rtmw-wholebody133-l-256`."""
     from skellytracker.core.pipelines import export_pipeline
-    params = next(node["params"] for node in export_pipeline(load_detector_pipeline(detector_type), resolved=True)["nodes"]
-                  if node["id"] == node_id)
+    config = load_detector_pipeline(detector_type, rtmpose_pipeline)
+    params = next(node["params"] for node in export_pipeline(config, resolved=True)["nodes"] if node["id"] == node_id)
     return f"{params['key'].split('@')[0]}-{params['size']}"
 
 
@@ -84,7 +91,8 @@ def _with_every_timing_span(config):
 
 def start_detector_run(*, detector_type: str, camera_ids: Sequence[str], running_mode: str,
                        execution_provider: str | None = None, execution_device: str | None = None,
-                       timing_sink: Callable[[dict], None] | None = None, preprocess: str = "auto"):
+                       timing_sink: Callable[[dict], None] | None = None, preprocess: str = "auto",
+                       rtmpose_pipeline: RtmposePipeline = "default"):
     """Start the run of a detector choice; return it with its record. Give an EP only when the pipeline needs one.
 
     Auto passes the recommendation's EP options and device too (a precision such as fp16 can need its options).
@@ -93,9 +101,10 @@ def start_detector_run(*, detector_type: str, camera_ids: Sequence[str], running
     A `timing_sink` gets skellytracker's timing header and each span event, on the calling thread after each call;
     with one, every span is on for the whole run, and the record keeps the config without the spans.
     `preprocess` is skellytracker's place of the frame preprocessing (`auto`, `cpu` or `gpu`); the record keeps it.
+    `rtmpose_pipeline` is the user's RTMPose pipeline choice (`RTMPOSE_PIPELINE_KEYS`).
     """
     from skellytracker.core.pipelines import check_pipeline, export_pipeline, start_pipeline
-    config = load_detector_pipeline(detector_type)
+    config = load_detector_pipeline(detector_type, rtmpose_pipeline)
     provider, options, device = (run_ep_choice(execution_provider, execution_device) if check_pipeline(config).needs_execution_provider
                                  else (None, None, None))
     run = start_pipeline(config if timing_sink is None else _with_every_timing_span(config), camera_ids=list(camera_ids),

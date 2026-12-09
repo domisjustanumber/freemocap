@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from freemocap.core.tasks.triangulation.helpers.triangulation_config import TriangulationConfig
 from freemocap.core.tasks.calibration.camera_matching.matching_models import CameraMatchingConfig
 from freemocap.core.tracking.board_selection import CharucoBoardMode
-from freemocap.core.tracking.pipeline_runs import RTMW_MIN_SCORE
+from freemocap.core.tracking.pipeline_runs import RTMW_MIN_SCORE, RtmposePipeline
 from skellytracker.core.detectors.calibration import CharucoBoardDefinition
 
 
@@ -79,7 +79,14 @@ class PosthocMocapPipelineConfig(BaseModel):
         description="Tracking preset: RTMW or MediaPipe.",
     )
     # RTMPose settings. skellytracker's pipeline file sets the model and size: an old `rtmPoseModelName` in a saved
-    # setting, a recording or a request is an unknown field, which pydantic's default `extra="ignore"` drops.
+    # setting, a recording or a request is an unknown field, which pydantic's default `extra="ignore"` drops; it
+    # never selects a pipeline. Only `rtmPosePipeline` does.
+    rtmpose_pipeline: RtmposePipeline = Field(
+        default="default",
+        alias="rtmPosePipeline",
+        description="The RTMPose pipeline of skellytracker: 'default' or 'high_res' (a larger RTMW input). "
+                    "Only used when detector_type='rtmpose'.",
+    )
     rtmpose_confidence_threshold: float = Field(
         default=RTMW_MIN_SCORE,
         alias="rtmPoseConfidenceThreshold",

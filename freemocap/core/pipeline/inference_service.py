@@ -39,6 +39,7 @@ class InferenceRegistration:
     shutdown_flag: Synchronized
     execution_provider: str | None = None
     rtmpose_confidence_threshold: float = RTMW_MIN_SCORE
+    rtmpose_pipeline: str = "default"
     execution_device: str | None = None
     timing_sink: Callable[[dict], None] | None = None
     """Gets the run's skellytracker timing header and span events on the inference thread, inside `pipeline.run`; keep it cheap."""
@@ -176,7 +177,7 @@ class InferenceService:
             running_mode=RUNNING_MODES[registration.mode.value],
             execution_provider=registration.execution_provider,
             execution_device=registration.execution_device, timing_sink=registration.timing_sink,
-            preprocess=registration.preprocess)
+            preprocess=registration.preprocess, rtmpose_pipeline=registration.rtmpose_pipeline)
         # The record must hold JSON values only; skellytracker gives `cpu_op_types` as a tuple.
         models = {node: {key: list(value) if isinstance(value, tuple) else value for key, value in model.items()}
                   for node, model in run.models.items()}

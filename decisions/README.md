@@ -55,7 +55,7 @@ These entries are `accepted`.
 | [2MN9](entries/2MN9-camera-tile-lines-from-the-model-tracker-connections-and-dot-outline.md) | Camera tile: detector lines from `tracker_connections` of the model in the same frame; dot outline | accepted |
 | [42TW](entries/42TW-freemocap-ui-takes-the-skellycam-player-as-a-checked-copy.md) | freemocap-ui takes the skellycam player as a checked copy; two players for now | accepted |
 | [3C92](entries/3C92-the-server-holds-the-clear-of-the-live-calibration.md) | The server holds the clear of the live calibration; three events end it | accepted |
-| [HMA1](entries/HMA1-the-pipeline-file-of-skellytracker-sets-the-whole-body-model.md) | The skellytracker pipeline file sets the whole-body model; no model choice; old names ignored | accepted |
+| [FYW1](entries/FYW1-rtmpose-pipeline-choice-default-and-high-res.md) | RTMPose "Pipeline" choice: Default and High res, each one skellytracker pipeline key; old model names ignored | accepted |
 
 ### Proposed
 

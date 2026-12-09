@@ -36,6 +36,7 @@ function buildPosthocConfig(state: RootState) {
         charucoBoard: state.calibration.config.charucoBoard,
         detectorType: config.detectorType,
         rtmPoseConfidenceThreshold: config.rtmPoseConfidenceThreshold,
+        rtmPosePipeline: config.rtmPosePipeline,
         executionProvider: config.executionProvider,
         executionDevice: config.executionDevice,
         mediapipeNumHands: config.mediapipeNumHands,

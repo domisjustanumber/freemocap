@@ -1,6 +1,6 @@
 # HMA1 — The pipeline file of skellytracker sets the whole-body model; freemocap offers no model choice
 
-**Status:** accepted, 2026-12-08 (user).
+**Status:** superseded by [FYW1](FYW1-rtmpose-pipeline-choice-default-and-high-res.md), 2026-12-08 (owner; PR: pending).
 
 ## Decision
 

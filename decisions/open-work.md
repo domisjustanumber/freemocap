@@ -24,9 +24,12 @@ task. Delete an item when its work is done. The PR that closes an item records t
   The `<video>` player of freemocap-ui stays for the older recordings and the imported mp4 files. The copy of the
   skellycam player in `freemocap-ui/src/player/` is for the preview tile and the new recordings. To use one player for
   all files, the player of skellycam must read the older files. This work depends on the legacy reader of skellycam.
-- **Release notes: the whole-body model** ([ADR-HMA1](entries/HMA1-the-pipeline-file-of-skellytracker-sets-the-whole-body-model.md)).
-  The release notes of the prerelease must say that the whole-body model is RTMW-m for each user. They must also say
-  that the "High Res" choice is gone for now. The owner agreed.
+- **Release notes: the whole-body model** ([ADR-FYW1](entries/FYW1-rtmpose-pipeline-choice-default-and-high-res.md)).
+  The release notes of the prerelease must say: the default whole-body model is again the old default size (RTMW-l,
+  256x192 input); "High res" is a choice of pipeline (384x288 input) with its own model files; a saved model choice
+  is ignored and gives Default. The owner agreed.
+- **The RTMPose pipeline choice** ([ADR-FYW1](entries/FYW1-rtmpose-pipeline-choice-default-and-high-res.md)).
+  `[NV]`: both pipelines in a real run on the development system; High res on a GPU execution provider.
 
 ## Certification
 

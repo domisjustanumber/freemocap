@@ -1,7 +1,7 @@
 import {CameraMatchingOptions, defaultCameraMatchingOptions} from '@/types/camera-matching';
 import type {TemporalConfig, TemporalStatus} from '@/types/temporal-config';
 import {RTMW_CONFIDENCE_THRESHOLD} from '@/types/rtmw-confidence';
-import {DetectorType, ExecutionProviderName} from "@/store/slices/mocap";
+import {DetectorType, ExecutionProviderName, RtmPosePipeline} from "@/store/slices/mocap";
 
 export interface CharucoBoardConfigForPipeline {
     squares_x: number;
@@ -20,6 +20,7 @@ export interface CameraNodeConfig {
     charuco_board?: CharucoBoardConfigForPipeline;
     detector_type?: RealtimeDetectorType;
     rtmpose_confidence_threshold?: number;
+    rtmpose_pipeline?: RtmPosePipeline;
     mediapipe_num_hands?: 2;
 }
 
@@ -60,6 +61,7 @@ export const defaultRealtimePipelineConfig: RealtimePipelineConfig = {
         skeleton_tracking_enabled: true,
         detector_type: "rtmpose",
         rtmpose_confidence_threshold: RTMW_CONFIDENCE_THRESHOLD,
+        rtmpose_pipeline: "default",
         mediapipe_num_hands: 2,
     },
     skeleton_inference_node_config: {

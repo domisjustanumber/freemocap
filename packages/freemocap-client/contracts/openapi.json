@@ -5537,6 +5537,15 @@
             "type": "number",
             "title": "Confidence Threshold",
             "default": 0.4
+          },
+          "rtmpose_pipeline": {
+            "type": "string",
+            "enum": [
+              "default",
+              "high_res"
+            ],
+            "title": "Rtmpose Pipeline",
+            "default": "default"
           }
         },
         "additionalProperties": false,
@@ -5587,6 +5596,15 @@
             "type": "number",
             "title": "Confidence Threshold",
             "default": 0.4
+          },
+          "rtmpose_pipeline": {
+            "type": "string",
+            "enum": [
+              "default",
+              "high_res"
+            ],
+            "title": "Rtmpose Pipeline",
+            "default": "default"
           }
         },
         "additionalProperties": false,
@@ -8228,6 +8246,16 @@
             "title": "Autoopenblendfile",
             "description": "If True, open the .blend file in Blender after export completes.",
             "default": true
+          },
+          "rtmPosePipeline": {
+            "type": "string",
+            "enum": [
+              "default",
+              "high_res"
+            ],
+            "title": "Rtmposepipeline",
+            "description": "The RTMPose pipeline of skellytracker: 'default' or 'high_res' (a larger RTMW input). Only used when detector_type='rtmpose'.",
+            "default": "default"
           }
         },
         "type": "object",
@@ -12251,6 +12279,15 @@
             ],
             "title": "Detector Type",
             "default": "rtmpose"
+          },
+          "rtmpose_pipeline": {
+            "type": "string",
+            "enum": [
+              "default",
+              "high_res"
+            ],
+            "title": "Rtmpose Pipeline",
+            "default": "default"
           }
         },
         "type": "object",

@@ -1,7 +1,7 @@
 import {useExecutionProviderOptions} from "@/hooks/useExecutionProviderOptions";
 import {useAppDispatch, useAppSelector} from '@/store/hooks';
 import {
-    mocapCharucoTrackingChanged, executionProviderNoticeDismissed, oldConfidenceThresholdAnswered, selectExecutionProviderMigration,
+    mocapCharucoTrackingChanged, mocapRtmPosePipelineChanged, executionProviderNoticeDismissed, oldConfidenceThresholdAnswered, selectExecutionProviderMigration,
     selectOldConfidenceThreshold,
 } from '@/store/slices/mocap';
 import SettingRow from '@/components/common/settings-layout/setting-row';
@@ -18,6 +18,7 @@ export default function MocapDetectorSettings() {
     const detectorOptions = useDetectorOptions(DETECTOR_OPTIONS);
     const dispatch = useAppDispatch();
     const detectBoard = useAppSelector(state => state.mocap.config.charucoTrackingEnabled);
+    const pipeline = useAppSelector(state => state.mocap.config.rtmPosePipeline);
     const migration = useAppSelector(selectExecutionProviderMigration);
     const oldThreshold = useAppSelector(selectOldConfidenceThreshold);
     const {
@@ -38,6 +39,7 @@ export default function MocapDetectorSettings() {
         provider: executionProvider ?? null,
         device: executionDevice ?? null,
         confidence: rtmPoseConfidenceThreshold ?? RTMW_CONFIDENCE_THRESHOLD,
+        pipeline,
     };
     /** Each field the rows report goes to its own setting in the store. */
     const applyChange = (change: Partial<DetectorSettingsValue>) => {
@@ -46,6 +48,7 @@ export default function MocapDetectorSettings() {
         if (change.provider !== undefined) setExecutionProvider(change.provider);
         if (change.device !== undefined) setExecutionDevice(change.device);
         if (change.confidence !== undefined) setRtmPoseConfidenceThreshold(change.confidence);
+        if (change.pipeline !== undefined) dispatch(mocapRtmPosePipelineChanged(change.pipeline));
     };
 
     return <>

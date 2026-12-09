@@ -1,4 +1,7 @@
-"""Live reference offsets preserve projection and never accumulate across updates."""
+"""Live reference offsets preserve projection and never accumulate across updates.
+
+With a reference transform, `try_angulate` gives `None` for one observation: no planar points (ADR-7YH7).
+"""
 
 from pathlib import Path
 

@@ -1,6 +1,8 @@
 # SNA3 — The stop of the server waits 5 s for open requests
 
-**Status:** accepted, 2026-12-08 (owner: approved small repairs of found faults, Q154).
+**Status:** absorbed into [freemocap/tests/test_server_failure.py](../../tests/test_server_failure.py), 2026-12-09
+(owner approved the absorb; PR: pending). It was accepted on 2026-12-08 (owner: approved small repairs of found
+faults, Q154).
 
 ## Decision
 

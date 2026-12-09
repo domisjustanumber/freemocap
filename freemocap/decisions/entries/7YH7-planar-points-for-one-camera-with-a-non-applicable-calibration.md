@@ -1,6 +1,9 @@
 # 7YH7 — Planar points for one camera with a non-applicable calibration
 
-**Status:** accepted, 2026-12-08 (owner: approved the fix).
+**Status:** absorbed into
+[freemocap/tests/calibration/test_calibration_state_latch.py](../../tests/calibration/test_calibration_state_latch.py),
+[freemocap/tests/calibration/test_streaming_reference_frame.py](../../tests/calibration/test_streaming_reference_frame.py),
+2026-12-09 (owner approved the absorb; PR: pending). It was accepted on 2026-12-08 (owner: approved the fix).
 
 ## Decision
 

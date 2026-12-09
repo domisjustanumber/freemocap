@@ -1,4 +1,11 @@
-"""Fatal application failures stop serving; client disconnects do not."""
+"""Fatal application failures stop serving; client disconnects do not.
+
+A fatal error stops the server with "Server stopped after a fatal application error", so its exit status is not 0.
+When the close result of `POST /shutdown` names a camera, the server logs it at the error level and sets
+`app.state.fatal_error` to `CamerasNotClosed(result)`. `POST /shutdown` still answers 200 (ADR-0QFM).
+`_run_application` gives `uvicorn.Config` the value `timeout_graceful_shutdown=5`: after a stop request, uvicorn
+waits at most 5 s for open requests and connections, then cancels them and runs the shutdown of the app (ADR-SNA3).
+"""
 
 import asyncio
 from types import SimpleNamespace

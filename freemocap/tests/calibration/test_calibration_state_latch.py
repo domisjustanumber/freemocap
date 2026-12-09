@@ -3,6 +3,9 @@
 These are the regression tests for the log storm: `_calibrated_cameras()` logged at
 ERROR on every emitted frame, and `try_angulate()` counted every camera-identity
 mismatch as a triangulation failure until it destroyed the calibration.
+
+When the calibration is not applicable (none, invalid, or valid but not for the live cameras), `try_angulate` gives
+planar points with `errors_px=None` for exactly one observation, and `None` for two or more (ADR-7YH7).
 """
 
 import logging

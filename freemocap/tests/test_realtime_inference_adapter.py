@@ -1,3 +1,14 @@
+"""The realtime camera node, skeleton inference node and aggregator, on real SkellyCam frame rings.
+
+The nodes read group frame `g` of a ring as ring frame `g - first_group_frame` (skellycam host-api.md 5), so a ring
+made again at another group frame pairs with its partners. No check of the arrival times of one group frame stops
+the pipeline: the 250 ms check and its limit of 5 fps are removed (ADR-0QFM).
+
+A lapped read of a requested group frame is a dropped frame, not an error (skellycam frame-ring.md 6.3). The camera
+node publishes a `CameraNodeOutputMessage` with `dropped=True` and no capture times, and continues. The aggregator
+discards the outputs of that frame and each later output for a frame that is not after it, logs one WARNING with
+the run total, and requests the newest group frame (ADR-RD7N).
+"""
 import multiprocessing
 import threading
 import time

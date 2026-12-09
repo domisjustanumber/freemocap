@@ -9,3 +9,5 @@ in the root log: [root Rules](../../decisions/README.md#rules).
 
 | # | Decision | Status |
 |---|----------|--------|
+| [7YH7](entries/7YH7-planar-points-for-one-camera-with-a-non-applicable-calibration.md) | One camera with a non-applicable calibration gets planar points | absorbed into [freemocap/tests/calibration/test_calibration_state_latch.py](../tests/calibration/test_calibration_state_latch.py), [freemocap/tests/calibration/test_streaming_reference_frame.py](../tests/calibration/test_streaming_reference_frame.py) |
+| [SNA3](entries/SNA3-the-stop-of-the-server-waits-5-s-for-open-requests.md) | At a stop, the server waits at most 5 s for open requests, then runs its shutdown | absorbed into [freemocap/tests/test_server_failure.py](../tests/test_server_failure.py) |

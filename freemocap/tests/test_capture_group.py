@@ -3,6 +3,9 @@
 The pipeline attaches its own readers to the group's rings at start, reads group frame N of each camera, and never
 closes or unlinks a ring that SkellyCam owns. A ring made again numbers its frames from 0 again, so the pipeline reads
 ring frame N - `first_group_frame` (skellycam host-api.md 5), and it stops when the ring generation changes (3).
+A ring whose `first_group_frame` is -1 has no frame yet. The newest group frame is the minimum, over the cameras, of
+`first_group_frame` + the newest ring frame. `CaptureGroup` takes the ring generation and the ring infos from one
+`ring_snapshot()` (3). Do not compare the ring frame numbers of two rings (ADR-0QFM).
 """
 import threading
 

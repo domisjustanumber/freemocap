@@ -1,7 +1,8 @@
 # 783D — The live preview draws through the shared tile and its draw callback
 
-**Status:** accepted, 2026-12-08 (owner: approved the preview port, phases 2 and 3 of the player adoption, relayed
-by the coordinator).
+**Status:** superseded by [PKC9](PKC9-live-preview-texts-anchored-to-the-camera-view.md), 2026-12-08 (owner's request,
+relayed by the coordinator; PR: pending; was accepted, 2026-12-08 (owner: approved the preview port, phases 2 and 3 of
+the player adoption, relayed by the coordinator)).
 
 ## Decision
 

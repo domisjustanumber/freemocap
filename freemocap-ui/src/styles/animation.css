@@ -1,5 +1,5 @@
   /* ANIMATION SPEED AND OTHER ANIMATION RELATED PROPS */
- 
+
  :root {
   --speed-0: 50ms;
   --speed-1: 120ms;
@@ -128,7 +128,8 @@
 @media (prefers-reduced-motion: reduce) {
   /* The certification table's running row keeps its "Running" text; the icon stops turning. */
   .certify-table .loader-icon,
-  .certify-busy .loader-icon {
+  .certify-busy .loader-icon,
+  .realtime-processing-button .loader-icon {
     animation: none;
   }
 

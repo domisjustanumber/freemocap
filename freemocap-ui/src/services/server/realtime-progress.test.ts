@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {latestRealtimeTask} from './realtime-progress';
+import {latestRealtimeTask, realtimeIndication} from './realtime-progress';
 import {TaskRegistrySnapshotSchema} from './transport/message-contract';
 
 test('existing task store retains realtime progress without creating posthoc cards and accepts reconnect replay', async () => {
@@ -24,4 +24,23 @@ test('existing task store retains realtime progress without creating posthoc car
     assert.equal(latestRealtimeTask([newer,...snapshot.tasks])?.task_id,'startup:3');
     assert.equal(latestRealtimeTask([{...newer,created_at:'2026-11-02T10:02:00.000001Z'},
         {...newer,task_id:'startup:4',created_at:'2026-11-02T10:02:00.000002Z'}])?.task_id,'startup:4');
+});
+
+test('the control state comes from the newest start task and the pipelines of the server (ADR-M6VA)', () => {
+    const task = (status: string, pipeline_id: string | null) => [{task_id: 'startup:1', revision: 1, task_type: 'realtime_startup',
+        recording: null, status, progress: {phase: 'starting', progress_fraction: null, detail: ''}, cameras: [],
+        created_at: '2026-12-08T10:00:00Z', updated_at: '2026-12-08T10:00:00Z', result: {status, pipeline_id}}] as never;
+    const pipeline = (id: string, alive: boolean, error: string | null = null) => ({id, camera_group_id: 'g', camera_ids: [], alive, error});
+    assert.equal(realtimeIndication([], []), 'off');
+    assert.equal(realtimeIndication(task('queued', null), []), 'starting');
+    assert.equal(realtimeIndication(task('running', 'p'), [pipeline('p', true)]), 'starting', 'alive while models load is not green');
+    assert.equal(realtimeIndication(task('complete', 'p'), [pipeline('p', true)]), 'running');
+    assert.equal(realtimeIndication([], [pipeline('p', true)]), 'running', 'a pipeline with no start task of this server');
+    assert.equal(realtimeIndication(task('cancelled', 'p'), [pipeline('p', true)]), 'running', 'a stopped start keeps the running pipeline');
+    assert.equal(realtimeIndication(task('failed', null), []), 'failed', 'a start that failed before a pipeline existed');
+    assert.equal(realtimeIndication(task('failed', 'p'), [pipeline('p', false, 'exit 1')]), 'failed');
+    assert.equal(realtimeIndication(task('failed', 'p'), []), 'off', 'a stop removed the failed pipeline');
+    assert.equal(realtimeIndication(task('complete', 'p'), [pipeline('p', false, 'Model files not on this system.')]), 'failed',
+        'a pipeline that stopped with an error');
+    assert.equal(realtimeIndication(task('complete', 'p'), [pipeline('p', false)]), 'off');
 });

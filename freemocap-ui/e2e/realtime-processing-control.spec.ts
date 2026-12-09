@@ -33,13 +33,19 @@ test('processing control remains usable after failure, edited settings, reconnec
         import {useRealtimePipelineSync} from './src/hooks/useRealtimePipelineSync';
         import {pipelineConfigUpdated} from './src/store/slices/realtime/realtime-slice';
         import {serverDisconnected,wsConnectionChanged,serverStateReceived} from './src/store/slices/connection/connection-slice';
+        import {taskSnapshotReceived} from './src/store/slices/pipelines/pipelines-slice';
         import {calibrationLoadedFromBundle} from './src/store/slices/calibration';
         import {calibrationFixture} from './e2e/fixtures/calibration';
         // A loaded calibration lets each apply skip the calibration request, which this page does not answer.
         store.dispatch(calibrationLoadedFromBundle(calibrationFixture('C:/calibration.toml')));
-        let pid=1;
-        window.observe = alive => store.dispatch(serverStateReceived({server_pid:pid,state:{camera_groups:{},
-            realtime_pipelines:alive?[{id:'pipeline',camera_group_id:'group',camera_ids:[],alive:true}]:[]}}));
+        let pid=1, revision=0;
+        window.observe = (alive, error) => store.dispatch(serverStateReceived({server_pid:pid,state:{camera_groups:{},
+            realtime_pipelines:alive||error?[{id:'pipeline',camera_group_id:'group',camera_ids:[],alive,error}]:[]}}));
+        // The server's start task (ADR-M6VA): queued or running, complete when the first processed frame arrived, failed.
+        window.task = (n, status) => store.dispatch(taskSnapshotReceived({server_instance_id:'00000000-0000-4000-8000-00000000000'+pid,
+            revision:++revision,recording_owners:[],tasks:[{task_id:'realtime_startup:'+n,revision:1,task_type:'realtime_startup',
+            recording:null,status,progress:{phase:'starting',progress_fraction:null,detail:'starting'},cameras:[],
+            created_at:'2026-12-08T10:00:0'+n+'Z',updated_at:'2026-12-08T10:00:0'+n+'Z',result:{status,pipeline_id:'pipeline'}}]}));
         window.reconnect = () => {store.dispatch(serverDisconnected());pid++;store.dispatch(wsConnectionChanged(true));window.observe(false);};
         window.edit = enabled => {const config=structuredClone(store.getState().realtime.pipelineConfig);
             config.camera_node_config.skeleton_tracking_enabled=enabled;store.dispatch(pipelineConfigUpdated(config));};
@@ -51,28 +57,53 @@ test('processing control remains usable after failure, edited settings, reconnec
         alias:{'@':resolve('src')},loader:{'.yaml':'text'},define:{'import.meta.env':'{}'}});
     await page.addScriptTag({content:bundle.outputFiles[0].text,type:'module'});
     const button = page.getByRole('button',{name:'Real-time processing',exact:true});
+    const icon = button.locator('span.icon');
+    await expect(button).toHaveAccessibleDescription('Off');
     await button.click();
     await expect(page.getByRole('alert')).toContainText('Camera unavailable');
     await expect(page.getByRole('alert')).not.toContainText('[object Object]');
     await expect(button).toHaveText('Real-time processing');
     await expect(button).toBeEnabled();
+    // a failed HTTP request is not an observation of the server: no red
+    await expect(button).toHaveAccessibleDescription('Off');
     await page.evaluate(() => (window as any).edit(true));
     await button.click();
     await expect.poll(() => requests.length).toBe(2);
     expect(requests[1].realtimeConfig.camera_node_config.skeleton_tracking_enabled).toBe(true);
     await expect(button).toHaveAttribute('aria-pressed','true');
     await expect(page.getByRole('alert')).toHaveCount(0);
-    await page.evaluate(() => (window as any).observe(false));
+    // the server starts: the icon turns, and an alive pipeline is not yet green
+    await page.evaluate(() => {(window as any).task(2,'running'); (window as any).observe(true);});
+    await expect(button).toHaveAccessibleDescription('Starting');
+    await expect(icon).toHaveClass(/loader-icon/);
+    await expect(button).not.toHaveClass(/activated/);
+    await page.evaluate(() => (window as any).task(2,'complete'));
+    await expect(button).toHaveAccessibleDescription('Running');
+    await expect(button).toHaveClass(/activated/);
+    await expect(icon).toHaveClass(/live-active-icon/);
+    // the pipeline fails: red, the same label, enabled, and the next click sends a new request
+    await page.evaluate(() => (window as any).observe(false, 'Model files not on this system.'));
     await expect(button).toHaveAttribute('aria-pressed','false');
+    await expect(button).toHaveAccessibleDescription('Failed');
+    await expect(icon).toHaveClass(/stop-alert-icon/);
+    await expect(button).not.toHaveClass(/activated/);
+    await expect(button).toHaveText('Real-time processing');
+    await expect(button).toBeEnabled();
     await button.click();
     await expect.poll(() => requests.length).toBe(3);
     await expect(button).toBeEnabled();
+    await expect(button).toHaveAccessibleDescription('Waiting for the server');
+    await page.evaluate(() => (window as any).task(3,'running'));
+    await expect(button).toHaveAccessibleDescription('Starting');
+    // the server restarts during the start: fresh messages of the new server, no refresh
     await page.evaluate(() => (window as any).reconnect());
     await expect(button).toHaveAttribute('aria-busy','false');
+    await expect(button).toHaveAccessibleDescription('Off');
     await release!();
     await page.waitForTimeout(100);
     await expect(page.getByRole('alert')).toHaveCount(0);
     await expect(button).toBeEnabled();
+    await expect(button).toHaveAccessibleDescription('Off');
     await button.click();
     await expect.poll(() => requests.length).toBe(4);
     await expect(button).toHaveAttribute('aria-pressed','true');

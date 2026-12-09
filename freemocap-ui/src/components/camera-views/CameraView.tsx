@@ -3,6 +3,7 @@ import {useServer} from '@/services/server/ServerContextProvider';
 import {backendColor, frontendColor} from '@/components/framerate-viewer/FrameRateViewer';
 import {useZoomTransform} from '@/hooks/useZoomTransform';
 import {Tile} from '@/player/index.ts';
+import {cameraLabel} from '@/store/slices/cameras/cameras-types';
 
 interface CameraViewProps {
     cameraIndex: number;
@@ -17,7 +18,7 @@ const FPS_UPDATE_INTERVAL_MS = 1000;
 /**
  * CameraView component - the shared tile of the skellycam player on a canvas, for a single camera feed.
  * The tile draws the image and the overlay; its own texts stay off, because this view shows the camera
- * name and the rates.
+ * name, the rates and the statistics of the overlay.
  * Wrapped in memo to prevent re-renders when props haven't changed.
  * FPS display uses direct DOM manipulation via a low-frequency setInterval
  * instead of a per-component requestAnimationFrame loop.
@@ -28,8 +29,9 @@ export const CameraView: React.FC<CameraViewProps> = memo(({cameraIndex, cameraI
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const displayFpsRef = useRef<HTMLSpanElement>(null);
     const serverFpsRef = useRef<HTMLSpanElement>(null);
+    const statsRef = useRef<HTMLDivElement>(null);
     const containerRef = useRef<HTMLDivElement>(null);
-    const { attachTile, getFps, getServerFps } = useServer();
+    const { attachTile, getFps, getServerFps, getOverlayStats } = useServer();
 
     const { zoomWrapperStyle, cursor, containerHandlers } = useZoomTransform(containerRef);
 
@@ -56,11 +58,17 @@ export const CameraView: React.FC<CameraViewProps> = memo(({cameraIndex, cameraI
                     ? `${srvFps.toFixed(1)}`
                     : '--';
             }
+            // the statistics of the overlay, in view pixels: a zoom or a letterbox does not move them (ADR-PKC9)
+            const stats = getOverlayStats(cameraId);
+            if (statsRef.current) {
+                statsRef.current.hidden = stats === null;
+                statsRef.current.textContent = stats ?? '';
+            }
         };
 
         const intervalId = setInterval(updateFps, FPS_UPDATE_INTERVAL_MS);
         return () => clearInterval(intervalId);
-    }, [cameraId, getFps, getServerFps]);
+    }, [cameraId, getFps, getServerFps, getOverlayStats]);
 
     // The tile sizes the canvas buffer to this CSS size and fits the image in it (contain).
     const canvasStyle = useMemo((): React.CSSProperties => {
@@ -97,8 +105,9 @@ export const CameraView: React.FC<CameraViewProps> = memo(({cameraIndex, cameraI
                     lineHeight: 1.4,
                 }}
             >
+                <div ref={statsRef} hidden style={{ fontSize: '10px', whiteSpace: 'nowrap' }}/>
                 <div className="camera-stats flex" style={{ fontSize: '10px', marginTop: '2px', gap: '6px', whiteSpace: 'nowrap' }}>
-                    <span style={{color:'#aaa'}}>#{cameraIndex} - {cameraId}</span>
+                    <span style={{color:'#aaa'}}>{`${cameraLabel(cameraIndex)} - ${cameraId}`}</span>
                     <span title="Decoded camera images per second; not the camera capture rate" style={{ color: frontendColor }}>
                         D:<span ref={displayFpsRef} style={{display: 'inline-block', minWidth: '5ch', textAlign: 'right'}}>--</span>
                     </span>

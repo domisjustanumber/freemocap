@@ -147,6 +147,9 @@ export interface ConnectCamerasResponse {
 // USB bandwidth that several such cameras cannot stream on one controller.
 export const DEFAULT_CAMERA_FRAMERATE = 30;
 
+/** The short name of a camera in the camera list and on its live preview, as in skellycam: "Cam 1" (ADR-PKC9). */
+export const cameraLabel = (index: number): string => `Cam ${index}`;
+
 export function createDefaultCameraConfig(
     id: string,
     index: number,

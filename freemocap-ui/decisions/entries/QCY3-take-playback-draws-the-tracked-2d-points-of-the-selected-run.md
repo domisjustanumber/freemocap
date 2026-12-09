@@ -7,7 +7,7 @@
 1. In the playback of a take, each camera tile draws the tracked 2D points of a tracking run and the lines between
    them (Q160). It draws no Charuco corners, no projected 3D points and no boxes. The renderer is the renderer of the
    live preview (`SkeletonOverlayRenderer`), in the draw callback of the shared tile
-   ([ADR-783D](783D-live-preview-draws-through-the-shared-tile.md)), with its statistics box (frame: the row).
+   ([ADR-PKC9](PKC9-live-preview-texts-anchored-to-the-camera-view.md)). The tile shows no statistics.
 2. The tiles show the points of the run that the 3D viewport shows (Q161). `RecordingPlaybackProvider` gives
    `onTrackedPoints` the 2D channels of its selected run. A run change (`selectRun`), a new manifest revision and a
    reload replace the points. While the data loads, the value is `null`. The tiles have no run choice of their own.

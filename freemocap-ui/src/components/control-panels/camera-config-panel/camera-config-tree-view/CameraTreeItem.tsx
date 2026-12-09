@@ -9,8 +9,8 @@ import {
   cameraRealtimeToggled,
   cameraSelectionToggled,
 } from "@/store/slices/cameras/cameras-slice";
-import { Camera } from "@/store/slices/cameras/cameras-types";
-import { selectConnectedCameras } from "@/store/slices/cameras/cameras-selectors";
+import { Camera, cameraLabel } from "@/store/slices/cameras/cameras-types";
+import { isRealtimeIncluded, selectConnectedCameras } from "@/store/slices/cameras/cameras-selectors";
 import { selectIsAnyRecording } from "@/store/slices/recording/recording-slice";
 import Checkbox from "@/components/ui-components/Checkbox";
 import IconButton from "@/components/ui-components/IconButton";
@@ -64,6 +64,7 @@ export const CameraTreeItem: React.FC<CameraTreeItemProps> = ({ camera }) => {
     .find(group => camera.id in group.configs)?.cameras?.[camera.id]?.status?.warnings) ?? [];
   const isVirtual = Boolean(camera.deviceInfo.virtual);
   const failed = camera.connectionStatus === "error";
+  const included = isRealtimeIncluded(camera);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [modalPos, setModalPos] = useState({ top: 80, left: 40 });
   const settingsBtnRef = useRef<HTMLButtonElement>(null);
@@ -135,9 +136,9 @@ export const CameraTreeItem: React.FC<CameraTreeItemProps> = ({ camera }) => {
           <div className="flex flex-row items-center gap-2">
             <p
               className="text sm text-white text-nowrap"
-              
+
             >
-              Camera {camera.index}
+              {cameraLabel(camera.index)}
             </p>
             <p
               className="text sm text-gray text-nowrap"
@@ -170,7 +171,7 @@ export const CameraTreeItem: React.FC<CameraTreeItemProps> = ({ camera }) => {
               <span
                 className={clsx(
                   "icon icon-size-20 bg-middark br-1",
-                  camera.realtimeEnabled ? "live-active-icon" : "live-icon",
+                  included ? "live-active-icon" : "live-icon",
                   camera.selected ? "cursor-pointer" : "disabled",
                 )}
                 onClick={camera.selected ? handleToggleRealtime : undefined}
@@ -178,7 +179,7 @@ export const CameraTreeItem: React.FC<CameraTreeItemProps> = ({ camera }) => {
               <TooltipSurface className="tooltip-container elevated-sharp pos-right p-01 br-2 bg-dark">
                 <div className="tooltip-inner br-1 pl-2 pr-2 pt-1 pb-1 border-1 border-mid-black border-solid">
                   <p className="text-white text md">
-                    {camera.realtimeEnabled
+                    {included
                       ? "Remove from realtime pipeline"
                       : "Add to realtime pipeline"}
                   </p>

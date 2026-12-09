@@ -10,6 +10,8 @@ import type {SkeletonObservation} from './skeleton-types';
 import {OverlayLayer, type OverlayFrame} from '../../transport/frame-types';
 import {snapshotEqual} from '../../transport/snapshot-equality';
 
+export interface OverlayCounts {keypoints: number; landmarks: number}
+
 interface PreparedOverlay {
     connectionGroups: OverlayFrame['connectionGroups'];
     layer: OverlayLayer;
@@ -127,11 +129,12 @@ export class SkeletonOverlayRenderer extends BaseOverlayRenderer {
     /**
      * Draw the overlay of one camera image on `ctx`, whose (0, 0)-(width, height) is the shown image in upright
      * image pixels (the draw callback of the shared tile). Points AND connections ride the observation itself.
-     * The context state is restored before the return.
+     * The context state is restored before the return. It draws no statistics: the camera view shows them in view
+     * pixels (ADR-PKC9). Returns the counts of the keypoints and landmarks that it drew.
      */
-    public draw(ctx: CanvasRenderingContext2D, observation: SkeletonObservation, width: number, height: number): void {
+    public draw(ctx: CanvasRenderingContext2D, observation: SkeletonObservation, width: number, height: number): OverlayCounts {
         this.begin(ctx, width, height, observation.image_width, observation.image_height);
-        this.drawSkeletonOverlay(observation);
+        return this.drawSkeletonOverlay(observation);
     }
 
     private readonly preparedLayers: PreparedOverlay[] = [];
@@ -167,7 +170,7 @@ export class SkeletonOverlayRenderer extends BaseOverlayRenderer {
             connectionGroups: values.connectionGroups, styles, edges, edgeStyles, offsets};
     }
 
-    private drawSkeletonOverlay(observation: SkeletonObservation): void {
+    private drawSkeletonOverlay(observation: SkeletonObservation): OverlayCounts {
         this.ctx.save();
         try {
             this.layerIndex = 0;
@@ -176,7 +179,7 @@ export class SkeletonOverlayRenderer extends BaseOverlayRenderer {
             for (const layer of observation.landmarkLayers) landmarkCount += this.drawPointLayer(layer.values, true, layer.connections);
             for (const values of observation.boxLayers) this.drawBoxLayer(values);
             this.preparedLayers.length = this.layerIndex;
-            this.drawStats(observation, keypointCount, landmarkCount);
+            return {keypoints: keypointCount, landmarks: landmarkCount};
         } finally {
             this.ctx.restore();
         }
@@ -242,50 +245,4 @@ export class SkeletonOverlayRenderer extends BaseOverlayRenderer {
         if (side === 'right') return this.bodyStyleRight;
         return this.bodyStyleCenter;
     }
-
-    /** The always-on stats block — a vertical column: a filled dot =
-     *  "N keypoints", an open circle = "N landmarks", then the frame number.
-     *  Stacked so it reads cleanly and fits narrow (portrait) camera feeds. */
-    private drawStats(observation: SkeletonObservation, kp: number, lm: number): void {
-        const fontSize = 11;
-        const lineHeight = 16;
-        const pad = 8;
-        const glyphRadius = 3;
-        const glyphX = 6 + pad + glyphRadius;
-        const textX = glyphX + glyphRadius + 6;
-
-        const rows: { glyph: 'dot' | 'ring' | null; label: string }[] = [
-            { glyph: 'dot', label: `${kp} keypoints` },
-            { glyph: 'ring', label: `${lm} landmarks` },
-            { glyph: null, label: `frame ${observation.frame_number}` },
-        ];
-
-        const textWidth = (s: string): number => s.length * (fontSize * 0.6);
-        const maxLabelWidth = Math.max(...rows.map((r) => textWidth(r.label)));
-        const bgWidth = textX + maxLabelWidth + pad;
-        const bgHeight = pad * 2 + rows.length * lineHeight;
-
-        this.ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
-        this.ctx.fillRect(6, 6, bgWidth, bgHeight);
-
-        rows.forEach((row, i) => {
-            const rowY = 6 + pad + i * lineHeight + lineHeight / 2;
-
-            if (row.glyph === 'dot') {
-                this.ctx.fillStyle = '#FFFFFF';
-                this.ctx.beginPath();
-                this.ctx.arc(glyphX, rowY, glyphRadius, 0, Math.PI * 2);
-                this.ctx.fill();
-            } else if (row.glyph === 'ring') {
-                this.ctx.strokeStyle = '#FFFFFF';
-                this.ctx.lineWidth = 2;
-                this.ctx.beginPath();
-                this.ctx.arc(glyphX, rowY, glyphRadius, 0, Math.PI * 2);
-                this.ctx.stroke();
-            }
-
-            this.drawText(row.label, textX, rowY, fontSize, '#DDDDDD', '#111111', 2);
-        });
-    }
-
 }

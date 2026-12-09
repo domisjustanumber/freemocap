@@ -4,7 +4,7 @@ import type {CameraStatus, Certification} from '@freemocap/client';
 import {camerasConnectOrUpdate, detectCameras} from './cameras-thunks';
 import {createDefaultCameraConfig} from './cameras-types';
 import {cameraRealtimeToggled, cameraSelectionToggled} from './cameras-slice';
-import {selectRealtimeEnabledCameraConfigs} from './cameras-selectors';
+import {isRealtimeIncluded, selectRealtimeEnabledCameraConfigs} from './cameras-selectors';
 import {pipelineErrorCleared} from '../realtime/realtime-slice';
 import {stopRecording} from '../recording/recording-thunks';
 import {serverStateReceived} from '../connection/connection-slice';
@@ -205,5 +205,32 @@ function checkRetickKeepsRealtime() {
     assert.deepEqual(ids().sort(), ['A', 'C'], 'a re-ticked camera is in the realtime request; a deliberate realtime off stays off');
     console.log('Re-tick realtime passed');
 }
+/** The icon and the request include a camera only while it is ticked; an untick keeps the choice; a camera that is not
+ * ticked in saved settings from before loads not included (ADR-XAK5). */
+async function checkInclusionFollowsTick() {
+    store.dispatch(groupState({A: {state: 'ready'}, B: {state: 'ready'}, C: {state: 'ready'}}));
+    const ids = () => Object.keys(selectRealtimeEnabledCameraConfigs(store.getState())).filter(id => ['A', 'B', 'C'].includes(id));
+    store.dispatch(cameraSelectionToggled('A'));
+    assert.equal(isRealtimeIncluded(camera('A')), false, 'an untick shows the inclusion off');
+    assert.ok(!ids().includes('A'), 'the request never names a camera that is not ticked');
+    store.dispatch(cameraRealtimeToggled('A'));
+    assert.equal(camera('A').realtimeEnabled, true, 'the icon of a camera that is not ticked changes nothing');
+    store.dispatch(cameraSelectionToggled('A'));
+    assert.equal(isRealtimeIncluded(camera('A')), true, 'a tick shows the kept choice');
+    const original = globalThis.fetch, getItem = localStorage.getItem;
+    try {
+        localStorage.getItem = () => JSON.stringify({D: {selected: false, realtimeEnabled: true, desiredConfig: {}, settingsVersion: 2}});
+        globalThis.fetch = async () => new Response(JSON.stringify({cameras: [
+            {camera_id: 'D', index: 4, name: 'Saved Camera', virtual: false}, {camera_id: 'V', index: 3, name: 'Virtual Camera', virtual: true}]}));
+        await store.dispatch(detectCameras());
+        assert.equal(isRealtimeIncluded(camera('D')), false, 'saved: inclusion on for a camera that is not ticked loads off');
+        assert.equal(isRealtimeIncluded(camera('V')), false, 'a virtual camera is never included');
+        assert.deepEqual(Object.keys(selectRealtimeEnabledCameraConfigs(store.getState())).filter(id => ['D', 'V'].includes(id)), []);
+        console.log('Realtime inclusion follows the tick passed');
+    } finally {
+        globalThis.fetch = original;
+        localStorage.getItem = getItem;
+    }
+}
 void checkControls().then(checkStartCheckRefusal).then(checkServerStatus).then(checkCloseAndRetry)
-    .then(checkRealtimeStopReason).then(checkVirtualCamera).then(checkDetectUserAct).then(checkDetectRefusedDuringCheck).then(checkRetickKeepsRealtime).catch(error => {console.error(error); process.exitCode = 1;});
+    .then(checkRealtimeStopReason).then(checkVirtualCamera).then(checkDetectUserAct).then(checkDetectRefusedDuringCheck).then(checkRetickKeepsRealtime).then(checkInclusionFollowsTick).catch(error => {console.error(error); process.exitCode = 1;});

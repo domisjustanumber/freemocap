@@ -49,6 +49,16 @@ result.
 - **The live preview in a plain browser over `http` from another host**
   ([ADR-783D](entries/783D-live-preview-draws-through-the-shared-tile.md)). `ImageDecoder` exists only in a secure
   context, so such a page shows no camera images. Decide if this case must work.
-- **Check the live preview with real cameras** ([ADR-783D](entries/783D-live-preview-draws-through-the-shared-tile.md)).
+- **Check the live preview with real cameras** ([ADR-783D](entries/783D-live-preview-draws-through-the-shared-tile.md),
+  [ADR-PKC9](entries/PKC9-live-preview-texts-anchored-to-the-camera-view.md)).
   Not verified `[NV]`: one camera, several cameras, a turned camera, the toggles, a resize, a server restart, and a
-  start and stop of real-time processing.
+  start and stop of real-time processing; the statistics line and the "Cam N" label.
+- **Check the realtime control and the inclusion icons with real cameras**
+  ([ADR-M6VA](entries/M6VA-the-realtime-control-shows-the-start-state-of-the-server.md),
+  [ADR-XAK5](entries/XAK5-realtime-inclusion-of-a-camera-follows-its-tick.md)). Not verified `[NV]`: the states of the
+  control through a start, a TensorRT engine build, a failed start and a stop; an untick and a tick of a camera.
+- **A refused start shows no failed state** ([ADR-M6VA](entries/M6VA-the-realtime-control-shows-the-start-state-of-the-server.md)).
+  The server refuses some starts before `RealtimeStartupStatus.begin`, so no task tells the client. A red control for
+  them needs a server change.
+- **The "Cam" label of a take tile** ([ADR-PKC9](entries/PKC9-live-preview-texts-anchored-to-the-camera-view.md)).
+  The player copy makes "Camera <index> · <name>". Take the skellycam change into the copy when it lands.

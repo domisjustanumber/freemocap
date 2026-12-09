@@ -1,7 +1,10 @@
 // cameras-selectors.ts
 import {createSelector} from '@reduxjs/toolkit';
 import {RootState} from '../../root-state-types';
-import {CameraConfig} from './cameras-types';
+import {Camera, CameraConfig} from './cameras-types';
+
+/** The realtime pipeline includes a camera only while it is ticked; `realtimeEnabled` is the kept choice (ADR-XAK5). */
+export const isRealtimeIncluded = (camera: Camera): boolean => camera.selected && camera.realtimeEnabled;
 
 // ========== Basic Selectors ==========
 export const selectCameras = (state: RootState) => state.cameras.cameras;
@@ -45,7 +48,7 @@ export const selectRealtimeEnabledCameraConfigs = createSelector(
     [selectCameras],
     (cameras): Record<string, CameraConfig> => {
         return cameras
-            .filter(cam => cam.selected && cam.realtimeEnabled)
+            .filter(isRealtimeIncluded)
             .reduce(
                 (configs, camera) => ({
                     ...configs,

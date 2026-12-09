@@ -20,6 +20,8 @@ export interface ServerContextValue {
     /** Drawn camera images per second of `cameraId`. */
     getFps: (cameraId: string) => number | null;
     getServerFps: () => number | null;
+    /** The statistics line of the overlay that the tile of `cameraId` drew last; null with no overlay (ADR-PKC9). */
+    getOverlayStats: (cameraId: string) => string | null;
     getFramerateStore: () => FramerateStore;
     getLogStore: () => LogStore;
     connectedCameraIds: string[];

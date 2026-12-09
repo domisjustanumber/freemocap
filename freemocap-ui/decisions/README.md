@@ -17,10 +17,12 @@ These entries are `accepted`.
 | [JDH9](entries/JDH9-certification-dialog-layout-and-owner-texts.md) | Certification button and dialog: place, fixed labels, the owner's texts, view-report pop-up, footer, sending | accepted |
 | [SHP0](entries/SHP0-electron-version-follows-skellycam-ui.md) | freemocap-ui pins the same Electron version as skellycam-ui | accepted |
 | [BDY2](entries/BDY2-new-recordings-open-in-the-shared-player-in-electron.md) | New recordings open in the shared player in Electron; route conditions, fallback note, allowed folders | accepted |
-| [783D](entries/783D-live-preview-draws-through-the-shared-tile.md) | The live preview draws each camera through the shared tile; overlays in its draw callback on the main thread; worker pipeline removed | accepted |
 | [P9YK](entries/P9YK-auto-launch-asks-the-port-first.md) | The auto-launch of the server asks `/health` of the port first and skips when a server answers; one fired flag for the app | accepted |
 | [WHQ3](entries/WHQ3-recording-list-is-read-again-on-new-server-state.md) | The recording list is read again when a recording ends, when the playback page opens and when the connection connects | accepted |
 | [QCY3](entries/QCY3-take-playback-draws-the-tracked-2d-points-of-the-selected-run.md) | The playback of a take draws the tracked 2D points of the selected run on each tile, by the row of its image; one switch | accepted |
+| [M6VA](entries/M6VA-the-realtime-control-shows-the-start-state-of-the-server.md) | "Real-time processing": starting, running (green), failed (red) or off, from the start task and the pipelines of the server | accepted |
+| [XAK5](entries/XAK5-realtime-inclusion-of-a-camera-follows-its-tick.md) | The realtime inclusion icon and request of a camera are on only while it is ticked; an untick keeps the choice for the next tick | accepted |
+| [PKC9](entries/PKC9-live-preview-texts-anchored-to-the-camera-view.md) | The live preview draws through the shared tile; statistics and "Cam N" in the box of the camera view; no statistics box on the image | accepted |
 
 ### Proposed
 

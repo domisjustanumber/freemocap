@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {Tile, type DecodedImage, type TileUpdate} from '@/player/index.ts';
-import {LiveTiles} from './live-tiles';
+import {LiveTiles, overlayStatsText} from './live-tiles';
 import {appendOverlay, type SkeletonObservation} from './image-overlay/skeleton-types';
 import {OverlayLayer} from '../transport/frame-types';
 
@@ -107,12 +107,15 @@ test('a turned camera draws its upright overlay unstretched, a layer toggle redr
     assert.deepEqual(calls.find(call => call.name === 'setTransform' && call.args[0] === 0.5)!.args, [0.5, 0, 0, 0.5, 0, 0]);
     assert.deepEqual(nose(), [[360, 640]], 'scale 1: the tile was not turned again (90 degrees would give x 640)');
     assert.deepEqual(tiles.getDisplaySizes(), {portrait: {width: 360, height: 640}});
+    assert.equal(tiles.getStatsText('portrait'), '1 keypoints · 0 landmarks · frame 1', 'the statistics of the drawn overlay');
+    assert.ok(!calls.some(call => call.name === 'fillText' && /keypoints/.test(String(call.args[0]))), 'no statistics box on the image');
 
     calls.length = 0;
     tiles.setSkeletonVisible(false);
     assert.equal(calls.filter(call => call.name === 'drawImage').length, 1, 'the toggle redraws with no new frame');
     assert.deepEqual(nose(), []);
-    assert.equal(calls.filter(call => call.name === 'fillText').length, 0, 'no statistics box when hidden');
+    assert.equal(calls.filter(call => call.name === 'fillText').length, 0, 'no text on the image when hidden');
+    assert.equal(tiles.getStatsText('portrait'), null, 'no statistics line while the overlay is hidden');
     calls.length = 0;
     tiles.setSkeletonVisible(true);
     assert.deepEqual(nose(), [[360, 640]]);
@@ -122,5 +125,7 @@ test('a turned camera draws its upright overlay unstretched, a layer toggle redr
     assert.equal(calls.filter(call => call.name === 'drawImage').length, 1);
     assert.equal(calls.filter(call => call.name === 'arc' || call.name === 'fillText').length, 0,
         'a frame with no observation draws no detections of an earlier frame');
+    assert.equal(tiles.getStatsText('portrait'), null, 'no statistics line for a frame with no observation');
+    assert.equal(overlayStatsText({keypoints: 133, landmarks: 0}, 42), '133 keypoints · 0 landmarks · frame 42');
     tile.close();
 });

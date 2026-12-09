@@ -56,7 +56,7 @@ export const cameraSlice = createSlice({
 
         cameraRealtimeToggled: (state, action: PayloadAction<string>) => {
             const camera = state.cameras.find(cam => cam.id === action.payload);
-            if (camera) {
+            if (camera?.selected) {  // a camera that is not ticked is not included (ADR-XAK5)
                 camera.realtimeEnabled = !camera.realtimeEnabled;
             }
             persistAllCameraSettings(state);

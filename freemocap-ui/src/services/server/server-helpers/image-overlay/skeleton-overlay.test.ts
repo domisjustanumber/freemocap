@@ -35,11 +35,13 @@ test('camera renderer reads declared columns, reuses prepared indices, and prese
         appendOverlay(value, {cameraId: 'camera', frameNumber: 8, layer: OverlayLayer.BOXES, names: ['body', 'body/right_hand', 'body/left_hand'],
             columns: ['detector_ran', 'confidence', 'y2', 'x2', 'y1', 'x1'],
             data: new Float32Array([1, 0.75, 40, 30, 20, 10, 0, 0.5, 80, 70, 60, 50, 1, NaN, NaN, NaN, NaN, NaN])});
-        renderer.draw(context, value, 100, 100);
+        assert.deepEqual(renderer.draw(context, value, 100, 100), {keypoints: 2, landmarks: 2}, 'the counts of the drawn points');
         // The tile draws the image and owns the canvas: one frame is the overlay calls only, in one save/restore.
         assert.equal(calls[0].name, 'save'); assert.equal(calls.at(-1)!.name, 'restore');
         assert.equal(calls.filter(call => ['drawImage', 'clearRect', 'transferToImageBitmap'].includes(call.name)).length, 0);
-        assert.equal(calls.length, 39, 'the same overlay calls as the worker renderer, minus its clearRect and drawImage');
+        assert.equal(calls.length, 26, 'the overlay calls only: no clearRect, no drawImage and no statistics box (ADR-PKC9)');
+        assert.equal(calls.filter(call => call.name === 'fillRect').length, 0, 'no statistics box on the image');
+        assert.ok(!calls.some(call => call.name === 'fillText' && /keypoints|landmarks|frame/.test(String(call.args[0]))));
         const arcs = calls.filter(call => call.name === 'arc');
         assert.deepEqual(arcs.slice(0, 4).map(call => call.args.slice(0, 2)), [[10, 20], [30, 40], [10, 20], [30, 40]]);
         assert.deepEqual(calls.find(call => call.name === 'moveTo')!.args, [10, 20]);

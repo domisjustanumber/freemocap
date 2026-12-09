@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {renderToStaticMarkup} from 'react-dom/server';
+import {Provider} from 'react-redux';
+import {store} from '@/store';
+import {RealtimeProcessingButton} from './RealtimeProcessingButton';
+import {taskSnapshotReceived} from '@/store/slices/pipelines/pipelines-slice';
+import {serverDisconnected, serverStateReceived, wsConnectionChanged} from '@/store/slices/connection/connection-slice';
+import {applyRealtimePipeline} from '@/store/slices/realtime/realtime-thunks';
+import type {TaskRegistrySnapshot} from '@/services/server/transport/message-contract';
+
+const SERVER_A = '00000000-0000-4000-8000-00000000000a', SERVER_B = '00000000-0000-4000-8000-00000000000b';
+let revision = 0;
+const tasks = (server: string, ...list: [string, string, string | null][]) => store.dispatch(taskSnapshotReceived({
+    server_instance_id: server, revision: ++revision, recording_owners: [],
+    tasks: list.map(([id, status, pipeline], index) => ({task_id: id, revision: 1, task_type: 'realtime_startup', recording: null,
+        status, progress: {phase: 'starting', progress_fraction: null, detail: 'starting'}, cameras: [],
+        created_at: `2026-12-08T10:0${index}:00Z`, updated_at: `2026-12-08T10:0${index}:00Z`,
+        result: {status, pipeline_id: pipeline}})),
+} as unknown as TaskRegistrySnapshot));
+const pipelines = (...list: {id: string; alive: boolean; error?: string}[]) => store.dispatch(serverStateReceived({server_pid: 1,
+    state: {camera_groups: {}, realtime_pipelines: list.map(p => ({camera_group_id: 'g', camera_ids: [], ...p}))}} as never));
+const render = () => renderToStaticMarkup(<Provider store={store}>
+    <RealtimeProcessingButton connected={store.getState().realtime.isConnected} loading={store.getState().realtime.isLoading} onToggle={() => {}}/>
+</Provider>);
+const shows = (icon: string, status: string, green: boolean) => {
+    const html = render();
+    assert.ok(html.includes(`icon-size-20 ${icon}`), `${icon} in ${html}`);
+    assert.ok(html.includes(`>${status}</span>`), `${status} in ${html}`);
+    assert.equal(html.includes(' activated'), green, `green ${green} in ${html}`);
+    assert.ok(html.includes('aria-label="Real-time processing"') && html.includes('>Real-time processing</p>'));
+    assert.ok(!html.includes('disabled'));
+};
+
+test('the control is green only when the server reports the start ready, turns while it starts, and is red when it failed', () => {
+    store.dispatch(wsConnectionChanged(true));
+    shows('live-icon', 'Off', false);
+    tasks(SERVER_A, ['startup:1', 'running', null]);
+    shows('loader-icon', 'Starting', false);
+    // the pipeline is alive while its models load: not yet green
+    tasks(SERVER_A, ['startup:1', 'running', 'p1']);
+    pipelines({id: 'p1', alive: true});
+    shows('loader-icon', 'Starting', false);
+    tasks(SERVER_A, ['startup:1', 'complete', 'p1']);
+    shows('live-active-icon', 'Running', true);
+    // a new start fails: red, same label, not disabled
+    tasks(SERVER_A, ['startup:1', 'complete', 'p1'], ['startup:2', 'failed', 'p2']);
+    pipelines({id: 'p2', alive: false, error: 'Model files not on this system.'});
+    shows('stop-alert-icon', 'Failed', false);
+    // the next click: an open request turns, then the server's new start
+    store.dispatch(applyRealtimePipeline.pending('request-3', store.getState().realtime.pipelineConfig));
+    shows('loader-icon', 'Waiting for the server', false);
+    tasks(SERVER_A, ['startup:2', 'failed', 'p2'], ['startup:3', 'running', null]);
+    shows('loader-icon', 'Starting', false);
+    // the server restarts during the start: a fresh message of the new server, no refresh
+    store.dispatch(serverDisconnected());
+    shows('live-icon', 'Off', false);
+    store.dispatch(wsConnectionChanged(true));
+    tasks(SERVER_B);
+    pipelines();
+    shows('live-icon', 'Off', false);
+    // the late answer of the request of the old server changes nothing
+    store.dispatch(applyRealtimePipeline.rejected(new Error('Failure from old server'), 'request-3', store.getState().realtime.pipelineConfig));
+    shows('live-icon', 'Off', false);
+    store.dispatch(applyRealtimePipeline.fulfilled({pipeline_id: 'p3', camera_group_id: 'g',
+        resolved_config: store.getState().realtime.pipelineConfig} as never, 'request-3', store.getState().realtime.pipelineConfig));
+    shows('live-icon', 'Off', false);
+});

@@ -22,6 +22,9 @@ export interface ServerContextValue {
     getServerFps: () => number | null;
     /** The statistics line of the overlay that the tile of `cameraId` drew last; null with no overlay (ADR-PKC9). */
     getOverlayStats: (cameraId: string) => string | null;
+    /** The charuco line of `cameraId`, with the board of the applied real-time config; null while the tile draws no
+     *  block of the charuco detector (ADR-6GRW). */
+    getCharucoStats: (cameraId: string) => string | null;
     getFramerateStore: () => FramerateStore;
     getLogStore: () => LogStore;
     connectedCameraIds: string[];

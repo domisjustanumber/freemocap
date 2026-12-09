@@ -10,7 +10,22 @@ import type {SkeletonObservation} from './skeleton-types';
 import {OverlayLayer, type OverlayFrame} from '../../transport/frame-types';
 import {snapshotEqual} from '../../transport/snapshot-equality';
 
-export interface OverlayCounts {keypoints: number; landmarks: number}
+/** `charucoCorners` is null when the frame has no block of the charuco detector. */
+export interface OverlayCounts {keypoints: number; landmarks: number; charucoCorners: number | null}
+
+/** The tracker id of the charuco detector (`detector_type` of the server's board skeleton). */
+const CHARUCO_TRACKER_ID = 'charuco';
+
+/** The seen inner corners of a charuco block: its "CharucoCorner-<n>" rows with a finite x and y (Tracker names its
+ *  board points; the "ArucoMarkerCorner-..." rows are marker corners). */
+function seenCharucoCorners({names, columns, data}: OverlayFrame): number {
+    const stride = columns.length, x = columns.indexOf('x'), y = columns.indexOf('y');
+    let seen = 0;
+    for (let row = 0; row < names.length; row++) {
+        if (names[row].startsWith('CharucoCorner-') && Number.isFinite(data[row * stride + x]) && Number.isFinite(data[row * stride + y])) seen++;
+    }
+    return seen;
+}
 
 interface PreparedOverlay {
     connectionGroups: OverlayFrame['connectionGroups'];
@@ -174,12 +189,17 @@ export class SkeletonOverlayRenderer extends BaseOverlayRenderer {
         this.ctx.save();
         try {
             this.layerIndex = 0;
-            let keypointCount = 0, landmarkCount = 0;
-            for (const values of observation.pointLayers) keypointCount += this.drawPointLayer(values, false, values.connections);
+            let keypointCount = 0, landmarkCount = 0, charucoCorners: number | null = null;
+            for (const values of observation.pointLayers) {
+                const drawn = this.drawPointLayer(values, false, values.connections);
+                // the board points are not skeleton keypoints: they go on the charuco line (ADR-6GRW)
+                if (values.trackerId === CHARUCO_TRACKER_ID) charucoCorners = (charucoCorners ?? 0) + seenCharucoCorners(values);
+                else keypointCount += drawn;
+            }
             for (const layer of observation.landmarkLayers) landmarkCount += this.drawPointLayer(layer.values, true, layer.connections);
             for (const values of observation.boxLayers) this.drawBoxLayer(values);
             this.preparedLayers.length = this.layerIndex;
-            return {keypoints: keypointCount, landmarks: landmarkCount};
+            return {keypoints: keypointCount, landmarks: landmarkCount, charucoCorners};
         } finally {
             this.ctx.restore();
         }

@@ -24,6 +24,11 @@ result.
   "<kind> timing reports <frames> frame(s) behind" and the tooltip "This is about the timing display only. No camera
   frame is dropped. The dropped-frame count is in the server log." are a proposal of the coordinator. The owner has
   not confirmed them.
+- **"Moving or still" on the charuco line** ([ADR-6GRW](entries/6GRW-charuco-line-on-a-live-tile.md)). The owner
+  asked as a bonus that the charuco line of a live tile tells if the board is moving or still. It is not built. Find
+  first if Tracker or the aggregator already decides it; the UI must not make its own rule.
+- **Check the charuco line with a real board** ([ADR-6GRW](entries/6GRW-charuco-line-on-a-live-tile.md)). Not
+  verified `[NV]`: the line in the real app.
 - **Per-check rows in the start-check table.** The table has one row for each package. A row for each check needs
   the server to send the name and state of each check in the `certification` snapshot.
 - **The tile of a take can show the row one later than frame k**

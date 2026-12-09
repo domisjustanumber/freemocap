@@ -3,6 +3,8 @@
 //   line: "N keypoints · N landmarks · frame N" (`overlayStatsText`). The font and the size are those of the camera line
 //   (10 px, `--font-mono`). The line shows while the tile draws an observation. It updates with the rates, one time
 //   each second, with no React render.
+// - The charuco line is above the statistics line, in the same box, font and size. It shows while the tile draws a
+//   block of the charuco detector, and it updates with the statistics (ADR-6GRW).
 // - `cameraLabel` (`src/store/slices/cameras/cameras-types.ts`) gives "Cam <index>". The camera line of the live view
 //   ("Cam <index> - <camera id>") and the camera list use it.
 // - The tile of a take shows the label that the player copy makes ("Camera <index> · <name>"). The change to "Cam" goes
@@ -17,10 +19,10 @@ import {CameraView} from './CameraView';
 
 test('the camera line of the live view names the camera "Cam <index>"; the statistics line waits for an overlay (ADR-PKC9)', () => {
     assert.equal(cameraLabel(1), 'Cam 1');
-    const server = {attachTile: () => () => {}, getFps: () => null, getServerFps: () => null, getOverlayStats: () => null} as unknown as ServerContextValue;
+    const server = {attachTile: () => () => {}, getFps: () => null, getServerFps: () => null, getOverlayStats: () => null, getCharucoStats: () => null} as unknown as ServerContextValue;
     const html = renderToStaticMarkup(<ServerContext.Provider value={server}><CameraView cameraIndex={2} cameraId="cam-a"/></ServerContext.Provider>);
     assert.ok(html.includes('>Cam 2 - cam-a</span>'), html);
     assert.ok(!html.includes('Camera 2') && !html.includes('#2'));
-    assert.match(html, /<div hidden="" style="font-size:10px;white-space:nowrap"><\/div><div class="camera-stats flex" style="font-size:10px/,
-        'the statistics line has the size of the camera line, above it, in the box of the view');
+    assert.match(html, /<div hidden="" style="font-size:10px;white-space:nowrap"><\/div><div hidden="" style="font-size:10px;white-space:nowrap"><\/div><div class="camera-stats flex" style="font-size:10px/,
+        'the charuco line, then the statistics line, have the size of the camera line, above it, in the box of the view (ADR-6GRW)');
 });

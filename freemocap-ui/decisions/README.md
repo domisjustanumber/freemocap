@@ -14,6 +14,7 @@ These entries are `accepted`.
 
 | # | Decision | Status |
 |---|----------|--------|
+| [6GRW](entries/6GRW-charuco-line-on-a-live-tile.md) | Live tile in real-time: "Charuco 5x3 · 8 of 8 corners" or "· not seen" above the statistics; board points out of "N keypoints" | accepted |
 
 ### Proposed
 

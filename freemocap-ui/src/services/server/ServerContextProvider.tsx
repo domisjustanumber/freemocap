@@ -305,6 +305,8 @@ export const ServerContextProvider: React.FC<{ children: ReactNode }> = ({childr
     }, [liveTiles]);
 
     const getOverlayStats = useCallback((cameraId: string): string | null => liveTiles.getStatsText(cameraId), [liveTiles]);
+    const getCharucoStats = useCallback((cameraId: string): string | null =>
+        liveTiles.getCharucoText(cameraId, store.getState().realtime.pipelineConfig.camera_node_config.charuco_board), [liveTiles]);
 
     const getServerFps = useCallback((): number | null => {
         return serverFpsRef.current;
@@ -389,6 +391,7 @@ export const ServerContextProvider: React.FC<{ children: ReactNode }> = ({childr
         getFps,
         getServerFps,
         getOverlayStats,
+        getCharucoStats,
         getFramerateStore,
         getLogStore,
         connectedCameraIds,
@@ -401,7 +404,7 @@ export const ServerContextProvider: React.FC<{ children: ReactNode }> = ({childr
         subscribeToModelFrames,
         getLatestModelFrames, subscribeToDiagnostics, getLatestDiagnostics,
     }), [isConnected, isFailed, connectedCameraIds, connect, disconnect, sendWebsocketMessage,
-        attachTile, getFps, getServerFps, getOverlayStats, getFramerateStore, getLogStore,
+        attachTile, getFps, getServerFps, getOverlayStats, getCharucoStats, getFramerateStore, getLogStore,
         updateServerConnection, subscribeToKeypoints, getLatestKeypoints, setOverlayVisibility,
         subscribeToModels, getModels, subscribeToModelFrames, getLatestModelFrames, subscribeToDiagnostics, getLatestDiagnostics]);
 

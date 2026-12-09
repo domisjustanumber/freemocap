@@ -30,8 +30,9 @@ export const CameraView: React.FC<CameraViewProps> = memo(({cameraIndex, cameraI
     const displayFpsRef = useRef<HTMLSpanElement>(null);
     const serverFpsRef = useRef<HTMLSpanElement>(null);
     const statsRef = useRef<HTMLDivElement>(null);
+    const charucoRef = useRef<HTMLDivElement>(null);
     const containerRef = useRef<HTMLDivElement>(null);
-    const { attachTile, getFps, getServerFps, getOverlayStats } = useServer();
+    const { attachTile, getFps, getServerFps, getOverlayStats, getCharucoStats } = useServer();
 
     const { zoomWrapperStyle, cursor, containerHandlers } = useZoomTransform(containerRef);
 
@@ -64,11 +65,17 @@ export const CameraView: React.FC<CameraViewProps> = memo(({cameraIndex, cameraI
                 statsRef.current.hidden = stats === null;
                 statsRef.current.textContent = stats ?? '';
             }
+            // the charuco line, above the statistics, while the charuco detector of the real-time pipeline runs (ADR-6GRW)
+            const charuco = getCharucoStats(cameraId);
+            if (charucoRef.current) {
+                charucoRef.current.hidden = charuco === null;
+                charucoRef.current.textContent = charuco ?? '';
+            }
         };
 
         const intervalId = setInterval(updateFps, FPS_UPDATE_INTERVAL_MS);
         return () => clearInterval(intervalId);
-    }, [cameraId, getFps, getServerFps, getOverlayStats]);
+    }, [cameraId, getFps, getServerFps, getOverlayStats, getCharucoStats]);
 
     // The tile sizes the canvas buffer to this CSS size and fits the image in it (contain).
     const canvasStyle = useMemo((): React.CSSProperties => {
@@ -105,6 +112,7 @@ export const CameraView: React.FC<CameraViewProps> = memo(({cameraIndex, cameraI
                     lineHeight: 1.4,
                 }}
             >
+                <div ref={charucoRef} hidden style={{ fontSize: '10px', whiteSpace: 'nowrap' }}/>
                 <div ref={statsRef} hidden style={{ fontSize: '10px', whiteSpace: 'nowrap' }}/>
                 <div className="camera-stats flex" style={{ fontSize: '10px', marginTop: '2px', gap: '6px', whiteSpace: 'nowrap' }}>
                     <span style={{color:'#aaa'}}>{`${cameraLabel(cameraIndex)} - ${cameraId}`}</span>

@@ -1,6 +1,8 @@
 # WHQ3 — The recording list is read again when the state of the server changes
 
-**Status:** accepted, 2026-12-08 (owner).
+**Status:** absorbed into
+[freemocap-ui/src/store/recording-list-listener.test.ts](../../src/store/recording-list-listener.test.ts), 2026-12-09
+(the owner asked for the clean-up of the decision logs; PR: pending). It was accepted on 2026-12-08 (owner).
 
 ## Decision
 

@@ -39,7 +39,8 @@ skellycam runs them.
 For now there are two players.
 The shared player of the copy shows the live preview and the new recordings.
 The `<video>` player shows the older recordings and the imported mp4 files.
-[ADR-BDY2](decisions/entries/BDY2-new-recordings-open-in-the-shared-player-in-electron.md) gives the conditions.
+The header comment of `e2e/take-playback.spec.ts` gives the conditions
+([ADR-BDY2](decisions/entries/BDY2-new-recordings-open-in-the-shared-player-in-electron.md)).
 
 `package.json` must pin `electron` to the exact version that `skellycam-ui` of skellycam pins.
 `package-lock.json` must resolve `electron` to that version.

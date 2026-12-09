@@ -1,7 +1,9 @@
 # XAK5 — The realtime inclusion of a camera follows its tick
 
-**Status:** accepted, 2026-12-08 (owner: request of 2026-12-08, relayed by the coordinator; the reading of a new tick
-is of the agent).
+**Status:** absorbed into
+[freemocap-ui/src/store/slices/cameras/camera-control-requests.test.ts](../../src/store/slices/cameras/camera-control-requests.test.ts),
+2026-12-09 (the owner asked for the clean-up of the decision logs; PR: pending). It was accepted on 2026-12-08 (owner:
+request of 2026-12-08, relayed by the coordinator; the reading of a new tick is of the agent).
 
 ## Decision
 

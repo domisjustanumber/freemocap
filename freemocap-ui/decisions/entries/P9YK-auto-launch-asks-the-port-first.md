@@ -1,6 +1,9 @@
 # P9YK — The auto-launch of the server asks the port first
 
-**Status:** accepted, 2026-12-08 (owner).
+**Status:** absorbed into
+[freemocap-ui/src/components/control-panels/server-connection/server-answers.test.ts](../../src/components/control-panels/server-connection/server-answers.test.ts),
+2026-12-09 (the owner asked for the clean-up of the decision logs; PR: pending). It was accepted on 2026-12-08
+(owner).
 
 ## Decision
 

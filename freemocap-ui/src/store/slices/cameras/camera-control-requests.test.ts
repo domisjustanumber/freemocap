@@ -1,3 +1,30 @@
+// The camera rows follow the UI of skellycam (ADR-R5WP):
+// - A failure or a warning of a camera shows in the row of that camera in the camera list, not in the error banner.
+//   The source is the `status` of the camera in the state of the server (`state`, `failure`, `warnings`); the message
+//   goes when the state changes. The answer of an apply request sets the failure until the next state arrives.
+// - A camera with the state `failed` or `dead` reads "Failed: <stage>: <reason>" in the warning colour, with a retry
+//   line that names the button of freemocap ("Connect Cameras" or "Update Settings").
+// - The warning kinds `add_light` and `exposure_search_failed` show as a chip, with the text of the server as the
+//   tooltip. Each other kind shows the text of the server as a line. The UI shows the texts of the server as they
+//   come, in English. The fixed sentences are in `src/i18n/locales/en-english.json` only.
+// - Each apply request names each camera of the open group that is not ticked with `use_this_camera: false`. A tick or
+//   an untick while a group is open sends the request when the auto-apply switch is on. The check box is disabled
+//   during a recording. Only an action of the user (Connect Cameras, Update Settings) sends `retry_camera_ids` for the
+//   ticked cameras that failed; an automatic request sends none.
+// - A camera that skellycam marks `virtual` is never ticked. Its check box is disabled, its row is grey with a
+//   "virtual" chip, and its settings do not open.
+// - The UI shows the stop text of a realtime pipeline in the banner and the status line of realtime processing; the
+//   label of the control does not change.
+// The realtime inclusion of a camera follows its tick (ADR-XAK5):
+// - The inclusion is `isRealtimeIncluded`: `selected` and `realtimeEnabled`. The icon of the camera row shows it, and
+//   `realtimeCameraIds` of `applyRealtimePipeline` names only the cameras that it includes.
+// - `realtimeEnabled` is the choice of the user, kept through an untick. An untick shows the icon off and removes the
+//   camera from the request. A tick shows the kept choice again: on by default, off when the user turned it off.
+// - `cameraRealtimeToggled` changes only a ticked camera; the icon of a camera that is not ticked cannot be clicked.
+//   The icon of a virtual camera is always off. A recording disables each check box for a time only. A failed camera
+//   can be ticked.
+// - Saved settings with `realtimeEnabled` on for a camera that is not ticked load with the icon off and the camera out
+//   of the request.
 import assert from 'node:assert/strict';
 import {store} from '../../index';
 import type {CameraStatus, Certification} from '@freemocap/client';

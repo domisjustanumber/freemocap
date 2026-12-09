@@ -6,7 +6,26 @@ import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 import {defaultTake, writeTake} from '../src/player/tests/fixtures/take';
 
-// A new recording opens in the shared player in Electron; a refused folder falls back to <video> (ADR-BDY2).
+// A new recording opens in the shared player in Electron; a refused folder falls back to <video> (ADR-BDY2):
+// - In Electron, a new recording (a skellycam take folder) opens in the shared player of the copy in `src/player/`, in
+//   the present playback page, with the present controls bar, timeline, recording browser, grid, keys and 3D viewport.
+// - The page uses the shared player only when the take bridge of the preload exists, the selected source is
+//   `synchronized`, the server host is local (`isLocalHost` of `serverUrls.getHost()`), and `openIfTake` of
+//   `src/components/playback/take-route.ts` opens the folder. Else it uses the `<video>` player with no change.
+// - The page decides the route again at each change of the recording folder or of the conditions (`useTakeRoute`).
+//   An open that a newer change makes obsolete is closed and ignored. No earlier result and no saved error disables a
+//   control.
+// - When a folder does not open as a take, the page shows the `<video>` player and a one-line note with the reason
+//   (i18n key `takeOpensInVideoPlayer`). A folder that is not a take gives no note.
+// - `PlaybackPanes` mounts one pane: the video pane with `usePlaybackController`, or the take pane with
+//   `useTakeController`. Only one controller and one key handler are mounted at a time. `useTakeController` gives the
+//   same surface (`PlaybackSurface`) that the controls, the timeline, the status and the viewport read.
+// - Frame k of the shared player is the freemocap frame index for a recording that freemocap made. `getRecordingTime`
+//   gives `timestamps_s[k]` of the leader timeline, with k from `player.state.frame` at each call.
+// - The display rate of a take is the count of the changes of `player.state.frame` that a screen refresh sees, for each
+//   500 ms of play. It shows "—" while the player does not play.
+// - Accepted limits: the buffer bar is empty for a take. The text that the tile draws zooms with the image. A tile can
+//   show the row one later than frame k, because the player selects the image by time.
 test('a take plays in the shared player, seeks and steps, and a refused folder falls back to video', async () => {
     test.setTimeout(120_000);
     const scratch = await mkdtemp(join(tmpdir(), 'take-playback-'));

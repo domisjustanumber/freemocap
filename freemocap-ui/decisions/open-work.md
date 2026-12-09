@@ -53,6 +53,10 @@ result.
 - **A refused start shows no failed state** ([ADR-M6VA](entries/M6VA-the-realtime-control-shows-the-start-state-of-the-server.md)).
   The server refuses some starts before `RealtimeStartupStatus.begin`, so no task tells the client. A red control for
   them needs a server change.
+- **Check the auto-launch and the recording list in the real app**
+  ([ADR-P9YK](entries/P9YK-auto-launch-asks-the-port-first.md),
+  [ADR-WHQ3](entries/WHQ3-recording-list-is-read-again-on-new-server-state.md)). Not verified `[NV]`: a real Electron
+  app with an installed server. The read of the recording list when the playback page opens has no test.
 - **The "Cam" label of a take tile** ([ADR-PKC9](entries/PKC9-live-preview-texts-anchored-to-the-camera-view.md)).
   The player copy makes "Camera <index> · <name>". Take the skellycam change into the copy when it lands.
 - **One player for all files** ([module rules](../AGENTS.md#module-rules)). The `<video>` player stays for the

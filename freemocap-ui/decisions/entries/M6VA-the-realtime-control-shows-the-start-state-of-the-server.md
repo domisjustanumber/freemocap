@@ -1,7 +1,10 @@
 # M6VA — The "Real-time processing" control shows the start state of the server
 
-**Status:** accepted, 2026-12-08 (owner: request of 2026-12-08, relayed by the coordinator; the readings are of the
-agent).
+**Status:** absorbed into
+[freemocap-ui/src/services/server/realtime-progress.test.ts](../../src/services/server/realtime-progress.test.ts),
+[freemocap-ui/src/components/control-panels/realtime-panel/realtime-processing-button.test.tsx](../../src/components/control-panels/realtime-panel/realtime-processing-button.test.tsx),
+2026-12-09 (the owner asked for the clean-up of the decision logs; PR: pending). It was accepted on 2026-12-08 (owner:
+request of 2026-12-08, relayed by the coordinator; the readings are of the agent).
 
 ## Decision
 

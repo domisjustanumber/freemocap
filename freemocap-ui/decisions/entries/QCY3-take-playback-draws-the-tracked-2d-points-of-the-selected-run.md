@@ -1,6 +1,10 @@
 # QCY3 — The playback of a take draws the tracked 2D points of the selected run on each tile
 
-**Status:** accepted, 2026-12-08 (owner: decisions Q160 to Q166, relayed by the coordinator).
+**Status:** absorbed into
+[freemocap-ui/src/components/playback/tests/unit/tracked-points.test.ts](../../src/components/playback/tests/unit/tracked-points.test.ts),
+[freemocap-ui/src/components/playback/tests/unit/playback-main.test.tsx](../../src/components/playback/tests/unit/playback-main.test.tsx),
+2026-12-09 (the owner asked for the clean-up of the decision logs; PR: pending). It was accepted on 2026-12-08 (owner:
+decisions Q160 to Q166, relayed by the coordinator).
 
 ## Decision
 

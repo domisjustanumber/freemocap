@@ -1,4 +1,8 @@
 // The route of a recording folder to the shared player (ADR-BDY2). Node, with generated takes only.
+// The take handler of the Electron main process allows each folder below `<base data folder>/recordings`, and each
+// folder that the user picks in the folder dialog of the running app (`selectDirectory` of `electron/main/api.ts` calls
+// `recordPick`). It reads the recordings folder at each open, so a change of the base data folder applies. A folder
+// outside both falls back to `<video>`.
 import assert from 'node:assert/strict';
 import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';

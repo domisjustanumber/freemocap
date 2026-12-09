@@ -1,3 +1,14 @@
+// The state of the "Real-time processing" control (ADR-M6VA):
+// - `realtimeIndication` gives the state from the last messages of the server only. The newest `realtime_startup` task
+//   is the task of `latestRealtimeTask` in the last task snapshot. The pipelines are `realtime_pipelines` of the last
+//   `app_state`. `starting`: the newest task is `queued` or `running`. `failed`: else, the newest task is `failed`, and
+//   its `result.pipeline_id` is null or names a pipeline that the server still holds; or a pipeline that the server
+//   holds is not `alive` and has an `error`. `running`: else, a pipeline is `alive`. `off`: else.
+// - "Fully started" is the `ready` status of the server start (task `complete`). The server sets it when the first
+//   frame of the new pipeline with a tracking result reaches the client (`record_frame_delivery`), so the build of a
+//   model engine shows as `starting`.
+// - A `failed` state ends when the server state changes: a new start (a new task), the removal of the failed pipeline
+//   (a stop, or the close of its camera group), a disconnect, or a new server.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {latestRealtimeTask, realtimeIndication} from './realtime-progress';

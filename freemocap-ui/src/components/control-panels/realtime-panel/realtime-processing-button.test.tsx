@@ -1,3 +1,10 @@
+// The control shows the state (ADR-M6VA). `starting`: `loader-icon`, which turns. `running`: `live-active-icon` and the
+// green label (the only green state). `failed`: `stop-alert-icon` in the danger colour. `off`: `live-icon`. The
+// accessible description is "Starting", "Running", "Failed" or "Off". While this client has a request of the slice open
+// (`isLoading`, `applyPending`) and the server reports no start, the control shows `loader-icon` with "Waiting for the
+// server". With `prefers-reduced-motion: reduce`, the icon does not turn. The label, the title, `aria-pressed`, the
+// click and the enabled state do not change. A `failed` state is not a mode: the next click sends a new request with
+// the current settings.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {renderToStaticMarkup} from 'react-dom/server';

@@ -1,6 +1,9 @@
 # BDY2 — New recordings open in the shared player in Electron
 
-**Status:** accepted, 2026-12-08 (owner, relayed by the coordinator).
+**Status:** absorbed into [freemocap-ui/e2e/take-playback.spec.ts](../../e2e/take-playback.spec.ts),
+[freemocap-ui/src/components/playback/tests/unit/take-route.test.ts](../../src/components/playback/tests/unit/take-route.test.ts),
+2026-12-09 (the owner asked for the clean-up of the decision logs; PR: pending). It was accepted on 2026-12-08 (owner,
+relayed by the coordinator).
 
 ## Decision
 

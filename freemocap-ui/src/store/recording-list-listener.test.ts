@@ -1,3 +1,7 @@
+// The client reads the recording list again with `fetchAllRecordings` in three cases (ADR-WHQ3): a recording ends
+// (`isRecording` goes from true to false while the connection is connected); the playback page opens
+// (`PlaybackPage.tsx`); and the connection to the server becomes connected, which covers a late server and a server
+// restart. The listener `recording-list-listener.ts` does the first and the third case.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 

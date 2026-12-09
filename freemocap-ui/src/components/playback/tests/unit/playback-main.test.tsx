@@ -1,4 +1,5 @@
-// A 3D view change keeps the data provider and the tile grid at one place in the element tree (ADR-QCY3).
+// A 3D view change keeps the data provider and the tile grid at one place in the element tree (ADR-QCY3). The points
+// do not need the 3D view: a 3D view change keeps the data, the run choice, the play state and the tiles.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import React from 'react';

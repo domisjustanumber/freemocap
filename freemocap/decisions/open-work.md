@@ -38,13 +38,14 @@ result.
 - **Annotated videos of a take in MKV** ([ADR-JN12](entries/JN12-annotated-take-videos-in-mjpeg-mkv.md)).
   - [NV] until a real processing run of a take: the MKV, its sidecar and the manifest items. skellyspecs SFT-742
     needs that run of the golden takes G3 and G4.
-  - When the skellycam player opens an annotated MKV, remove the `.annotated.mkv` filter of `discover_video_paths`
-    and of the annotated stage of `recording_status.py`, and decide if the MP4 stays.
-    `_validate_video_source` of `playback_router.py` (the `/videos` list, which the UI does not call) lists both files.
-  - With `AnnotationInput.ANNOTATED`, the base image comes from the MP4, so the MKV frames hold the H.264 loss.
+  - A take has no annotated MP4 now. The UI plays the annotated MKV only when the shared player of skellycam opens
+    it. skellycam works on that player. `freemocap-ui` takes it with `tools/player_copy.py pull`. The processing
+    graph of `freemocap-ui` (`stage-graph.ts`) still names the annotated videos `mp4`.
+  - The Blender add-on loads only `.mp4` files (`parquet_scene.py` `videos` and `load_videos.py`). A take then gets
+    no video planes in Blender. Ask the add-on to load the annotated MKV.
+  - `AnnotationInput.ANNOTATED` stops for a take camera. When a path needs it, read the base frames from the
+    annotated MKV by its sidecar.
   - freemocap imports `MkvFile`, `sidecar` and `folder_files` of skellycam `core/take_recorder`. They are not in its
-    `__all__`. Ask skellycam for a public writer call.
+    `__all__`. skellycam builds a public call later. Then use it.
   - The stages that use `recording_write_lock` take `.processing.lock` with no wait. A stage fails when it starts
     in the few milliseconds in which the annotation writes the manifest.
-  - Ask skellyspecs: does `.<file name>.partial.mkv` of SFF-852 mean the name with no suffix (freemocap writes
-    `.<rec>.<label>.annotated.partial.mkv`)? Can the annotated MP4 stay in `annotated_videos/` (SFF-716)?

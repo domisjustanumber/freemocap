@@ -13,6 +13,7 @@ from filelock import FileLock
 from numpy.typing import NDArray
 from skellycam.core.take_recorder import folder_files, sidecar
 from skellycam.core.take_recorder.mkv import MkvFile
+from skellycam.core.recorders.videos.video_derivation import VideoDerivation
 
 from freemocap import __version__
 from freemocap.core.recording.run_output_path import run_output_path
@@ -141,6 +142,22 @@ class AnnotatedTakeVideo:
             self.source.close()
             self.partial_video.unlink(missing_ok=True)
             self.partial_timing.unlink(missing_ok=True)
+
+
+def annotated_video_derivation(*, recording_path: Path, path: Path) -> VideoDerivation | None:
+    """The source of an annotated video. An MP4 declares it in its container. A take MKV has no such tag: its source
+    is the manifest camera of the `camera_label` of its sidecar, with one frame for each block (ADR-JN12)."""
+    timing = camera_sidecar_path(path)
+    if timing is None:
+        return VideoDerivation.from_video(path=path)
+    data = sidecar.read_strict(timing)
+    label = next((line[len(b"# camera_label="):].decode() for line in data.data[:data.header_end].splitlines()
+                  if line.startswith(b"# camera_label=")), None)
+    manifest = folder_files.read_json(recording_path / folder_files.MANIFEST_NAME)
+    cameras = manifest.get("cameras", []) if isinstance(manifest, dict) else []
+    video = next((camera.get("video") for camera in cameras if camera.get("camera_label") == label), None)
+    blocks = sum(row.byte_offset is not None for row in data.rows)
+    return None if video is None else VideoDerivation(source_video=video, frame_count=blocks)
 
 
 def record_annotated_files(*, recording_path: Path, paths: tuple[Path, ...]) -> None:

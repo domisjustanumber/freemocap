@@ -22,7 +22,5 @@ def video_source_folder(*, recording: Path, source: PlaybackVideoSource) -> Path
 
 
 def discover_video_paths(*, folder: Path) -> tuple[Path, ...]:
-    # shortcut: playback shows only the annotated MP4, not the take MKV (ADR-JN12); remove when the player opens the MKV
     return tuple(sorted(path for path in folder.iterdir()
-                        if path.is_file() and not path.name.startswith(".") and path.suffix.lower() in VIDEO_EXTENSIONS
-                        and not path.name.endswith(".annotated.mkv")))
+                        if path.is_file() and not path.name.startswith(".") and path.suffix.lower() in VIDEO_EXTENSIONS))

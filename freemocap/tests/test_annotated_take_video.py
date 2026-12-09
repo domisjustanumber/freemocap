@@ -2,9 +2,13 @@
 
 Rules that these tests check:
 - A take camera file is a `.mkv` with a sidecar whose first line is `# skellyspecs=video_timing`.
-- A run that writes annotated videos writes, for each take camera, the MP4 as before and also
+- A run that writes annotated videos writes, for each take camera, only
   `annotated_videos/<rec>.<camera_label>.annotated.mkv` with its sidecar `<rec>.<camera_label>.annotated.csv`.
+  It writes no annotated MP4 for a take camera, and it removes the `<video file name>.annotated.mp4` of the same
+  camera and run that an earlier build wrote. A source that is not a take camera file gets the MP4 as before.
   For run N other than 0 the two files are in `annotated_videos/run-<N>/` and have `.run-<N>` before the suffix.
+- The annotated input mode (`AnnotationInput.ANNOTATED`) draws on an annotated MP4. For a take camera it stops
+  with an error, because a take camera has no annotated MP4.
 - The MKV has the camera file form: one `V_MJPEG` track, block k is camera block k, at the container
   timestamp of position k (SFF-736).
 - Block k holds the camera JPEG bytes unchanged when the run did not process position k or its row is
@@ -12,13 +16,16 @@ Rules that these tests check:
 - The sidecar is a copy of the camera sidecar. Only `format_version`, `format_prerelease`, `writer`,
   `byte_offset`, `byte_size` and `crc32` change. A row with no camera block keeps empty byte fields (SFF-896).
   freemocap writes `format_version` `2.0`, `format_prerelease` `1` and the writer `freemocap <version>`.
-- The writer writes `.<name>.partial.csv` and `.<name>.partial.mkv` (`<name>` is the final name with no suffix),
-  then renames the sidecar first and the video second (SFF-852). A stopped write removes both partial files.
+- The writer writes `.<name>.partial.csv` and `.<name>.partial.mkv` (`<name>` is the final name with no suffix,
+  skellyspecs ADR-SD6Q), then renames the sidecar first and the video second (SFF-852). A stopped write removes
+  both partial files.
 - Both files are manifest `files` items with the role `annotated_video`, the owner `freemocap` and their
   SHA-256. `cameras` and the items of other owners do not change. `writer` is the freemocap writer (SFF-723,
   SFF-725, SFF-897). freemocap holds `.processing.lock` for this write and waits up to 30 s for the lock.
 - The writer uses `MkvFile`, `sidecar` and `folder_files` of skellycam `core/take_recorder`. It does not copy them.
-- Playback and the recording status list the MP4 only, until the shared player opens the MKV.
+- Playback discovery lists the annotated MKV once, and the recording status counts it once. Its sidecar is not a
+  video. The MKV has no source tag in its container: its source is the manifest camera of the `camera_label` of
+  its sidecar, and its frame count is the number of blocks. Playback gives it the timeline of that camera.
 """
 import hashlib
 import json
@@ -39,7 +46,10 @@ from freemocap.core.pipeline.posthoc.annotation_input import AnnotationInput
 from freemocap.core.pipeline.posthoc.annotation_style import ObservationAnnotator
 from freemocap.core.pipeline.posthoc.annotation_output import AnnotationOutputRequest, AnnotationVideoOutput
 from freemocap.core.pipeline.posthoc.video_group_helper import VideoMetadata
-from freemocap.core.playback.media_selection import discover_video_paths
+from freemocap.api.http.playback.playback_router import _include_annotated_media
+from freemocap.core.playback.media_selection import PlaybackVideoSource, discover_video_paths
+from freemocap.core.recording.playback_queries import PlaybackMedia, PlaybackTimeline
+from freemocap.system.recording_status.recording_status import compute_recording_status
 from skellytracker.core.data_primitives.observation import Observation
 
 REC, LABEL, SIZE = "take", "a1b2c3", (64, 48)
@@ -198,24 +208,58 @@ def test_a_stopped_write_leaves_no_partial_or_final_file(tmp_path):
     assert not list((tmp_path / "annotated_videos").iterdir())
 
 
-def test_annotation_output_writes_the_mp4_and_the_take_mkv_and_playback_lists_the_mp4(tmp_path):
-    camera_video, _ = make_take(tmp_path)
-    metadata = VideoMetadata(file_path=camera_video, width=SIZE[0], height=SIZE[1], fps=30.0, frame_count=3,
-                             fourcc="MJPG", duration_seconds=0.1)
+def annotate(tmp_path: Path, video: Path, frames: int,
+             input_mode: AnnotationInput = AnnotationInput.RAW) -> AnnotationVideoOutput:
+    metadata = VideoMetadata(file_path=video, width=SIZE[0], height=SIZE[1], fps=30.0, frame_count=frames,
+                             fourcc="MJPG", duration_seconds=frames / 30)
     annotator = Mock(spec=ObservationAnnotator)
     annotator.annotate.side_effect = lambda image, observation: image
     output = AnnotationVideoOutput(AnnotationOutputRequest(recording_path=tmp_path, pipeline_id="test",
-        video=metadata, input_mode=AnnotationInput.RAW))
+        video=metadata, input_mode=input_mode))
     try:
-        for number in range(3):
+        for number in range(frames):
             output.write_frame(image=frame(90), observation=Observation(frame_number=number, image_size=SIZE), annotator=annotator)
         output.publish()
     finally:
         output.close()
+    return output
+
+
+def test_a_take_camera_gets_only_the_mkv_and_playback_and_status_list_it_once(tmp_path):
+    camera_video, _ = make_take(tmp_path)
     folder = tmp_path / "annotated_videos"
-    assert sorted(path.name for path in folder.iterdir()) == [
-        f"{REC}.{LABEL}.annotated.csv", f"{REC}.{LABEL}.annotated.mkv", f"{REC}.{LABEL}.mkv.annotated.mp4"]
-    assert [path.name for path in discover_video_paths(folder=folder)] == [f"{REC}.{LABEL}.mkv.annotated.mp4"]
+    folder.mkdir()
+    (folder / f"{REC}.{LABEL}.mkv.annotated.mp4").write_bytes(b"an MP4 of an earlier build")
+    output = annotate(tmp_path, camera_video, 3)
+    name = f"{REC}.{LABEL}.annotated"
+    assert output.destination == folder / f"{name}.mkv"
+    assert sorted(path.name for path in folder.iterdir()) == [f"{name}.csv", f"{name}.mkv"]
+    assert discover_video_paths(folder=folder) == (folder / f"{name}.mkv",)
+    status = compute_recording_status(tmp_path)
+    assert status.has_annotated_videos and status.annotated_video_count == 1
+    timeline = PlaybackTimeline(sensor_group="cameras", source=LABEL, frame_numbers=(0, 1, 2), timestamps_s=(0.0, 0.04, 0.07))
+    raw = PlaybackMedia(video_source=PlaybackVideoSource.SYNCHRONIZED, video_filename=camera_video.name,
+                        nominal_fps=30.0, timeline=timeline)
+    assert _include_annotated_media(folder=tmp_path, media=(raw,))[1:] == (raw.model_copy(update={
+        "video_source": PlaybackVideoSource.ANNOTATED, "video_filename": f"{name}.mkv"}),)
+
+
+def test_a_source_that_is_not_a_take_camera_still_gets_the_mp4(tmp_path):
+    video = tmp_path / "synchronized_videos" / "camera.mp4"
+    video.parent.mkdir()
+    output = annotate(tmp_path, video, 2)
+    folder = tmp_path / "annotated_videos"
+    assert output.destination == folder / "camera.mp4.annotated.mp4"
+    assert [path.name for path in folder.iterdir()] == ["camera.mp4.annotated.mp4"]
+    assert module.annotated_video_derivation(recording_path=tmp_path, path=output.destination).model_dump() == {
+        "source_video": "synchronized_videos/camera.mp4", "frame_count": 2}
+
+
+def test_annotated_input_of_a_take_camera_stops_with_an_error(tmp_path):
+    camera_video, _ = make_take(tmp_path)
+    with pytest.raises(ValueError, match="a take camera has none"):
+        annotate(tmp_path, camera_video, 3, AnnotationInput.ANNOTATED)
+    assert not list((tmp_path / "annotated_videos").iterdir())
 
 
 def test_a_video_with_no_take_sidecar_writes_no_mkv(tmp_path):

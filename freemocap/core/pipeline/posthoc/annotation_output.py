@@ -32,7 +32,7 @@ class AnnotationOutputRequest:
 
 
 class AnnotationVideoOutput:
-    take_video: AnnotatedTakeVideo | None = None  # the MKV form of a take camera (ADR-JN12), beside the MP4
+    take_video: AnnotatedTakeVideo | None = None  # a take camera gives only the MKV form (ADR-JN12), no MP4
 
     def __init__(self, request: AnnotationOutputRequest) -> None:
         self.request = request
@@ -46,6 +46,15 @@ class AnnotationVideoOutput:
         self.base_reader: cv2.VideoCapture | None = None
         self.frames_written = 0
         try:
+            camera_sidecar = camera_sidecar_path(source)
+            if camera_sidecar is not None:
+                if request.input_mode == AnnotationInput.ANNOTATED:
+                    raise ValueError(f"Annotated input needs an annotated MP4, and a take camera has none: {source}")
+                self.take_video = AnnotatedTakeVideo(recording_path=request.recording_path, camera_video=source,
+                    camera_sidecar=camera_sidecar, run_id=request.run_id,
+                    width=request.video.width, height=request.video.height)
+                self.earlier_mp4, self.destination = self.destination, self.take_video.video
+                return
             if request.input_mode == AnnotationInput.ANNOTATED:
                 if not self.destination.is_file():
                     raise FileNotFoundError(f"Annotated input does not exist: {self.destination}")
@@ -66,11 +75,6 @@ class AnnotationVideoOutput:
                 source_video=source.resolve().relative_to(request.recording_path.resolve()).as_posix(),
                 frame_count=request.video.frame_count,
             ).to_container_metadata())
-            camera_sidecar = camera_sidecar_path(source)
-            if camera_sidecar is not None:
-                self.take_video = AnnotatedTakeVideo(recording_path=request.recording_path, camera_video=source,
-                    camera_sidecar=camera_sidecar, run_id=request.run_id,
-                    width=request.video.width, height=request.video.height)
         except Exception:
             self.close()
             raise
@@ -78,7 +82,7 @@ class AnnotationVideoOutput:
     def write_frame(
         self, *, image: NDArray[np.uint8], observation: Observation, annotator: ObservationAnnotator,
     ) -> None:
-        if self.writer is None:
+        if self.writer is None and self.take_video is None:
             raise RuntimeError("Annotation output is closed")
         if observation.frame_number != self.frames_written:
             raise ValueError("Annotation frames must be written in contiguous recording order")
@@ -91,14 +95,19 @@ class AnnotationVideoOutput:
         with performance.measure(f"{label}.draw") if performance is not None else nullcontext():
             annotated = annotator.annotate(image=image, observation=observation)
         with performance.measure(f"{label}.encode_write") if performance is not None else nullcontext():
-            self.writer.write(annotated)
             if self.take_video is not None:
                 self.take_video.add(annotated)
+            else:
+                self.writer.write(annotated)
         self.frames_written += 1
 
     def publish(self) -> None:
         if self.frames_written != self.request.video.frame_count:
             raise ValueError("Cannot publish an incomplete annotated video")
+        if self.take_video is not None:
+            self.take_video.publish()
+            self.earlier_mp4.unlink(missing_ok=True)  # an earlier build wrote this camera and run as MP4
+            return
         if self.writer is None:
             raise RuntimeError("Annotation output is closed")
         self.writer.release()
@@ -118,8 +127,6 @@ class AnnotationVideoOutput:
                 'or any other program using this video, then retry processing. '
                 'If the problem continues, check the file and folder write permissions.'
             ) from error
-        if self.take_video is not None:
-            self.take_video.publish()
 
     def close(self) -> None:
         try:

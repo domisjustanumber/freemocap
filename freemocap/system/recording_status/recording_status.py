@@ -286,8 +286,7 @@ def _build_blender_inputs_stage(
 
 def _build_annotated_videos_stage(recording_folder: Path) -> tuple[StageStatus, bool, int]:
     annotated_dir = recording_folder / ANNOTATED_VIDEOS_FOLDER_NAME
-    # shortcut: count each camera one time, the MP4 and not the take MKV (ADR-JN12); change with the player
-    videos = [video for video in _list_videos(annotated_dir) if not video.name.endswith(".annotated.mkv")]
+    videos = _list_videos(annotated_dir)
     count = len(videos)
     has_any = count > 0
     files = [_file_status(v) for v in videos]

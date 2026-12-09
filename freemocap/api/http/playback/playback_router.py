@@ -31,7 +31,7 @@ from fastapi.responses import FileResponse, StreamingResponse
 from skellycam.core.recorders.videos.video_file_metadata import VideoFileMetadata, probe_video_files
 from skellycam.core.timestamps.recording_timing_reader import resolve_camera_timing, recorded_camera_timing_path
 from skellycam.core.recorders.videos.video_associations import VideoAssociations
-from skellycam.core.recorders.videos.video_derivation import VideoDerivation
+from freemocap.core.pipeline.posthoc.annotated_take_video import annotated_video_derivation
 from freemocap.core.recording.playback_queries import (
     PlaybackManifest,
     playback_manifest, PlaybackMedia, PlaybackTimeline,
@@ -100,7 +100,7 @@ def _include_annotated_media(*, folder: Path, media: tuple[PlaybackMedia, ...]) 
     if not directory.is_dir():
         return media
     for path in discover_video_paths(folder=directory):
-        relationship = VideoDerivation.from_video(path=path)
+        relationship = annotated_video_derivation(recording_path=folder, path=path)
         if relationship is None:
             continue
         original = originals.get((folder / relationship.source_video).resolve())
@@ -748,7 +748,7 @@ def get_recording_bundle(
             continue
         with resource_boundary(resource=RecordingResource.MEDIA_ASSOCIATIONS, item=item.video_filename, errors=errors):
             path = recording_path / ANNOTATED_VIDEOS_FOLDER_NAME / item.video_filename
-            relationship = VideoDerivation.from_video(path=path)
+            relationship = annotated_video_derivation(recording_path=recording_path, path=path)
             if relationship is None:
                 continue
             original = originals.get((recording_path / relationship.source_video).resolve())

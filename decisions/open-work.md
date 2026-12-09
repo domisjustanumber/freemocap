@@ -36,11 +36,12 @@ task. Delete an item when its work is done. The PR that closes an item records t
 
 ## Certification
 
-The certification decisions are the rows from
-[ADR-4TK3](entries/4TK3-certification-work-division-run-order-and-platforms.md) to
-[ADR-BMA1](entries/BMA1-windows-ml-ep-pack-install-and-remove.md) of the Active table, and freemocap-ui
-[ADR-JDH9](../freemocap-ui/decisions/entries/JDH9-certification-dialog-layout-and-owner-texts.md). The
-[checkpoint](../current-work-plans/02-pipeline/ep-certification-integration.md) holds their history and the build
+The [certification spec](../current-work-plans/02-pipeline/certification.md) states the certification rules in force
+([ADR-M8EC](entries/M8EC-certification-spec-is-a-normative-document.md)).
+[ADR-YZC3](entries/YZC3-start-check-required-run-and-lock.md) and
+[ADR-5ZRX](entries/5ZRX-full-benchmark-offer-consent-lock-and-clean-up.md) stay accepted until the owner decides the
+lock of the start check (below). The
+[checkpoint](../current-work-plans/02-pipeline/ep-certification-integration.md) holds the history and the build
 records.
 
 ### Questions for the owner
@@ -71,7 +72,10 @@ records.
   and the Electron menu usable during the lock. Two later changes of the coordinator are not confirmed: the
   full-window layer of the required dialog takes each pointer event, also over the connection panel and the log
   terminal; and the renderer ignores the Electron menu actions while `appLocked`. The owner must choose
-  ([ADR-YZC3](entries/YZC3-start-check-required-run-and-lock.md) item 5).
+  ([ADR-YZC3](entries/YZC3-start-check-required-run-and-lock.md) item 5). The entries also conflict:
+  [ADR-5ZRX](entries/5ZRX-full-benchmark-offer-consent-lock-and-clean-up.md) item 5 makes the lock of the full
+  benchmark the same as the lock of the start check, with one gate that covers the menu actions. The spec marks it
+  "Not decided" ([The locks](../current-work-plans/02-pipeline/certification.md#the-locks)).
 - **Duties from the overlap list of skellycam**, accepted by the coordinator only: ask for the macOS camera
   permission before the run; show "Camera <name>: wedged, please replug" from a `cleanup` row `release:<camera>`.
   Neither is built. An open camera group refuses the check ([ADR-7RFY](entries/7RFY-skellycam-checkout-and-its-certify-in-the-start-check.md)).

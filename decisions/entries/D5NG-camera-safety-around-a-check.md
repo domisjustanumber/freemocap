@@ -1,6 +1,11 @@
 # D5NG — Cameras around a check: the app close, no Detect, a hung camera
 
-**Status:** accepted, 2026-12-04 (owner: "agree" to each of the three changes on 2026-12-04).
+**Status:** absorbed into
+[current-work-plans/02-pipeline/certification.md#busy-rule-and-locks](../../current-work-plans/02-pipeline/certification.md#busy-rule-and-locks),
+[current-work-plans/02-pipeline/certification.md#camera-safety](../../current-work-plans/02-pipeline/certification.md#camera-safety),
+[current-work-plans/02-pipeline/certification.md#app-close-and-exit-notice](../../current-work-plans/02-pipeline/certification.md#app-close-and-exit-notice),
+2026-12-09 (owner approved the absorb; PR: pending). It was accepted on 2026-12-04 (owner: "agree" to each of the three
+changes on 2026-12-04).
 
 ## Decision
 

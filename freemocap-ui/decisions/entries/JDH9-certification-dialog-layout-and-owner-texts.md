@@ -1,8 +1,10 @@
 # JDH9 — The Certification button and dialog: the layout and the texts of the owner
 
-**Status:** accepted, 2026-11-21 (owner; migrated from the
-[certification checkpoint](../../../current-work-plans/02-pipeline/ep-certification-integration.md), decisions 25 to
-27, J7 and the three rounds of the owner's notes of 2026-11-20).
+**Status:** absorbed into
+[current-work-plans/02-pipeline/certification.md#user-facing-wording-and-the-dialog](../../../current-work-plans/02-pipeline/certification.md#user-facing-wording-and-the-dialog),
+2026-12-09 (owner approved the absorb; PR: pending). It was accepted on 2026-11-21 (owner; migrated from the
+[certification checkpoint](../../../current-work-plans/02-pipeline/ep-certification-integration.md), decisions 25 to 27,
+J7 and the three rounds of the owner's notes of 2026-11-20).
 
 ## Decision
 

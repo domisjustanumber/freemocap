@@ -1,8 +1,11 @@
 # 4TK3 — Certification: the division of work between the packages, the run order and the platforms
 
-**Status:** accepted, 2026-11-21 (owner; migrated from the
-[certification checkpoint](../../current-work-plans/02-pipeline/ep-certification-integration.md), sections
-"Ownership", decision 9 and "Decisions of the fifth grilling").
+**Status:** absorbed into
+[current-work-plans/02-pipeline/certification.md#owners-and-platforms](../../current-work-plans/02-pipeline/certification.md#owners-and-platforms),
+[current-work-plans/02-pipeline/certification.md#levels-and-run-order](../../current-work-plans/02-pipeline/certification.md#levels-and-run-order),
+2026-12-09 (owner approved the absorb; PR: pending). It was accepted on 2026-11-21 (owner; migrated from the
+[certification checkpoint](../../current-work-plans/02-pipeline/ep-certification-integration.md), sections "Ownership",
+decision 9 and "Decisions of the fifth grilling").
 
 ## Decision
 

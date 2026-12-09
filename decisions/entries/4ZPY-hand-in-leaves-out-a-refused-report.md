@@ -1,6 +1,9 @@
 # 4ZPY — The hand-in leaves out a refused report
 
-**Status:** accepted, 2026-12-04 (owner, 2026-12-04).
+**Status:** absorbed into
+[current-work-plans/02-pipeline/certification.md#report-file-and-privacy](../../current-work-plans/02-pipeline/certification.md#report-file-and-privacy),
+[current-work-plans/02-pipeline/certification.md#hand-in](../../current-work-plans/02-pipeline/certification.md#hand-in),
+2026-12-09 (owner approved the absorb; PR: pending). It was accepted on 2026-12-04 (owner, 2026-12-04).
 
 ## Decision
 

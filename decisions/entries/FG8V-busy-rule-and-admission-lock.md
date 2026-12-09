@@ -1,8 +1,11 @@
 # FG8V — The busy rule: nothing runs while a check runs, and one admission lock
 
-**Status:** accepted, 2026-11-21 (owner; migrated from the
-[certification checkpoint](../../current-work-plans/02-pipeline/ep-certification-integration.md), decision 20, F7,
-F8, H1, H2, J8 and item 1 of the order of work of the fifth grilling).
+**Status:** absorbed into
+[current-work-plans/02-pipeline/certification.md#busy-rule-and-locks](../../current-work-plans/02-pipeline/certification.md#busy-rule-and-locks),
+[current-work-plans/02-pipeline/certification.md#user-facing-wording-and-the-dialog](../../current-work-plans/02-pipeline/certification.md#user-facing-wording-and-the-dialog),
+2026-12-09 (owner approved the absorb; PR: pending). It was accepted on 2026-11-21 (owner; migrated from the
+[certification checkpoint](../../current-work-plans/02-pipeline/ep-certification-integration.md), decision 20, F7, F8,
+H1, H2, J8 and item 1 of the order of work of the fifth grilling).
 
 ## Decision
 

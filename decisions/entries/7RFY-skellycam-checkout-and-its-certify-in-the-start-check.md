@@ -1,6 +1,14 @@
 # 7RFY — skellycam from the working checkout, and its certify in the start check and the full benchmark
 
-**Status:** accepted, 2026-12-04 (owner: "agree" to the build plan and to the answers in this entry).
+**Status:** absorbed into
+[current-work-plans/02-pipeline/certification.md#levels-and-run-order](../../current-work-plans/02-pipeline/certification.md#levels-and-run-order),
+[current-work-plans/02-pipeline/certification.md#start-check](../../current-work-plans/02-pipeline/certification.md#start-check),
+[current-work-plans/02-pipeline/certification.md#camera-safety](../../current-work-plans/02-pipeline/certification.md#camera-safety),
+[current-work-plans/02-pipeline/certification.md#hand-in](../../current-work-plans/02-pipeline/certification.md#hand-in),
+[current-work-plans/02-pipeline/certification.md#user-facing-wording-and-the-dialog](../../current-work-plans/02-pipeline/certification.md#user-facing-wording-and-the-dialog),
+[current-work-plans/02-pipeline/certification.md#tests](../../current-work-plans/02-pipeline/certification.md#tests),
+2026-12-09 (owner approved the absorb; PR: pending). It was accepted on 2026-12-04 (owner: "agree" to the build plan and
+to the answers in this entry).
 
 ## Decision
 

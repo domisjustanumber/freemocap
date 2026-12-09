@@ -1,5 +1,8 @@
 # Current Work Plans
 
+2026-12-09: the [certification spec](02-pipeline/certification.md) is a normative document. It states the
+certification rules of freemocap that are in force.
+
 2026-11-19: [EP management, certification and report hand-in](02-pipeline/ep-certification-integration.md)
 records the approved decisions with skellytracker and skellycertify: freemocap's certify checks, the start
 check, the single Certification place in the UI, hand-in and the shutdown fix. Approved plan; nothing built.

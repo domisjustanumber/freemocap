@@ -1,8 +1,10 @@
 # WKE6 — Unchecked EP and GPU pairs in the EP setting
 
-**Status:** accepted, 2026-11-21 (owner; migrated from the
-[certification checkpoint](../../current-work-plans/02-pipeline/ep-certification-integration.md), decisions 16, 17
-and 19, the uncertified-EP flow F1 to F12, and H3).
+**Status:** absorbed into
+[current-work-plans/02-pipeline/certification.md#unchecked-ep-pairs](../../current-work-plans/02-pipeline/certification.md#unchecked-ep-pairs),
+2026-12-09 (owner approved the absorb; PR: pending). It was accepted on 2026-11-21 (owner; migrated from the
+[certification checkpoint](../../current-work-plans/02-pipeline/ep-certification-integration.md), decisions 16, 17 and
+19, the uncertified-EP flow F1 to F12, and H3).
 
 ## Decision
 

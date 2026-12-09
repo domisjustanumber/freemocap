@@ -1,6 +1,9 @@
 # 5BZG — The hand-in: the offered file, the network fallback, the first real send and the public fork
 
-**Status:** accepted, 2026-12-04 (owner, 2026-12-04).
+**Status:** absorbed into
+[current-work-plans/02-pipeline/certification.md#report-file-and-privacy](../../current-work-plans/02-pipeline/certification.md#report-file-and-privacy),
+[current-work-plans/02-pipeline/certification.md#hand-in](../../current-work-plans/02-pipeline/certification.md#hand-in),
+2026-12-09 (owner approved the absorb; PR: pending). It was accepted on 2026-12-04 (owner, 2026-12-04).
 
 ## Decision
 

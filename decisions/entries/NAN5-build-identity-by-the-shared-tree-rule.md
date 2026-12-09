@@ -1,7 +1,9 @@
 # NAN5 — Facts through skellytracker; the version; the build identity by the shared tree rule
 
-**Status:** accepted, 2026-12-04 (owner: "one modified-tree rule for all repositories; an unknown untracked file
-makes the tree `modified-tree`"; built on 2026-12-07). It supersedes
+**Status:** absorbed into
+[current-work-plans/02-pipeline/certification.md#build-identity-facts-and-the-tree-rule](../../current-work-plans/02-pipeline/certification.md#build-identity-facts-and-the-tree-rule),
+2026-12-09 (owner approved the absorb; PR: pending). It was accepted on 2026-12-04 (owner: "one modified-tree rule for
+all repositories; an unknown untracked file makes the tree `modified-tree`"; built on 2026-12-07). It supersedes
 [FJ53](FJ53-build-identity-from-git-in-a-source-checkout.md) in full.
 
 ## Decision

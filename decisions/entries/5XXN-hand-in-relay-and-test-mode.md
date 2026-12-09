@@ -1,8 +1,11 @@
 # 5XXN — The hand-in: the share list, the relay, the issue form and the test mode
 
-**Status:** accepted, 2026-11-21 (owner; migrated from the
-[certification checkpoint](../../current-work-plans/02-pipeline/ep-certification-integration.md), decisions 22 to 24
-and 29, R1 to R5, F19, F20, G2, G3, H5, H6, J7, J13, J18 and the fifth grilling).
+**Status:** absorbed into
+[current-work-plans/02-pipeline/certification.md#hand-in](../../current-work-plans/02-pipeline/certification.md#hand-in),
+[current-work-plans/02-pipeline/certification.md#tests](../../current-work-plans/02-pipeline/certification.md#tests),
+2026-12-09 (owner approved the absorb; PR: pending). It was accepted on 2026-11-21 (owner; migrated from the
+[certification checkpoint](../../current-work-plans/02-pipeline/ep-certification-integration.md), decisions 22 to 24 and
+29, R1 to R5, F19, F20, G2, G3, H5, H6, J7, J13, J18 and the fifth grilling).
 
 ## Decision
 

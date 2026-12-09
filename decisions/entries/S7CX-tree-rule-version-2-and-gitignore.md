@@ -1,8 +1,10 @@
 # S7CX — Tree rule version 2: an untracked `.gitignore` counts; `dist/.gitignore` is allowed
 
-**Status:** accepted, 2026-12-07 (owner decision in the skellycam session; kit commit f143f41, skellycam
-ADR-1W8K). It adds to item 4 of [NAN5](NAN5-build-identity-by-the-shared-tree-rule.md). The other rules of NAN5
-stay.
+**Status:** absorbed into
+[current-work-plans/02-pipeline/certification.md#build-identity-facts-and-the-tree-rule](../../current-work-plans/02-pipeline/certification.md#build-identity-facts-and-the-tree-rule),
+2026-12-09 (owner approved the absorb; PR: pending). It was accepted on 2026-12-07 (owner decision in the skellycam
+session; kit commit f143f41, skellycam ADR-1W8K). It adds to item 4 of
+[NAN5](NAN5-build-identity-by-the-shared-tree-rule.md). The other rules of NAN5 stay.
 
 ## Decision
 

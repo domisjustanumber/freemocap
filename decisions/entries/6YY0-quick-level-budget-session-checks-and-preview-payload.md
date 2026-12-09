@@ -1,8 +1,14 @@
 # 6YY0 — Level quick: the time budget, the session checks and the preview payload check
 
-**Status:** accepted, 2026-12-02 (owner: yes to "a new quick-level check `preview-payload` that runs the real payload
-builder on the stand-in frames, upright and rotated, records ms and bytes per frame set, is record-only, and gives a
-notice above one frame period at 30 fps").
+**Status:** absorbed into
+[current-work-plans/02-pipeline/certification.md#levels-and-run-order](../../current-work-plans/02-pipeline/certification.md#levels-and-run-order),
+[current-work-plans/02-pipeline/certification.md#start-check](../../current-work-plans/02-pipeline/certification.md#start-check),
+[current-work-plans/02-pipeline/certification.md#level-quick-the-checks-of-freemocap](../../current-work-plans/02-pipeline/certification.md#level-quick-the-checks-of-freemocap),
+[current-work-plans/02-pipeline/certification.md#camera-safety](../../current-work-plans/02-pipeline/certification.md#camera-safety),
+[current-work-plans/02-pipeline/certification.md#test-media](../../current-work-plans/02-pipeline/certification.md#test-media),
+2026-12-09 (owner approved the absorb; PR: pending). It was accepted on 2026-12-02 (owner: yes to "a new quick-level
+check `preview-payload` that runs the real payload builder on the stand-in frames, upright and rotated, records ms and
+bytes per frame set, is record-only, and gives a notice above one frame period at 30 fps").
 
 ## Decision
 

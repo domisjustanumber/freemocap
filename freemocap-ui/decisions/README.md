@@ -14,7 +14,6 @@ These entries are `accepted`.
 
 | # | Decision | Status |
 |---|----------|--------|
-| [JDH9](entries/JDH9-certification-dialog-layout-and-owner-texts.md) | Certification button and dialog: place, fixed labels, the owner's texts, view-report pop-up, footer, sending | accepted |
 | [BDY2](entries/BDY2-new-recordings-open-in-the-shared-player-in-electron.md) | New recordings open in the shared player in Electron; route conditions, fallback note, allowed folders | accepted |
 | [P9YK](entries/P9YK-auto-launch-asks-the-port-first.md) | The auto-launch of the server asks `/health` of the port first and skips when a server answers; one fired flag for the app | accepted |
 | [WHQ3](entries/WHQ3-recording-list-is-read-again-on-new-server-state.md) | The recording list is read again when a recording ends, when the playback page opens and when the connection connects | accepted |

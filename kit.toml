@@ -20,7 +20,7 @@ skip = [
 [values]
 DEFAULT_BRANCH_TEXT = "`development`"  # The branch that PRs target (ADR-2VH5).
 AREAS = "code, a normative document, a workflow"  # What an agent must not change before it reads the decision log.
-NORMATIVE_DOCS = "`RECORDING_CONTRACT.md`, `TRACKER_COMPOSITION_INTEGRATION.md`, `CITATIONS.md`, and in `current-work-plans/` the ontology (`01-data-model/ontology.md`), the conventions (`00-foundation/conventions.md`), the tensor contract (`01-data-model/tensor-contract.md`) and the message protocol (`03-transport/message-protocol.md`)"
+NORMATIVE_DOCS = "`RECORDING_CONTRACT.md`, `TRACKER_COMPOSITION_INTEGRATION.md`, `CITATIONS.md`, and in `current-work-plans/` the ontology (`01-data-model/ontology.md`), the conventions (`00-foundation/conventions.md`), the tensor contract (`01-data-model/tensor-contract.md`), the message protocol (`03-transport/message-protocol.md`) and the certification spec (`02-pipeline/certification.md`)"
 SIBLING_PATH = "../skellytracker/"  # A path relative to the repository, as an example in AGENTS.md.
 SECRET_SCAN_BRANCHES = "[development]"  # The branches of a PR that the secret scan checks.
 PYTHON_VERSION = "3.13.18"  # The Python of the doc checks in CI (.python-version).
@@ -55,10 +55,10 @@ golden_paths = []  # This repository has no golden reference files yet, so nothi
 # The table [kit] is written by tools/kit_sync.py pull and propose. Do not edit it.
 [kit]
 commit = "2b1119b23986287b224a41d66653c41bbf9abb6e"
-values = "0c661176bc0bf44c41593050816076dc7fb0b28734a9f895181ca0930b411afd"
+values = "2b2f3ce9a2db5d693eac4acdd63b9b6b5bb18013ed4aad07429297b53e4529aa"
 
 [kit.hashes]
-".claude/skills/change-decision-log/SKILL.md#log-change-rules" = "9fdb10ca6f1c07c9e5a8742ab1578f87e2ac15b687a97e997ba81c3451339b7c"
+".claude/skills/change-decision-log/SKILL.md#log-change-rules" = "7e6b1015ee4e5aadf77dfd05435031069e3254baac3b542d7d0c2844453e9567"
 ".claude/skills/change-decision-log/SKILL.md#log-change-steps" = "434a452001eb0602ba754a6b4a1d2e34ba671938d6c9ba9bc8c590ae6644ea78"
 ".claude/skills/commit-files/SKILL.md" = "e30cd83155ed46be265dff34cd26c76ce5b2a53dcb8597c6f0d75bb09c52a920"
 ".claude/skills/verify-on-other-systems/SKILL.md" = "a2eeddb7bd41d5e8e0b67bc4fec4efae665754f54dfd0b39aad582e278ebc5fa"

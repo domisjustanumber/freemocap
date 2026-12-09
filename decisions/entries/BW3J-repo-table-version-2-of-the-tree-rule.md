@@ -1,7 +1,9 @@
 # BW3J — Tree rule `[repo]` version 2: `benchmarks/` and `current-work-plans/` are allowed
 
-**Status:** accepted, 2026-12-07 (owner, relayed by the coordinator). It adds to item 4 of
-[NAN5](NAN5-build-identity-by-the-shared-tree-rule.md) and to item 4 of
+**Status:** absorbed into
+[current-work-plans/02-pipeline/certification.md#build-identity-facts-and-the-tree-rule](../../current-work-plans/02-pipeline/certification.md#build-identity-facts-and-the-tree-rule),
+2026-12-09 (owner approved the absorb; PR: pending). It was accepted on 2026-12-07 (owner, relayed by the coordinator).
+It adds to item 4 of [NAN5](NAN5-build-identity-by-the-shared-tree-rule.md) and to item 4 of
 [S7CX](S7CX-tree-rule-version-2-and-gitignore.md). The other rules of NAN5 and S7CX stay.
 
 ## Decision

@@ -1,6 +1,9 @@
 # 8BP8 — The report file: format 1.10.0, its parts, the note and the test media record
 
-**Status:** accepted, 2026-12-02 (owner: "Bump to 1.10.0").
+**Status:** absorbed into
+[current-work-plans/02-pipeline/certification.md#report-file-and-privacy](../../current-work-plans/02-pipeline/certification.md#report-file-and-privacy),
+[current-work-plans/02-pipeline/certification.md#test-media](../../current-work-plans/02-pipeline/certification.md#test-media),
+2026-12-09 (owner approved the absorb; PR: pending). It was accepted on 2026-12-02 (owner: "Bump to 1.10.0").
 
 ## Decision
 

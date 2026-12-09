@@ -1,8 +1,10 @@
 # WP3Z — The shared test media folder
 
-**Status:** accepted, 2026-11-21 (owner; migrated from the
-[certification checkpoint](../../current-work-plans/02-pipeline/ep-certification-integration.md), the fifth
-grilling, the recording benchmark, Q68 and "Pin at 0342ecb8").
+**Status:** absorbed into
+[current-work-plans/02-pipeline/certification.md#test-media](../../current-work-plans/02-pipeline/certification.md#test-media),
+2026-12-09 (owner approved the absorb; PR: pending). It was accepted on 2026-11-21 (owner; migrated from the
+[certification checkpoint](../../current-work-plans/02-pipeline/ep-certification-integration.md), the fifth grilling,
+the recording benchmark, Q68 and "Pin at 0342ecb8").
 
 ## Decision
 

@@ -1,8 +1,11 @@
 # FS03 — The crash record and the incomplete reports, at both levels
 
-**Status:** accepted, 2026-11-21 (owner; migrated from the
-[certification checkpoint](../../current-work-plans/02-pipeline/ep-certification-integration.md), "Crash, both
-levels" of the fifth grilling, the crash record, Q59, Q80 and format 1.6.0).
+**Status:** absorbed into
+[current-work-plans/02-pipeline/certification.md#camera-safety](../../current-work-plans/02-pipeline/certification.md#camera-safety),
+[current-work-plans/02-pipeline/certification.md#crash-record-and-incomplete-reports](../../current-work-plans/02-pipeline/certification.md#crash-record-and-incomplete-reports),
+2026-12-09 (owner approved the absorb; PR: pending). It was accepted on 2026-11-21 (owner; migrated from the
+[certification checkpoint](../../current-work-plans/02-pipeline/ep-certification-integration.md), "Crash, both levels"
+of the fifth grilling, the crash record, Q59, Q80 and format 1.6.0).
 
 ## Decision
 

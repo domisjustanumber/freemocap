@@ -1,8 +1,11 @@
 # BMA1 — The install and the remove of a Windows ML EP pack
 
-**Status:** accepted, 2026-11-21 (owner; migrated from the
-[certification checkpoint](../../current-work-plans/02-pipeline/ep-certification-integration.md), F16, J1 to J6,
-J10 and Q74).
+**Status:** absorbed into
+[current-work-plans/02-pipeline/certification.md#busy-rule-and-locks](../../current-work-plans/02-pipeline/certification.md#busy-rule-and-locks),
+[current-work-plans/02-pipeline/certification.md#ep-packs](../../current-work-plans/02-pipeline/certification.md#ep-packs),
+2026-12-09 (owner approved the absorb; PR: pending). It was accepted on 2026-11-21 (owner; migrated from the
+[certification checkpoint](../../current-work-plans/02-pipeline/ep-certification-integration.md), F16, J1 to J6, J10 and
+Q74).
 
 ## Decision
 

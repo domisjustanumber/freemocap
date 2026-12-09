@@ -41,7 +41,7 @@ the rules for a change to a log.
 - An absorb document is one of these: the root or a nested `AGENTS.md`, the skills, the normative
   documents, the Rules of the index with [template.md](../../../decisions/template.md), and the
   docstring of a tool in `tools/` for the rules that it checks. The normative documents of this
-  repository are these: `RECORDING_CONTRACT.md`, `TRACKER_COMPOSITION_INTEGRATION.md`, `CITATIONS.md`, and in `current-work-plans/` the ontology (`01-data-model/ontology.md`), the conventions (`00-foundation/conventions.md`), the tensor contract (`01-data-model/tensor-contract.md`) and the message protocol (`03-transport/message-protocol.md`). A test in `tools/tests/` or in the
+  repository are these: `RECORDING_CONTRACT.md`, `TRACKER_COMPOSITION_INTEGRATION.md`, `CITATIONS.md`, and in `current-work-plans/` the ontology (`01-data-model/ontology.md`), the conventions (`00-foundation/conventions.md`), the tensor contract (`01-data-model/tensor-contract.md`), the message protocol (`03-transport/message-protocol.md`) and the certification spec (`02-pipeline/certification.md`). A test in `tools/tests/` or in the
   tests of the package is a tool here: its docstring states the rules that it checks.
   `pyproject.toml` is an absorb document for a rule that a test checks. Its `absorbed into` link
   stands beside the link of that test. An accepted entry is absorbed when the absorb

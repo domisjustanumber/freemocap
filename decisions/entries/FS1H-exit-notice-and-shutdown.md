@@ -1,8 +1,10 @@
 # FS1H — The exit notice and the shutdown
 
-**Status:** accepted, 2026-11-21 (owner; migrated from the
-[certification checkpoint](../../current-work-plans/02-pipeline/ep-certification-integration.md), decisions 31 and
-32, G9 and G10).
+**Status:** absorbed into
+[current-work-plans/02-pipeline/certification.md#app-close-and-exit-notice](../../current-work-plans/02-pipeline/certification.md#app-close-and-exit-notice),
+2026-12-09 (owner approved the absorb; PR: pending). It was accepted on 2026-11-21 (owner; migrated from the
+[certification checkpoint](../../current-work-plans/02-pipeline/ep-certification-integration.md), decisions 31 and 32,
+G9 and G10).
 
 ## Decision
 

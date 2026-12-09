@@ -1,8 +1,10 @@
 # NG3E — The words that a user reads: "system", the confirmed sentences and the reason sentences
 
-**Status:** accepted, 2026-11-21 (owner; migrated from the
-[certification checkpoint](../../current-work-plans/02-pipeline/ep-certification-integration.md), F12, G1, H3, J6,
-item 3 of the order of work of the fifth grilling, Q61, Q66, Q67, Q69 and Q74).
+**Status:** absorbed into
+[current-work-plans/02-pipeline/certification.md#user-facing-wording-and-the-dialog](../../current-work-plans/02-pipeline/certification.md#user-facing-wording-and-the-dialog),
+2026-12-09 (owner approved the absorb; PR: pending). It was accepted on 2026-11-21 (owner; migrated from the
+[certification checkpoint](../../current-work-plans/02-pipeline/ep-certification-integration.md), F12, G1, H3, J6, item
+3 of the order of work of the fifth grilling, Q61, Q66, Q67, Q69 and Q74).
 
 ## Decision
 

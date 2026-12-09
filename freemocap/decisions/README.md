@@ -14,8 +14,6 @@ These entries are `accepted`.
 
 | # | Decision | Status |
 |---|----------|--------|
-| [RD7N](entries/RD7N-a-lapped-read-is-a-dropped-frame-in-the-realtime-camera-node.md) | A lapped read is a dropped frame in the camera node; the aggregator counts it and requests the newest frame | accepted |
-| [3GQR](entries/3GQR-a-take-calibration-binds-to-live-cameras-by-camera-key.md) | Take sources from the manifest; the TOML holds `camera_key`; the live bind matches by key | accepted |
 
 ### Proposed
 

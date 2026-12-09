@@ -8,6 +8,18 @@ A lapped read of a requested group frame is a dropped frame, not an error (skell
 node publishes a `CameraNodeOutputMessage` with `dropped=True` and no capture times, and continues. The aggregator
 discards the outputs of that frame and each later output for a frame that is not after it, logs one WARNING with
 the run total, and requests the newest group frame (ADR-RD7N).
+
+The rules of the dropped frame (ADR-RD7N):
+
+- The camera node treats a `MISSING` read as a `LAPPED` read and logs it at DEBUG. Each other result that is not
+  `OK`, `FLAGGED`, `OVERSIZE` or `CLOSED` still raises. `dropped` of `CameraNodeOutputMessage` is `False` by default.
+- The aggregator never assembles one multi-camera frame from different frame numbers, and it does not wait for a
+  frame that one camera dropped.
+- The aggregator logs the WARNING at most one time in each `_DROPPED_FRAME_LOG_INTERVAL_SECONDS` (1.0 s). With
+  `log_pipeline_times`, it records one `dropped_frames` sample (count 1) for each dropped group frame, and the timing
+  report shows it in the aggregator section.
+- There is no other guard against a loop: the bootstrap requests a frame only when the newest group frame is more
+  than `latest_requested_frame`, so each new group frame gets at most one request, also when each read is lapped.
 """
 import multiprocessing
 import threading

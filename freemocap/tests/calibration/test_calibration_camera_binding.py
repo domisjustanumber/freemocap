@@ -1,4 +1,15 @@
-"""Binding live cameras to a loaded calibration is total, injective, or refused."""
+"""Binding live cameras to a loaded calibration is total, injective, or refused.
+
+The bind by camera key (ADR-3GQR):
+
+- `bind_calibration_to_live_cameras` has a key pass after the exact ID pass and before the index pass. When the
+  calibration holds a `camera_key`, and the key of each live `camera_id` is a calibration `camera_key`, it binds by
+  key. The kind is `exact`, and the reason says "by camera_key". A calibration with no key skips the key pass.
+- `live_camera_key(camera_id)` is the one place in Core that gives the key of a live `camera_id`: `camera_id` and
+  the first 12 hexadecimal characters of the SHA-256 of the UTF-8 `camera_id`. It must equal the keys of the
+  skellycam `Take` class.
+- No migration: a calibration with file-name IDs stays unmatched, and the user calibrates again.
+"""
 
 import logging
 from types import SimpleNamespace

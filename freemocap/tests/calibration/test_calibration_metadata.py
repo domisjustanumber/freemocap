@@ -1,4 +1,10 @@
-"""Calibration metadata survives disk and JSON serialization."""
+"""Calibration metadata survives disk and JSON serialization.
+
+The camera table of a take calibration (ADR-3GQR): `CameraModel.camera_key` is `None` by default, and
+`run_anipose_calibration` copies it from `VideoMetadata`. A camera with a `camera_key` gets `name` = `id` = the
+`camera_label`, the keys `camera_key` and `camera_label`, and `index` = the `group_position`. A camera with no key
+gets the table of a file from before the key. The reader accepts both.
+"""
 
 from pathlib import Path
 from tempfile import TemporaryDirectory

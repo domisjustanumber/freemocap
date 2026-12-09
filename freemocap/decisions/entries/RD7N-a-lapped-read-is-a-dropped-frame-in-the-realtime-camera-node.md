@@ -1,6 +1,9 @@
 # RD7N — A lapped read is a dropped frame in the realtime camera node
 
-**Status:** accepted, 2026-12-08 (owner: approved the fix).
+**Status:** absorbed into
+[freemocap/tests/test_realtime_inference_adapter.py](../../tests/test_realtime_inference_adapter.py), 2026-12-09 (the
+owner asked for the clean-up of the decision logs; PR: pending). It was accepted on 2026-12-08 (owner: approved the
+fix).
 
 ## Decision
 

@@ -1,6 +1,11 @@
 # 3GQR — A take calibration binds to the live cameras by camera_key
 
-**Status:** accepted, 2026-12-08 (owner: approved the repair).
+**Status:** absorbed into
+[freemocap/tests/test_video_source_assignment.py](../../tests/test_video_source_assignment.py),
+[freemocap/tests/calibration/test_calibration_metadata.py](../../tests/calibration/test_calibration_metadata.py),
+[freemocap/tests/calibration/test_calibration_camera_binding.py](../../tests/calibration/test_calibration_camera_binding.py),
+2026-12-09 (the owner asked for the clean-up of the decision logs; PR: pending). It was accepted on 2026-12-08 (owner:
+approved the repair).
 
 ## Decision
 

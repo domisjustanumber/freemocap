@@ -31,4 +31,7 @@ result.
     file of a take have;
   - `stop_recording_all` gives the `RecordingInfo` of the start, until skellycam gives a typed stop result;
   - `test_pipeline_timing.py::test_maybe_flush_publishes_and_clears` failed one time in a full run and passed
-    alone (a timing race of a queue).
+    alone (a timing race of a queue);
+  - a lapped read as a dropped frame
+    ([ADR-RD7N](entries/RD7N-a-lapped-read-is-a-dropped-frame-in-the-realtime-camera-node.md)): `[NV]` in a real
+    start with `trt-rtx`.

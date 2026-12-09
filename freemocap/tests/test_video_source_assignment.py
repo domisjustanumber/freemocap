@@ -1,4 +1,13 @@
-"""File labels and declared source associations remain distinct from physical camera identity."""
+"""File labels and declared source associations remain distinct from physical camera identity.
+
+The sources of a recording (ADR-3GQR):
+
+- `VideoGroupHelper.from_recording_path` first reads the `cameras` of `recording_manifest.json` when its format field
+  (`skellyspecs`, or the old `skellyfileformat`) is `recording_manifest`. The source ID is `camera_label`, the video
+  is `video` and must stay in the take folder, the order is `group_position`, and `VideoMetadata.camera_key` holds
+  `camera_key`. Only `_load_take_cameras` reads the manifest.
+- With no take manifest, the `videos` map applies. With neither, the full file names apply (imported videos).
+"""
 
 import json
 from pathlib import Path

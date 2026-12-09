@@ -48,7 +48,7 @@ test.beforeAll(async () => {
     const entry = await build({stdin: {resolveDir: process.cwd(), loader: 'tsx', contents: `
         import React, {useCallback, useEffect, useState} from 'react';
         import {createRoot} from 'react-dom/client';
-        import {RecordingPlaybackProvider} from './src/components/viewport3d/RecordingPlaybackProvider';
+        import {RecordingPlaybackPanel, RecordingPlaybackProvider} from './src/components/viewport3d/RecordingPlaybackProvider';
         import {usePlaybackController} from './src/components/playback/usePlaybackController';
         import {useKeypointsSource} from './src/components/viewport3d/KeypointsSourceContext';
         import {useRecordingSelection} from './src/components/viewport3d/RecordingSelectionContext';
@@ -106,7 +106,7 @@ test.beforeAll(async () => {
                 <button id="switch" onClick={() => {setRecordingId('recording'); setManifest({...initial});}}>Switch recording</button>
                 <RecordingPlaybackProvider recordingId={recordingId} recordingParentDirectory={null}
                     onDataReady={onReady} manifest={manifest} reloadManifest={() => setManifest({...manifest})} onPlaybackRun={noop}
-                    mediaAvailable={true} getRecordingTime={getTime}><Probe /></RecordingPlaybackProvider>
+                    mediaAvailable={true} getRecordingTime={getTime}><RecordingPlaybackPanel><Probe /></RecordingPlaybackPanel></RecordingPlaybackProvider>
             </>;
         }
         window.decodeFixture = async (file, descriptor) => {

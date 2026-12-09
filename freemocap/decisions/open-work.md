@@ -15,3 +15,20 @@ result.
   - `_load_take_cameras` in `freemocap/core/pipeline/posthoc/video_group_helper.py` reads the manifest JSON.
     Replace it with the public reader of skellycam when it exists.
   - The live bind by key with real cameras: [NV] until a real camera run.
+- **Private data** ([ADR-0001](../../decisions/entries/0001-decision-log-agents-md-and-private-data.md)).
+  `freemocap/api/http/blender/blender_router.py`: `ExportToBlenderRequest` uses `FREEMOCAP_TEST_DATA_PATH` as a
+  real field default. The contract does not hold this request now. A later contract refresh can write a user-folder
+  path from it. The user decides the default.
+- **Migration to the new skellycam**
+  ([ADR-7RFY](../../decisions/entries/7RFY-skellycam-checkout-and-its-certify-in-the-start-check.md)). Not done:
+  - a recording with no processing leaves a `.processing.lock` file of 0 bytes in its folder (first run with real
+    cameras, 2026-12-02);
+  - the camera-only preview of `websocket_server.py` uses `ring_readers` of the group and pairs each camera by its
+    newest frame. The host rule of skellycam will forbid it. It must attach its own readers
+    ([ADR-0QFM](../../decisions/entries/0QFM-realtime-reads-by-group-frame-ring-generation-and-close-result.md));
+  - the charuco recorder node keeps its observations by the group frame number. A take row does not have that
+    number. It must keep them by camera and `source_frame_number`, which each ring read and each row of the timing
+    file of a take have;
+  - `stop_recording_all` gives the `RecordingInfo` of the start, until skellycam gives a typed stop result;
+  - `test_pipeline_timing.py::test_maybe_flush_publishes_and_clears` failed one time in a full run and passed
+    alone (a timing race of a queue).

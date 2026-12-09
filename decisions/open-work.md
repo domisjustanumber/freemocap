@@ -4,13 +4,11 @@ This file holds the open work of the [decision log](README.md). Read the items t
 task. Delete an item when its work is done. The PR that closes an item records the result.
 
 - **Private data.** `tools/check_private_data.py` passes (2026-12-04). Two sources stay
-  ([ADR-0001](entries/0001-decision-log-agents-md-and-private-data.md)):
-  - `freemocap/api/http/blender/blender_router.py`: `ExportToBlenderRequest` uses `FREEMOCAP_TEST_DATA_PATH` as a
-    real field default. The contract does not hold this request now. A later contract refresh can write a user-folder
-    path from it. The user decides the default.
-  - The example of `StartRecordingRequest` in `../skellycam/skellycam/api/http/cameras/camera_router.py` gives a
-    user-folder path. `openapi.json` holds a redacted copy; a refresh keeps each existing example. Give the example
-    a fixed `~/skellycam_data/...` string in skellycam.
+  ([ADR-0001](entries/0001-decision-log-agents-md-and-private-data.md)). The source in `freemocap/` is in the
+  [open work of `freemocap/`](../freemocap/decisions/open-work.md). The other source: the example of
+  `StartRecordingRequest` in `../skellycam/skellycam/api/http/cameras/camera_router.py` gives a
+  user-folder path. `openapi.json` holds a redacted copy; a refresh keeps each existing example. Give the example
+  a fixed `~/skellycam_data/...` string in skellycam.
 - **Kit units that wait for the owner** ([ADR-J18H](entries/J18H-kit-adoption-with-kit-sync-and-kit-toml.md)).
   `[sync] skip` of `kit.toml` holds `.github/workflows/doc-checks.yml`, `CITATIONS.md`, the block `AGENTS.md#sources`
   (and with it the `research/` module log), `tools/check_other_systems.py` with its test and its hook block. The owner decides each one.
@@ -20,10 +18,6 @@ task. Delete an item when its work is done. The PR that closes an item records t
   `pre-commit-hooks` v2.3.0, which is old. On 2026-11-21, 41 tracked text files had trailing whitespace, so
   `pre-commit run --all-files` changes them. The hook changes only the files of a commit. The user decides to update
   the hooks and to clean the files ([ADR-0001](entries/0001-decision-log-agents-md-and-private-data.md)).
-- **One player for all files** ([ADR-42TW](entries/42TW-freemocap-ui-takes-the-skellycam-player-as-a-checked-copy.md)).
-  The `<video>` player of freemocap-ui stays for the older recordings and the imported mp4 files. The copy of the
-  skellycam player in `freemocap-ui/src/player/` is for the preview tile and the new recordings. To use one player for
-  all files, the player of skellycam must read the older files. This work depends on the legacy reader of skellycam.
 - **Release notes: the whole-body model** ([ADR-77EQ](entries/77EQ-rtmpose-pipeline-choice-and-the-quick-check-runs-default.md)).
   The release notes of the prerelease must say: the default whole-body model is again the old default size (RTMW-l,
   256x192 input); "High res" is a choice of pipeline (384x288 input) with its own model files; a saved model choice
@@ -60,7 +54,7 @@ records.
 - **Q80, `error`.** A start check whose freemocap `certify()` raises (`error`) writes the crash marker like a `fail`,
   with the exception class as `crashed` (the coordinator's reading, built in `e9576021`). The owner must confirm
   it ([ADR-YZC3](entries/YZC3-start-check-required-run-and-lock.md) item 4).
-- **The realtime check.** Four questions ([ADR-WKC0](entries/WKC0-quick-level-budget-and-session-checks.md)): must
+- **The realtime check.** Four questions ([ADR-6YY0](entries/6YY0-quick-level-budget-session-checks-and-preview-payload.md)): must
   it also run when the post-hoc check used most of the budget on a slow system (today `over-budget`)? Is
   `REALTIME_TRACKED` 3 enough "run"? Can the aggregator read the latest calibration file of the person in the
   check? Is the wording of its reason sentence right?
@@ -71,7 +65,6 @@ records.
   progress cannot tell if the session had started. A cancel while the session ran lists them.
 - **Blender at level quick.** Since format 1.6.0 a missing Blender is `not-run` with `not-installed` at level quick.
   Before, it was `record-only` with `not-found`. The owner must confirm it.
-- **The pair quick check** passes no shared test media folder. skellytracker then reads its own file.
 - **The time of a combined file.** The file takes the earliest `created_utc`. For reports of several runs, the owner
   or the skellycertify spec decides.
 - **The lock of the start check.** Decision 14 of the owner keeps the server connection panel, the log terminal
@@ -79,7 +72,6 @@ records.
   full-window layer of the required dialog takes each pointer event, also over the connection panel and the log
   terminal; and the renderer ignores the Electron menu actions while `appLocked`. The owner must choose
   ([ADR-YZC3](entries/YZC3-start-check-required-run-and-lock.md) item 5).
-- **Q60 and Q70** are open. The checkpoint does not record their text.
 - **Duties from the overlap list of skellycam**, accepted by the coordinator only: ask for the macOS camera
   permission before the run; show "Camera <name>: wedged, please replug" from a `cleanup` row `release:<camera>`.
   Neither is built. An open camera group refuses the check ([ADR-7RFY](entries/7RFY-skellycam-checkout-and-its-certify-in-the-start-check.md)).
@@ -112,11 +104,9 @@ records.
   - two hands of one side can swap when both tracks break in the same frame.
 - **Migration to the new skellycam.** freemocap installs the new skellycam
   ([ADR-7RFY](entries/7RFY-skellycam-checkout-and-its-certify-in-the-start-check.md)) and reads its frame rings. The fast suite passes. Not done:
-  - the first run with real cameras (2026-12-02, skellycam `ecd397795`, skellytracker `899b52f3`) found these faults
-    of freemocap:
-    - the error text of a worker reaches the UI only through the log stream. The state has no channel for it, so
-      the UI shows "<node> exited with code 1";
-    - a recording with no processing leaves a `.processing.lock` file of 0 bytes in its folder;
+  - the first run with real cameras (2026-12-02, skellycam `ecd397795`, skellytracker `899b52f3`) found this fault
+    of freemocap: the error text of a worker reaches the UI only through the log stream. The state has no channel
+    for it, so the UI shows "<node> exited with code 1";
   - the second run with real cameras (2026-12-02) found these faults:
     - at each start of realtime processing, blocks of the server event loop stall the preview. The block of the
       stream composition rebuild (about 0.75 s) is repaired. The start of the tracker pipeline in a thread of the
@@ -137,25 +127,16 @@ records.
     With it: upright reads and no v2 alpha code ([ADR-VW2S](entries/VW2S-upright-images-for-calibration-and-tracking-and-no-v2-alpha-takes.md));
   - a camera restart ends realtime processing until the user starts it again (owner, 2026-12-02). An automatic
     rebuild on a change of `ring_generation` is possible;
-  - the camera-only preview of `websocket_server.py` uses `ring_readers` of the group. The host rule of skellycam
-    will forbid it. It must attach its own readers;
   - frames with one group frame number are not from one instant. They can be one frame period apart, and two for a
     camera whose frames Quick Sync encodes. freemocap triangulates them as one instant. skellycam asks the owner to
     publish the offset of each camera or to remove the hold of the encoder;
-  - the charuco recorder node keeps its observations by the group frame number. A take row does not have that
-    number. It must keep them by camera and `source_frame_number`, which each ring read and each row of the timing
-    file of a take have;
-  - the camera rows ([ADR-R5WP](entries/R5WP-camera-rows-follow-the-skellycam-ui.md)): the UI does not close all cameras and connect again
-    when skellycam leaves cameras out (`cameras_left_out`, more than 4 new cameras), as the UI of skellycam does;
-    a tick sends nothing when the auto-apply switch is off, and the UI of skellycam always sends;
-  - `stop_recording_all` gives the `RecordingInfo` of the start, until skellycam gives a typed stop result;
   - `contracts/openapi.json` of `packages/freemocap-client` is behind the app: a full refresh brings 3 new routes
     and 8 changed schemas of skellycam, and each needs an entry in the operations ledger;
-  - `test_pipeline_timing.py::test_maybe_flush_publishes_and_clears` failed one time in a full run and passed
-    alone (a timing race of a queue).
+  - the items of one module are in the open work of
+    [`freemocap/`](../freemocap/decisions/open-work.md) and [`freemocap-ui/`](../freemocap-ui/decisions/open-work.md).
 - **skellycam's part** ([ADR-7RFY](entries/7RFY-skellycam-checkout-and-its-certify-in-the-start-check.md)) is built.
   Not done:
-  - the first start check with real cameras (owner), and a green skellycam commit (4TK3 item 8);
+  - the first start check with real cameras (owner);
   - the check at the first open of an unchecked camera (6YY0 item 8); the questions after the run (`answers`);
   - the owner decides the kill of the server after `CAMERA_CANCEL_GRACE_SECONDS`;
   - `hung_camera_ids` of skellycam is a candidate for its host API list; the owner decides
@@ -197,3 +178,6 @@ records.
   (its `pyproject.toml` environments and their test). Then freemocap needs the markers, a CI job on the Intel pin
   set, the Intel build row, one update file for two Mac architectures and a certify check that runs numba in the
   bundle. [NV]: each fact about a run on an Intel Mac.
+- **Annotated videos.** The freemocap team must decide when a run records annotated videos and how playback shows
+  them. Today each run writes them by default. "Annotated" plays the files of run 0 for each run. A processed take
+  opens in "Annotated". Do not build a change until the team decides.

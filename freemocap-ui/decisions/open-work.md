@@ -19,10 +19,6 @@ result.
   - "Sent!" for 1.5 s;
   - the describing sub-title when the start check is not required; a send without a prior view; "Continue" also when
     the dialog opens again later in the same server session; the dialog anchored 10vh from the top.
-- **The page of the active recording has no "Pipeline" row**
-  ([ADR-77EQ](../../decisions/entries/77EQ-rtmpose-pipeline-choice-and-the-quick-check-runs-default.md)).
-  `RealtimePipelineConfigTree.tsx`, which `MocapPanel` in `ActiveRecordingPage.tsx` uses, is the older realtime
-  settings tree. It does not show the "Pipeline" row of `DetectorSettingRows`. The owner decided to leave it (Q145).
 - **Per-check rows in the start-check table.** The table has one row for each package. A row for each check needs
   the server to send the name and state of each check in the `certification` snapshot.
 - **The tile of a take can show the row one later than frame k**
@@ -34,11 +30,9 @@ result.
   ([ADR-BDY2](entries/BDY2-new-recordings-open-in-the-shared-player-in-electron.md)). Electron registers privileged
   schemes only one time. `registerTakeScheme` of the copy registers the take scheme. A freemocap scheme must go in
   the same call, so skellycam must export the scheme entry or accept more entries.
-- **Remove the codec copy of the image field** ([ADR-783D](entries/783D-live-preview-draws-through-the-shared-tile.md)).
+- **Remove the codec copy of the image field** ([ADR-PKC9](entries/PKC9-live-preview-texts-anchored-to-the-camera-view.md)).
   `cbor-codec.ts` of `@freemocap/client` copies the `image` bytes of each frame. The tile reads views, so the copy
   has no consumer that needs it now. The removal needs its own decision.
-- **A selected run with no 2D points shows no points on the tiles** ([ADR-QCY3](entries/QCY3-take-playback-draws-the-tracked-2d-points-of-the-selected-run.md)). A fall back to the
-  base run is the owner's choice (Q164: no for now).
 - **Suspected fault: the 3D view can show frame k-1 at frame k** ([ADR-QCY3](entries/QCY3-take-playback-draws-the-tracked-2d-points-of-the-selected-run.md)). Found by reading only, not
   verified by a run. `getRecordingTime` (`src/components/playback/useTakeController.ts`) gives the capture time of
   camera 0 at frame k. The 3D data carries the mean time of the cameras, and `sampleAtTime` of
@@ -47,10 +41,9 @@ result.
 - **Check the tracked points of a take in the real app** ([ADR-QCY3](entries/QCY3-take-playback-draws-the-tracked-2d-points-of-the-selected-run.md)). Not verified `[NV]`: the overlay
   in the real app, and a turned take (none exists).
 - **The live preview in a plain browser over `http` from another host**
-  ([ADR-783D](entries/783D-live-preview-draws-through-the-shared-tile.md)). `ImageDecoder` exists only in a secure
+  ([ADR-PKC9](entries/PKC9-live-preview-texts-anchored-to-the-camera-view.md)). `ImageDecoder` exists only in a secure
   context, so such a page shows no camera images. Decide if this case must work.
-- **Check the live preview with real cameras** ([ADR-783D](entries/783D-live-preview-draws-through-the-shared-tile.md),
-  [ADR-PKC9](entries/PKC9-live-preview-texts-anchored-to-the-camera-view.md)).
+- **Check the live preview with real cameras** ([ADR-PKC9](entries/PKC9-live-preview-texts-anchored-to-the-camera-view.md)).
   Not verified `[NV]`: one camera, several cameras, a turned camera, the toggles, a resize, a server restart, and a
   start and stop of real-time processing; the statistics line and the "Cam N" label.
 - **Check the realtime control and the inclusion icons with real cameras**
@@ -62,3 +55,10 @@ result.
   them needs a server change.
 - **The "Cam" label of a take tile** ([ADR-PKC9](entries/PKC9-live-preview-texts-anchored-to-the-camera-view.md)).
   The player copy makes "Camera <index> · <name>". Take the skellycam change into the copy when it lands.
+- **One player for all files** ([module rules](../AGENTS.md#module-rules)). The `<video>` player stays for the
+  older recordings and the imported mp4 files. To use one player for all files, the player of skellycam must read
+  the older files. This work depends on the legacy reader of skellycam.
+- **The camera rows** ([ADR-R5WP](../../decisions/entries/R5WP-camera-rows-follow-the-skellycam-ui.md)). The UI does
+  not close all cameras and connect again when skellycam leaves cameras out (`cameras_left_out`, more than 4 new
+  cameras), as the UI of skellycam does. A tick sends nothing when the auto-apply switch is off, and the UI of
+  skellycam always sends.

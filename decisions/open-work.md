@@ -13,9 +13,6 @@ task. Delete an item when its work is done. The PR that closes an item records t
   `[sync] skip` of `kit.toml` holds `tools/check_other_systems.py` with its test and its hook block. The owner decides.
   The kit skill `verify-on-other-systems` gives the skellycam check name `<label>:usb3-trial` as its example; a
   kit change can make the example a placeholder.
-- **The skill `kit-or-local` goes to the kit after use** ([ADR-GXD2](entries/GXD2-local-skill-kit-or-local.md)).
-  The skill is local text. Use it for the kit requests of this repository first. Then send it to the kit as an "add"
-  request, with the requests that it made as the evidence.
 - **The older `pre-commit-hooks`.** `.pre-commit-config.yaml` keeps `check-yaml` and `trailing-whitespace` from
   `pre-commit-hooks` v2.3.0, which is old. On 2026-11-21, 41 tracked text files had trailing whitespace, so
   `pre-commit run --all-files` changes them. The hook changes only the files of a commit. The user decides to update

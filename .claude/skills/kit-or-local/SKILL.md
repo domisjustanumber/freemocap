@@ -73,7 +73,7 @@ stays local and which change goes to the kit as a request.
    - `propose` freezes the text. Finish the text of a unit before you run it. To change a unit that
      is in `[kit.pending]`, first make its kit file hold the text of the kit commit or your new text,
      for example with `git -C <kit> checkout -- <file>` when the file holds no other change. Then run
-     `propose` again. Else it refuses with "the kit working tree has another change".
+     `propose` again. Else it refuses with "has an uncommitted change of this unit".
    - In the same kit change, write the request line under `## Requests` in
      `agents-and-adr-process/decisions/open-work.md`. If the heading is not there, add it.
    - The request line gives the fault with a path, a commit or a test output of this repository, the

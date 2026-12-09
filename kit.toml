@@ -51,13 +51,14 @@ golden_paths = []  # This repository has no golden reference files yet, so nothi
 
 # The table [kit] is written by tools/kit_sync.py pull and propose. Do not edit it.
 [kit]
-commit = "b4b86f9b32a5c4db2be4159e800bac1ba254cff7"
+commit = "683dd5a1da7ee5686fb4dc498df0cc01334ca2c4"
 values = "e9a60566a15034658da0db1c3ffd7b3da1b198ddd892e684074d7b324df5bbdb"
 
 [kit.hashes]
 ".claude/skills/change-decision-log/SKILL.md#log-change-rules" = "a44d3c5fc2e56429da87a9040c613ecd5b8e1266d04897f7ca6e2e5b851e5fb0"
 ".claude/skills/change-decision-log/SKILL.md#log-change-steps" = "434a452001eb0602ba754a6b4a1d2e34ba671938d6c9ba9bc8c590ae6644ea78"
 ".claude/skills/commit-files/SKILL.md" = "e30cd83155ed46be265dff34cd26c76ce5b2a53dcb8597c6f0d75bb09c52a920"
+".claude/skills/kit-or-local/SKILL.md" = "ed06cc749edcb591a59ee2ee0e9c07e704b715b1cfe68cbe550102fd9c0838c3"
 ".claude/skills/verify-on-other-systems/SKILL.md" = "ce267a500cc2a8551db2435211968a18fa3a0f52fea11317cac1edd885e4f802"
 ".gitattributes#line-ends" = "5ff3ed9bd1a535220169721be60a4fd39e4625386cfc880d8416a465ed5e931e"
 ".github/workflows/doc-checks.yml" = "5a61563cba4cba4c8659c07fa678735301a456be244ba9deee49d87afd030527"

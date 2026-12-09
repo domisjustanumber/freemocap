@@ -1,6 +1,7 @@
 # 2VH5 — The PR target is `development`; the sidecar branch is one PR
 
-**Status:** accepted, 2026-12-03 (owner: "this is going to be one big PR into upstream development. This branch must
+**Status:** absorbed into [AGENTS.md#6-git-rules](../../AGENTS.md#6-git-rules), 2026-12-08 (owner, Q156; PR: pending).
+It was accepted on 2026-12-03 (owner: "this is going to be one big PR into upstream development. This branch must
 be renamed to dom/sidecars-pipelines-jpegs", then yes to the change of the two lines of `AGENTS.md`).
 
 ## Decision

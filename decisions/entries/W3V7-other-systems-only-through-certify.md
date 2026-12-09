@@ -1,6 +1,11 @@
 # W3V7 — Other systems only through certify, with its skill and its check
 
-**Status:** accepted, 2026-12-02 (owner: yes to "freemocap takes the rule 'other systems only through certify' with its skill and its check tool, as in skellycam and skellytracker").
+**Status:** absorbed into [AGENTS.md#other-systems-only-through-certify](../../AGENTS.md#other-systems-only-through-certify),
+[AGENTS.md#5-decision-log](../../AGENTS.md#5-decision-log),
+[.claude/skills/verify-on-other-systems/SKILL.md#steps](../../.claude/skills/verify-on-other-systems/SKILL.md#steps),
+[tools/check_other_systems.py](../../tools/check_other_systems.py),
+[tools/tests/test_other_systems.py](../../tools/tests/test_other_systems.py), 2026-12-08 (owner, Q156; PR: pending).
+It was accepted on 2026-12-02 (owner: yes to "freemocap takes the rule 'other systems only through certify' with its skill and its check tool, as in skellycam and skellytracker").
 
 ## Decision
 

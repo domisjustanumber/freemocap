@@ -1,6 +1,14 @@
 # J18H — The full agents and ADR kit with `tools/kit_sync.py` and `kit.toml`
 
-**Status:** accepted, 2026-12-07 (owner, relayed by the coordinator; commit to dom/sidecars-pipelines-jpegs).
+**Status:** absorbed into [AGENTS.md#1-purpose](../../AGENTS.md#1-purpose),
+[AGENTS.md#2-skills](../../AGENTS.md#2-skills), [AGENTS.md#4-project-rules](../../AGENTS.md#4-project-rules),
+[AGENTS.md#5-decision-log](../../AGENTS.md#5-decision-log), [AGENTS.md#6-git-rules](../../AGENTS.md#6-git-rules),
+[AGENTS.md#8-private-data](../../AGENTS.md#8-private-data), [decisions/README.md#rules](../README.md#rules),
+[.claude/skills/change-decision-log/SKILL.md#rules](../../.claude/skills/change-decision-log/SKILL.md#rules),
+[tools/kit_sync.py](../../tools/kit_sync.py), [tools/check_line_ends.py](../../tools/check_line_ends.py),
+[tools/check_decision_log.py](../../tools/check_decision_log.py), [tools/check_links.py](../../tools/check_links.py),
+[tools/tests/test_repo_values.py](../../tools/tests/test_repo_values.py), 2026-12-08 (owner, Q156; PR: pending).
+It was accepted on 2026-12-07 (owner, relayed by the coordinator; commit to dom/sidecars-pipelines-jpegs).
 
 ## Decision
 

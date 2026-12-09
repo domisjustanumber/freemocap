@@ -38,9 +38,7 @@ These entries are `accepted`.
 | [WP3Z](entries/WP3Z-shared-test-media-folder.md) | Shared test media folder, passed to each package | accepted |
 | [NG3E](entries/NG3E-user-facing-wording-of-certification.md) | User text: "system", confirmed and reason sentences | accepted |
 | [BMA1](entries/BMA1-windows-ml-ep-pack-install-and-remove.md) | Windows ML EP pack: which EPs, Remove, no Repair, texts | accepted |
-| [W3V7](entries/W3V7-other-systems-only-through-certify.md) | Other systems only through certify: rule, skill, check tool | accepted |
 | [J8XF](entries/J8XF-hands-only-realtime-pipeline.md) | Hands-only realtime pipeline: names, mapping, pairing | accepted |
-| [2VH5](entries/2VH5-pr-target-development-and-one-pr-for-the-sidecar-branch.md) | PR target is `development`; the branch `dom/sidecars-pipelines-jpegs` is one PR | accepted |
 | [VW2S](entries/VW2S-upright-images-for-calibration-and-tracking-and-no-v2-alpha-takes.md) | Upright images for calibration and tracking in both paths; no v2 alpha takes | accepted |
 | [0QFM](entries/0QFM-realtime-reads-by-group-frame-ring-generation-and-close-result.md) | Realtime reads by group frame; ring generation stop; a camera not closed at exit is fatal | accepted |
 | [NAN5](entries/NAN5-build-identity-by-the-shared-tree-rule.md) | Facts through skellytracker; SemVer; build identity by the shared tree rule of the kit | accepted |
@@ -49,7 +47,6 @@ These entries are `accepted`.
 | [7E3C](entries/7E3C-second-privacy-guard-in-the-report-file.md) | Report file: second privacy guard for names, device ids, home paths, IPv4 | accepted |
 | [4ZPY](entries/4ZPY-hand-in-leaves-out-a-refused-report.md) | Hand-in: leave out a refused report; mark only the reports in the file | accepted |
 | [S7CX](entries/S7CX-tree-rule-version-2-and-gitignore.md) | Tree rule 2: an untracked `.gitignore` counts; `dist/.gitignore` allowed | accepted |
-| [J18H](entries/J18H-kit-adoption-with-kit-sync-and-kit-toml.md) | The full agents and ADR kit with `kit_sync.py` and `kit.toml`; five units wait for the owner | accepted |
 | [BW3J](entries/BW3J-repo-table-version-2-of-the-tree-rule.md) | Tree rule `[repo]` 2: `benchmarks/` and `current-work-plans/` allowed | accepted |
 | [T295](entries/T295-capture-step-times-in-the-pipeline-metrics-window.md) | Capture step times of skellycam in the metrics window; switch follows the window | accepted |
 | [2MN9](entries/2MN9-camera-tile-lines-from-the-model-tracker-connections-and-dot-outline.md) | Camera tile: detector lines from `tracker_connections` of the model in the same frame; dot outline | accepted |

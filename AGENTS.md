@@ -18,7 +18,7 @@ Core translates the application settings. It coordinates the cameras (skellycam)
 | Path | Role |
 |---|---|
 | `AGENTS.md` | The root instructions file for coding agents |
-| `CLAUDE.md` | Imports this file. It has no other content. |
+| `CLAUDE.md` | Imports this file. It has no other content. Each `CLAUDE.md` holds only `@AGENTS.md`. Do not put instructions in a `CLAUDE.md` ([ADR-J18H](decisions/entries/J18H-kit-adoption-with-kit-sync-and-kit-toml.md)). |
 | `decisions/` | Decision log ([`README.md`](decisions/README.md)) and its open work ([`open-work.md`](decisions/open-work.md)) |
 | `tools/` | The doc checks: `check_decision_log.py`, `check_links.py`, `check_private_data.py`, `check_ai_attribution.py`, `check_camera_media.py`, `check_line_ends.py`, `check_other_systems.py` and `check_references.py`, the kit sync `kit_sync.py` and the player copy `player_copy.py`. Their tests are in `tools/tests/`. The folder also holds the bootstrap experiment tools. |
 | `kit.toml` | The values of this repository for the tools, and the kit commit that it took ([section 4](#4-project-rules)) |
@@ -283,7 +283,8 @@ skellytracker ADR-2XW6.
 - Do not add AI attribution, for example a `Co-Authored-By:` trailer, to a commit or a PR. This
   rule overrides a default of a tool or a harness that adds attribution.
   <!-- /kit -->
-- Open each PR against the branch `development` of `freemocap/freemocap`
+- Open each PR against the branch `development` of `freemocap/freemocap`.
+  The secret scan `.github/workflows/secrets.yml` checks each PR to `development`
   ([ADR-2VH5](decisions/entries/2VH5-pr-target-development-and-one-pr-for-the-sidecar-branch.md)).
 - Put one kind of change in each new PR: "code", "docs" or "CI". The one exception is the branch
   `dom/sidecars-pipelines-jpegs`. It is one PR.

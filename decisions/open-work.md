@@ -133,7 +133,6 @@ records.
       Probable cause (inferred): its first request waits in its queue while the node starts;
   - the reader of the new take for the posthoc pipelines and the playback bundle, which skellycam will give.
     With it: upright reads and no v2 alpha code ([ADR-VW2S](entries/VW2S-upright-images-for-calibration-and-tracking-and-no-v2-alpha-takes.md));
-  - the play of a new take in the UI with the player engine of skellycam, as a shared package;
   - a camera restart ends realtime processing until the user starts it again (owner, 2026-12-02). An automatic
     rebuild on a change of `ring_generation` is possible;
   - the camera-only preview of `websocket_server.py` uses `ring_readers` of the group. The host rule of skellycam

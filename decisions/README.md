@@ -19,6 +19,7 @@ These entries are `accepted`.
 
 | # | Decision | Status |
 |---|----------|--------|
+| [RCP7](entries/RCP7-quick-level-target-time-and-no-skipped-check.md) | Level quick: target 30 s, not a limit; all nine checks of freemocap always run | accepted |
 
 ### Proposed
 

@@ -177,15 +177,15 @@ async def pipeline_apply_endpoint(
         if request.camera_configs is None:
             camera_groups = app.camera_group_manager.camera_groups
             if len(camera_groups) == 0:
-                raise RuntimeError("No camera groups currently connected - must provide camera configs to create a new camera group and attach a pipeline")
+                raise StartRefused(409, {"code": "no-camera-group", "message": "No camera groups currently connected - must provide camera configs to create a new camera group and attach a pipeline"})
             elif len(camera_groups) > 1:
-                raise NotImplementedError("Multiple camera groups not yet supported")
+                raise StartRefused(409, {"code": "multiple-camera-groups", "message": "Multiple camera groups not yet supported"})
             camera_configs = next(iter(camera_groups.values())).configs
         else:
             camera_configs = request.camera_configs
 
         if camera_configs is None or len(camera_configs) == 0:
-            raise RuntimeError("No valid camera configs found in request or current server state")
+            raise StartRefused(409, {"code": "no-camera-configs", "message": "No valid camera configs found in request or current server state"})
 
         pipeline = await app.create_or_update_realtime_pipeline(pipeline_config=request.realtime_config,
                                                                                 camera_configs=camera_configs,
@@ -194,6 +194,8 @@ async def pipeline_apply_endpoint(
         logger.api("Applied realtime pipeline %s to camera group %s", response.pipeline_id, response.camera_group_id)
         return response
     except StartRefused as error:
+        # every refusal comes before `begin`; its own failed task lets the client show it red (ADR-G19V)
+        get_freemocap_app().startup_status.refused(error.detail["message"])
         raise HTTPException(status_code=error.status, detail=error.detail) from None
     except RealtimeStartupConfigurationError as error:
         raise HTTPException(status_code=409, detail=str(error)) from error

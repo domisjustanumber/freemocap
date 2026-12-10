@@ -2,7 +2,7 @@ import {test, expect} from '@playwright/test';
 import {build} from 'esbuild';
 import {resolve} from 'node:path';
 
-test('processing control remains usable after failure, edited settings, reconnect and late responses', async ({page}) => {
+test('processing control remains usable after failure, a refused start, edited settings, reconnect and late responses', async ({page}) => {
     test.setTimeout(60000);
     page.on('pageerror', error => {throw error;});
     const requests: any[] = [];
@@ -17,7 +17,7 @@ test('processing control remains usable after failure, edited settings, reconnec
         requests.push(body);
         const reply = (status: number, value: unknown) => route.fulfill({status,
             headers:{'Access-Control-Allow-Origin':'*'}, json:value});
-        if (requests.length === 1) return reply(500, {detail:{message:'Camera unavailable'}});
+        if (requests.length === 1) return reply(409, {detail:{code:'no-camera-group',message:'Camera unavailable'}});
         if (requests.length === 3) {
             release = () => reply(500, {detail:{message:'Failure from old server'}});
             return;
@@ -42,10 +42,11 @@ test('processing control remains usable after failure, edited settings, reconnec
         window.observe = (alive, error) => store.dispatch(serverStateReceived({server_pid:pid,state:{camera_groups:{},
             realtime_pipelines:alive||error?[{id:'pipeline',camera_group_id:'group',camera_ids:[],alive,error}]:[]}}));
         // The server's start task (ADR-M6VA): queued or running, complete when the first processed frame arrived, failed.
-        window.task = (n, status) => store.dispatch(taskSnapshotReceived({server_instance_id:'00000000-0000-4000-8000-00000000000'+pid,
+        // A refused start is a failed task with no pipeline (ADR-G19V).
+        window.task = (n, status, pipeline = 'pipeline') => store.dispatch(taskSnapshotReceived({server_instance_id:'00000000-0000-4000-8000-00000000000'+pid,
             revision:++revision,recording_owners:[],tasks:[{task_id:'realtime_startup:'+n,revision:1,task_type:'realtime_startup',
             recording:null,status,progress:{phase:'starting',progress_fraction:null,detail:'starting'},cameras:[],
-            created_at:'2026-12-08T10:00:0'+n+'Z',updated_at:'2026-12-08T10:00:0'+n+'Z',result:{status,pipeline_id:'pipeline'}}]}));
+            created_at:'2026-12-08T10:00:0'+n+'Z',updated_at:'2026-12-08T10:00:0'+n+'Z',result:{status,pipeline_id:pipeline}}]}));
         window.reconnect = () => {store.dispatch(serverDisconnected());pid++;store.dispatch(wsConnectionChanged(true));window.observe(false);};
         window.edit = enabled => {const config=structuredClone(store.getState().realtime.pipelineConfig);
             config.camera_node_config.skeleton_tracking_enabled=enabled;store.dispatch(pipelineConfigUpdated(config));};
@@ -66,6 +67,16 @@ test('processing control remains usable after failure, edited settings, reconnec
     await expect(button).toBeEnabled();
     // a failed HTTP request is not an observation of the server: no red
     await expect(button).toHaveAccessibleDescription('Off');
+    // the server reports the refusal as its failed start task: red, the same label, enabled (owner, Q171)
+    await page.evaluate(() => (window as any).task(1, 'failed', null));
+    await expect(button).toHaveAccessibleDescription('Failed');
+    await expect(icon).toHaveClass(/stop-alert-icon/);
+    await expect(button).toHaveText('Real-time processing');
+    await expect(button).toBeEnabled();
+    // a server restart ends it with fresh messages, no refresh
+    await page.evaluate(() => (window as any).reconnect());
+    await expect(button).toHaveAccessibleDescription('Off');
+    await expect(button).toBeEnabled();
     await page.evaluate(() => (window as any).edit(true));
     await button.click();
     await expect.poll(() => requests.length).toBe(2);

@@ -61,14 +61,12 @@ result.
   ([ADR-M6VA](entries/M6VA-the-realtime-control-shows-the-start-state-of-the-server.md),
   [ADR-XAK5](entries/XAK5-realtime-inclusion-of-a-camera-follows-its-tick.md)). Verified on 2026-12-09 with three
   cameras on Windows 11: the states through a start and a stop, a click on "Failed", and an untick and a tick of a
-  camera. Not verified `[NV]`: a TensorRT engine build and a start that fails by itself.
+  camera. Not verified `[NV]`: a TensorRT engine build, a start that fails by itself, and a refused start
+  ([ADR-G19V](../../decisions/entries/G19V-a-refused-realtime-start-is-a-failed-start-task.md)).
 - **A stop that a camera change caused shows red "Failed"**
   ([ADR-M6VA](entries/M6VA-the-realtime-control-shows-the-start-state-of-the-server.md)). The owner decided on
   2026-12-09: such a stop shows a neutral stopped state, and red stays for a real failure. Not built: it waits for the
   UI review of the owner. Also seen: a stop shows green "Running" for about 0.5 s before "Off".
-- **A refused start shows no failed state** ([ADR-M6VA](entries/M6VA-the-realtime-control-shows-the-start-state-of-the-server.md)).
-  The server refuses some starts before `RealtimeStartupStatus.begin`, so no task tells the client. A red control for
-  them needs a server change.
 - **Check the auto-launch and the recording list in the real app**
   ([ADR-P9YK](entries/P9YK-auto-launch-asks-the-port-first.md),
   [ADR-WHQ3](entries/WHQ3-recording-list-is-read-again-on-new-server-state.md)). Not verified `[NV]`: a real Electron

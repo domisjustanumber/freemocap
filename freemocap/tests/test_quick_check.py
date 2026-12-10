@@ -268,6 +268,8 @@ def test_the_start_routes_answer_the_refusal_with_its_reason(monkeypatch, path, 
     for name in ("start_recording_all", "create_or_update_realtime_pipeline", "create_posthoc_calibration_pipeline"):
         setattr(application, name, types.MethodType(getattr(FreemocapApplication, name), application))
     application.camera_group_manager = SimpleNamespace(camera_groups={})
+    from freemocap.core.pipeline.realtime.startup_status import RealtimeStartupStatus
+    application.startup_status = RealtimeStartupStatus()
     app = FastAPI()
     for module in (calibration_router, mocap_router, realtime_router):
         monkeypatch.setattr(module, "get_freemocap_app", lambda: application)
@@ -276,6 +278,10 @@ def test_the_start_routes_answer_the_refusal_with_its_reason(monkeypatch, path, 
     response = TestClient(app).post(path, json=body)
     assert response.status_code == 409, response.text
     assert response.json()["detail"]["code"] == "quick-check-running"
+    if path == "/realtime/apply":  # the refused realtime start is a failed task of the server (owner, Q171)
+        (task,) = application.startup_status.tasks_snapshot()[1]
+        assert task.status == "failed" and task.result["pipeline_id"] is None
+        assert task.error == response.json()["detail"]["message"]
 
 
 def test_pipeline_holds_name_everything_that_does_work(monkeypatch):

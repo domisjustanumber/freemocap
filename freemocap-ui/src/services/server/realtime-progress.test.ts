@@ -7,6 +7,7 @@
 // - "Fully started" is the `ready` status of the server start (task `complete`). The server sets it when the first
 //   frame of the new pipeline with a tracking result reaches the client (`record_frame_delivery`), so the build of a
 //   model engine shows as `starting`.
+// - A start that the server refuses is a failed task with no pipeline, so the control shows `failed` (ADR-G19V).
 // - A `failed` state ends when the server state changes: a new start (a new task), the removal of the failed pipeline
 //   (a stop, or the close of its camera group), a disconnect, or a new server.
 import assert from 'node:assert/strict';

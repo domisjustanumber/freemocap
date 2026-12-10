@@ -122,7 +122,17 @@ class RealtimeStartupStatus:
             self._ended = monotonic()
             self._publish_locked()
 
-    def stopped(self, message: str = "Startup request stopped; camera capture remains independently managed") -> None:
+    def refused(self, error: str) -> None:
+        """A start that the server refused before `begin` is its own failed task with no pipeline, so the client shows
+        it as a failed start. It does not change an active startup or its task."""
+        task_id = f"realtime_startup:{uuid4().hex}"
+        result = {"status": "failed", "phase": "refused", "elapsed_seconds": 0.0, "phase_elapsed_seconds": 0.0,
+                  "pipeline_id": None, "message": None, "error": error, "preview_ready": False, "delayed": False}
+        self.task_state.register(task_id, "realtime_startup")
+        self.task_state.update(task_id, status="failed", result=result, error=error,
+                               progress=TaskProgress(phase="refused", progress_fraction=None, detail=error))
+
+    def stopped(self, message: str ="Startup request stopped; camera capture remains independently managed") -> None:
         with self._lock:
             self._status = self._phase = "stopped"
             self._message = message

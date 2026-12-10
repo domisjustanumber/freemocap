@@ -40,6 +40,31 @@ def test_apply_distinguishes_intentional_stop_from_startup_failure(monkeypatch, 
         assert "camera failed" in response.json()["detail"]
 
 
+def test_a_refused_start_is_a_failed_task_and_leaves_an_active_startup_alone(monkeypatch):
+    """A refused start (owner, Q171; ADR-G19V). `POST /realtime/apply` refuses a start before
+    `RealtimeStartupStatus.begin` with `StartRefused`: the busy rule, the start check, an unavailable execution provider,
+    and 409 `no-camera-group`, `multiple-camera-groups` or `no-camera-configs`. Each refusal is its own
+    `realtime_startup` task with status `failed`, `result.pipeline_id` null and the refusal message as `error`. The
+    refusal does not change an active startup or its task."""
+    startup = RealtimeStartupStatus()
+    startup.begin()
+    startup.pipeline_created("pipeline")
+    active = startup.task_id
+    service = SimpleNamespace(startup_status=startup, camera_group_manager=SimpleNamespace(camera_groups={}),
+                              create_or_update_realtime_pipeline=AsyncMock())
+    with TestClient(http_app(monkeypatch, service)) as client:
+        response = client.post("/freemocap/realtime/apply", json={})
+    assert response.status_code == 409 and response.json()["detail"]["code"] == "no-camera-group"
+    service.create_or_update_realtime_pipeline.assert_not_called()
+    tasks = {task.task_id: task for task in startup.tasks_snapshot()[1]}
+    refused = next(task for task_id, task in tasks.items() if task_id != active)
+    assert refused.status == "failed" and refused.result["pipeline_id"] is None
+    assert refused.error == response.json()["detail"]["message"] and refused.created_at >= tasks[active].created_at
+    assert tasks[active].status == "running" and startup.snapshot()["status"] == "running"
+    startup.record_frame_delivery("pipeline")
+    assert {task.task_id: task.status for task in startup.tasks_snapshot()[1]}[active] == "complete"
+
+
 def test_unsupported_startup_configuration_returns_actionable_conflict(monkeypatch):
     error = RealtimeStartupConfigurationError("Invalid tracker configuration")
     service = SimpleNamespace(create_or_update_realtime_pipeline=AsyncMock(side_effect=error))

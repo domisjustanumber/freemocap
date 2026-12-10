@@ -665,9 +665,10 @@ Origin: [ADR-NG3E](../../decisions/entries/NG3E-user-facing-wording-of-certifica
    "PC" or "machine". The rule does not apply to code identifiers, log lines, plan documents and test names.
 2. **Stable controls.** A label never changes with the history of the client. A refusal or a failure shows as the
    sentence of the server beside the control. The control keeps its label and stays clickable. The Certification
-   button never disables and never changes its label. The start button reads "Running..." and is disabled only while
-   the current server state has a run of the level quick (`certification.run.level` is `quick`). When that run ends,
-   it reads "Run quick checks" again and is enabled
+   button never disables and never changes its label. The start button reads "Running..." and is disabled and grey
+   (the `secondary` button style) only while the current server state has a run of the level quick
+   (`certification.run.level` is `quick`). When that run ends, it reads "Run quick checks" again and is enabled and
+   teal (`primary accent`). Teal is only for a button that the user can click
    ([ADR-2CC2](../../decisions/entries/2CC2-run-quick-checks-button-rounded-estimates-and-run-a-full-benchmark.md)).
    A refusal or a failed start check changes neither button.
 3. **Reason sentences.** The UI shows a plain sentence for each reason code that it knows (`REASON_TEXT` in

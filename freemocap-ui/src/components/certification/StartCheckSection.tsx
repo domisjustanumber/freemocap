@@ -16,7 +16,7 @@ import {
  * progress, the server's refusal of this window's start, "Run quick checks" and "Cancel check". The table's rows and
  * the message lines keep their place whatever the state, so the dialog does not jump. The plan and the refusal belong
  * to one server identity; the rest is the server's current state. While the server reports a quick-level run, the start
- * button reads "Running..." and is disabled, and it comes back when the run ends (ADR-2CC2); no refusal or other client
+ * button reads "Running..." and is disabled and grey, and it comes back teal when the run ends (ADR-2CC2); no refusal or other client
  * history changes it. Cancel is hidden (its space kept) while nothing runs. `frozen`: the check is hung or the server stopped, and the moving
  * icon stops (ADR-3YWF).
  */
@@ -90,8 +90,9 @@ export function StartCheckSection({frozen = false}: {frozen?: boolean}) {
         </table>
         <p className="text sm text-gray">{START_CHECK_TEXT.cameras}</p>
         <div className="flex flex-row gap-2">
-            <ButtonSm text={running ? CERTIFICATION_TEXT.runningQuickChecks : CERTIFICATION_TEXT.runQuickChecks} textColor="text-white"
-                      className="primary accent" disabled={!!running} onClick={run}/>
+            {/* Teal only while it is clickable; grey (the secondary style of "Cancel check") while a quick run is reported. */}
+            {running ? <ButtonSm text={CERTIFICATION_TEXT.runningQuickChecks} buttonType="secondary" disabled/>
+                : <ButtonSm text={CERTIFICATION_TEXT.runQuickChecks} textColor="text-white" className="primary accent" onClick={run}/>}
             <span style={{visibility: running ? 'visible' : 'hidden'}}>
                 <ButtonSm text={CERTIFICATION_TEXT.cancelCheck} buttonType="secondary" onClick={() =>
                     requestQuickCheckCancel(endpoint).catch(error => console.warn("Could not cancel the quick check:", error))}/>

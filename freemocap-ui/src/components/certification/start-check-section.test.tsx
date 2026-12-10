@@ -1,6 +1,6 @@
 // Bundled by tools/test-sdk-integration.mjs, then node --test.
-// The start button reads "Run quick checks". While the server reports a quick-level run it reads "Running..." and is
-// disabled; with no run it comes back, enabled (ADR-2CC2).
+// The start button reads "Run quick checks", teal. While the server reports a quick-level run it reads "Running..." and
+// is disabled and grey (the secondary style); with no run it comes back, teal and enabled (ADR-2CC2).
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {renderToStaticMarkup} from 'react-dom/server';
@@ -14,15 +14,18 @@ const render = (run?: object) => {
     const store = configureStore({reducer: () => ({connection: {isConnected: false, serverPid: null, certification}, blender: {}})});
     return renderToStaticMarkup(<Provider store={store}><StartCheckSection/></Provider>);
 };
-const startButton = (html: string) => html.match(/<button[^>]*primary accent[^>]*>.*?<\/button>/s)?.[0] ?? '';
+const startButton = (html: string) => html.match(/<button[^>]*>(?:(?!<\/button>).)*(?:Run quick checks|Running\.\.\.)<\/p><\/button>/s)?.[0] ?? '';
 
-test('the start button reads Running... and is disabled only while the server reports a quick-level run', () => {
+test('the start button reads Running... and is disabled and grey only while the server reports a quick-level run', () => {
     const idle = startButton(render());
     assert.match(idle, />Run quick checks<\/p>/);
+    assert.match(idle, /primary accent/, 'teal while clickable');
     assert.ok(!/disabled/.test(idle), idle);
     const running = startButton(render({level: 'quick', items: [], state: 'running', done: 1, total: 5, package: 'freemocap', rows: []}));
     assert.match(running, />Running\.\.\.<\/p>/);
     assert.match(running, /disabled=""/);
+    assert.match(running, /secondary/, 'grey while it runs');
+    assert.ok(!/accent/.test(running), running);
     const full = startButton(render({level: 'full', items: [], state: 'running', done: 1, package: 'skellytracker', rows: []}));
     assert.match(full, />Run quick checks<\/p>/, 'a full benchmark has its own section; the server refuses a quick start then');
 });

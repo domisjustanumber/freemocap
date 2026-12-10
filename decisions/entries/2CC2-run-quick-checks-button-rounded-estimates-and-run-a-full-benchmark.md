@@ -20,11 +20,15 @@ The owner wrote these three changes of the Certification dialog (hand review, 20
    minute"
 3. "Full benchmark should be "Run a full benchmark" and be teal like the other action buttons"
 
+The owner added to change 1 (2026-12-10): "Running... button should turn to active grey colour - teal is only for
+clickable buttons."
+
 The UI applies them so:
 
-1. **Start button.** The start button of the check table reads "Run quick checks". While the current server state
-   has a run of the level quick (`certification.run.level` is `quick`), it reads "Running..." and it is disabled.
-   When that run ends, it reads "Run quick checks" again and it is enabled. The state of the button comes only from
+1. **Start button.** The start button of the check table reads "Run quick checks". It is teal (`primary accent`,
+   white text). While the current server state has a run of the level quick (`certification.run.level` is `quick`),
+   it reads "Running..." and it is disabled and grey. The grey is the `secondary` button style that "Cancel check"
+   beside it uses. When that run ends, it reads "Run quick checks" again, teal and enabled. The state of the button comes only from
    the current server state. A refusal, a failed check, the "hung" line and the "server stopped" line do not change
    it. A running full benchmark does not change it: the server refuses a quick start then, and the refusal shows
    beside the button, as before.
@@ -44,6 +48,7 @@ The texts are in `CERTIFICATION_TEXT` (`runQuickChecks`, `runningQuickChecks`) a
 
 - The owner decided the three changes in a hand review of the dialog (2026-12-10).
 - "Running..." uses the three dots of "Sending...", the other running text of the same dialog.
+- The grey uses the existing `secondary` style, so the dialog has no new colour.
 - The button follows the current server observation, so it recovers by itself after a run, a restart or a lost
   connection
   ([Client recovery and stable controls](../../current-work-plans/03-transport/message-protocol.md#client-recovery-and-stable-controls)).
@@ -63,8 +68,8 @@ The texts are in `CERTIFICATION_TEXT` (`runQuickChecks`, `runningQuickChecks`) a
 
 ## Evidence
 
-- `freemocap-ui/src/components/certification/start-check-section.test.tsx`: the label and the disabled state with no
-  run, a quick run and a full run.
+- `freemocap-ui/src/components/certification/start-check-section.test.tsx`: the label, the disabled state and the
+  style (teal or grey) with no run, a quick run and a full run.
 - `freemocap-ui/src/services/server/start-check.test.ts`: the rounding (10 s, 44 s, 45 s, 75 s, 120 s) and the
   singular.
 - `freemocap-ui/src/components/certification/full-benchmark-consent.test.tsx`: the label and the teal class.

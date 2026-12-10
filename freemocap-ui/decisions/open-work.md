@@ -84,3 +84,7 @@ result.
   not close all cameras and connect again when skellycam leaves cameras out (`cameras_left_out`, more than 4 new
   cameras), as the UI of skellycam does. A tick sends nothing when the auto-apply switch is off, and the UI of
   skellycam always sends.
+- **Check the lock of the processing inputs in the real app**
+  ([ADR-M90X](entries/M90X-lock-processing-inputs-while-the-take-is-in-use.md)). Not verified `[NV]`: the lock and
+  the unlock with a real run of a take. The Process click that the server refuses gives an unhandled rejection in the
+  page (`launchProcessing` of `mocap-setup-modal.tsx` rethrows it). Not repaired.

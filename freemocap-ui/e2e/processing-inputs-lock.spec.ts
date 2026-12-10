@@ -1,0 +1,153 @@
+// The processing inputs lock while the take is in use (ADR-M90X):
+// - The take is in use while the latest task snapshot of the server lists it in `recording_owners`
+//   (`selectRecordingHeld` of `src/store/slices/pipelines/pipelines-slice.ts`). A posthoc run or a calibration of the
+//   take holds it from its registration to its release. The run that this window started also locks the inputs
+//   while the server reports it `queued` or `running`.
+// - The processing inputs are the inputs of the Mocap processing window (`mode="playback"`) that the Process request
+//   reads: "Start from", "Save results", each stage switch, the Blender and Exports switches (in the outline, the list
+//   and the graph), and the settings of each section in the list and in the graph.
+// - Locked: each switch and drop-down is disabled; the settings of each section are `inert` and dimmed (class
+//   `locked`); "Process Mocap" is disabled; the line "The recording is in use by a run. Its processing settings unlock
+//   when the run ends." shows in the head of the window. The window, its view switch, its outline links and its fold-outs
+//   stay usable. The context `ProcessingInputsLocked` of `processing-run-controls.tsx` carries the lock.
+// - The inputs unlock at once when a snapshot no longer lists the take, also when the first snapshot of a restarted
+//   server does not list it. A refused request of the client (for example a 409 `recording_busy` answer to Process)
+//   never locks them.
+// - The realtime settings (`mode="recording"`) do not lock.
+import {test, expect, type Page} from '@playwright/test';
+import {build} from 'esbuild';
+import path from 'node:path';
+
+test.use({channel: process.env.PLAYWRIGHT_CHANNEL});
+
+const SERVER = 'http://localhost:53117';
+const TAKE = {base_directory: 'C:/recordings', recording_name: 'take', full_path: 'C:/recordings/take'};
+const FIRST = '10000000-0000-4000-8000-000000000001';
+const RESTARTED = '10000000-0000-4000-8000-000000000002';
+
+async function mountWindow(page: Page): Promise<string[]> {
+    const errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.setViewportSize({width: 1280, height: 720});
+    // No request reaches a real server: each one gets a fake answer.
+    await page.route(`${SERVER}/**`, route => {
+        const url = new URL(route.request().url());
+        if (url.pathname.endsWith('/onnx/execution_providers')) return route.fulfill({json: {providers: [{key: 'cpu', label: 'CPU',
+            description: 'Runs on the processor.', usable: true, install_hint: null, uses_gpu: false, devices: []}],
+        detector_takes_execution_provider: {rtmpose: true, mediapipe: false}}});
+        if (url.pathname.endsWith('/stages')) return route.fulfill({json: {selected_run_id: 0, runs: [{run_id: 0, groups: [{sensor_group: 'cameras',
+            stages: {observations: true, triangulation: false, filtering: false, scale_fit: false, reconstruction: false}}]}]}});
+        if (url.pathname.endsWith('/processing/plan')) return route.fulfill({json: {plan: null, errors: []}});
+        if (url.pathname.endsWith('/processing')) return route.fulfill({status: 409, json: {detail: {code: 'recording_busy', owner: {task_id: 'mocap:old', recording: TAKE}}}});
+        return route.fulfill({status: 204});
+    });
+    await page.route(`${SERVER}/`, route => route.fulfill({contentType: 'text/html', body: '<main id="root"></main>'}));
+    await page.goto(`${SERVER}/`);
+    const bundle = await build({
+        stdin: {resolveDir: path.resolve('.'), loader: 'tsx', contents: `
+            import './src/styles/App.css';
+            import React from 'react';
+            import {createRoot} from 'react-dom/client';
+            import {Provider} from 'react-redux';
+            import {MemoryRouter} from 'react-router-dom';
+            import {store} from './src/store/store';
+            import {wsConnectionChanged, serverDisconnected} from './src/store/slices/connection/connection-slice';
+            import {activeRecordingSet} from './src/store/slices/active-recording/active-recording-slice';
+            import {taskSnapshotReceived} from './src/store/slices/pipelines';
+            import Modal from './src/components/mocap-setup/mocap-setup-modal';
+            store.dispatch(wsConnectionChanged(true));
+            store.dispatch(activeRecordingSet({recordingName: 'take', baseDirectory: 'C:/recordings', origin: 'browsed'}));
+            Object.assign(window, {
+                owners: (server, revision, owners) => store.dispatch(taskSnapshotReceived({server_instance_id: server, revision,
+                    recording_owners: owners.map(recording => ({task_id: 'mocap:1', recording})), tasks: []})),
+                disconnect: () => store.dispatch(serverDisconnected()),
+            });
+            createRoot(document.getElementById('root')!).render(<Provider store={store}><MemoryRouter>
+                <Modal mode="playback"/>
+            </MemoryRouter></Provider>);
+        `},
+        external: ['/images/*', '../images/*', '../assets/icons/import-icon.svg'],
+        bundle: true, write: false, outdir: 'lock-test', format: 'esm',
+        alias: {'@': path.resolve('src')}, loader: {'.yaml': 'text', '.webp': 'dataurl', '.svg': 'dataurl', '.png': 'dataurl', '.woff': 'dataurl', '.woff2': 'dataurl', '.ttf': 'dataurl'},
+        plugins: [{name: 'external-boundaries', setup(builder) {
+            builder.onResolve({filter: /^@\/services$/}, () => ({path: 'services', namespace: 'mock'}));
+            builder.onResolve({filter: /useCalibration$/}, () => ({path: 'calibration', namespace: 'mock'}));
+            builder.onResolve({filter: /ImportVideosModal$/}, () => ({path: 'import', namespace: 'mock'}));
+            builder.onLoad({filter: /.*/, namespace: 'mock'}, args => ({loader: 'ts', resolveDir: path.resolve('.'), contents:
+                args.path === 'services' ? `export const useElectronIPC=()=>({api:null,isElectron:false}); export const useServer=()=>({connectedCameraIds:[],isConnected:true,isFailed:false}); export const serverUrls={getHttpUrl:()=> '${SERVER}',endpoints:{onnxExecutionProviders:'${SERVER}/freemocap/onnx/execution_providers'}};` :
+                args.path === 'import' ? 'export default function ImportModal(){return null;}' :
+                `import {useAppSelector} from '@/store'; export const useCalibration=()=>({config:useAppSelector(state=>state.calibration.config),isLoading:false,isRecording:false,updateCalibrationConfig:()=>{}});`,
+            }));
+        }}],
+    });
+    for (const file of bundle.outputFiles) {
+        if (file.path.endsWith('.css')) await page.addStyleTag({content: file.text});
+        else await page.addScriptTag({content: file.text, type: 'module'});
+    }
+    return errors;
+}
+
+const owners = (page: Page, server: string, revision: number, held: boolean) =>
+    page.evaluate(([server, revision, held, take]) => (window as never as {owners: (...args: unknown[]) => void}).owners(server, revision, held ? [take] : []),
+        [server, revision, held, TAKE] as const);
+
+/** Every processing input of the window is locked, or every one is free. */
+async function expectLocked(page: Page, locked: boolean): Promise<void> {
+    const dialog = page.getByRole('dialog', {name: 'Mocap processing'});
+    const lockLine = dialog.getByRole('status').filter({hasText: 'Its processing settings unlock when the run ends.'});
+    await expect(lockLine).toHaveCount(locked ? 1 : 0);
+    const startFrom = dialog.getByRole('combobox', {name: 'Starting data'});
+    const saveResults = dialog.getByRole('combobox', {name: 'Save results'});
+    for (const select of [startFrom, saveResults]) {
+        if (locked) await expect(select).toBeDisabled(); else await expect(select).toBeEnabled();
+    }
+    const outline = dialog.getByRole('navigation', {name: 'Mocap processing sections'});
+    const stageSwitch = outline.getByRole('checkbox', {name: 'Triangulation'});
+    if (locked) await expect(stageSwitch).toBeDisabled(); else await expect(stageSwitch).toBeEnabled();
+    const process = dialog.getByRole('button', {name: 'Process Mocap'});
+    if (locked) await expect(process).toBeDisabled(); else await expect(process).toBeEnabled();
+    const settings = dialog.locator('.pg-node-settings, .mp-list .settings-section-body');
+    await expect(settings.first()).toBeAttached();
+    expect(await settings.evaluateAll((nodes, locked) => nodes.every(node => node.hasAttribute('inert') === locked), locked)).toBe(true);
+}
+
+test('the processing inputs lock while the server lists the take as in use, and unlock at once when it does not', async ({page}) => {
+    const errors = await mountWindow(page);
+    await owners(page, FIRST, 1, false);
+    await expectLocked(page, false);
+
+    await owners(page, FIRST, 2, true);
+    await expectLocked(page, true);
+    await page.getByRole('group', {name: 'View', exact: true}).getByRole('button', {name: 'List', exact: true}).click();
+    await expectLocked(page, true);
+
+    await owners(page, FIRST, 3, false);
+    await expectLocked(page, false);
+    await page.getByRole('group', {name: 'View', exact: true}).getByRole('button', {name: 'Graph', exact: true}).click();
+    await expectLocked(page, false);
+    expect(errors).toEqual([]);
+});
+
+test('a server restart unlocks the inputs through its first snapshot, and the new server can lock them again', async ({page}) => {
+    const errors = await mountWindow(page);
+    await owners(page, FIRST, 5, true);
+    await expectLocked(page, true);
+    await page.evaluate(() => (window as never as {disconnect: () => void}).disconnect());
+    await owners(page, RESTARTED, 0, false);
+    await expectLocked(page, false);
+    await owners(page, RESTARTED, 1, true);
+    await expectLocked(page, true);
+    expect(errors).toEqual([]);
+});
+
+test('a refused process request does not lock the inputs', async ({page}) => {
+    const errors = await mountWindow(page);
+    await owners(page, FIRST, 1, false);
+    await expectLocked(page, false);
+    const refused = page.waitForResponse(response => new URL(response.url()).pathname.endsWith('/processing') && response.status() === 409);
+    await page.getByRole('dialog', {name: 'Mocap processing'}).getByRole('button', {name: 'Process Mocap'}).click();
+    await refused;
+    await expectLocked(page, false);
+    // The window rethrows the refusal of its Process click; no other page error is allowed.
+    expect(errors.filter(error => !error.includes('recording_busy'))).toEqual([]);
+});

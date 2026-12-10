@@ -157,6 +157,11 @@
   color: var(--color-danger-text);
 }
 
+/* The settings of a section while a run uses the take: inert, dimmed as the locked graph node settings. */
+.mp-list .settings-section-body.locked {
+  opacity: 0.7;
+}
+
 .mp-small-button {
   height: 28px;
   padding: 0 12px;

@@ -16,6 +16,7 @@ import {Provider} from 'react-redux';
 // The store import follows the application entry order: the outline's posthoc switches read it.
 import {store} from '@/store';
 import ProcessingOutline from './processing-outline';
+import {ProcessingInputsLocked} from './processing-run-controls';
 import type {ProcessingSection} from './processing-sections';
 import StageSection from './stage-section';
 import {sectionAtTop, useSectionList} from './section-list';
@@ -124,4 +125,25 @@ test('a section with folded starts folded, and its settings mount only when it i
         <StageSection section={section} playback={false} expanded={expanded} onExpandedChange={() => {}}>{section.content}</StageSection>);
     assert.match(body(sections[1], true), /<p data-content="outputs">/);
     assert.match(body(sections[0], false), /hidden=""><p data-content="tracking">/);
+});
+
+test('the lock of the processing inputs disables each switch and makes the section settings inert (ADR-M90X)', () => {
+    const sections: ProcessingSection[] = [...POSTHOC,
+        {id: 'blender', number: null, title: 'Blender', stage: null, summary: null, content: null},
+        {id: 'exports', number: null, title: 'Exports', stage: null, summary: null, content: null}];
+    const section: ProcessingSection = {id: 'triangulation', number: 2, title: 'Triangulation', stage: 'triangulation', summary: null,
+        content: <p data-content="triangulation"/>};
+    const render = (locked: boolean) => renderToStaticMarkup(<Provider store={store}><ProcessingInputsLocked.Provider value={locked}>
+        <ProcessingOutline sections={sections} active={null} playback states={null} onPick={() => {}}/>
+        <StageSection section={section} playback expanded onExpandedChange={() => {}}>{section.content}</StageSection>
+    </ProcessingInputsLocked.Provider></Provider>);
+    const switches = (html: string) => html.match(/<(input type="checkbox"|button[^>]*role="switch")[^>]*>/g) ?? [];
+    const locked = render(true);
+    assert.equal(switches(locked).length, 5, locked);
+    assert.ok(switches(locked).every(item => /disabled=""/.test(item)), locked);
+    assert.match(locked, /class="settings-section-body locked" inert=""><p data-content="triangulation">/);
+    // Free, the stage switches follow the store alone and the settings take input.
+    const free = render(false);
+    assert.ok(switches(free).some(item => !/disabled=""/.test(item)), free);
+    assert.match(free, /class="settings-section-body"><p data-content="triangulation">/);
 });

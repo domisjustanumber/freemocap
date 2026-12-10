@@ -4,6 +4,7 @@ import {useMocap} from "@/hooks/useMocap";
 import {useBlender} from "@/hooks/useBlender";
 import {useAppSelector} from "@/store/hooks";
 import {selectStageChoice, selectStageRows, selectStageSelection} from '@/store/slices/processing-stages';
+import {selectRecordingHeld} from '@/store/slices/pipelines';
 import {PROCESSING_STAGES, type ResumeStage} from '@/services/recording/posthoc-processing';
 import {useSavedStageInventory} from '@/hooks/useSavedStageInventory';
 import {useProcessingPlan} from '@/hooks/useProcessingPlan';
@@ -14,7 +15,7 @@ import {type DraftStage, type NodeId, stageGraph, type StageGraph} from '@/compo
 import ProcessingPipelineSelect from './processing-pipeline-select';
 import ProcessingOutline from './processing-outline';
 import {useSectionList} from './section-list';
-import {SaveResultsSelect, StageInventoryStatus, StartFromSelect} from './processing-run-controls';
+import {ProcessingInputsLocked, RECORDING_IN_USE_TEXT, SaveResultsSelect, StageInventoryStatus, StartFromSelect} from './processing-run-controls';
 import {type SectionId, useProcessingSections} from './processing-sections';
 import './mocap-processing.css';
 
@@ -56,6 +57,9 @@ const MocapSetupModal: React.FC<MocapSetupModalProps> = ({onClose, mode = "playb
                 .map(pipeline => ({cameraId: pipeline.cameraId!, fraction: pipeline.progress === null ? null : pipeline.progress / 100, detail: pipeline.detail}))}
         : null, [launched, pipelines]);
     const active = run !== null && ['queued', 'running'].includes(run.status);
+    // The server's latest task snapshot lists a run that uses the take: its inputs stay locked until a snapshot does not.
+    const held = useAppSelector(selectRecordingHeld(playback ? mocapRecordingPath : null));
+    const locked = active || held;
     const planState = useProcessingPlan(graphView && !launchedTaskId ? mocapRecordingPath : null, processSelection);
 
     const graph = useMemo((): StageGraph | {error: string} => {
@@ -88,12 +92,13 @@ const MocapSetupModal: React.FC<MocapSetupModalProps> = ({onClose, mode = "playb
     }, [mocapRecordingPath, validateDirectory]);
 
     const processBlockedReason = useMemo((): string | null => {
+        if (held) return RECORDING_IN_USE_TEXT;
         if (canProcessMocapRecording) return stageSelection ? null : 'Select a stage to process';
         if (isRecording) return "Stop recording before processing";
         if (isLoading) return "Processing already in progress";
         if (!mocapRecordingPath) return "Select a recording folder to process";
         return null;
-    }, [canProcessMocapRecording, isRecording, isLoading, mocapRecordingPath, stageSelection]);
+    }, [held, canProcessMocapRecording, isRecording, isLoading, mocapRecordingPath, stageSelection]);
 
     const list = useSectionList(sections, playback);
     const pick = (id: SectionId): void => {
@@ -111,7 +116,7 @@ const MocapSetupModal: React.FC<MocapSetupModalProps> = ({onClose, mode = "playb
     const done = 'nodes' in graph ? graph.nodes.filter(node => node.state === 'complete').length : 0;
     const steps = 'nodes' in graph ? graph.nodes.filter(node => !['not run', 'off', 'skipped', 'reused'].includes(node.state)).length : 0;
 
-    return <>
+    return <ProcessingInputsLocked.Provider value={locked}>
         <div className="pos-fixed inset-0 bg-surface-overlay z-10" onClick={onClose}/>
         <div role="dialog" aria-label="Mocap processing" aria-modal="true" className="mocap-processing pos-fixed flex flex-col"
             onKeyDown={event => {if (event.key === 'Escape' && !focus) onClose?.();}}>
@@ -129,9 +134,10 @@ const MocapSetupModal: React.FC<MocapSetupModalProps> = ({onClose, mode = "playb
                 {playback && <span className={`mp-status ${run ? run.status : 'draft'}`}><i/>{run ? `${RUN_STATUS[run.status]} · ${done} of ${steps} done` : 'Draft'}</span>}
                 {run && !active && <button type="button" className="mp-small-button" onClick={() => setLaunchedTaskId(null)}>New draft</button>}
                 {playback && <><StartFromSelect/><SaveResultsSelect/><ProcessingPipelineSelect/><StageInventoryStatus/></>}
+                {held && <span role="status" className="mp-inventory">{RECORDING_IN_USE_TEXT}</span>}
                 {playback
                     ? <ButtonSm text={active ? 'Processing…' : 'Process Mocap'} textColor="text-white" iconClass="processmocap-icon" buttonType=""
-                        className="primary accent mp-process" disabled={!canProcessMocapRecording || !processSelection || launching || active}
+                        className="primary accent mp-process" disabled={!canProcessMocapRecording || !processSelection || launching || locked}
                         onClick={() => {if (processSelection) void launchProcessing(processSelection);}}
                         tooltip tooltipPosition="pos-bottom" tooltipText={processBlockedReason ?? 'Start mocap processing'}/>
                     : <ButtonSm text="Done" textColor="text-white" buttonType="" className="primary accent mp-process" onClick={onClose}/>}
@@ -140,12 +146,12 @@ const MocapSetupModal: React.FC<MocapSetupModalProps> = ({onClose, mode = "playb
                 <ProcessingOutline sections={sections} active={graphView ? focus?.id ?? null : list.active} playback={playback} states={runStates} onPick={pick}/>
                 <main className="mp-main">
                     {graphView
-                        ? <ProcessingGraphView graph={graph} sections={sections} notice={notice} locked={active} focus={focus} onFocus={setFocus}/>
+                        ? <ProcessingGraphView graph={graph} sections={sections} notice={notice} locked={locked} focus={focus} onFocus={setFocus}/>
                         : list.view}
                 </main>
             </div>
         </div>
-    </>;
+    </ProcessingInputsLocked.Provider>;
 };
 
 export default MocapSetupModal;

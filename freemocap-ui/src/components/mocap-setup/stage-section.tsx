@@ -1,5 +1,5 @@
-import {type ReactNode, useId} from 'react';
-import {BlenderToggle, ExportsToggle, StageToggle} from './processing-run-controls';
+import {type ReactNode, useContext, useId} from 'react';
+import {BlenderToggle, ExportsToggle, ProcessingInputsLocked, StageToggle} from './processing-run-controls';
 import type {ProcessingSection} from './processing-sections';
 
 /**
@@ -10,6 +10,7 @@ export default function StageSection<Id extends string>({section, playback, expa
     section: ProcessingSection<Id>; playback: boolean; expanded: boolean; onExpandedChange: (expanded: boolean) => void; children: ReactNode;
 }) {
     const bodyId = useId();
+    const locked = useContext(ProcessingInputsLocked);
     return <section className="settings-section mp-section" aria-label={section.title}>
         <div className="settings-section-header mp-section-header">
             {section.toggle !== undefined ? section.toggle : playback && section.stage && <StageToggle stage={section.stage} title={section.title}/>}
@@ -23,7 +24,7 @@ export default function StageSection<Id extends string>({section, playback, expa
             {section.id === 'blender' && <BlenderToggle/>}
             {section.id === 'exports' && <ExportsToggle/>}
         </div>
-        {section.content !== null && <div id={bodyId} className="settings-section-body" hidden={!expanded}>
+        {section.content !== null && <div id={bodyId} className={`settings-section-body${locked ? ' locked' : ''}`} hidden={!expanded} inert={locked}>
             {(expanded || !section.folded) && children}
         </div>}
     </section>;

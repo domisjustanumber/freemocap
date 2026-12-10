@@ -1,5 +1,6 @@
 // Run-wide and per-stage controls of the Mocap processing window, shared by its outline, list and graph.
 // Every control reads and writes the processing-stages store, which the processing request is built from.
+import {createContext, useContext} from 'react';
 import {useAppDispatch, useAppSelector} from '@/store/hooks';
 import SettingSelectInput from '@/components/common/settings-layout/setting-select-input';
 import SettingToggleSwitch from '@/components/common/settings-layout/setting-toggle-switch';
@@ -11,13 +12,20 @@ import {exportAfterProcessingUpdated} from '@/store/slices/mocap';
 import {useBlender} from '@/hooks/useBlender';
 import {PROCESSING_STAGES, type ResumeStage} from '@/services/recording/posthoc-processing';
 
+/** Whether the processing inputs are locked: the server reports that a run uses the take (ADR-M90X). */
+export const ProcessingInputsLocked = createContext(false);
+
+/** The line that tells why the processing inputs are locked. */
+export const RECORDING_IN_USE_TEXT = 'The recording is in use by a run. Its processing settings unlock when the run ends.';
+
 /** The saved run and camera group that later stages read from. */
 export function StartFromSelect() {
     const dispatch = useAppDispatch();
     const choices = useAppSelector(selectStageChoices);
     const selected = useAppSelector(state => state.processingStages.choiceKey);
+    const locked = useContext(ProcessingInputsLocked);
     return <label className="mp-field">Start from
-        <SettingSelectInput label="Starting data" value={selected} disabled={!choices.length}
+        <SettingSelectInput label="Starting data" value={selected} disabled={locked || !choices.length}
             options={choices.length ? choices.map(item => ({value: choiceKey(item), label: `Run ${item.run_id}${item.run_id === 0 ? ' · default' : ''} · ${item.sensor_group}`}))
                 : [{value: '', label: 'New recording · Run 0'}]}
             onChange={value => dispatch(choiceSelected(value))}/>
@@ -30,8 +38,9 @@ export function SaveResultsSelect() {
     const choices = useAppSelector(selectStageChoices);
     const choice = useAppSelector(selectStageChoice);
     const saveMode = useAppSelector(state => state.processingStages.saveMode);
+    const locked = useContext(ProcessingInputsLocked);
     return <label className="mp-field">Save results
-        <SettingSelectInput label="Save results" value={saveMode} disabled={!choices.length}
+        <SettingSelectInput label="Save results" value={saveMode} disabled={locked || !choices.length}
             options={[{value: 'overwrite', label: `Overwrite Run ${choice?.run_id ?? 0}`}, {value: 'new_run', label: 'Save as a new run'}]}
             onChange={value => dispatch(saveModeSelected(value as RunSaveMode))}/>
     </label>;
@@ -59,7 +68,8 @@ export function StageToggle({stage, title}: {stage: ResumeStage; title: string})
     const rows = useAppSelector(selectStageRows);
     const index = stageRowIndex(stage);
     const row = rows[index];
-    return <input type="checkbox" className="mp-stage-toggle" aria-label={title} checked={row.runs} disabled={!row.canSelect}
+    const locked = useContext(ProcessingInputsLocked);
+    return <input type="checkbox" className="mp-stage-toggle" aria-label={title} checked={row.runs} disabled={locked || !row.canSelect}
         onChange={event => dispatch(stageToggled({index, checked: event.target.checked}))}/>;
 }
 
@@ -74,13 +84,15 @@ export function useStageOutcome(stage: ResumeStage): string {
 
 export function BlenderToggle() {
     const {exportToBlenderEnabled, setExportToBlenderEnabled} = useBlender();
-    return <SettingToggleSwitch label="Export to Blender after processing" isToggled={exportToBlenderEnabled} onToggle={setExportToBlenderEnabled}/>;
+    return <SettingToggleSwitch label="Export to Blender after processing" isToggled={exportToBlenderEnabled} onToggle={setExportToBlenderEnabled}
+        disabled={useContext(ProcessingInputsLocked)}/>;
 }
 
 export function ExportsToggle() {
     const dispatch = useAppDispatch();
     const on = useAppSelector(state => state.mocap.config.exportAfterProcessing);
-    return <SettingToggleSwitch label="Export files after processing" isToggled={on} onToggle={value => dispatch(exportAfterProcessingUpdated(value))}/>;
+    return <SettingToggleSwitch label="Export files after processing" isToggled={on} onToggle={value => dispatch(exportAfterProcessingUpdated(value))}
+        disabled={useContext(ProcessingInputsLocked)}/>;
 }
 
 /** Shown when Blender export is on but no Blender was found; processing then skips the Blender step. */

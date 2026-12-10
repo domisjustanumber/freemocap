@@ -185,16 +185,18 @@ export function CertificationDialog({open, onClose, required = false}: {open: bo
             <div className="pos-fixed inset-0 bg-surface-overlay" style={{zIndex: 1001}} onClick={closeReport}/>
             <Centred zIndex={1002}>
             <div className="settings-modal bg-primary border-1 border-black elevated-sharp p-1 flex flex-col br-2" role="dialog"
-                 aria-label={CERTIFICATION_TEXT.viewReports} style={{...UNTRANSFORMED, width: 800, maxHeight: '90vh'}}>
-                <div className="flex flex-col p-2 gap-2 bg-middark br-1">
+                 aria-label={CERTIFICATION_TEXT.viewReports} style={{...UNTRANSFORMED, width: 800, maxHeight: '90vh', overflowY: 'hidden'}}>
+                {/* Only the report body scrolls, between the header and the footer: a sticky footer in the padded box let
+                    the scrolled report show in the padding under it. */}
+                <div className="flex flex-col p-2 gap-2 bg-middark br-1" style={{minHeight: 0}}>
                     <div className="flex justify-content-space-between items-center">
                         <p className="text sm text-gray">{shown.file.file_name} ({shown.file.size_bytes} bytes)</p>
                         <IconButton icon="close-icon" onClick={closeReport}/>
                     </div>
                     {/* The exact file the server returned, read as Markdown; never rebuilt here. */}
-                    <ReportMarkdown text={shown.file.content}/>
-                    {/* Sticky footer: the answer line (reserved, so nothing jumps), then Close left and the action right. */}
-                    <div className="flex flex-col gap-1 bg-middark pt-1" style={{position: 'sticky', bottom: 0}}>
+                    <div style={{minHeight: 0, overflowY: 'auto'}}><ReportMarkdown text={shown.file.content}/></div>
+                    {/* Footer: the answer line (reserved, so nothing jumps), then Close left and the action right. */}
+                    <div className="flex flex-col gap-1 bg-middark pt-1" style={{flexShrink: 0}}>
                         {footer && <div>
                             <p className="text sm text-white"><strong>{CERTIFICATION_TEXT.reports}</strong></p>
                             <p className="text sm text-gray">{footerActionText(footer, pending.length)}</p>

@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {CERTIFICATION_TEXT} from './certification-hand-in';
 import {quickCheckProgressText} from './execution-providers';
-import {planLines, requestStartCheck, requestStartCheckPlan, START_CHECK_PACKAGES, START_CHECK_TEXT, startCheckRowStatus, startResultLines} from './start-check';
+import {planLines, requestStartCheck, requestStartCheckPlan, START_CHECK_PACKAGES, START_CHECK_TEXT, startCheckRowStatus, startResultLines,
+    CAMERA_REASON_TEXT, cameraReasonText} from './start-check';
+import {CAMERA_INFO_CODES} from './report-markdown';
 
 // The quick-check rows say "N checks, about T", T rounded to the nearest 30 s and at least 30 s (ADR-2CC2).
 test('each package\'s plan is one line with its checks, estimate rounded to 30 seconds, downloads and changes', () => {
@@ -65,14 +67,14 @@ test("each package's status cell follows the current run, else how its part of t
         .map(row => [row.kind, row.text]), [['done', 'Done'], ['running', 'Running, 1 of 4']]);
     assert.deepEqual(startCheckRowStatus(packages, undefined, [{package: 'freemocap', result: 'record-only'},
         {package: 'skellytracker', result: 'fail', reason: 'dml@x-0'}]).map(row => [row.kind, row.text]),
-    [['passed', 'Passed'], ['failed', 'Failed: dml@x-0']]);
+    [['passed', 'Pass'], ['failed', 'Fail: dml@x-0']]);
     assert.deepEqual(startCheckRowStatus(packages, undefined, [{package: 'freemocap', result: 'not-run', reason: 'no-check'},
         {package: 'skellytracker', result: 'not-run', reason: 'cancelled'}]).map(row => row.text), ['Nothing to check', 'Cancelled']);
     assert.deepEqual(startCheckRowStatus(packages, undefined, [{package: 'freemocap', result: 'not-run', reason: 'over-budget'},
         {package: 'skellytracker', result: 'not-run', reason: 'models-missing'}]).map(row => row.text),
     ['Not run: it did not fit in the time the quick check allows', 'Not run: a model file it needs is not on this system']);
     assert.deepEqual(startCheckRowStatus(packages, undefined, [{package: 'freemocap', result: 'fail', reason: 'posthoc-session'}])
-        .map(row => row.text), ['Failed: a post-hoc processing session did not start and run on this system', 'Waiting']);
+        .map(row => row.text), ['Fail: a post-hoc processing session did not start and run on this system', 'Waiting']);
     assert.deepEqual(startCheckRowStatus(packages, undefined, [{package: 'freemocap', result: 'pass'}, {result: 'crashed', reason: 'exit-code-3'}])
         .map(row => row.kind), ['passed', 'failed']);
     // An EP pair's quick check (a run with items) is not the start check: the rows keep the last start check's results.
@@ -88,7 +90,27 @@ test('skellycam runs first: its row runs before the others wait, and a failed ro
     assert.deepEqual(startCheckRowStatus(START_CHECK_PACKAGES, undefined, [
         {package: 'skellycam', result: 'fail', reason: 'cam.media-foundation.046d-085c.0:rate'},
         {package: 'freemocap', result: 'pass'}, {package: 'skellytracker', result: 'pass'}]).map(row => row.text),
-    ['Failed: cam.media-foundation.046d-085c.0:rate', 'Passed', 'Passed']);
+    ['Fail: cam.media-foundation.046d-085c.0:rate', 'Pass', 'Pass']);
+});
+
+// skellycam's row shows its cameras as the server sends them: "Pass", a yellow "Warning: <camera> — <text>" or a red
+// "Fail: <camera> — <text>", "; " between cameras; with no `camera_outcome` the result as before (owner, Q306, Q311 to
+// Q318; ADR-3BJ7). The codes that are notes for the FreeMoCap team have no text.
+test('skellycam shows Pass, Warning or Fail with each camera that is not usable and its reason text', () => {
+    const cameras = [{name: 'Logitech C922', reason: 'no-mjpg-mode'}, {name: 'Razer Kiyo Pro', reason: 'camera-in-use'}, {name: 'USB Camera'}];
+    const show = (camera_outcome?: string, list = cameras) => startCheckRowStatus(['skellycam'], undefined,
+        [{package: 'skellycam', result: 'fail', reason: 'cam.0:rate', camera_outcome, cameras: list}]).map(row => [row.kind, row.text]);
+    assert.deepEqual(show('warning'), [['warning', 'Warning: Logitech C922 — does not send MJPG video at 30 fps or more; '
+        + 'Razer Kiyo Pro — another program is using the camera; USB Camera — did not pass a check']]);
+    assert.deepEqual(show('fail', cameras.slice(0, 1)), [['failed', 'Fail: Logitech C922 — does not send MJPG video at 30 fps or more']]);
+    assert.deepEqual(show('pass', []), [['passed', 'Pass']], 'only notes for the FreeMoCap team failed');
+    assert.deepEqual(show(undefined, []), [['failed', 'Fail: cam.0:rate']], 'no camera outcome: the result as before');
+    assert.equal(cameraReasonText('ValueError'), 'did not pass a check', 'an exception class or a new code is a check that did not pass');
+    assert.equal(cameraReasonText('fat-disk'), 'the recording folder is on a FAT disk that cannot store files over 2 GB');
+    assert.equal(cameraReasonText('no-frame'), 'no frames from the camera');
+    assert.equal(CAMERA_INFO_CODES.size, 8);
+    for (const code of CAMERA_INFO_CODES) assert.equal(CAMERA_REASON_TEXT[code], undefined, code);
+    assert.ok(Object.values(CAMERA_REASON_TEXT).every(text => text && text === text.trim() && !/[.]$/.test(text)));
 });
 
 test('a running full benchmark is named as such in its progress and the record line; the quick wording stays', () => {

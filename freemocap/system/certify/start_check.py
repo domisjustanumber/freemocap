@@ -114,9 +114,55 @@ def _write_record(entry: dict) -> None:
     temporary.replace(path)
 
 
+# Owner, Q314: reason codes that are notes for the FreeMoCap team only. A camera whose only non-pass checks carry them
+# shows to the user as a pass; the report file keeps them. `focus-not-settable` is not here: the report cannot tell if
+# the camera has auto focus (the focus step stops before it reads that), so it stays a reason.
+INFO_CODES = frozenset({"not-built", "same-model", "no-native-jpeg", "no-sequence", "no-quick-sync", "no-auto-focus",
+                        "auto-off-as-found", "focus-before-unknown"})
+
+
+def camera_presentation(report: dict) -> tuple:
+    """How the dialog shows skellycam's cameras (owner, Q312, Q313, Q316, Q318; ADR-3BJ7): `(outcome, cameras)`, or
+    `()` when the row shows its result as before. A camera is not usable when its summary item is `fail` or `partial`
+    with a reason that is not in `INFO_CODES` (its first failed check, else its first not-run check with a reason), or
+    `skipped` because it is busy (`camera-in-use`). A `pass` or reviewed camera, or one with only `INFO_CODES`, passed.
+    The outcome is `fail` when no camera passed and a camera that is not usable has a failed check, else `warning`;
+    `pass` when no camera is unusable and only checks with `INFO_CODES` failed. A failed check of no unusable camera
+    keeps the result as before. The report keeps every `fail`."""
+    from freemocap.certification import module_result
+    from freemocap.core.streaming.message_model import StartCheckCamera
+    result = module_result(report)[0]
+    cameras = [item for item in report.get("summary") or () if isinstance(item, dict) and item.get("group") == "camera"]
+    checks = [check for check in report.get("checks") or () if isinstance(check, dict)]
+    if not cameras or result not in ("pass", "fail"):
+        return ()
+
+    def problem(item: dict) -> tuple | None:  # (reason, failed) of a camera that is not usable
+        if item.get("result") == "skipped":
+            return ("camera-in-use", False) if item.get("reason") == "busy" else None
+        if item.get("result") not in ("fail", "partial"):
+            return None
+        own = [check for check in checks if check.get("module") == item.get("name") and check.get("reason") not in INFO_CODES]
+        row = next((check for check in own if check.get("result") == "fail"), None) or next(
+            (check for check in own if check.get("result") == "not-run" and check.get("reason")), None)
+        return (row.get("reason"), row.get("result") == "fail") if row else None
+
+    problems = {str(item.get("name")): problem(item) for item in cameras}
+    unusable = {name: found for name, found in problems.items() if found is not None}
+    if any(check.get("result") == "fail" and check.get("reason") not in INFO_CODES and check.get("module") not in unusable
+           for check in checks):
+        return ()
+    if not unusable:
+        return ("pass", ()) if result == "fail" else ()
+    passed = len(unusable) < len(problems)
+    outcome = "fail" if not passed and any(failed for _, failed in unusable.values()) else "warning"
+    return outcome, tuple(StartCheckCamera(name, reason) for name, (reason, _) in unusable.items())
+
+
 def run_start_check(progress, cancel, *, ui_remote: bool | None, blender_exe_path: str | None = None, own_certify=None,
                     certify=None, camera_certify=None) -> tuple:
-    """Each package's quick check in turn; `("start", ((package, result, reason), ...))`. A module that raises is
+    """Each package's quick check in turn; `("start", ((package, result, reason), ...))`, and skellycam's row also has
+    `((), outcome, cameras)` when the dialog shows its cameras (`camera_presentation`). A module that raises is
     `error` with the exception class name; after a cancel the next module is `not-run` with `cancelled`. Each gets the
     shared test media folder; the quick level downloads and writes nothing in it, and skellytracker reads its own frames
     file when the folder does not hold it (format 2.8). skellycam's test takes go to `<base data folder>/certify`."""
@@ -130,7 +176,8 @@ def run_start_check(progress, cancel, *, ui_remote: bool | None, blender_exe_pat
             from skellycam import certify as camera_certify
         report = camera_certify("quick", progress, cancel, test_media_dir=media, recording_folder=str(certify_folder()))
         keep_report(report)
-        results.append(("skellycam", *module_result(report)))
+        shown = camera_presentation(report)
+        results.append(("skellycam", *module_result(report), *(((), *shown) if shown else ())))
     except Exception as error:  # noqa: BLE001 - the class name only: an error text can hold a path
         logger.exception("skellycam's quick check raised")
         results.append(("skellycam", "error", type(error).__name__))
@@ -184,7 +231,8 @@ def full_result(report: dict) -> tuple[str, str | None, tuple[str, ...]]:
 def run_full_check(progress, cancel, *, remove_data: bool, blender_exe_path: str | None = None, own_certify=None,
                    certify=None, camera_certify=None) -> tuple:
     """Each package's level full in the run order (fifth grilling): skellycam, skellytracker, then freemocap;
-    `("full", ((package, result, reason, reported_only), ...))` (`full_result`). Each gets the shared test media folder and nothing that
+    `("full", ((package, result, reason, reported_only), ...))` (`full_result`), and skellycam's row also has
+    `outcome, cameras` when the dialog shows its cameras (`camera_presentation`). Each gets the shared test media folder and nothing that
     overrides its own staging. A package whose full plan has no check does not run; after a cancel each later package is
     `not-run` with `cancelled`. `remove_data`: the person's choice to remove the benchmark data after a successful run;
     freemocap, which runs last, gets it only when every earlier package succeeded (skellytracker downloads and keeps
@@ -221,7 +269,9 @@ def run_full_check(progress, cancel, *, remove_data: bool, blender_exe_path: str
         if package == "freemocap" and certify_plan("full", test_media_dir=media, blender_exe_path=blender_exe_path)["total"] == 0:
             continue
         try:
-            results.append((package, *full_result(run("full", progress, cancel))))
+            report = run("full", progress, cancel)
+            shown = camera_presentation(report) if package == "skellycam" else ()
+            results.append((package, *full_result(report), *shown))
         except Exception as error:  # noqa: BLE001 - the class name only: an error text can hold a path
             logger.exception("%s's full level raised", package)
             results.append((package, "error", type(error).__name__))

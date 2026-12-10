@@ -658,7 +658,8 @@ Origin: [ADR-NG3E](../../decisions/entries/NG3E-user-facing-wording-of-certifica
 [ADR-JDH9](../../freemocap-ui/decisions/entries/JDH9-certification-dialog-layout-and-owner-texts.md),
 [ADR-FG8V](../../decisions/entries/FG8V-busy-rule-and-admission-lock.md) item 6,
 [ADR-YZC3](../../decisions/entries/YZC3-start-check-required-run-and-lock.md) item 7,
-[ADR-7RFY](../../decisions/entries/7RFY-skellycam-checkout-and-its-certify-in-the-start-check.md) item 13.
+[ADR-7RFY](../../decisions/entries/7RFY-skellycam-checkout-and-its-certify-in-the-start-check.md) item 13,
+[ADR-3BJ7](../../decisions/entries/3BJ7-a-failed-camera-is-a-yellow-warning-when-another-camera-passed.md) (item 15).
 
 1. **"System".** The word for the computer is "system" in each text that a user can read: the UI labels, the messages
    that the server sends to the UI and the report file. "Device" is only for a GPU or a camera. A user text never says
@@ -673,14 +674,15 @@ Origin: [ADR-NG3E](../../decisions/entries/NG3E-user-facing-wording-of-certifica
    A refusal or a failed start check changes neither button.
 3. **Reason sentences.** The UI shows a plain sentence for each reason code that it knows (`REASON_TEXT` in
    `freemocap-ui/src/services/server/execution-providers.ts`), not the raw code. A report file keeps the codes and
-   the check names. A failed skellycam row shows the raw check name.
+   the check names. A failed skellycam row shows the raw check name, except for a camera warning (item 15).
 4. **Confirmed sentences.** These sentences are confirmed by the owner. Change them only with the owner:
    - the five pair states and the six quick-check result texts of [Unchecked EP pairs](#unchecked-ep-pairs);
    - the texts of the EP pack panel in `freemocap-ui/src/services/server/ep-packs.ts` and the refusal sentences of the
      provider pack ([EP packs](#ep-packs));
    - `REASON_TEXT.crashed`: "it stopped unexpectedly and will not run again automatically";
    - the row words "Partly done", "Failed" for a crashed check and "Skipped" for a Blender that is not installed;
-   - the texts of the Certification dialog that the owner wrote (item 7).
+   - the texts of the Certification dialog that the owner wrote (item 7);
+   - the words "Pass", "Warning" and "Fail" and the camera reason texts (item 15).
 5. **Button.** The "Certification" button is in the main navigation strip, right after the Streaming and Playback
    tabs (`src/components/certification/CertificationDialog.tsx`, `src/layout/BasePanelLayout.tsx` of `freemocap-ui`).
    It is always visible and never disabled, and its label is fixed. A suffix comes from the current server state:
@@ -733,6 +735,129 @@ Origin: [ADR-NG3E](../../decisions/entries/NG3E-user-facing-wording-of-certifica
     opens and a web browser opens the issue that the send made.
 14. **Hand-in lines.** A hand-in line shows the issue link and the report count, but no date. "Open again" of an
     issue-form hand-in opens the form, not the saved file.
+15. **Pass, Warning and Fail.** The owner wrote this rule (2026-12-10): "no failure = pass (green) / with a failure =
+    fail (red) / new state: warning (yellow). Camera models failing tests should be flagged to the user as a warning
+    rather than a fail most of the time." The UI applies it so
+    ([ADR-3BJ7](../../decisions/entries/3BJ7-a-failed-camera-is-a-yellow-warning-when-another-camera-passed.md)):
+    - The Status column of the check table and of the full benchmark table reads "Pass" in green (`text-success`),
+      "Warning: <reason>" in yellow (`--color-warning-text`) and "Fail" or "Fail: <reason>" in red
+      (`settings-note-error`), for each package (`STATUS_TEXT` and `statusColour` in
+      `freemocap-ui/src/services/server/start-check.ts`). The other states keep their texts.
+    - A camera of skellycam is not usable when its summary item is `fail` or `partial` and it has a reason that is not a
+      note for the FreeMoCap team, or when its item is `skipped` because it is busy (reason `camera-in-use`). Its reason
+      is the code of its first failed check, else of its first `not-run` check with a reason. A camera with a `pass`
+      item, a camera skipped because it is reviewed, and a camera whose only reasons are notes for the team count as
+      passed.
+    - The notes for the FreeMoCap team are `not-built`, `same-model`, `no-native-jpeg`, `no-sequence`, `no-quick-sync`,
+      `no-auto-focus`, `auto-off-as-found` and `focus-before-unknown` (`INFO_CODES` in
+      `freemocap/system/certify/start_check.py`, `CAMERA_INFO_CODES` in
+      `freemocap-ui/src/services/server/report-markdown.ts`). The UI never shows them. The report file keeps them.
+    - skellycam shows "Warning" with each camera that is not usable when another camera passed, or when no camera that is
+      not usable has a failed check. It shows "Fail" with each camera that is not usable when no camera passed and one of
+      them has a failed check. It shows "Pass" when every camera is usable and only checks with notes for the team
+      failed. When a check of no unusable camera failed, or the system has no camera, skellycam shows its result as
+      before, with the raw check name.
+    - The server sends this in the skellycam row of `start_results` and `full_results`: `camera_outcome` (`pass`,
+      `warning` or `fail`) and `cameras` (`{name, reason}` of each camera that is not usable;
+      `camera_presentation` in `freemocap/system/certify/start_check.py`). The `result` of the row and the report file
+      keep the `fail` of skellycam. The rule changes no lock, no marker and no button: the result of skellycam never kept
+      the app locked ([Start check](#start-check) item 4).
+    - The status names each camera and the text of its reason code, for example "Warning: Logitech C922 — does not send
+      MJPG video at 30 fps or more". Two or more cameras are separated by "; ". A code with no text, an exception class
+      or no code reads "did not pass a check". The result line of the full benchmark reads "skellycam: " and the same
+      status.
+    - The warning shows only in the Certification dialog. The camera stays usable in FreeMoCap. The camera list shows no
+      flag.
+    - The rule is only for cameras. Other items, for example an EP that is `partial`, keep their texts.
+    - "View report" shows the exact text of the file. It adds only colour to the cells of each `Result` column: `pass`
+      green, `fail` red, the `fail`, `partial` or `skipped (busy)` of a camera that the dialog shows as a warning yellow,
+      and no colour for a check whose reason is a note for the team. The pop-up finds these cameras from the text of the
+      file by the same rule (`warnedCameras` in `freemocap-ui/src/services/server/report-markdown.ts`).
+    - These rules are not built: "a camera fail is a fail when the system was never seen before"; `no-mjpg-mode` only
+      when the camera also has no raw mode at 1280 × 720 and 30 fps or more (the report of skellycam holds no raw
+      modes); `focus-not-settable` as a note when the camera has no auto focus (the report cannot tell).
+    - The camera reason texts (`CAMERA_REASON_TEXT`; one text for each reason code of skellycam that a person sees):
+
+    | Code | Text |
+    |---|---|
+    | `timed-out` | its check took longer than the time limit |
+    | `crashed` | its camera process stopped unexpectedly |
+    | `bad-output` | its check gave a result that could not be read |
+    | `hung-at-exit` | its check did not close at the end |
+    | `cancelled` | the check was cancelled |
+    | `no-version` | the SkellyCam version is not known |
+    | `no-commit` | the SkellyCam build is not known |
+    | `modified-tree` | SkellyCam has local changes |
+    | `tree-not-checked` | SkellyCam was not checked for local changes |
+    | `cameras-busy` | another camera window or camera check was open |
+    | `over-budget` | the quick check ran out of time before this camera |
+    | `backend-missing` | the camera system of this computer is missing |
+    | `no-camera` | no camera was found |
+    | `ring-lapped` | frames were lost before they could be compared |
+    | `no-mjpg-mode` | does not send MJPG video at 30 fps or more |
+    | `camera-in-use` | another program is using the camera |
+    | `hung` | stopped responding |
+    | `rate-low` | sends fewer frames per second than it should; try more light |
+    | `rate-high` | sends more frames per second than it should |
+    | `too-dark` | the image was too dark to check |
+    | `too-bright` | the image was too bright to check |
+    | `no-frame` | no frames from the camera |
+    | `readback-differs` | does not keep a setting that was set |
+    | `setting-reverted` | changed a setting back by itself |
+    | `no-image-effect` | a setting did not change the image |
+    | `jpeg-damaged` | sends damaged JPEG frames |
+    | `jpeg-size-differs` | sends frames of the wrong size |
+    | `mode-not-granted` | did not give the video format that was asked for |
+    | `take-not-finished` | the test recording did not finish |
+    | `take-error` | the test recording had an error |
+    | `rows-differ` | the timing data of the test recording does not match its frames |
+    | `missing-rows` | frames are missing from the test recording |
+    | `gaps-unexplained` | the test recording has gaps that cannot be explained |
+    | `group-rate-off` | the frame rate of the test recording is wrong |
+    | `too-few-frames` | the test recording has too few frames |
+    | `frame-not-decodable` | the test recording has frames that cannot be read |
+    | `fat-disk` | the recording folder is on a FAT disk that cannot store files over 2 GB |
+    | `disk-stall` | writing the test recording stalled |
+    | `write-error` | writing the test recording failed |
+    | `clock-base-differs` | its frame times use a different clock |
+    | `clock-unknown` | the clock of its frame times is not known |
+    | `sample-after-arrival` | its frame times are later than the arrival times |
+    | `sample-too-early` | its frame times are too far from the arrival times |
+    | `sequence-unreliable` | its frame numbers do not show the dropped frames |
+    | `has-sequence` | sends frame numbers |
+    | `frame-gaps` | dropped frames during the test recording |
+    | `gate-check-failed` | a required check failed |
+    | `gate-check-not-run` | a required check did not run |
+    | `no-manual-exposure` | has no manual exposure |
+    | `prior-failure` | failed earlier in the check, so it was not opened again |
+    | `prior-check-failed` | an earlier check of this camera did not pass |
+    | `camera-wedged` | stopped responding; unplug it and plug it in again |
+    | `camera-not-restored` | a setting was not put back after the check |
+    | `not-deleted` | the test files could not be deleted |
+    | `no-jpeg` | Intel Quick Sync gave no JPEG |
+    | `frames-late` | Intel Quick Sync encoding was too slow |
+    | `not-found` | was not found when it was opened |
+    | `no-access` | FreeMoCap has no access to the camera |
+    | `no-permission` | FreeMoCap has no camera permission |
+    | `usb-bandwidth` | the USB port does not have enough bandwidth; try another USB port |
+    | `no-mode` | does not have the video mode that was asked for |
+    | `below-floor` | has no mode of 30 fps or more at 640 × 360 or larger |
+    | `open-failed` | could not be opened |
+    | `first-frame-timeout` | sent no image within 5 seconds |
+    | `not-ready` | was not ready within 15 seconds |
+    | `control-failed` | a camera setting could not be changed |
+    | `device-removed` | was unplugged during the check |
+    | `stalled` | stopped sending images |
+    | `previous-process-alive` | an earlier camera process still holds the camera |
+    | `start-method-fork` | the camera process could not start |
+    | `stream-error` | the video stream gave an error |
+    | `format-changed` | the video format changed during the check |
+    | `auto-not-off` | auto focus could not be turned off |
+    | `control-absent` | does not have this control |
+    | `focus-not-settable` | focus cannot be set |
+    | `no-focus-value` | gave no focus value |
+    | `too-little-detail` | the image has too little detail to check focus |
+    | `focus-step-stopped` | the focus check stopped at an earlier camera |
 
 ## Test media
 

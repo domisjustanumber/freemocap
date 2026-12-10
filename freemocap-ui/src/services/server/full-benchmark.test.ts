@@ -38,7 +38,15 @@ test('the progress has one row per EP and GPU with its state, and a count of fin
     assert.deepEqual(['waiting', 'running'].map(state => fullRowStatus({name: 'x', package: 'p', state}).kind), ['waiting', 'running']);
     assert.deepEqual(fullRowStatus({name: 'cpu', package: 'p', state: 'partly-done'}), {kind: 'waiting', text: 'Partly done'});
     assert.deepEqual(['pass', 'fail', 'not-run'].map(result => fullRowStatus({name: 'x', package: 'p', state: 'done', result}).text),
-        ['Passed', 'Failed', 'Not run']);
+        ['Pass', 'Fail', 'Not run']);
+    // skellycam's row after the run: the Pass, Warning or Fail of its cameras (owner, Q317, Q318; ADR-3BJ7).
+    const skellycam = {name: 'skellycam', package: 'skellycam', state: 'done', result: 'fail'};
+    const cameras = {package: 'skellycam', result: 'fail', camera_outcome: 'warning', cameras: [{name: 'Logitech C922', reason: 'rate-low'}]};
+    assert.deepEqual(fullRowStatus(skellycam, cameras), {kind: 'warning',
+        text: 'Warning: Logitech C922 — sends fewer frames per second than it should; try more light'});
+    assert.deepEqual(fullRowStatus(skellycam, {package: 'skellycam', result: 'fail'}), {kind: 'failed', text: 'Fail'});
+    assert.deepEqual(fullResultLines([cameras]), [{text: 'skellycam: Warning: Logitech C922 — sends fewer frames per second than '
+        + 'it should; try more light', failed: false}]);
     assert.equal(fullRowStatus({name: 'x', package: 'p', state: 'done', result: 'not-run', reason: 'cancelled'}).text, 'Cancelled',
         'a check that a cancel stopped');
     assert.equal(fullRowStatus({name: 'blender', package: 'freemocap', state: 'done', result: 'not-run', reason: 'not-installed'}).text,

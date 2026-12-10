@@ -8,11 +8,12 @@ import {QUICK_CHECK_TEXT, quickCheckProgressText, requestQuickCheckCancel} from 
 import {CERTIFICATION_TEXT} from '@/services/server/certification-hand-in';
 import {
     type PackagePlan, planDetail, requestStartCheck, requestStartCheckPlan, START_CHECK_PACKAGES, START_CHECK_TEXT, startCheckRowStatus,
+    statusColour,
 } from '@/services/server/start-check';
 
 /**
  * The start check in the Certification dialog (decisions 14, 17, 27): a table with one row per package (its plan and
- * its status: waiting, running with a moving icon, done, passed, failed, cancelled, not run), the running check's
+ * its status: waiting, running with a moving icon, done, pass in green, warning in yellow, fail in red, cancelled, not run), the running check's
  * progress, the server's refusal of this window's start, "Run quick checks" and "Cancel check". The table's rows and
  * the message lines keep their place whatever the state, so the dialog does not jump. The plan and the refusal belong
  * to one server identity; the rest is the server's current state. While the server reports a quick-level run, the start
@@ -77,8 +78,7 @@ export function StartCheckSection({frozen = false}: {frozen?: boolean}) {
                         <span className="flex flex-row items-center gap-1">
                             {status.kind === 'running' && <span className="icon loader-icon icon-size-20" role="img" aria-label="Running"
                                                                    style={frozen ? PAUSED : undefined}/>}
-                            <span className={status.kind === 'failed' ? 'settings-note-error' : status.kind === 'passed' || status.kind === 'running'
-                                ? 'text-white' : 'text-gray'}>{status.text}</span>
+                            <span {...statusColour(status.kind, status.kind === 'running' ? 'text-white' : 'text-gray')}>{status.text}</span>
                         </span>
                     </td>
                 </tr>;

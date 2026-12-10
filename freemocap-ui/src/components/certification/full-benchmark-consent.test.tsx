@@ -49,7 +49,7 @@ test('after a full benchmark ends its rows stay with how each ended, from the se
         full_rows: [{name: 'cpu', package: 'skellytracker', execution_provider: 'cpu', state: 'done', result: 'pass'}]};
     const store = configureStore({reducer: () => ({connection: {isConnected: false, serverPid: null, certification}})});
     const html = text(renderToStaticMarkup(<Provider store={store}><FullBenchmarkSection/></Provider>));
-    assert.match(html, /CPU Passed skellytracker: cancelled/);
+    assert.match(html, /CPU Pass skellytracker: cancelled/);
     assert.ok(!/Cancel check/.test(html), html);
 });
 
@@ -61,6 +61,6 @@ test('the rows of one pair stay apart: each package\'s rows come under its name'
     const certification = {host: {name: 'h', os: 'o'}, items: [], gpu_held_by: [], pending_reports: [], run};
     const store = configureStore({reducer: () => ({connection: {isConnected: false, serverPid: null, certification}})});
     const html = renderToStaticMarkup(<Provider store={store}><FullBenchmarkSection/></Provider>);
-    assert.match(text(html), /skellytracker CPU Passed freemocap CPU Running /);
+    assert.match(text(html), /skellytracker CPU Pass freemocap CPU Running /);
     assert.equal(html.match(/<th /g)?.length, 2, 'one heading per package');
 });

@@ -2,7 +2,7 @@ import {createHttpClient} from '@freemocap/client/http';
 import type {Certification} from '@freemocap/client';
 import {describeError} from '@/store/slices/thunk-helpers';
 import {type CertificationItem, type CertificationRun, pairLabel, reasonText} from '@/services/server/execution-providers';
-import type {PackagePlan, StartCheckResult} from '@/services/server/start-check';
+import {cameraStatus, type PackagePlan, STATUS_TEXT, type StartCheckResult} from '@/services/server/start-check';
 
 export type FullRunRow = NonNullable<CertificationRun['rows']>[number];
 
@@ -83,14 +83,17 @@ export function fullRowName(row: FullRunRow, items: readonly CertificationItem[]
 }
 
 /** A progress row's status: waiting, running (with the turning icon), partly done (some checks ended, the rest come later
- * in the run, as the CPU's timings after the pairs), or how it ended; a check that a cancel stopped reads "Cancelled", and
- * one not run because its program is not installed (Blender) reads "Skipped" (owner, Q69). */
-export function fullRowStatus(row: FullRunRow): {kind: 'waiting' | 'running' | 'passed' | 'failed' | 'done'; text: string} {
+ * in the run, as the CPU's timings after the pairs), or how it ended: "Pass", "Fail", or for skellycam's row the Pass,
+ * Warning or Fail of its cameras from its package's `result` (owner, Q317; ADR-3BJ7); a check that a cancel stopped reads
+ * "Cancelled", and one not run because its program is not installed (Blender) reads "Skipped" (owner, Q69). */
+export function fullRowStatus(row: FullRunRow, result?: StartCheckResult): {kind: 'waiting' | 'running' | 'passed' | 'warning' | 'failed' | 'done'; text: string} {
     if (row.state === 'running') return {kind: 'running', text: 'Running'};
     if (row.state === 'partly-done') return {kind: 'waiting', text: 'Partly done'};
     if (row.state !== 'done') return {kind: 'waiting', text: 'Waiting'};
-    if (row.result === 'pass') return {kind: 'passed', text: 'Passed'};
-    if (row.result === 'fail') return {kind: 'failed', text: 'Failed'};
+    const cameras = result && cameraStatus(result);
+    if (cameras) return cameras as {kind: 'passed' | 'warning' | 'failed'; text: string};
+    if (row.result === 'pass') return {kind: 'passed', text: STATUS_TEXT.pass};
+    if (row.result === 'fail') return {kind: 'failed', text: STATUS_TEXT.fail};
     return {kind: 'done', text: row.result !== 'not-run' ? 'Done' : row.reason === 'cancelled' ? 'Cancelled'
         : row.reason === 'not-installed' ? 'Skipped' : 'Not run'};
 }
@@ -115,7 +118,10 @@ export function reportedOnlyText(names: readonly string[], items: readonly Certi
  * only follow their package's line. */
 export function fullResultLines(results: readonly StartCheckResult[], items: readonly CertificationItem[] = [],
     rows: readonly FullRunRow[] = []): {text: string; failed: boolean}[] {
-    return results.flatMap(({package: name, result, reason, reported_only: reported}) => {
+    return results.flatMap(row => {
+        const {package: name, result, reason, reported_only: reported} = row;
+        const cameras = cameraStatus(row);  // skellycam's cameras (owner, Q317, Q318)
+        if (cameras) return [{text: `${name}: ${cameras.text}`, failed: cameras.kind === 'failed'}];
         const why = checkText(reason ?? result, items, rows);
         const ended = result === 'crashed' || reason === 'crashed' ? 'stopped unexpectedly'
             : result === 'pass' || result === 'record-only' ? 'finished'

@@ -509,3 +509,17 @@ def test_the_full_plan_and_run_of_skellycam_get_the_same_opencv_checks_request(m
     start_check.run_full_check(lambda message: None, threading.Event(), remove_data=False, camera_certify=camera,
                               certify=tracker_passes, own_certify=own_stand_in)
     assert run_calls == [("full", requested)]
+
+
+def test_the_skellycam_row_of_a_full_run_carries_how_the_dialog_shows_its_cameras(monkeypatch, tmp_path):
+    """The full benchmark table shows skellycam's cameras as the start check does (owner, Q317; ADR-3BJ7)."""
+    import threading
+    from freemocap.core.streaming.message_model import StartCheckCamera
+    from freemocap.system.certify import start_check
+    from freemocap.tests.test_start_check import camera_warned
+    monkeypatch.setenv("FREEMOCAP_TEST_MEDIA_DIR", str(tmp_path))
+    monkeypatch.setenv("FREEMOCAP_BASE_FOLDER", str(tmp_path))
+    monkeypatch.setattr(certification, "certify_plan", lambda level, **options: {"total": 0})  # no freemocap part
+    _, rows = start_check.run_full_check(lambda message: None, threading.Event(), remove_data=False,
+                                         camera_certify=camera_warned, certify=tracker_passes, own_certify=own_stand_in)
+    assert rows[0] == ("skellycam", "fail", "cam.0:rate", (), "warning", (StartCheckCamera("Logitech C922", "no-mjpg-mode"),))

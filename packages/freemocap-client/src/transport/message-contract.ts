@@ -280,6 +280,15 @@ export const FramerateMessageSchema = z.object({
 
 // EP certification state (F15). A null value is left out of the CBOR map, so nullable fields are optional here.
 // `kind`, `state`, `result` and the codes are open strings: the server adds values without a client change.
+const StartCheckResultSchema = z.object({
+  package: z.string().optional(),
+  result: z.string(),
+  reason: z.string().optional(),
+  reported_only: z.array(z.string()).optional(),
+  camera_outcome: z.string().optional(),
+  cameras: z.array(z.object({name: z.string(), reason: z.string().optional()})).optional(),
+});
+
 const CertificationPairSchema = z.object({
   execution_provider: z.string(),
   device_key: z.string().optional(),
@@ -332,20 +341,12 @@ export const CertificationSchema = z.object({
   }).optional(),
   // The start check (F15 step 4): needed now, and how each package's part of the last one ended.
   start_required: z.boolean().optional(),
-  start_results: z.array(z.object({
-    package: z.string().optional(),
-    result: z.string(),
-    reason: z.string().optional(),
-    reported_only: z.array(z.string()).optional(),
-  })).optional(),
+  // `camera_outcome` (pass, warning or fail) and `cameras`: how the dialog shows skellycam's cameras, with each camera
+  // that is not usable and its reason code; `result` stays the report's.
+  start_results: z.array(StartCheckResultSchema).optional(),
   // How each package's part of the last full benchmark ended, with the shape of `start_results`; `reported_only` names
   // the failed checks that do not change the result (JPEG checks and timings).
-  full_results: z.array(z.object({
-    package: z.string().optional(),
-    result: z.string(),
-    reason: z.string().optional(),
-    reported_only: z.array(z.string()).optional(),
-  })).optional(),
+  full_results: z.array(StartCheckResultSchema).optional(),
   // The last full benchmark's rows as it ended (each done), until the next one starts.
   full_rows: z.array(CertificationRunRowSchema).optional(),
   gpu_held_by: z.array(z.object({ kind: z.string(), id: z.string() })),

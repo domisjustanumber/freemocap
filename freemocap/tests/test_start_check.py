@@ -525,6 +525,80 @@ def test_skellycam_that_raises_is_an_error_row_and_the_other_packages_still_run(
     assert "crashed" not in json.loads(start_check.record_path().read_text(encoding="utf-8")), "it writes no marker"
 
 
+C922, KIYO, USB = "Logitech C922", "Razer Kiyo Pro", "USB Camera"
+
+
+def _camera_report(*cameras, other_fail=False):
+    """A skellycam quick report with a summary item for each `(name, result, reason)` camera, and a check row with that
+    reason: a `fail` row for a failed camera (a `fail` row with an info code also for a passed one), else `not-run`."""
+    checks = [{"name": "detect", "result": "pass", "reason": None}]
+    for index, (name, result, reason) in enumerate(cameras):
+        if reason is not None and result != "skipped":
+            failed = result == "fail" or reason == "no-native-jpeg"
+            checks.append({"name": f"cam.{index}:rate", "result": "fail" if failed else "not-run", "reason": reason, "module": name})
+    if other_fail:
+        checks.append({"name": "group:take:finished", "result": "fail", "reason": "take-error"})
+    return {"checks": checks, "evidence": {"reasons": []},
+            "summary": [{"group": "camera", "name": name, "device": "046d:085c", "result": result,
+                         **({"reason": reason} if result == "skipped" else {})} for name, result, reason in cameras]}
+
+
+@pytest.mark.parametrize(("cameras", "other_fail", "expected"), [
+    ([(C922, "fail", "no-mjpg-mode"), (KIYO, "pass", None)], False, ("warning", ((C922, "no-mjpg-mode"),))),
+    ([(C922, "partial", "camera-in-use"), (KIYO, "pass", None)], False, ("warning", ((C922, "camera-in-use"),))),  # Q313
+    ([(C922, "fail", "no-mjpg-mode"), (KIYO, "fail", "rate-low")], False,  # Q312, Q318: no camera passed
+     ("fail", ((C922, "no-mjpg-mode"), (KIYO, "rate-low")))),
+    ([(C922, "fail", "no-mjpg-mode"), (KIYO, "skipped", "busy")], False,  # a busy camera did not pass
+     ("fail", ((C922, "no-mjpg-mode"), (KIYO, "camera-in-use")))),
+    ([(C922, "fail", "no-mjpg-mode"), (KIYO, "skipped", "reviewed")], False, ("warning", ((C922, "no-mjpg-mode"),))),
+    ([(C922, "partial", "prior-check-failed"), (KIYO, "skipped", "busy")], False,  # Q316: no failed check
+     ("warning", ((C922, "prior-check-failed"), (KIYO, "camera-in-use")))),
+    ([(C922, "partial", "no-native-jpeg"), (KIYO, "pass", None)], False, ("pass", ())),  # Q314: a note for the team only
+    ([(C922, "partial", "no-native-jpeg"), (KIYO, "fail", "rate-low")], False,  # the noted camera counts as passed
+     ("warning", ((KIYO, "rate-low"),))),
+    ([(C922, "fail", "no-mjpg-mode"), (KIYO, "pass", None)], True, ()),  # a failed check of no camera keeps the result
+    ([(KIYO, "pass", None)], False, ()),
+    ([], False, ()),  # no camera: as before
+])
+def test_the_dialog_shows_each_camera_that_is_not_usable_as_a_warning_or_a_fail(cameras, other_fail, expected):
+    """A failed, partial or busy camera is a warning when another camera passed or no camera has a failed check, and a
+    fail when no camera passed; a camera with only codes that are notes for the team passed; a failed check of no
+    camera keeps the result (owner, Q312 to Q316, Q318; ADR-3BJ7)."""
+    from freemocap.core.streaming.message_model import StartCheckCamera
+    shown = start_check.camera_presentation(_camera_report(*cameras, other_fail=other_fail))
+    assert shown == ((expected[0], tuple(StartCheckCamera(*camera) for camera in expected[1])) if expected else ())
+
+
+def test_the_codes_that_are_notes_for_the_team_are_the_same_in_the_ui():
+    """The report pop-up reads the same codes (`CAMERA_INFO_CODES` of `report-markdown.ts`; owner, Q314)."""
+    from pathlib import Path
+    text = (Path(__file__).parents[2] / "freemocap-ui/src/services/server/report-markdown.ts").read_text(encoding="utf-8")
+    listed = re.search(r"CAMERA_INFO_CODES: ReadonlySet<string> = new Set\(\[([^\]]*)\]", text).group(1)
+    assert set(re.findall(r"'([a-z-]+)'", listed)) == start_check.INFO_CODES
+
+
+def camera_warned(level, progress, cancel, **options):
+    """skellycam's report with one passed and one failed camera (module level, for the spawn child)."""
+    return _camera_report((C922, "fail", "no-mjpg-mode"), (KIYO, "pass", None))
+
+
+def test_the_skellycam_row_carries_how_the_dialog_shows_its_cameras_and_keeps_its_result(base):
+    from freemocap.core.streaming.message_model import StartCheckCamera
+    cameras = (StartCheckCamera(C922, "no-mjpg-mode"),)
+    assert start_check.run_start_check(lambda message: None, multiprocessing.Event(), ui_remote=False, own_certify=own_pass,
+                                       certify=tracker_quick, camera_certify=camera_warned)[1][0] == (
+        "skellycam", "fail", "cam.0:rate", (), "warning", cameras)
+    manager = _manager(own_pass)
+    manager.camera_certify = camera_warned
+    try:
+        _run_to_end(manager)
+        assert (manager.start_results[0].camera_outcome, manager.start_results[0].cameras) == ("warning", cameras)
+        assert manager.start_results[0].result == "fail", "the report's result stays; only the dialog shows a warning"
+        assert not manager.snapshot(()).start_required
+    finally:
+        manager.shutdown()
+
+
 def test_a_test_with_no_camera_stand_in_reaches_no_camera(base):
     """The autouse guard of conftest.py: in this process and in a job's spawn child, skellycam's real certify is never
     called (ADR-7RFY)."""

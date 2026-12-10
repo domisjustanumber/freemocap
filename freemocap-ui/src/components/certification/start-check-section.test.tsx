@@ -1,6 +1,7 @@
 // Bundled by tools/test-sdk-integration.mjs, then node --test.
 // The start button reads "Run quick checks", teal. While the server reports a quick-level run it reads "Running..." and
 // is disabled and grey (the secondary style); with no run it comes back, teal and enabled (ADR-2CC2).
+// The Status column reads Pass in green, Warning in yellow and Fail in red (ADR-3BJ7).
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {renderToStaticMarkup} from 'react-dom/server';
@@ -9,8 +10,8 @@ import {configureStore} from '@reduxjs/toolkit';
 import '@/store';  // the store's modules load before the section's imports of them
 import {StartCheckSection} from './StartCheckSection';
 
-const render = (run?: object) => {
-    const certification = {host: {name: 'h', os: 'o'}, items: [], gpu_held_by: [], pending_reports: [], start_results: [], run};
+const render = (run?: object, start_results: object[] = []) => {
+    const certification = {host: {name: 'h', os: 'o'}, items: [], gpu_held_by: [], pending_reports: [], start_results, run};
     const store = configureStore({reducer: () => ({connection: {isConnected: false, serverPid: null, certification}, blender: {}})});
     return renderToStaticMarkup(<Provider store={store}><StartCheckSection/></Provider>);
 };
@@ -28,4 +29,13 @@ test('the start button reads Running... and is disabled and grey only while the 
     assert.ok(!/accent/.test(running), running);
     const full = startButton(render({level: 'full', items: [], state: 'running', done: 1, package: 'skellytracker', rows: []}));
     assert.match(full, />Run quick checks<\/p>/, 'a full benchmark has its own section; the server refuses a quick start then');
+});
+
+test('the status reads Pass in green, Warning in yellow and Fail in red', () => {
+    const html = render(undefined, [{package: 'skellycam', result: 'fail', reason: 'cam.0:rate', camera_outcome: 'warning',
+        cameras: [{name: 'Logitech C922', reason: 'no-mjpg-mode'}]},
+        {package: 'freemocap', result: 'pass'}, {package: 'skellytracker', result: 'fail', reason: 'dml@x-0:video'}]);
+    assert.match(html, /<span style="color:var\(--color-warning-text\)">Warning: Logitech C922 — does not send MJPG video at 30 fps or more<\/span>/);
+    assert.match(html, /<span class="text-success">Pass<\/span>/);
+    assert.match(html, /<span class="settings-note-error">Fail: dml@x-0:video<\/span>/);
 });

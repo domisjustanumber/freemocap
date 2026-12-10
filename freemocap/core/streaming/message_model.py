@@ -740,16 +740,30 @@ class CertificationResult:
 
 
 @dataclass(frozen=True, slots=True)
+class StartCheckCamera:
+    """A camera of skellycam that is not usable, as the start check's skellycam row shows it (ADR-3BJ7): its model name
+    from skellycam's summary item and its reason code (`start_check.camera_presentation`; None when it has none). The
+    UI words the code."""
+    name: str = ""
+    reason: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class StartCheckResult:
     """How one package's part of the last start check of this server session ended: `pass`, `fail`, `record-only` or
     `not-run` (a cancel gives `cancelled`) by the section rule of its report, `error` (`reason` is the exception class),
     or, with no package, `crashed` / `error` of the whole check. `reason` of a fail is the first failed check's name.
     At level full, `reported_only` names the failed checks that do not change `result` (JPEG checks and timings, owner
-    Q62): when they are the only failed checks, `result` is that of the other checks."""
+    Q62): when they are the only failed checks, `result` is that of the other checks. `camera_outcome` (`pass`,
+    `warning` or `fail`) and `cameras`: how the dialog shows skellycam's cameras, with each camera that is not usable
+    (`start_check.camera_presentation`); None and empty when the row shows its result as before. `result` stays the
+    report's."""
     package: str | None = None
     result: str = ""
     reason: str | None = None
     reported_only: tuple[str, ...] = ()
+    camera_outcome: str | None = None
+    cameras: tuple[StartCheckCamera, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

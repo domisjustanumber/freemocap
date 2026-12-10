@@ -6,7 +6,7 @@ import {useAppSelector} from '@/store';
 import {PAUSED} from '@/hooks/useCheckWatch';
 import {requestQuickCheckCancel} from '@/services/server/execution-providers';
 import {CERTIFICATION_TEXT} from '@/services/server/certification-hand-in';
-import type {PackagePlan} from '@/services/server/start-check';
+import {type PackagePlan, statusColour} from '@/services/server/start-check';
 import {
     consentPlan, downloadRows, estimateLine, finishedText, FULL_BENCHMARK_TEXT, fullResultLines, fullRowName, fullRowStatus, invitationText,
     planReadKey, requestFullBenchmark, requestFullBenchmarkPlan,
@@ -112,7 +112,8 @@ export function FullBenchmarkSection({frozen = false}: {frozen?: boolean}) {
         {rows.length > 0 && <table className="certify-table text sm" style={table}>
             <tbody>
             {rows.map((row, index) => {
-                const status = fullRowStatus(row);
+                // After the run, skellycam's row shows its cameras from the package's result (ADR-3BJ7).
+                const status = fullRowStatus(row, run ? undefined : certification?.full_results?.find(result => result.package === row.package));
                 // Each package's rows under its name: skellytracker's checks and freemocap's benchmark of one pair stay apart.
                 return <React.Fragment key={`${row.package}:${row.name}`}>
                 {row.package !== rows[index - 1]?.package && <tr><th colSpan={2} style={{...cell, textAlign: 'left'}}
@@ -123,8 +124,7 @@ export function FullBenchmarkSection({frozen = false}: {frozen?: boolean}) {
                         <span className="flex flex-row items-center gap-1">
                             {status.kind === 'running' && <span className="icon loader-icon icon-size-20" role="img" aria-label="Running"
                                                                    style={frozen ? PAUSED : undefined}/>}
-                            <span className={status.kind === 'failed' ? 'settings-note-error' : status.kind === 'waiting' ? 'text-gray'
-                                : 'text-white'}>{status.text}</span>
+                            <span {...statusColour(status.kind, status.kind === 'waiting' ? 'text-gray' : 'text-white')}>{status.text}</span>
                         </span>
                     </td>
                 </tr>

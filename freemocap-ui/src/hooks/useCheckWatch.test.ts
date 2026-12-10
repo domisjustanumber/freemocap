@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {CheckWatch, HUNG_AFTER_MS} from './useCheckWatch';
+import {CheckWatch, HUNG_AFTER_MS, runKey} from './useCheckWatch';
 
 const watched = () => {
     let changes = 0;
@@ -70,4 +70,22 @@ test('a stop and a new observation (a remount) start the 180 s again', t => {
     assert.equal(watch.alarm(), null);
     t.mock.timers.tick(HUNG_AFTER_MS);
     assert.equal(watch.alarm(), 'hung');
+});
+
+test('a heartbeat with no progress starts the 180 s again; no heartbeat and no progress for 180 s is hung (ADR-X57J)', t => {
+    t.mock.timers.enable({apis: ['setTimeout']});
+    const {watch} = watched();
+    const run = (heartbeat: number) => runKey({level: 'full', items: [], state: 'running', done: 4, total: 9, heartbeat});
+    watch.observe(run(0), true);
+    for (let beat = 1; beat <= 20; beat += 1) {  // 10 minutes of one silent check: a beat each 30 s
+        t.mock.timers.tick(30_000);
+        watch.observe(run(beat), true);
+        assert.equal(watch.alarm(), null);
+    }
+    t.mock.timers.tick(HUNG_AFTER_MS - 1);
+    assert.equal(watch.alarm(), null);
+    t.mock.timers.tick(1);
+    assert.equal(watch.alarm(), 'hung', 'the beats stopped');
+    watch.observe(run(21), true);
+    assert.equal(watch.alarm(), null, 'a new beat clears it');
 });

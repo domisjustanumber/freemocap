@@ -1,6 +1,6 @@
-// The Certification dialog during a check (ADR-3YWF): no progress for 180 s shows "hung" and stops the icon, a lost
-// connection shows "The server stopped" and stops the icon, and progress or a new connection clears each line, with no
-// page refresh. The start button reads "Running..." and is disabled and grey while the server state has a quick-level
+// The Certification dialog during a check (ADR-3YWF, ADR-X57J): a heartbeat each 30 s keeps a silent check from "hung";
+// no progress and no heartbeat for 180 s shows "hung" and stops the icon, a lost connection shows "The server stopped"
+// and no row turns, and progress or a new connection clears each line, with no page refresh. The start button reads "Running..." and is disabled and grey while the server state has a quick-level
 // run, also when hung, and reads "Run quick checks" again, teal and enabled, once the state has no run and no start
 // result (ADR-2CC2). A double click sends one start; a refusal because a quick-level check already runs does not show,
 // and the refusal of a running full benchmark shows (ADR-2CC2).
@@ -44,17 +44,25 @@ test('the dialog shows a hung check and a stopped server, and clears each when p
         await page.addInitScript(() => sessionStorage.setItem('freemocap.welcomeShown', 'true'));
         await page.goto(server.resolvedUrls!.local[0]);
         await expect(page.getByRole('button', {name: 'Certification'}).first()).toBeVisible({timeout: 60000});
-        const progress = (done: number) => sendState(page, {level: 'quick', items: [], state: 'running', done, total: 5, package: 'freemocap', rows: []});
+        const progress = (done: number, heartbeat = 0) => sendState(page, {level: 'quick', items: [], state: 'running', done,
+            total: 5, package: 'freemocap', rows: [], heartbeat});
 
         const dialog = page.getByRole('dialog', {name: 'Certify FreeMoCap on this system'});
         const alert = dialog.getByRole('alert');
         const icon = dialog.getByRole('img', {name: 'Running'});
         await progress(1);
         await expect(icon).toHaveCSS('animation-play-state', 'running');
+        // A silent check for 5 minutes: the heartbeat each 30 s keeps the line away.
+        for (let beat = 1; beat <= 10; beat += 1) {
+            await page.clock.fastForward(30_000);
+            await progress(1, beat);
+        }
+        await expect(alert).toHaveCount(0);
+        await expect(icon).toHaveCSS('animation-play-state', 'running');
         await page.clock.fastForward(179_000);
         await expect(alert).toHaveCount(0);
         await page.clock.fastForward(1_000);
-        await expect(alert).toHaveText('The check hung: no progress for 3 minutes. Close FreeMoCap, then start it again and try again.');
+        await expect(alert).toHaveText('The check hung: no progress for 3 minutes. Restart FreeMoCap and try again.');
         await expect(icon).toHaveCSS('animation-play-state', 'paused');
         // The start button follows the server's run, not the line: "Running..." and disabled while the run is reported.
         await expect(dialog.getByRole('button', {name: 'Running...'})).toBeDisabled();
@@ -65,18 +73,16 @@ test('the dialog shows a hung check and a stopped server, and clears each when p
         await expect(alert).toHaveCount(0);
         await expect(icon).toHaveCSS('animation-play-state', 'running');
 
-        // The server stops during the check: the connection drops and the icon stops; the state clears at the first try
-        // of a new connection, after 5 s, and then no row turns.
+        // The server stops during the check: the connection drops, the state clears at once (ADR-4N4H), and then no
+        // row turns.
         serverUp = false;
         await socket!.close();
-        await expect(alert).toHaveText('The server stopped. Close FreeMoCap, then start it again and try again.');
-        await expect(icon).toHaveCSS('animation-play-state', 'paused');
-        await page.clock.fastForward(5_000);
+        await expect(alert).toHaveText('The server stopped. Restart FreeMoCap and try again.');
         await expect(icon).toHaveCount(0);
         await expect(dialog.getByRole('button', {name: 'Run quick checks'})).toBeEnabled();
         await expect(dialog.getByRole('button', {name: 'Run quick checks'})).toHaveClass(/primary accent/);
         await page.clock.fastForward(181_000);  // the client tries again; no server answers
-        await expect(alert).toHaveText('The server stopped. Close FreeMoCap, then start it again and try again.');
+        await expect(alert).toHaveText('The server stopped. Restart FreeMoCap and try again.');
 
         // A server answers again: the new connection clears the line, and its state shows the check.
         serverUp = true;

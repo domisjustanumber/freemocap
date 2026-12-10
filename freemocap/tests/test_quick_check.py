@@ -147,6 +147,29 @@ def test_cancel_stops_the_check_and_its_report_says_cancelled(manager):
     assert (manager.last_result.result, manager.last_result.reason) == ("not-run", "cancelled")
 
 
+def test_the_heartbeat_counts_up_while_the_check_process_lives_with_no_progress_and_stops_at_its_end(manager):
+    """ADR-X57J: `run.heartbeat` is the "still running" signal; with no new progress the run still changes."""
+    manager.heartbeat_seconds = 0.3
+    _start(manager, certify_until_cancelled)
+    assert manager.run.heartbeat == 0
+    deadline = time.monotonic() + 60
+    while manager.run.done == 0 and time.monotonic() < deadline:  # its one progress message came
+        manager.refresh()
+        time.sleep(0.1)
+    beats = manager.run.heartbeat
+    for _ in range(8):
+        time.sleep(0.1)
+        manager.refresh()
+    assert manager.run.done == 1 and manager.run.heartbeat >= beats + 2
+    before = manager.run.heartbeat
+    manager.refresh()
+    manager.refresh()
+    assert manager.run.heartbeat <= before + 1, "one beat each period, not one each refresh"
+    manager.cancel()
+    _until_ended(manager, timeout=10)
+    assert manager.run is None and manager.job is None
+
+
 def test_a_child_that_dies_is_a_crash_and_frees_the_slot(manager):
     _start(manager, certify_crash)
     _until_ended(manager)
@@ -383,7 +406,8 @@ def test_the_certification_field_is_facts_only_and_decodes_on_its_own():
     certification = message["state"]["certification"]
     assert certification["host"]["os"] == "Windows 11"
     assert certification["run"] == {"level": "quick", "items": [{"execution_provider": EP, "device_key": DEVICE}],
-                                    "state": "starting", "done": 1, "total": 5, "seconds_estimate": 30, "rows": []}
+                                    "state": "starting", "done": 1, "total": 5, "seconds_estimate": 30, "rows": [],
+                                    "heartbeat": 0}
     assert certification["items"] == [
         {"execution_provider": EP, "label": "Fake EP", "device_key": DEVICE, "device_name": "GPU " + DEVICE,
          "certified": True, "usable": True},

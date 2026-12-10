@@ -82,8 +82,6 @@ records.
   ([ADR-X7JD](entries/X7JD-menu-actions-locked-during-the-certification-locks.md),
   [The locks](../current-work-plans/02-pipeline/certification.md#the-locks)). The lock, "failed", "hung" and "server
   stopped" are built ([ADR-3YWF](entries/3YWF-certification-dialog-shows-hung-and-server-stopped.md)). Not done:
-  - the owner confirms the two lines of ADR-3YWF. `[NV]`: if a real check is silent for 180 s;
-  - after the loss of the connection the lock ends, and the rows read "Not run in this session";
   - the close of the app stops only a server that the app launched. A start of the app connects to a server that
     still answers on the port, also to a hung one.
 - **Zero-copy frames (after the 2.0.0 release; owner, 2026-12-02: freemocap must not copy frames at all).** Each

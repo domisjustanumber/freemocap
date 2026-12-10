@@ -38,15 +38,15 @@ const link = (url: string, text: string) => <a href={url} target="_blank" rel="n
  * from the current server state and the answers to this window's requests; no label changes with history and no working
  * button is greyed out. `required` (the server's `start_required`, decision 14, or a running full benchmark): the dialog
  * has no dismiss and no overlay; the layout locks the rest of the app (ADR-X7JD).
- * During a check the dialog shows what the user needs (ADR-X7JD, ADR-3YWF), from what this window observes now:
+ * During a check the dialog shows what the user needs (ADR-X7JD, ADR-3YWF, ADR-X57J), from what this window observes now:
  * - running: the turning icon of the running row, while the run of the server state changes;
- * - hung: connected, and the run did not change for 180 s. A line says so, and the icon stops turning;
+ * - hung: connected, and the run did not change for 180 s: no progress and no heartbeat (the server's "still running"
+ *   signal every 30 s while the check's process is alive). A line says so, and the icon stops turning;
  * - failed: the row's result from the server;
  * - server stopped: the connection is lost, and the last state before the loss had a running check. A line says so,
- *   and the icon stops turning until the state clears (at the first new try of the connection, after 5 s).
- * Each line tells the way out: close the app, start it again and try again. Progress or a new connection clears it;
- * no line gates a request. A single check that runs longer than 180 s with no progress shows "hung" until its
- * progress comes.
+ *   and no row turns, because the state clears at once (ADR-4N4H).
+ * Each line tells the way out: restart the app and try again. Progress, a heartbeat or a new connection clears it;
+ * no line gates a request.
  */
 export function CertificationDialog({open, onClose, required = false}: {open: boolean; onClose: () => void; required?: boolean}) {
     const {isConnected, serverPid, certification} = useAppSelector(state => state.connection);

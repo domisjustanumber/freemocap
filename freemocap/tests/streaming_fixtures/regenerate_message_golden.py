@@ -174,7 +174,7 @@ def build_app_state_message() -> bytes:
     pair = CertificationPair(execution_provider="golden-ep", device_key="gpu:10de:2484:0")
     certification = CertificationSnapshot(
         host=CertificationHost(name="golden-host", os="Windows 11 Home 26H2"),
-        run=CertificationRun(level="quick", items=(pair,), state="running", done=2, total=5, seconds_estimate=45),
+        run=CertificationRun(level="quick", items=(pair,), state="running", done=2, total=5, seconds_estimate=45, heartbeat=3),
         last_result=CertificationResult(execution_provider="other-ep", device_key="gpu:10de:2484:0",
                                         result="fail", reason="probe-l3-failed"),
         items=(

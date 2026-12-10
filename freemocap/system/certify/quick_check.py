@@ -51,6 +51,9 @@ from freemocap.system.certify.start_check import REPORTED_ONLY
 logger = logging.getLogger(__name__)
 
 STATUS_REFRESH_SECONDS = 5.0  # the store can also change outside a check (a CLI check, an install, unclean exits)
+# While the check's process is alive, `run.heartbeat` counts up this often: a "still running" signal for the dialog's
+# hung line, also while a check sends no progress (owner Q330, ADR-X57J).
+HEARTBEAT_SECONDS = 30.0
 CANCEL_GRACE_SECONDS = 5.0  # a set cancel stops certify()'s own child within about a second, then it writes its report
 # While skellycam's certify() runs, a stop waits for its return: it restores the camera controls in the calling process,
 # and a kill loses that restore. skellycam's bound is 38 s + 14.5 s for each checked camera; shortcut: sized for 8
@@ -414,6 +417,8 @@ class QuickCheckManager:
     _full_needed: bool | None = None  # the same, but a crash marker is no pass: the full benchmark's gate (owner, Q79)
     _parts: tuple | None = None
     _parts_read_at: float = 0.0
+    heartbeat_seconds: float = HEARTBEAT_SECONDS  # tests: a short period
+    _beat_at: float = 0.0
 
     def __post_init__(self) -> None:
         """A crash record left by the last server session: that check crashed. Its report is kept, the gated starts
@@ -569,7 +574,7 @@ class QuickCheckManager:
             job.record = {"level": level, "pair": asdict(pair) if pair else None,
                           "created_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "message": None}
             crash_record.write(job.record)
-            self.job = job
+            self.job, self._beat_at = job, time.monotonic()
             logger.info("%s started", self.describe_run(self.run))
             return self.run
 
@@ -607,6 +612,8 @@ class QuickCheckManager:
                     result = job.poll_result()  # a result sent just before the exit
                     if result is None:
                         result = ("crashed", f"exit-code-{job.worker.exitcode}")
+                elif result is None and time.monotonic() - self._beat_at >= self.heartbeat_seconds:
+                    self.run, self._beat_at = replace(self.run, heartbeat=self.run.heartbeat + 1), time.monotonic()
                 if result is not None:
                     if job.pair is not None:
                         self.last_result = CertificationResult(job.pair.execution_provider, job.pair.device_key, *result)

@@ -332,19 +332,27 @@ In this section, a check is an EP pair quick check, the start check or the full 
 - **Hung and server stopped.** The dialog finds each state from what the client observes now
   ([ADR-3YWF](../../decisions/entries/3YWF-certification-dialog-shows-hung-and-server-stopped.md)):
   - each change of `certification.run` in the server state is progress. The same run again is not progress;
-  - hung: the client is connected, a check runs, and its run did not change for 180 s (`HUNG_AFTER_MS` in
-    `freemocap-ui/src/hooks/useCheckWatch.ts`). The line is "The check hung: no progress for 3 minutes. Close
-    FreeMoCap, then start it again and try again.";
+  - heartbeat: while a check runs (the start check, a quick check or the full benchmark) and its process is alive
+    (`QuickCheckJob.is_alive`), the server counts `certification.run.heartbeat` up by 1 every 30 s
+    (`HEARTBEAT_SECONDS` in `freemocap/system/certify/quick_check.py`). Each new value changes the run, so it starts
+    the 180 s again, also when no progress comes. "Alive" means only that the process runs
+    ([ADR-X57J](../../decisions/entries/X57J-certify-heartbeat-every-30-s-and-restart-lines.md));
+  - hung: the client is connected, a check runs, and its run did not change for 180 s: no progress and no heartbeat
+    (`HUNG_AFTER_MS` in `freemocap-ui/src/hooks/useCheckWatch.ts`). The line is "The check hung: no progress for 3
+    minutes. Restart FreeMoCap and try again."
+    ([ADR-X57J](../../decisions/entries/X57J-certify-heartbeat-every-30-s-and-restart-lines.md));
   - server stopped: the connection is lost, and the last state before the loss had a running check. The line is "The
-    server stopped. Close FreeMoCap, then start it again and try again.";
+    server stopped. Restart FreeMoCap and try again."
+    ([ADR-X57J](../../decisions/entries/X57J-certify-heartbeat-every-30-s-and-restart-lines.md));
   - the line is under the sub-title of the dialog. In the two states the running icon stops turning
     (`animation-play-state: paused`). It turns only while neither line shows;
   - progress clears "hung" at once and starts the 180 s again. A new connection clears "server stopped". No line gates
     a request, and no line changes the label of a control or disables it. The start button follows only the current
     run ([User-facing wording and the dialog](#user-facing-wording-and-the-dialog) item 2,
     [ADR-2CC2](../../decisions/entries/2CC2-run-quick-checks-button-rounded-estimates-and-run-a-full-benchmark.md));
-  - the header comment of `CertificationDialog` states these states. The owner has not confirmed the two lines, except
-    the words "The server stopped".
+  - the header comment of `CertificationDialog` states these states. The owner chose the two lines (Q329). After a
+    server restart the rows keep "Not run in this session" (Q331,
+    [ADR-X57J](../../decisions/entries/X57J-certify-heartbeat-every-30-s-and-restart-lines.md)).
 - **The way out.** When a check fails or hangs, the user can close the app. The close of the app must stop the server
   ([App close and exit notice](#app-close-and-exit-notice) item 1). The user then starts the app again and tries
   again ([ADR-X7JD](../../decisions/entries/X7JD-menu-actions-locked-during-the-certification-locks.md)).

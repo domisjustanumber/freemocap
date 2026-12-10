@@ -1,7 +1,7 @@
 import {type CSSProperties, useEffect, useMemo, useReducer} from "react";
 import type {CertificationRun} from "@/services/server/execution-providers";
 
-/** No change of the running check in the server state for this long: the check is hung. */
+/** No change of the running check in the server state for this long, its heartbeat included: the check is hung. */
 export const HUNG_AFTER_MS = 180_000;
 
 /** The running icon of a hung check: it stops turning. */
@@ -10,14 +10,15 @@ export const PAUSED: CSSProperties = {animationPlayState: 'paused'};
 export type CheckAlarm = 'hung' | 'server-stopped' | null;
 
 export const CHECK_WATCH_TEXT = {
-    hung: 'The check hung: no progress for 3 minutes. Close FreeMoCap, then start it again and try again.',
-    serverStopped: 'The server stopped. Close FreeMoCap, then start it again and try again.',
+    hung: 'The check hung: no progress for 3 minutes. Restart FreeMoCap and try again.',
+    serverStopped: 'The server stopped. Restart FreeMoCap and try again.',
 } as const;
 
 /**
- * What the client observes now about a running check (ADR-3YWF). `run` is the running check of the current server
- * state, as text (null: no check runs); each change of it is progress. `hung`: connected, a check runs, and its run did
- * not change for `HUNG_AFTER_MS`. `server-stopped`: the connection is lost, and the last state before the loss had a
+ * What the client observes now about a running check (ADR-3YWF, ADR-X57J). `run` is the running check of the current
+ * server state, as text (`runKey`; null: no check runs); each change of it is progress or a "still running" signal: the
+ * server counts `run.heartbeat` up every 30 s while the check's process is alive. `hung`: connected, a check runs, and
+ * its run did not change for `HUNG_AFTER_MS`. `server-stopped`: the connection is lost, and the last state before the loss had a
  * running check. Progress and a new connection clear each alarm; no alarm gates a request.
  */
 export class CheckWatch {
@@ -52,10 +53,13 @@ export class CheckWatch {
     }
 }
 
+/** The running check as `CheckWatch` observes it: a new progress or a new heartbeat gives a new key. */
+export const runKey = (run: CertificationRun | null | undefined): string | null => run ? JSON.stringify(run) : null;
+
 export function useCheckWatch(run: CertificationRun | null | undefined, connected: boolean): CheckAlarm {
     const [, rerender] = useReducer((count: number) => count + 1, 0);
     const watch = useMemo(() => new CheckWatch(rerender), []);
-    const key = run ? JSON.stringify(run) : null;
+    const key = runKey(run);
     useEffect(() => watch.observe(key, connected), [watch, key, connected]);
     useEffect(() => () => watch.stop(), [watch]);
     return watch.alarm();

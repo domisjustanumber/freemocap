@@ -33,7 +33,7 @@ test('the app-state golden with its certification field passes the transport val
     const certification = message.state.certification;
     assert.ok(certification);
     assert.deepEqual(certification.run, {level: 'quick', items: [{execution_provider: 'golden-ep', device_key: 'gpu:10de:2484:0'}],
-        state: 'running', done: 2, total: 5, seconds_estimate: 45, rows: []});
+        state: 'running', done: 2, total: 5, seconds_estimate: 45, rows: [], heartbeat: 3});
     assert.deepEqual(certification.full_results, []);
     assert.deepEqual(certification.full_rows, []);
     assert.deepEqual(certification.last_result,

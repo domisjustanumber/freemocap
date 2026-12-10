@@ -317,6 +317,8 @@ export const CertificationSchema = z.object({
     package: z.string().optional(), // the package whose checks run now; a start check has no items
     // Level full only: one row per EP and GPU (skellytracker's check label), or per other package.
     rows: z.array(CertificationRunRowSchema).optional(),
+    // Counts up every 30 s while the check's process is alive: a "still running" signal (ADR-X57J).
+    heartbeat: z.number().int().optional(),
   }).optional(),
   last_result: CertificationPairSchema.extend({
     result: z.string(),

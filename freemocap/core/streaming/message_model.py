@@ -727,6 +727,9 @@ class CertificationRun:
     progress message. A start check has no `items`."""
     rows: tuple[CertificationRunRow, ...] = ()
     """Level full only: one row per EP and GPU of every package so far, in the run's order."""
+    heartbeat: int = 0
+    """Counts up every 30 s while the check's process is alive: each new value is a "still running" signal, also while
+    no progress comes (ADR-X57J)."""
 
 
 @dataclass(frozen=True, slots=True)

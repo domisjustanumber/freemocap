@@ -14,6 +14,11 @@
 //   server does not list it. A refused request of the client (for example a 409 `recording_busy` answer to Process)
 //   never locks them.
 // - The realtime settings (`mode="recording"`) do not lock.
+// The owner agreed (Q179): "ticks of the shown run are read-only until "New draft"" (ADR-6FB5). The window shows the run
+// that it started from the first snapshot that reports it. The inputs stay locked while that run is shown, also when it is
+// finished, with no line "in use". While a finished run is shown, the tooltip of "Process Mocap" reads "This window
+// shows a finished run. Click "New draft" to change the settings and process again." "New draft" returns to the draft,
+// and the ticks of the draft change again. The window does not lock while it waits for the first report of its run.
 import {test, expect, type Page} from '@playwright/test';
 import {build} from 'esbuild';
 import path from 'node:path';
@@ -25,7 +30,9 @@ const TAKE = {base_directory: 'C:/recordings', recording_name: 'take', full_path
 const FIRST = '10000000-0000-4000-8000-000000000001';
 const RESTARTED = '10000000-0000-4000-8000-000000000002';
 
-async function mountWindow(page: Page): Promise<string[]> {
+const REFUSED = {status: 409, json: {detail: {code: 'recording_busy', owner: {task_id: 'mocap:old', recording: TAKE}}}};
+
+async function mountWindow(page: Page, processAnswer: {status?: number; json: unknown} = REFUSED): Promise<string[]> {
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.setViewportSize({width: 1280, height: 720});
@@ -38,7 +45,7 @@ async function mountWindow(page: Page): Promise<string[]> {
         if (url.pathname.endsWith('/stages')) return route.fulfill({json: {selected_run_id: 0, runs: [{run_id: 0, groups: [{sensor_group: 'cameras',
             stages: {observations: true, triangulation: false, filtering: false, scale_fit: false, reconstruction: false}}]}]}});
         if (url.pathname.endsWith('/processing/plan')) return route.fulfill({json: {plan: null, errors: []}});
-        if (url.pathname.endsWith('/processing')) return route.fulfill({status: 409, json: {detail: {code: 'recording_busy', owner: {task_id: 'mocap:old', recording: TAKE}}}});
+        if (url.pathname.endsWith('/processing')) return route.fulfill(processAnswer);
         return route.fulfill({status: 204});
     });
     await page.route(`${SERVER}/`, route => route.fulfill({contentType: 'text/html', body: '<main id="root"></main>'}));
@@ -55,12 +62,21 @@ async function mountWindow(page: Page): Promise<string[]> {
             import {activeRecordingSet} from './src/store/slices/active-recording/active-recording-slice';
             import {taskSnapshotReceived} from './src/store/slices/pipelines';
             import Modal from './src/components/mocap-setup/mocap-setup-modal';
+            import fixture from './src/components/processing-graph/fixtures/plan-to-triangulation.json';
             store.dispatch(wsConnectionChanged(true));
             store.dispatch(activeRecordingSet({recordingName: 'take', baseDirectory: 'C:/recordings', origin: 'browsed'}));
             Object.assign(window, {
                 owners: (server, revision, owners) => store.dispatch(taskSnapshotReceived({server_instance_id: server, revision,
                     recording_owners: owners.map(recording => ({task_id: 'mocap:1', recording})), tasks: []})),
                 disconnect: () => store.dispatch(serverDisconnected()),
+                // The server reports the run that the window started, with its plan and one operation for each node.
+                run: (server, revision, status) => store.dispatch(taskSnapshotReceived({server_instance_id: server, revision,
+                    recording_owners: [], tasks: [{task_id: 'mocap:9', task_type: 'mocap', revision: 1, status,
+                        recording: ${JSON.stringify(TAKE)}, progress: {phase: status, progress_fraction: null, detail: ''}, cameras: [],
+                        plan: fixture.plan, timing: null, created_at: '2026-12-09T00:00:00Z', updated_at: '2026-12-09T00:00:00Z',
+                        operations: fixture.plan.topological_order.map(id => ({operation_id: id, label: id, status: status === 'complete' ? 'complete' : 'waiting',
+                            progress_fraction: null, detail: '', completed: null, total: null, unit: null, items: [], elapsed_seconds: null,
+                            seconds_per_motion_frame: null}))}]})),
             });
             createRoot(document.getElementById('root')!).render(<Provider store={store}><MemoryRouter>
                 <Modal mode="playback"/>
@@ -91,11 +107,15 @@ const owners = (page: Page, server: string, revision: number, held: boolean) =>
     page.evaluate(([server, revision, held, take]) => (window as never as {owners: (...args: unknown[]) => void}).owners(server, revision, held ? [take] : []),
         [server, revision, held, TAKE] as const);
 
-/** Every processing input of the window is locked, or every one is free. */
-async function expectLocked(page: Page, locked: boolean): Promise<void> {
+const run = (page: Page, server: string, revision: number, status: 'running' | 'complete') =>
+    page.evaluate(([server, revision, status]) => (window as never as {run: (...args: unknown[]) => void}).run(server, revision, status),
+        [server, revision, status] as const);
+
+/** Every processing input of the window is locked, or every one is free. `inUse`: the line of the take in use shows. */
+async function expectLocked(page: Page, locked: boolean, inUse = locked): Promise<void> {
     const dialog = page.getByRole('dialog', {name: 'Mocap processing'});
     const lockLine = dialog.getByRole('status').filter({hasText: 'Its processing settings unlock when the run ends.'});
-    await expect(lockLine).toHaveCount(locked ? 1 : 0);
+    await expect(lockLine).toHaveCount(inUse ? 1 : 0);
     const startFrom = dialog.getByRole('combobox', {name: 'Starting data'});
     const saveResults = dialog.getByRole('combobox', {name: 'Save results'});
     for (const select of [startFrom, saveResults]) {
@@ -104,7 +124,7 @@ async function expectLocked(page: Page, locked: boolean): Promise<void> {
     const outline = dialog.getByRole('navigation', {name: 'Mocap processing sections'});
     const stageSwitch = outline.getByRole('checkbox', {name: 'Triangulation'});
     if (locked) await expect(stageSwitch).toBeDisabled(); else await expect(stageSwitch).toBeEnabled();
-    const process = dialog.getByRole('button', {name: 'Process Mocap'});
+    const process = dialog.getByRole('button', {name: /Process Mocap|Processing…/});
     if (locked) await expect(process).toBeDisabled(); else await expect(process).toBeEnabled();
     const settings = dialog.locator('.pg-node-settings, .mp-list .settings-section-body');
     await expect(settings.first()).toBeAttached();
@@ -150,4 +170,37 @@ test('a refused process request does not lock the inputs', async ({page}) => {
     await expectLocked(page, false);
     // The window rethrows the refusal of its Process click; no other page error is allowed.
     expect(errors.filter(error => !error.includes('recording_busy'))).toEqual([]);
+});
+
+test('the ticks of a shown run stay read-only until "New draft", and the ticks of the draft change (Q179)', async ({page}) => {
+    const errors = await mountWindow(page, {json: {task_id: 'mocap:9', recording_id: 'take'}});
+    const dialog = page.getByRole('dialog', {name: 'Mocap processing'});
+    const tick = dialog.getByRole('navigation', {name: 'Mocap processing sections'}).getByRole('checkbox', {name: 'Triangulation'});
+    await owners(page, FIRST, 1, false);
+    await expectLocked(page, false);
+    await dialog.getByRole('button', {name: 'Process Mocap'}).click();
+    await expect(dialog.getByRole('status').filter({hasText: 'Waiting for the server to report the run'})).toBeVisible();
+
+    await run(page, FIRST, 2, 'running');
+    // The graph of a run shows no settings; the list shows them.
+    await page.getByRole('group', {name: 'View', exact: true}).getByRole('button', {name: 'List', exact: true}).click();
+    await expectLocked(page, true, false);
+    await expect(dialog.getByRole('button', {name: 'New draft'})).toHaveCount(0);
+
+    await run(page, FIRST, 3, 'complete');
+    await expect(dialog.getByText('Complete ·')).toBeVisible();
+    await expectLocked(page, true, false);
+    await expect(dialog.getByText('Click "New draft" to change the settings and process again.')).toBeAttached();
+    await page.screenshot({path: 'test-results/q179-finished-run-shown.png'});
+    const shown = await tick.isChecked();
+    await tick.click({force: true});
+    expect(await tick.isChecked()).toBe(shown);
+
+    await dialog.getByRole('button', {name: 'New draft'}).click();
+    await expectLocked(page, false);
+    await expect(dialog.getByText('Draft', {exact: true})).toBeVisible();
+    await tick.click();
+    expect(await tick.isChecked()).toBe(!shown);
+    await page.screenshot({path: 'test-results/q179-new-draft.png'});
+    expect(errors).toEqual([]);
 });

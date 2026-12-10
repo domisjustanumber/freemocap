@@ -26,6 +26,9 @@ interface MocapSetupModalProps {
     mode?: MocapMode;
 }
 
+/** Why Process and the inputs are locked while a finished run is shown. */
+const SHOWN_RUN_TEXT = 'This window shows a finished run. Click "New draft" to change the settings and process again.';
+
 const RUN_STATUS: Record<LaunchedRun['status'], string> = {queued: 'Queued', running: 'Running', complete: 'Complete', failed: 'Failed', cancelled: 'Cancelled'};
 
 /** The Mocap processing window: the outline on the left, the list or the graph beside it, and Process at the top. */
@@ -59,7 +62,8 @@ const MocapSetupModal: React.FC<MocapSetupModalProps> = ({onClose, mode = "playb
     const active = run !== null && ['queued', 'running'].includes(run.status);
     // The server's latest task snapshot lists a run that uses the take: its inputs stay locked until a snapshot does not.
     const held = useAppSelector(selectRecordingHeld(playback ? mocapRecordingPath : null));
-    const locked = active || held;
+    // A shown run is read-only, also when it is finished: only the draft of "New draft" takes changes (ADR-6FB5).
+    const locked = run !== null || held;
     const planState = useProcessingPlan(graphView && !launchedTaskId ? mocapRecordingPath : null, processSelection);
 
     const graph = useMemo((): StageGraph | {error: string} => {
@@ -93,12 +97,13 @@ const MocapSetupModal: React.FC<MocapSetupModalProps> = ({onClose, mode = "playb
 
     const processBlockedReason = useMemo((): string | null => {
         if (held) return RECORDING_IN_USE_TEXT;
+        if (run && !active) return SHOWN_RUN_TEXT;
         if (canProcessMocapRecording) return stageSelection ? null : 'Select a stage to process';
         if (isRecording) return "Stop recording before processing";
         if (isLoading) return "Processing already in progress";
         if (!mocapRecordingPath) return "Select a recording folder to process";
         return null;
-    }, [held, canProcessMocapRecording, isRecording, isLoading, mocapRecordingPath, stageSelection]);
+    }, [held, run, active, canProcessMocapRecording, isRecording, isLoading, mocapRecordingPath, stageSelection]);
 
     const list = useSectionList(sections, playback);
     const pick = (id: SectionId): void => {

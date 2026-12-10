@@ -17,9 +17,6 @@ const ISSUE_URL = /^https:\/\/github\.com\/domisjustanumber\/skellycertify\/issu
 export const CERTIFICATION_TEXT = {
     button: 'Certification',
     title: 'Certify FreeMoCap on this system',
-    invitation: "We'd love your help to know this is a good configuration for FreeMoCap to run on in the future. If you'd "
-        + 'like to submit your anonymous certification report, click the Submit report button below. If you want to see '
-        + "what we'll get before it sends, click the View report button first.",
     reports: 'Help FreeMoCap by sharing your (anonymous) results',
     nothingPending: 'Nothing to share right now.',
     noteLabel: "Anything you'd like to tell us about your system or cameras?",

@@ -16,9 +16,10 @@ import {
  * its status: waiting, running with a moving icon, done, pass in green, warning in yellow, fail in red, cancelled, not run), the running check's
  * progress, the server's refusal of this window's start, "Run quick checks" and "Cancel checks". The table's rows and
  * the message lines keep their place whatever the state, so the dialog does not jump. The plan and the refusal belong
- * to one server identity; the rest is the server's current state. While the server reports a quick-level run, the start
- * button reads "Running..." and is disabled and grey, and it comes back teal when the run ends (ADR-2CC2); no refusal or other client
- * history changes it. Cancel is hidden (its space kept) while nothing runs. `frozen`: the check is hung or the server stopped, and the moving
+ * to one server identity; the rest is the server's current state. While the server reports a quick-level run, or this
+ * window's start request waits for its answer, the start button reads "Running..." and is disabled and grey. With no run it reads "Run quick checks": teal while the server sends
+ * no start result of this session (or a cancelled one), else grey and still clickable (ADR-2CC2). No refusal or other
+ * client history changes it. Cancel is hidden (its space kept) while nothing runs. `frozen`: the check is hung or the server stopped, and the moving
  * icon stops (ADR-3YWF).
  */
 export function StartCheckSection({frozen = false}: {frozen?: boolean}) {
@@ -41,17 +42,33 @@ export function StartCheckSection({frozen = false}: {frozen?: boolean}) {
         return () => controller.abort();
     }, [endpoint, serverKey, isConnected]);
 
+    // This window's start request in flight: a second click before the server answers is ignored (ADR-2CC2). A pending
+    // request, not a saved result: it clears when the request settles.
+    const starting = useRef(false);
+    const [inFlight, setInFlight] = useState(false);
+    const fullRun = useRef(false);
+    fullRun.current = certification?.run?.level === 'full';
     const run = useCallback(async () => {
+        if (starting.current) return;
+        starting.current = true;
+        setInFlight(true);
         const key = serverKey;
         setLocal(previous => ({...(previous.key === key ? previous : {key}), refusal: undefined}));
-        const refusal = await requestStartCheck(endpoint, fetch, blenderExePath).catch(error => String(error));
-        if (current.current === key) setLocal(previous => ({...(previous.key === key ? previous : {key}), refusal: refusal ?? undefined}));
+        const answer = await requestStartCheck(endpoint, fetch, blenderExePath).catch(error => ({code: undefined, text: String(error)}));
+        starting.current = false;
+        setInFlight(false);
+        // A refusal because a quick-level check already runs (a click before its run showed) is not shown: the run shows.
+        // The refusal of a running full benchmark (the same code) shows.
+        const refusal = answer && !(answer.code === 'quick-check-running' && !fullRun.current) ? answer.text : undefined;
+        if (current.current === key) setLocal(previous => ({...(previous.key === key ? previous : {key}), refusal}));
     }, [endpoint, serverKey, blenderExePath]);
 
     const running = certification?.run?.level === 'quick' ? certification.run : undefined;  // the full benchmark has its own section
+    const results = certification?.start_results ?? [];
+    // A quick check ended in this server session; a cancelled one counts as not run (ADR-2CC2).
+    const ran = results.length > 0 && !results.some(result => result.result === 'not-run' && result.reason === 'cancelled');
     const packages = mine.plans?.map(plan => plan.package) ?? [...START_CHECK_PACKAGES];
-    const statuses = startCheckRowStatus(packages, running, certification?.start_results ?? [],
-        certification?.start_required === true);
+    const statuses = startCheckRowStatus(packages, running, results, certification?.start_required === true);
     const detail = (name: string) => {
         const plan = mine.plans?.find(item => item.package === name);
         return plan ? planDetail(plan) : mine.planError ? START_CHECK_TEXT.couldNotReadPlan + mine.planError : START_CHECK_TEXT.loadingPlan;
@@ -87,9 +104,11 @@ export function StartCheckSection({frozen = false}: {frozen?: boolean}) {
         </table>
         <p className="text sm text-gray">{START_CHECK_TEXT.cameras}</p>
         <div className="flex flex-row gap-2">
-            {/* Teal only while it is clickable; grey (the secondary style of "Cancel checks") while a quick run is reported. */}
-            {running ? <ButtonSm text={CERTIFICATION_TEXT.runningQuickChecks} buttonType="secondary" disabled/>
-                : <ButtonSm text={CERTIFICATION_TEXT.runQuickChecks} textColor="text-white" className="primary accent" onClick={run}/>}
+            {/* Grey (the secondary style of "Cancel checks") and disabled while a quick run is reported or this window's start
+                request is in flight; grey and clickable once a quick check ended in this server session; teal before. */}
+            {running || inFlight ? <ButtonSm text={CERTIFICATION_TEXT.runningQuickChecks} buttonType="secondary" disabled/>
+                : ran ? <ButtonSm text={CERTIFICATION_TEXT.runQuickChecks} buttonType="secondary" onClick={run}/>
+                    : <ButtonSm text={CERTIFICATION_TEXT.runQuickChecks} textColor="text-white" className="primary accent" onClick={run}/>}
             <span style={{visibility: running ? 'visible' : 'hidden'}}>
                 <ButtonSm text={CERTIFICATION_TEXT.cancelChecks} buttonType="secondary" onClick={() =>
                     requestQuickCheckCancel(endpoint).catch(error => console.warn("Could not cancel the quick check:", error))}/>

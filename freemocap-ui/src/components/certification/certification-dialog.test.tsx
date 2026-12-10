@@ -1,8 +1,9 @@
 // Bundled by tools/test-sdk-integration.mjs, then node --test.
-// The footer of the Certification dialog (the owner's mockup of 2026-12-10, ADR-D2XS): none while the app is locked;
-// "Do not send + Continue" and "View reports" in grey and "Send reports + Continue" in teal while reports wait to be
-// sent; else only "Continue" in teal. The sharing part has no send, view or "Not sent" button, its heading is white
-// and bold, and the privacy line comes before the line of the kept characters.
+// The footer of the Certification dialog (the owner's mockup and notes of 2026-12-10, ADR-D2XS): none while the app is
+// locked; "Do not send + Continue" in grey and "Send reports + Continue" in teal while reports wait to be sent; else
+// only "Continue" in teal. The sharing part has no invitation paragraph and no send or "Not sent" button; a grey
+// "View reports" is under the list of pending reports, before the note. Its heading is white and bold, and the privacy
+// line comes before the line of the kept characters.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {renderToStaticMarkup} from 'react-dom/server';
@@ -34,17 +35,19 @@ test('with nothing to send the footer is only a teal Continue', () => {
     for (const text of ['Do not send + Continue', 'View reports', 'Send reports + Continue', 'Close']) assert.equal(button(html, text), undefined, text);
 });
 
-test('with reports to send the footer has the three buttons, and the sharing part has none of the old ones', () => {
+test('with reports to send the footer has two buttons, and View reports is under the list of reports, before the note', () => {
     const html = render({pending_reports: PENDING});
-    const footer = buttons(html).slice(-3);
-    assert.deepEqual(footer.map(item => item.text), ['Do not send + Continue', 'View reports', 'Send reports + Continue']);
+    const footer = buttons(html).slice(-2);
+    assert.deepEqual(footer.map(item => item.text), ['Do not send + Continue', 'Send reports + Continue']);
     assert.match(footer[0].attributes, /secondary/);
-    assert.match(footer[1].attributes, /secondary/);
-    assert.match(footer[2].attributes, /primary accent/);
-    assert.ok(!footer[2].attributes.includes('disabled'), footer[2].attributes);
+    assert.match(footer[1].attributes, /primary accent/);
+    assert.ok(!footer[1].attributes.includes('disabled'), footer[1].attributes);
+    assert.match(button(html, 'View reports')?.attributes ?? '', /secondary/);
+    const view = html.indexOf('>View reports<');
+    assert.ok(html.indexOf('</ul>') < view && view < html.indexOf('Anything you&#x27;d like to tell us'), 'under the list, before the note');
     for (const text of ['Not sent', 'View report', 'Submit report', 'Submit reports', 'Continue']) assert.equal(button(html, text), undefined, text);
     assert.match(html, /<p class="text-white [^"]*"><strong>Help FreeMoCap by sharing your \(anonymous\) results<\/strong><\/p>/);
-    assert.match(html, /<p class="text sm text-gray">We&#x27;d love your help/);
+    assert.ok(!html.includes('We&#x27;d love your help'), 'no invitation paragraph');
     assert.match(html, /Anything you&#x27;d like to tell us about your system or cameras\?/);
     assert.ok(html.indexOf('The note becomes part of the report') < html.indexOf('Letters, numbers and basic punctuation'), 'privacy first');
 });

@@ -513,11 +513,11 @@ Origin: [ADR-5XXN](../../decisions/entries/5XXN-hand-in-relay-and-test-mode.md),
 [ADR-5BZG](../../decisions/entries/5BZG-hand-in-offered-file-network-fallback-first-send-and-public-fork.md) items 1
 to 3, [ADR-4ZPY](../../decisions/entries/4ZPY-hand-in-leaves-out-a-refused-report.md) items 2 and 3,
 [ADR-7RFY](../../decisions/entries/7RFY-skellycam-checkout-and-its-certify-in-the-start-check.md) item 12,
-[ADR-D2XS](../../decisions/entries/D2XS-certification-dialog-footer-with-three-buttons-and-the-owner-texts.md).
+[ADR-D2XS](../../decisions/entries/D2XS-certification-dialog-footer-view-reports-under-the-list-and-the-owner-texts.md).
 
 1. **Nothing automatic.** A run sends nothing. A file goes out only after the person chose to send it. The app must
    offer the exact file. "Send reports + Continue" sends at once. A different button ("View reports") opens the exact
-   file that a send gives ([ADR-D2XS](../../decisions/entries/D2XS-certification-dialog-footer-with-three-buttons-and-the-owner-texts.md)). "send" and "opened" carry the report ids, the note and the SHA-256 of that file. The backend builds
+   file that a send gives ([ADR-D2XS](../../decisions/entries/D2XS-certification-dialog-footer-view-reports-under-the-list-and-the-owner-texts.md)). "send" and "opened" carry the report ids, the note and the SHA-256 of that file. The backend builds
    the file again and answers 409 `file-changed` when the SHA-256 differs.
 2. **One hand-in.** One hand-in is one file and one issue with each pending report of that backend host that the file
    holds. A passed quick check alone gives no hand-in prompt. A failure report is always offered, also for a pair with
@@ -663,7 +663,7 @@ Origin: [ADR-NG3E](../../decisions/entries/NG3E-user-facing-wording-of-certifica
 [ADR-YZC3](../../decisions/entries/YZC3-start-check-required-run-and-lock.md) item 7,
 [ADR-7RFY](../../decisions/entries/7RFY-skellycam-checkout-and-its-certify-in-the-start-check.md) item 13,
 [ADR-3BJ7](../../decisions/entries/3BJ7-a-failed-camera-is-a-yellow-warning-when-another-camera-passed.md) (item 15),
-[ADR-D2XS](../../decisions/entries/D2XS-certification-dialog-footer-with-three-buttons-and-the-owner-texts.md) (the owner's mockup of 2026-12-10, items 7 and 10 to 13).
+[ADR-D2XS](../../decisions/entries/D2XS-certification-dialog-footer-view-reports-under-the-list-and-the-owner-texts.md) (the owner's mockup of 2026-12-10, items 7 and 10 to 13).
 
 1. **"System".** The word for the computer is "system" in each text that a user can read: the UI labels, the messages
    that the server sends to the UI and the report file. "Device" is only for a GPU or a camera. A user text never says
@@ -672,10 +672,14 @@ Origin: [ADR-NG3E](../../decisions/entries/NG3E-user-facing-wording-of-certifica
    sentence of the server beside the control. The control keeps its label and stays clickable. The Certification
    button never disables and never changes its label. The start button reads "Running..." and is disabled and grey
    (the `secondary` button style) only while the current server state has a run of the level quick
-   (`certification.run.level` is `quick`). When that run ends, it reads "Run quick checks" again and is enabled and
-   teal (`primary accent`). Teal is only for a button that the user can click
+   (`certification.run.level` is `quick`), or while the start request of this window waits for its answer. A click
+   during that wait does nothing. When the run ends, it reads "Run quick checks" again and is enabled. It is teal
+   (`primary accent`) while the server sends no start result of this server session, or a result of a cancelled
+   check. Else it is grey (`secondary`) and stays clickable: a quick check ran. Teal is only for a button that the user
+   can click and that is the next step. A refusal with the code `quick-check-running` does not show, because the run
+   shows, except while the current server state has a full benchmark
    ([ADR-2CC2](../../decisions/entries/2CC2-run-quick-checks-button-rounded-estimates-and-run-a-full-benchmark.md)).
-   The send button is grey and disabled while it reads "Sending..." or "Sent!" ([ADR-D2XS](../../decisions/entries/D2XS-certification-dialog-footer-with-three-buttons-and-the-owner-texts.md)).
+   The send button is grey and disabled while it reads "Sending..." or "Sent!" ([ADR-D2XS](../../decisions/entries/D2XS-certification-dialog-footer-view-reports-under-the-list-and-the-owner-texts.md)).
    A refusal or a failed start check changes neither button.
 3. **Reason sentences.** The UI shows a plain sentence for each reason code that it knows (`REASON_TEXT` in
    `freemocap-ui/src/services/server/execution-providers.ts`), not the raw code. A report file keeps the codes and
@@ -699,12 +703,12 @@ Origin: [ADR-NG3E](../../decisions/entries/NG3E-user-facing-wording-of-certifica
 7. **Texts of the owner.** These texts are the words of the owner. Change them only with the owner:
    - title: "Certify FreeMoCap on this system"; the dialog shows no host name;
    - sub-title while the start check is required: "Before FreeMoCap can start, we just need to verify a few things work
-     on your system, as we have not seen some parts of it before." ([ADR-D2XS](../../decisions/entries/D2XS-certification-dialog-footer-with-three-buttons-and-the-owner-texts.md)). The sub-title when the dialog opens from the
+     on your system, as we have not seen some parts of it before." ([ADR-D2XS](../../decisions/entries/D2XS-certification-dialog-footer-view-reports-under-the-list-and-the-owner-texts.md)). The sub-title when the dialog opens from the
      Certification button does not change;
    - the heading of the check table: "Quick system checks to run:"; its start button: "Run quick checks", and
      "Running..." while a quick check runs (item 2,
      [ADR-2CC2](../../decisions/entries/2CC2-run-quick-checks-button-rounded-estimates-and-run-a-full-benchmark.md));
-     its cancel button: "Cancel checks" ([ADR-D2XS](../../decisions/entries/D2XS-certification-dialog-footer-with-three-buttons-and-the-owner-texts.md)). The cancel button of the full benchmark stays "Cancel check";
+     its cancel button: "Cancel checks" ([ADR-D2XS](../../decisions/entries/D2XS-certification-dialog-footer-view-reports-under-the-list-and-the-owner-texts.md)). The cancel button of the full benchmark stays "Cancel check";
    - the header of the middle column of the check table: "Estimated time" (ADR-2CC2);
    - the estimate of each row of the check table: "N checks, about T" ("1 check" for one check). T is the
      `seconds_estimate` of the plan of the package, rounded to the nearest 30 s, and at least 30 s: "30 seconds",
@@ -714,13 +718,12 @@ Origin: [ADR-NG3E](../../decisions/entries/NG3E-user-facing-wording-of-certifica
    - the full benchmark button: "Run a full benchmark", teal like the other action buttons
      ([Full benchmark](#full-benchmark) item 1);
    - the share heading: "Help FreeMoCap by sharing your (anonymous) results", white and bold; the count line: "Share N
-     reports with FreeMoCap"; the note label: "Anything you'd like to tell us about your system or cameras?" ([ADR-D2XS](../../decisions/entries/D2XS-certification-dialog-footer-with-three-buttons-and-the-owner-texts.md)).
+     reports with FreeMoCap"; the note label: "Anything you'd like to tell us about your system or cameras?" ([ADR-D2XS](../../decisions/entries/D2XS-certification-dialog-footer-view-reports-under-the-list-and-the-owner-texts.md)).
      Under the note box, the privacy line comes first, then the line "Letters, numbers and basic punctuation are
      kept; ...";
-   - the paragraph: "We'd love your help to know this is a good configuration for FreeMoCap to run on in the future,
-     if you'd like to submit your anonymous certification report click the Submit report button below. If you want to
-     see what we'll get before it sends, click the View report button first." It is grey ([ADR-D2XS](../../decisions/entries/D2XS-certification-dialog-footer-with-three-buttons-and-the-owner-texts.md));
-   - the footer buttons: "Do not send + Continue", "View reports", "Send reports + Continue" and "Continue" (item 10);
+   - the sharing part has no invitation paragraph under the share heading ([ADR-D2XS](../../decisions/entries/D2XS-certification-dialog-footer-view-reports-under-the-list-and-the-owner-texts.md));
+   - the button "View reports" under the list of pending reports, and the footer buttons: "Do not send + Continue",
+     "Send reports + Continue" and "Continue" (item 10);
    - the full benchmark paragraph: "If you have the time (approx 5 to 10 mins), we'd really appreciate the results
      from a full benchmark run on your system." The time figure is replaced by the measured total.
 8. **Scope texts of the start check.** The dialog tells what the check covers: "The cameras, freemocap's own checks
@@ -732,12 +735,13 @@ Origin: [ADR-NG3E](../../decisions/entries/NG3E-user-facing-wording-of-certifica
    the table and the start button and the gap between the start button and the share heading are small. The reports do
    not show in the dialog until the checks are complete. [The locks](#the-locks) states what the dialog must show
    during a lock.
-10. **Footer.** The owner edited the mockup of the dialog (2026-12-10) ([ADR-D2XS](../../decisions/entries/D2XS-certification-dialog-footer-with-three-buttons-and-the-owner-texts.md)). The footer is the same in each mode:
+10. **Footer.** The owner edited the mockup of the dialog (2026-12-10) ([ADR-D2XS](../../decisions/entries/D2XS-certification-dialog-footer-view-reports-under-the-list-and-the-owner-texts.md)). The footer is the same in each mode:
     - While the app is locked, the dialog has no footer: the start check is required (also after a cancel), or a full
       benchmark runs. The server does not release the app then.
-    - When the reports show (`reportsReady`) and the server lists a pending report, the footer has three buttons, in this
-      order: "Do not send + Continue" (grey, `secondary`), "View reports" (grey, `secondary`) and "Send reports +
-      Continue" (teal, `primary accent`). The sharing part has no send, view or "Not sent" button.
+    - When the reports show (`reportsReady`) and the server lists a pending report, the footer has two buttons, in this
+      order: "Do not send + Continue" (grey, `secondary`) and "Send reports + Continue" (teal, `primary accent`). The
+      sharing part has a grey (`secondary`) "View reports" directly under the list of pending reports, before the note
+      label. It has no send or "Not sent" button.
     - Else the footer has only "Continue" (teal).
     - "Continue" closes the dialog. After a start check this opens FreeMoCap. "Do not send + Continue" calls
       `not_sent` with the pending reports ([Hand-in](#hand-in) item 11), then continues. "View reports" opens the
@@ -757,7 +761,7 @@ Origin: [ADR-NG3E](../../decisions/entries/NG3E-user-facing-wording-of-certifica
     opens and a web browser opens the issue that the send made.
 14. **Hand-in lines.** A hand-in line shows the issue link and the report count, but no date. "Open again" of an
     issue-form hand-in opens the form, not the saved file. A hand-in line and a line of a kept file have no button
-    ([ADR-D2XS](../../decisions/entries/D2XS-certification-dialog-footer-with-three-buttons-and-the-owner-texts.md)).
+    ([ADR-D2XS](../../decisions/entries/D2XS-certification-dialog-footer-view-reports-under-the-list-and-the-owner-texts.md)).
 15. **Pass, Warning and Fail.** The owner wrote this rule (2026-12-10): "no failure = pass (green) / with a failure =
     fail (red) / new state: warning (yellow). Camera models failing tests should be flagged to the user as a warning
     rather than a fail most of the time." The UI applies it so

@@ -196,11 +196,14 @@ export async function requestStartCheckPlan(baseUrl: string, signal?: AbortSigna
 }
 
 /** Start the start check, with the Blender path chosen in Blender settings (null: the server's best guess). Null when
- * accepted, else the server's reason (other work runs, a check runs). */
-export async function requestStartCheck(baseUrl: string, request: typeof fetch = fetch, blenderExePath: string | null = null): Promise<string | null> {
+ * accepted, else the server's reason (other work runs, a check runs) with its code (`quick-check-running`: a check or
+ * the full benchmark runs). */
+export async function requestStartCheck(baseUrl: string, request: typeof fetch = fetch, blenderExePath: string | null = null):
+    Promise<{code?: string; text: string} | null> {
     const response = await createHttpClient({baseUrl, fetch: request}).responses
         .start_start_check_freemocap_certify_start_check_post({body: {blenderExePath}});
     if (response.ok) return null;
     const body: unknown = await response.json().catch(() => null);
-    return describeError(body) || `HTTP ${response.status}`;
+    const code = (body as {detail?: {code?: unknown}} | null)?.detail?.code;
+    return {code: typeof code === 'string' ? code : undefined, text: describeError(body) || `HTTP ${response.status}`};
 }

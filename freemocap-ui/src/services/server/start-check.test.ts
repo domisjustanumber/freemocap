@@ -50,10 +50,11 @@ test('the start check\'s requests: the plan, an accepted start, and a refusal wi
         return Response.json({}, {status: 202});
     }) as typeof fetch, 'C:/Blender/blender.exe');
     assert.deepEqual(JSON.parse(sent[0]), {blenderExePath: 'C:/Blender/blender.exe'});
-    assert.equal(await requestStartCheck('http://server.invalid', answer(Response.json({detail: {code: 'pipelines-running',
+    assert.deepEqual(await requestStartCheck('http://server.invalid', answer(Response.json({detail: {code: 'pipelines-running',
         message: 'A quick check cannot start while other work runs: cameras g1. Stop it first.'}}, {status: 409}))),
-    'A quick check cannot start while other work runs: cameras g1. Stop it first.');
-    assert.deepEqual(calls.map(call => call.replace(/^(GET|POST) /, '')), Array(3).fill(0).map((_, index) =>
+    {code: 'pipelines-running', text: 'A quick check cannot start while other work runs: cameras g1. Stop it first.'});
+    assert.deepEqual(await requestStartCheck('http://server.invalid', answer(new Response('oops', {status: 500}))), {code: undefined, text: 'HTTP 500'});
+    assert.deepEqual(calls.map(call => call.replace(/^(GET|POST) /, '')), Array(4).fill(0).map((_, index) =>
         `http://server.invalid/freemocap/certify/start_check${index ? '' : '/plan'}`));
 });
 

@@ -26,30 +26,36 @@ clickable buttons."
 The owner added (2026-12-10): "What it checks column header should be "Estimated time". Drop the File report button
 from the Quick system checks table to give more space for the status message."
 
-The UI applies them so:
+The owner added (2026-12-10): "Once the quick checks have run, the Run quick checks button should say Run quick checks
+again and now be grey rather than teal, indicating it is clickable, but is not what we want people to click."
 
-1. **Start button.** The start button of the check table reads "Run quick checks". It is teal (`primary accent`,
-   white text). While the current server state has a run of the level quick (`certification.run.level` is `quick`),
-   it reads "Running..." and it is disabled and grey. The grey is the `secondary` button style that "Cancel check"
-   beside it uses. When that run ends, it reads "Run quick checks" again, teal and enabled. The state of the button comes only from
-   the current server state. A refusal, a failed check, the "hung" line and the "server stopped" line do not change
-   it. A running full benchmark does not change it: the server refuses a quick start then, and the refusal shows
-   beside the button, as before.
-2. **Estimates.** Each row of the check table reads "N checks, about T" ("1 check" for one check). T is the
-   `seconds_estimate` of the plan of the package, rounded to the nearest 30 s, and at least 30 s: "30 seconds",
-   "1 minute", "1 minute 30 seconds", "2 minutes". A package with no checks reads "nothing to check", with no time.
-   The downloads and the system changes of the plan follow the estimate, as before. The consent step of the full
-   benchmark keeps its own estimate form ("about 6 minutes").
-3. **Full benchmark button.** The full benchmark button reads "Run a full benchmark". It has the teal style of the
-   other action buttons (`className="primary accent"`, white text). It stays enabled, and its label does not change.
-   A result line of a full benchmark that names no package keeps the name "Full benchmark".
-4. **Column header.** The middle column of the check table is "Estimated time".
-5. **No "File report" in the table.** A failed row of the check table has no button. The status text has the space.
-   The pending reports stay in the sharing part of the dialog below. "File report" of the quick-check panel of the
-   processing window does not change: it opens the dialog.
+The owner added (2026-12-10): "it is still possible to double click the Start quick checks button and get this error.
+The second click after the checks are started should just be ignored. "Quick check could not start: The start check
+is running; the quick...."".
 
-The texts are in `CERTIFICATION_TEXT` (`runQuickChecks`, `runningQuickChecks`) and in `FULL_BENCHMARK_TEXT`
-(`button`, `crashed`). The estimate is `planDetail` in `freemocap-ui/src/services/server/start-check.ts`.
+The UI applies them so. Item 2 and item 7 of
+[User-facing wording and the dialog](../../current-work-plans/02-pipeline/certification.md#user-facing-wording-and-the-dialog)
+state each rule in full.
+
+1. **Start button.** It reads "Running...", grey (`secondary`) and disabled while the current server state has a run
+   of the level quick (`certification.run.level` is `quick`). Else it reads "Run quick checks" and is enabled: teal
+   (`primary accent`) while `certification.start_results` is empty or holds a cancelled check (`not-run`,
+   `cancelled`), else grey. A refusal, a failed check and the "hung" and "server stopped" lines do not change it.
+2. **Double click.** From the click until the start request of this window has its answer, the button reads
+   "Running...", disabled, and a second click does nothing. This is a request in flight, not a saved result, so it
+   obeys the rule of the self-describing transport. A refusal with `detail.code` `quick-check-running` does not
+   show, because the run shows. The server gives the same code while a full benchmark runs: while the state has a run
+   of the level full, the refusal shows. Each other refusal shows.
+3. **Estimates.** Each row reads "N checks, about T", T rounded to the nearest 30 s and at least 30 s. A package with
+   no checks reads "nothing to check". The consent step of the full benchmark keeps "about 6 minutes".
+4. **Full benchmark button.** It reads "Run a full benchmark", teal (`primary accent`), always enabled. A result line
+   that names no package keeps the name "Full benchmark".
+5. **Column header.** The middle column of the check table is "Estimated time".
+6. **No "File report" in the table.** A failed row has no button. "File report" of the quick-check panel of the
+   processing window still opens the dialog.
+
+The texts are in `CERTIFICATION_TEXT` (`runQuickChecks`, `runningQuickChecks`) and `FULL_BENCHMARK_TEXT`. The estimate
+is `planDetail` in `freemocap-ui/src/services/server/start-check.ts`.
 
 ## Reason
 
@@ -62,7 +68,9 @@ The texts are in `CERTIFICATION_TEXT` (`runQuickChecks`, `runningQuickChecks`) a
   This rule changes the old rule that the start button never disables and never changes its label
   ([ADR-JDH9](../../freemocap-ui/decisions/entries/JDH9-certification-dialog-layout-and-owner-texts.md),
   [ADR-3YWF](3YWF-certification-dialog-shows-hung-and-server-stopped.md) item 5). The rest of those entries stays.
-- "About 30 seconds" for a package with no checks would be false, so that row shows no time.
+- Teal marks the next step. After a quick check, that is the sharing part or "Continue". The start results are also
+  the facts of the row statuses.
+- A refusal of a start that met a quick-level run tells nothing new: the run shows in the table.
 
 ## Consequences
 
@@ -71,20 +79,18 @@ The texts are in `CERTIFICATION_TEXT` (`runQuickChecks`, `runningQuickChecks`) a
 - After a lost connection, the button stays disabled until the client clears the server state, at its first new try
   of the connection (5 s).
 - A quick check of one EP pair from the detector settings is also a run of the level quick. The start button shows
-  "Running..." during it too.
+  "Running..." during it too. A start refused because of it does not show a refusal.
+- A start request with no answer keeps "Running..." until it fails. A stopped server ends it with an error.
 
 ## Evidence
 
-- `freemocap-ui/src/components/certification/start-check-section.test.tsx`: the label, the disabled state and the
-  style (teal or grey) with no run, a quick run and a full run.
-- `freemocap-ui/src/services/server/start-check.test.ts`: the rounding (10 s, 44 s, 45 s, 75 s, 120 s) and the
-  singular.
-- `freemocap-ui/src/components/certification/full-benchmark-consent.test.tsx`: the label and the teal class.
-- `freemocap-ui/e2e/certification-check-watch.spec.ts`: "Running..." disabled while hung, and "Run quick checks"
-  enabled after the state clears.
+The tests of the status line check each rule: the button states and colours, the rounding, the code of a refusal, and
+in the e2e spec the hung state, a double click (one request) and the refusal of a running full benchmark.
 
 ## Alternatives rejected
 
 - Disable the start button also while a full benchmark runs: the owner did not ask for it, and the server already
   refuses that start with a sentence.
+- Hide each refusal `quick-check-running`: a running full benchmark gives the same code, and its refusal must show.
+- Match the text of the message: the code is the stable field.
 - Show "about 30 seconds" for a package with no checks: the text would be false.

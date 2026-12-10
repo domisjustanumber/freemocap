@@ -1,7 +1,8 @@
 // Bundled by tools/test-sdk-integration.mjs, then node --test.
 // The start button reads "Run quick checks", teal. While the server reports a quick-level run it reads "Running..." and
-// is disabled and grey (the secondary style); with no run it comes back, teal and enabled (ADR-2CC2). Its cancel
-// reads "Cancel checks" (ADR-D2XS).
+// is disabled and grey (the secondary style). With no run it reads "Run quick checks" and is enabled: teal while the
+// server sends no start result (or a cancelled one), else grey (ADR-2CC2). Its cancel reads "Cancel checks" (ADR-D2XS).
+// The double click is in e2e/certification-check-watch.spec.ts.
 // The Status column reads Pass in green, Warning in yellow and Fail in red (ADR-3BJ7).
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
@@ -31,6 +32,15 @@ test('the start button reads Running... and is disabled and grey only while the 
     assert.match(render({level: 'quick', items: [], state: 'running', done: 1, total: 5, package: 'freemocap', rows: []}), />Cancel checks<\/p>/);
     const full = startButton(render({level: 'full', items: [], state: 'running', done: 1, package: 'skellytracker', rows: []}));
     assert.match(full, />Run quick checks<\/p>/, 'a full benchmark has its own section; the server refuses a quick start then');
+});
+
+test('once a quick check ended in this server session the start button is grey and still clickable; a cancelled one keeps it teal', () => {
+    const again = startButton(render(undefined, [{package: 'freemocap', result: 'pass'}, {package: 'skellytracker', result: 'fail', reason: 'x'}]));
+    assert.match(again, />Run quick checks<\/p>/);
+    assert.match(again, /secondary/);
+    assert.ok(!/accent|disabled/.test(again), again);
+    const cancelled = startButton(render(undefined, [{package: 'freemocap', result: 'pass'}, {package: 'skellytracker', result: 'not-run', reason: 'cancelled'}]));
+    assert.match(cancelled, /primary accent/);
 });
 
 test('the status reads Pass in green, Warning in yellow and Fail in red', () => {

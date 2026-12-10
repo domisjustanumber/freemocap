@@ -30,11 +30,11 @@ const link = (url: string, text: string) => <a href={url} target="_blank" rel="n
 
 /**
  * The Certification dialog (decision 26, the SettingsModal pattern; the owner's notes of 2026-11-20): the title, the
- * start check's table with its run and cancel, and the reports to hand in: the invitation, note, "Save file and open
- * issue form", the hand-ins already made and the kept files, and the full benchmark, offered once the start check is not
- * required. Once the app is not locked, the footer has "Do not send + Continue", "View reports" (the exact file) and
- * "Send reports + Continue" while reports wait to be sent, else only "Continue"; Continue closes the dialog, which opens
- * FreeMoCap after a start check (the owner's mockup of 2026-12-10, ADR-D2XS). Everything shown comes
+ * start check's table with its run and cancel, and the reports to hand in: the list of pending reports, "View reports"
+ * (the exact file) under it, the note, "Save file and open issue form", the hand-ins already made and the kept files, and
+ * the full benchmark, offered once the start check is not required. Once the app is not locked, the footer has "Do not
+ * send + Continue" and "Send reports + Continue" while reports wait to be sent, else only "Continue"; Continue closes the
+ * dialog, which opens FreeMoCap after a start check (the owner's mockup and notes of 2026-12-10, ADR-D2XS). Everything shown comes
  * from the current server state and the answers to this window's requests; no label changes with history and no working
  * button is greyed out. `required` (the server's `start_required`, decision 14, or a running full benchmark): the dialog
  * has no dismiss and no overlay; the layout locks the rest of the app (ADR-X7JD).
@@ -120,11 +120,17 @@ export function CertificationDialog({open, onClose, required = false}: {open: bo
                     {!ready && <p className="text sm text-gray">{CERTIFICATION_TEXT.resultsLater}</p>}
                     {ready && !pending.length && <p className="text sm text-gray">{CERTIFICATION_TEXT.nothingPending}</p>}
                     {sharing && <>
-                        <p className="text sm text-gray">{CERTIFICATION_TEXT.invitation}</p>
                         <p className="text sm text-white">{pendingSummary(pending)}</p>
                         <ul className="text sm text-gray">
                             {pendingRows(pending, list).map(row => <li key={row.report_id}>{row.text}</li>)}
                         </ul>
+                        <span ref={viewButton} className="flex flex-row">
+                            <ButtonSm text={CERTIFICATION_TEXT.viewReports} buttonType="secondary" onClick={() => {
+                                setReportAsked(true);
+                                setClosedView(null);
+                                handIn.viewReport();
+                            }}/>
+                        </span>
                         <label className="text sm text-gray flex flex-col gap-1">
                             {CERTIFICATION_TEXT.noteLabel}
                             <textarea className="setting-text-input" rows={3} maxLength={2000} value={handIn.note}
@@ -166,13 +172,6 @@ export function CertificationDialog({open, onClose, required = false}: {open: bo
                             if (pending.length) handIn.notSent(pending.map(report => report.report_id));
                             onClose();
                         }}/>
-                        <span ref={viewButton}>
-                            <ButtonSm text={CERTIFICATION_TEXT.viewReports} buttonType="secondary" onClick={() => {
-                                setReportAsked(true);
-                                setClosedView(null);
-                                handIn.viewReport();
-                            }}/>
-                        </span>
                         {/* Closes only after the send is accepted ("Sent!", then the timer above); a failure stays here with its message. */}
                         <SendButton phase={phase} text={submitText(phase, CERTIFICATION_TEXT.sendReportsContinue)} className={prominent ? '' : 'primary accent'}
                                     buttonType={prominent ? 'secondary' : ''} onClick={() => { setClosedView(null); handIn.submit(); }}/>

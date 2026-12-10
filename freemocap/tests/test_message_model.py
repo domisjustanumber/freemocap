@@ -77,10 +77,12 @@ def test_app_state_carries_each_camera_status_and_the_stop_reason_of_a_pipeline(
     state = {"camera_groups": {"g": {"id": "g", "configs": {"1": {}}, "alive": True, "recording_in_progress": False,
                                      "cameras": {"1": {"pid": -1, "name": "camera 1", "alive": False, "status": status}}}},
              "realtime_pipelines": [{"id": "p", "camera_group_id": "g", "camera_ids": ["1"], "alive": False,
-                                     "error": "stopped"}], "calibration_cleared": True}
+                                     "error": "stopped", "stop_cause": "cameras_changed"}],
+             "calibration_cleared": True}
     decoded = cbor2.loads(encode_message(AppStateMessage.from_state_dict(server_pid=1, state=state)))["state"]
     assert decoded["camera_groups"]["g"]["cameras"]["1"]["status"] == status
     assert decoded["realtime_pipelines"][0]["error"] == "stopped"
+    assert decoded["realtime_pipelines"][0]["stop_cause"] == "cameras_changed"  # ADR-C1H1
     assert decoded["calibration_cleared"] is True
 
 

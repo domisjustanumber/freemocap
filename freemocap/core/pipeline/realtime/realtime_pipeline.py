@@ -52,6 +52,7 @@ logger = logging.getLogger(__name__)
 
 RINGS_CHANGED_STOP = ("Real-time processing stopped because a camera was opened or closed. "
                       "Start real-time processing again.")
+CAMERAS_CHANGED = "cameras_changed"  # the stop cause of RINGS_CHANGED_STOP: an observed end, not a failure
 
 
 def with_calibration_cleared(config: RealtimePipelineConfig, cleared: bool) -> RealtimePipelineConfig:
@@ -190,6 +191,11 @@ class RealtimePipeline:
     @property
     def camera_group_id(self) -> CameraGroupIdString:
         return self.camera_group.id
+
+    @property
+    def stop_cause(self) -> str | None:
+        """`CAMERAS_CHANGED` when a camera change stopped the pipeline, else None. Read it after `alive`."""
+        return CAMERAS_CHANGED if self.stop_reason == RINGS_CHANGED_STOP else None
 
     @property
     def failure(self) -> str | None:

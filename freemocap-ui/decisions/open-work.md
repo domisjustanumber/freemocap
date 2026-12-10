@@ -63,10 +63,12 @@ result.
   cameras on Windows 11: the states through a start and a stop, a click on "Failed", and an untick and a tick of a
   camera. Not verified `[NV]`: a TensorRT engine build, a start that fails by itself, and a refused start
   ([ADR-G19V](../../decisions/entries/G19V-a-refused-realtime-start-is-a-failed-start-task.md)).
-- **A stop that a camera change caused shows red "Failed"**
-  ([ADR-M6VA](entries/M6VA-the-realtime-control-shows-the-start-state-of-the-server.md)). The owner decided on
-  2026-12-09: such a stop shows a neutral stopped state, and red stays for a real failure. Not built: it waits for the
-  UI review of the owner. Also seen: a stop shows green "Running" for about 0.5 s before "Off".
+- **The stop text of a camera change is a red error toast**
+  ([ADR-C1H1](../../decisions/entries/C1H1-a-stop-that-a-camera-change-caused-is-not-a-failure.md)). The control
+  shows the neutral "Stopped: the cameras changed", but the banner shows the stop text in the error style. Decide if
+  it must be neutral too. Not verified `[NV]`: the neutral state with real cameras.
+- **A stop shows green "Running" for about 0.5 s before "Off"**
+  ([ADR-M6VA](entries/M6VA-the-realtime-control-shows-the-start-state-of-the-server.md)). Seen on 2026-12-09.
 - **Check the auto-launch and the recording list in the real app**
   ([ADR-P9YK](entries/P9YK-auto-launch-asks-the-port-first.md),
   [ADR-WHQ3](entries/WHQ3-recording-list-is-read-again-on-new-server-state.md)). Not verified `[NV]`: a real Electron

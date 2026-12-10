@@ -4,7 +4,8 @@
 // (`isLoading`, `applyPending`) and the server reports no start, the control shows `loader-icon` with "Waiting for the
 // server". With `prefers-reduced-motion: reduce`, the icon does not turn. The label, the title, `aria-pressed`, the
 // click and the enabled state do not change. A `failed` state is not a mode: the next click sends a new request with
-// the current settings.
+// the current settings. `stopped` (a camera change stopped the pipeline, not a failure): `stop-icon` in the idle
+// colour, with the description "Stopped: the cameras changed" (ADR-C1H1).
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {renderToStaticMarkup} from 'react-dom/server';
@@ -25,7 +26,7 @@ const tasks = (server: string, ...list: [string, string, string | null][]) => st
         created_at: `2026-12-08T10:0${index}:00Z`, updated_at: `2026-12-08T10:0${index}:00Z`,
         result: {status, pipeline_id: pipeline}})),
 } as unknown as TaskRegistrySnapshot));
-const pipelines = (...list: {id: string; alive: boolean; error?: string}[]) => store.dispatch(serverStateReceived({server_pid: 1,
+const pipelines = (...list: {id: string; alive: boolean; error?: string; stop_cause?: string}[]) => store.dispatch(serverStateReceived({server_pid: 1,
     state: {camera_groups: {}, realtime_pipelines: list.map(p => ({camera_group_id: 'g', camera_ids: [], ...p}))}} as never));
 const render = () => renderToStaticMarkup(<Provider store={store}>
     <RealtimeProcessingButton connected={store.getState().realtime.isConnected} loading={store.getState().realtime.isLoading} onToggle={() => {}}/>
@@ -50,6 +51,10 @@ test('the control is green only when the server reports the start ready, turns w
     shows('loader-icon', 'Starting', false);
     tasks(SERVER_A, ['startup:1', 'complete', 'p1']);
     shows('live-active-icon', 'Running', true);
+    // a camera change stops it: neutral, same label, not disabled (ADR-C1H1)
+    pipelines({id: 'p1', alive: false, error: 'Real-time processing stopped because a camera was opened or closed.',
+        stop_cause: 'cameras_changed'});
+    shows('stop-icon', 'Stopped: the cameras changed', false);
     // a new start fails: red, same label, not disabled
     tasks(SERVER_A, ['startup:1', 'complete', 'p1'], ['startup:2', 'failed', 'p2']);
     pipelines({id: 'p2', alive: false, error: 'Model files not on this system.'});

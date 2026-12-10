@@ -2,7 +2,7 @@ import {test, expect} from '@playwright/test';
 import {build} from 'esbuild';
 import {resolve} from 'node:path';
 
-test('processing control remains usable after failure, a refused start, edited settings, reconnect and late responses', async ({page}) => {
+test('processing control remains usable after failure, a refused start, a camera change, edited settings, reconnect and late responses', async ({page}) => {
     test.setTimeout(60000);
     page.on('pageerror', error => {throw error;});
     const requests: any[] = [];
@@ -39,8 +39,9 @@ test('processing control remains usable after failure, a refused start, edited s
         // A loaded calibration lets each apply skip the calibration request, which this page does not answer.
         store.dispatch(calibrationLoadedFromBundle(calibrationFixture('C:/calibration.toml')));
         let pid=1, revision=0;
-        window.observe = (alive, error) => store.dispatch(serverStateReceived({server_pid:pid,state:{camera_groups:{},
-            realtime_pipelines:alive||error?[{id:'pipeline',camera_group_id:'group',camera_ids:[],alive,error}]:[]}}));
+        // stop_cause 'cameras_changed': a camera change stopped the pipeline, which is not a failure (ADR-C1H1)
+        window.observe = (alive, error, stop_cause = null) => store.dispatch(serverStateReceived({server_pid:pid,state:{camera_groups:{},
+            realtime_pipelines:alive||error?[{id:'pipeline',camera_group_id:'group',camera_ids:[],alive,error,stop_cause}]:[]}}));
         // The server's start task (ADR-M6VA): queued or running, complete when the first processed frame arrived, failed.
         // A refused start is a failed task with no pipeline (ADR-G19V).
         window.task = (n, status, pipeline = 'pipeline') => store.dispatch(taskSnapshotReceived({server_instance_id:'00000000-0000-4000-8000-00000000000'+pid,
@@ -119,6 +120,39 @@ test('processing control remains usable after failure, a refused start, edited s
     await expect.poll(() => requests.length).toBe(4);
     await expect(button).toHaveAttribute('aria-pressed','true');
     await expect(button).toHaveText('Real-time processing');
+    // a camera change stops the running pipeline: a neutral state, the same label, enabled (owner, Q236)
+    await page.evaluate(() => {(window as any).task(4,'complete'); (window as any).observe(true);});
+    await expect(button).toHaveAccessibleDescription('Running');
+    const stopped = 'Real-time processing stopped because a camera was opened or closed. Start real-time processing again.';
+    await page.evaluate(text => (window as any).observe(false, text, 'cameras_changed'), stopped);
+    await expect(button).toHaveAccessibleDescription('Stopped: the cameras changed');
+    await expect(icon).toHaveClass(/(^| )stop-icon( |$)/);
+    await expect(button).not.toHaveClass(/activated/);
+    await expect(button).toHaveAttribute('aria-pressed','false');
+    await expect(button).toHaveText('Real-time processing');
+    await expect(button).toBeEnabled();
+    // the next click starts again with the current settings
+    await page.evaluate(() => (window as any).edit(false));
+    await button.click();
+    await expect.poll(() => requests.length).toBe(5);
+    expect(requests[4].realtimeConfig.camera_node_config.skeleton_tracking_enabled).toBe(false);
+    await page.evaluate(() => (window as any).task(5,'running'));
+    await expect(button).toHaveAccessibleDescription('Starting');
+    // a real failure stays red
+    await page.evaluate(() => {(window as any).task(5,'failed'); (window as any).observe(false, 'RealtimeCameraNode-1625 exited with code 1');});
+    await expect(button).toHaveAccessibleDescription('Failed');
+    await expect(icon).toHaveClass(/stop-alert-icon/);
+    // a refused start stays red, also beside a pipeline that a camera change stopped
+    await page.evaluate(text => {(window as any).task(6,'failed',null); (window as any).observe(false, text, 'cameras_changed');}, stopped);
+    await expect(button).toHaveAccessibleDescription('Failed');
+    await expect(icon).toHaveClass(/stop-alert-icon/);
+    // the stopped state ends with the server: a restart gives Off
+    await page.evaluate(text => {(window as any).task(6,'complete'); (window as any).observe(false, text, 'cameras_changed');}, stopped);
+    await expect(button).toHaveAccessibleDescription('Stopped: the cameras changed');
+    await page.evaluate(() => (window as any).reconnect());
+    await expect(button).toHaveAccessibleDescription('Off');
+    await expect(icon).toHaveClass(/live-icon/);
+    await expect(button).toBeEnabled();
 });
 
 test('an error banner never covers the processing control in the app layout', async ({page}) => {

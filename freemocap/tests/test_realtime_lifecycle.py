@@ -5,6 +5,10 @@ node. The UI shows the `error` of `realtime_pipelines` as it is, with no button 
 When the rings of the camera group change, the pipeline stops and `failure` is `RINGS_CHANGED_STOP`: "Real-time
 processing stopped because a camera was opened or closed. Start real-time processing again." (ADR-R5WP item 9,
 ADR-0QFM).
+Such a stop is not a failure: its `stop_cause` is `cameras_changed`, and the entry of the pipeline in `app_state`
+carries it beside `error`. Each other end has a `stop_cause` of None. Both go when the camera group closes. A running
+startup whose pipeline stopped for this cause ends `stopped` (task `cancelled`) with the phase `cameras_changed`, at
+the next task snapshot; it does not wait forever for a frame. The owner agreed (Q236) (ADR-C1H1).
 """
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -135,6 +139,41 @@ def test_changed_rings_of_the_group_stop_processing():
     pipeline.camera_group.rings_changed = False  # the reopened camera's ring came back: the stop and its reason stay
     pipeline.ipc.pipeline_shutdown_flag.value = True
     assert pipeline.failure == module.RINGS_CHANGED_STOP
+    assert pipeline.stop_cause == "cameras_changed"
+
+
+def test_a_running_startup_ends_stopped_not_failed_when_a_camera_change_stops_its_pipeline():
+    from freemocap.api import task_interface
+    from freemocap.core.pipeline.realtime.startup_status import RealtimeStartupStatus
+    from freemocap.core.tasks.background_task_state import BackgroundTaskState
+    from freemocap.core.pipeline.posthoc.task_snapshot import TaskRegistry
+    pipeline = module.RealtimePipeline.__new__(module.RealtimePipeline)
+    pipeline.id, pipeline.started, pipeline.stop_reason = "pipeline", True, None
+    pipeline.camera_group = SimpleNamespace(id="group", rings_changed=False)
+    pipeline.ipc = Mock(pipeline_shutdown_flag=SimpleNamespace(value=False))
+    pipeline.camera_nodes, pipeline.skeleton_inference_node, pipeline.charuco_recorder_node = {}, None, None
+    pipeline.aggregation_node = SimpleNamespace(is_alive=True)
+    app = SimpleNamespace(startup_status=RealtimeStartupStatus(),
+                          inference_service=SimpleNamespace(startup_status=lambda _: None),
+                          realtime_pipeline_manager=SimpleNamespace(pipelines={"pipeline": pipeline}),
+                          posthoc_pipeline_manager=SimpleNamespace(task_snapshot=TaskRegistry().snapshot),
+                          sync_job_manager=SimpleNamespace(task_state=BackgroundTaskState()))
+    app.startup_status.begin()
+    app.startup_status.pipeline_created("pipeline")
+    with patch.object(task_interface.export_jobs, "task_state", BackgroundTaskState()):
+        assert task_interface.task_snapshot(app).tasks[0].status == "running", "a live pipeline still waits for its frame"
+        assert pipeline.stop_cause is None
+        pipeline.camera_group.rings_changed = True  # the person opened or closed a camera
+        task = task_interface.task_snapshot(app).tasks[0]
+    assert task.status == "cancelled" and task.progress.phase == "cameras_changed"
+    assert task.result["status"] == "stopped" and task.result["error"] is None
+    assert task.result["message"] == module.RINGS_CHANGED_STOP
+
+
+def test_a_failure_has_no_stop_cause():
+    pipeline = module.RealtimePipeline.__new__(module.RealtimePipeline)
+    pipeline.stop_reason = None
+    assert pipeline.stop_cause is None
 
 
 def test_absent_model_files_give_the_ended_pipeline_the_users_text_and_other_failures_keep_the_exit_code():
@@ -150,22 +189,27 @@ def test_absent_model_files_give_the_ended_pipeline_the_users_text_and_other_fai
         assert pipeline.failure == text
 
 
-def test_the_error_of_an_ended_pipeline_goes_when_its_camera_group_closes():
-    """The state holds the server's current observation: a closed camera group takes its pipeline's error along."""
+@pytest.mark.parametrize("failure,stop_cause", [("RealtimeCameraNode-1625 exited with code 1", None),
+                                                (module.RINGS_CHANGED_STOP, "cameras_changed")])
+def test_the_error_of_an_ended_pipeline_goes_when_its_camera_group_closes(failure, stop_cause):
+    """The state holds the server's current observation: a closed camera group takes its pipeline's error and stop
+    cause along."""
     from freemocap.app.freemocap_application import FreemocapApplication
     app = FreemocapApplication.__new__(FreemocapApplication)
     groups = {"group": {}}
     app.camera_group_manager = SimpleNamespace(to_state_dict=lambda: {"camera_groups": dict(groups)})
     ended = SimpleNamespace(id="pipeline", camera_group_id="group", camera_ids=["camera"], alive=False,
-                            failure="RealtimeCameraNode-1625 exited with code 1")
+                            failure=failure, stop_cause=stop_cause)
     app.realtime_pipeline_manager = SimpleNamespace(pipelines={"pipeline": ended})
     app.pipeline_holds = lambda cameras=None: ()
     app.quick_checks = SimpleNamespace(snapshot=lambda holds: {})
     app.ep_packs = SimpleNamespace(add_to=lambda snapshot: snapshot)
     app.model_downloads = SimpleNamespace(run=None)
-    assert app.to_state_dict()["realtime_pipelines"][0]["error"] == ended.failure
+    entry = app.to_state_dict()["realtime_pipelines"][0]
+    assert entry["error"] == failure and entry["stop_cause"] == stop_cause
     groups.clear()  # the person closed all cameras; a later open makes a group with a new id
-    assert app.to_state_dict()["realtime_pipelines"][0]["error"] is None
+    entry = app.to_state_dict()["realtime_pipelines"][0]
+    assert entry["error"] is None and entry["stop_cause"] is None
 
 
 def test_app_state_with_no_pipeline_reports_the_clear_of_the_calibration():

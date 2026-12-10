@@ -139,6 +139,16 @@ class RealtimeStartupStatus:
             self._ended = self._phase_started = monotonic()
             self._publish_locked()
 
+    def cameras_changed(self, pipeline_id: str, message: str) -> None:
+        """A camera change stopped the pipeline of the running startup: the start ends `stopped` with the phase
+        `cameras_changed`, not `failed` (ADR-C1H1)."""
+        with self._lock:
+            if self._status == "running" and self._pipeline_id == pipeline_id:
+                self._status, self._phase = "stopped", "cameras_changed"
+                self._message = message
+                self._ended = self._phase_started = monotonic()
+                self._publish_locked()
+
     def request_stop(self) -> bool:
         with self._lock:
             if self._status not in ("running", "stopping"):
@@ -186,6 +196,12 @@ class RealtimeStartupStatus:
 def realtime_startup_snapshot(app) -> dict:
     """Project inference progress for both retained task delivery and explicit reads."""
     snapshot = app.startup_status.snapshot()
+    manager = getattr(app, "realtime_pipeline_manager", None)  # partial app facades have none
+    pipeline = manager.pipelines.get(snapshot["pipeline_id"]) if manager is not None and snapshot["pipeline_id"] else None
+    # Before the inference projection: no frame comes after a camera change, so the start would wait forever.
+    if snapshot["status"] == "running" and pipeline is not None and not pipeline.alive and pipeline.stop_cause:
+        app.startup_status.cameras_changed(pipeline.id, pipeline.stop_reason)
+        snapshot = app.startup_status.snapshot()
     if snapshot["pipeline_id"] and snapshot["status"] == "running":
         inference = app.inference_service.startup_status(snapshot["pipeline_id"])
         if inference is not None:

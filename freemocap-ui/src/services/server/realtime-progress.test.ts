@@ -8,6 +8,12 @@
 //   frame of the new pipeline with a tracking result reaches the client (`record_frame_delivery`), so the build of a
 //   model engine shows as `starting`.
 // - A start that the server refuses is a failed task with no pipeline, so the control shows `failed` (ADR-G19V).
+// - A pipeline that is not `alive` with the `stop_cause` `cameras_changed` stopped because the person changed the
+//   cameras (a camera opened or closed). That is not a failure: its `error` does not make `failed`. With no alive
+//   pipeline and no failed state, the control shows `stopped` with the description "Stopped: the cameras changed" and
+//   the neutral `stop-icon`. A failed task stays `failed`, also when the cameras changed later. A refused start stays
+//   `failed`. The `stopped` state ends like `failed`: a new start, the removal of the pipeline (a stop, or the close of
+//   its camera group), a disconnect, or a new server. The owner agreed (Q236) (ADR-C1H1).
 // - A `failed` state ends when the server state changes: a new start (a new task), the removal of the failed pipeline
 //   (a stop, or the close of its camera group), a disconnect, or a new server.
 import assert from 'node:assert/strict';
@@ -55,4 +61,26 @@ test('the control state comes from the newest start task and the pipelines of th
     assert.equal(realtimeIndication(task('complete', 'p'), [pipeline('p', false, 'Model files not on this system.')]), 'failed',
         'a pipeline that stopped with an error');
     assert.equal(realtimeIndication(task('complete', 'p'), [pipeline('p', false)]), 'off');
+});
+
+test('a stop that a camera change caused is a neutral stopped state, and a real failure stays red (ADR-C1H1)', () => {
+    const task = (status: string, pipeline_id: string | null) => [{task_id: 'startup:1', revision: 1, task_type: 'realtime_startup',
+        recording: null, status, progress: {phase: 'cameras_changed', progress_fraction: null, detail: ''}, cameras: [],
+        created_at: '2026-12-09T10:00:00Z', updated_at: '2026-12-09T10:00:00Z', result: {status, pipeline_id}}] as never;
+    const changed = (id = 'p') => ({id, camera_group_id: 'g', camera_ids: [], alive: false,
+        error: 'Real-time processing stopped because a camera was opened or closed. Start real-time processing again.',
+        stop_cause: 'cameras_changed'});
+    assert.equal(realtimeIndication(task('complete', 'p'), [changed()]), 'stopped', 'a running pipeline stopped');
+    assert.equal(realtimeIndication(task('cancelled', 'p'), [changed()]), 'stopped', 'a start that the change ended');
+    assert.equal(realtimeIndication([], [changed()]), 'stopped');
+    assert.equal(realtimeIndication(task('complete', 'p'), []), 'off', 'the stop or the close of the group removed it');
+    assert.equal(realtimeIndication(task('failed', 'p'), [changed()]), 'failed', 'a failure before the change stays red');
+    assert.equal(realtimeIndication(task('failed', null), [changed()]), 'failed', 'a refused start stays red');
+    assert.equal(realtimeIndication(task('complete', 'p'), [changed(), {id: 'q', camera_group_id: 'g', camera_ids: [],
+        alive: false, error: 'exit 1', stop_cause: null}]), 'failed', 'another pipeline that failed');
+    assert.equal(realtimeIndication(task('complete', 'q'), [changed(), {id: 'q', camera_group_id: 'g', camera_ids: [],
+        alive: true}]), 'running');
+    assert.equal(realtimeIndication(task('running', 'q'), [changed()]), 'starting', 'the next click starts again');
+    assert.equal(realtimeIndication(task('complete', 'p'), [{...changed(), stop_cause: 'other'}]), 'failed',
+        'only the known cause is not a failure');
 });

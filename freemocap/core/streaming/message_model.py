@@ -676,6 +676,8 @@ class RealtimePipelineSnapshot:
     error: str | None = None
     """Why a stopped pipeline stopped, while the server still holds it and its camera group is open; None for a
     running one."""
+    stop_cause: str | None = None
+    """`cameras_changed` when a camera change stopped the pipeline (not a failure), with the same lifetime as `error`."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -884,6 +886,7 @@ class AppStateSnapshot:
                 camera_ids=tuple(CameraIdString(c) for c in pipeline.get("camera_ids", ())),
                 alive=bool(pipeline.get("alive", False)),
                 error=pipeline.get("error"),
+                stop_cause=pipeline.get("stop_cause"),
             )
             for pipeline in state.get("realtime_pipelines", [])
         )

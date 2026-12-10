@@ -4,8 +4,11 @@ import {useAppSelector} from '@/store/hooks';
 import {realtimeIndication} from '@/services/server/realtime-progress';
 
 // busy: a request of this client is open and the server reports no start yet
-const ICON = {starting: 'loader-icon', busy: 'loader-icon', running: 'live-active-icon', failed: 'stop-alert-icon', off: 'live-icon'};
-const STATUS = {starting: 'Starting', busy: 'Waiting for the server', running: 'Running', failed: 'Failed', off: 'Off'};
+// stopped: a camera change stopped it, which is not a failure (ADR-C1H1)
+const ICON = {starting: 'loader-icon', busy: 'loader-icon', running: 'live-active-icon', failed: 'stop-alert-icon',
+    stopped: 'stop-icon', off: 'live-icon'};
+const STATUS = {starting: 'Starting', busy: 'Waiting for the server', running: 'Running', failed: 'Failed',
+    stopped: 'Stopped: the cameras changed', off: 'Off'};
 
 /** Stable toggle. Its state is the server's current observation (ADR-M6VA); only an outstanding request affects its
  *  operation. Green only when the server reports the start complete. */

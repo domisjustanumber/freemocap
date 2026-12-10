@@ -419,6 +419,8 @@ export const AppStateMessageSchema = z.object({
         alive: z.boolean(),
         /** Why a stopped pipeline stopped, while the server still holds it. */
         error: z.string().nullish(),
+        /** `cameras_changed` when a camera change stopped it: an observed end, not a failure. */
+        stop_cause: z.string().nullish(),
       }),
     ),
     /** The user cleared the live calibration: the server uses none until a calibration is selected or made. */

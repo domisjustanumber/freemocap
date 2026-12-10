@@ -18,6 +18,8 @@ export interface RealtimePipelineSnapshot {
     alive: boolean;
     /** Why a stopped pipeline stopped, while the server still holds it. */
     error?: string | null;
+    /** `cameras_changed` when a camera change stopped it: an observed end, not a failure. */
+    stop_cause?: string | null;
 }
 
 /** The `state` payload of an APP_STATE message. */

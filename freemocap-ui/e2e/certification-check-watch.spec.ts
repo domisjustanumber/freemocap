@@ -1,6 +1,7 @@
 // The Certification dialog during a check (ADR-3YWF): no progress for 180 s shows "hung" and stops the icon, a lost
 // connection shows "The server stopped" and stops the icon, and progress or a new connection clears each line, with no
-// page refresh.
+// page refresh. The start button reads "Running..." and is disabled while the server state has a quick-level run, also
+// when hung, and reads "Run quick checks" again, enabled, once the state has no run (ADR-2CC2).
 import {test, expect} from '@playwright/test';
 import {resolve} from 'node:path';
 
@@ -43,7 +44,8 @@ test('the dialog shows a hung check and a stopped server, and clears each when p
         await page.clock.fastForward(1_000);
         await expect(alert).toHaveText('The check hung: no progress for 3 minutes. Close FreeMoCap, then start it again and try again.');
         await expect(icon).toHaveCSS('animation-play-state', 'paused');
-        await expect(dialog.getByRole('button', {name: 'Start now'})).toBeEnabled();
+        // The start button follows the server's run, not the line: "Running..." and disabled while the run is reported.
+        await expect(dialog.getByRole('button', {name: 'Running...'})).toBeDisabled();
 
         // Progress clears it at once, and starts the 180 s again.
         await progress(2);
@@ -58,6 +60,7 @@ test('the dialog shows a hung check and a stopped server, and clears each when p
         await expect(icon).toHaveCSS('animation-play-state', 'paused');
         await page.clock.fastForward(5_000);
         await expect(icon).toHaveCount(0);
+        await expect(dialog.getByRole('button', {name: 'Run quick checks'})).toBeEnabled();
         await page.clock.fastForward(181_000);  // the client tries again; no server answers
         await expect(alert).toHaveText('The server stopped. Close FreeMoCap, then start it again and try again.');
 

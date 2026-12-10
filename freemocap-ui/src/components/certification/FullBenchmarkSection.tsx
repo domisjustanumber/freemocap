@@ -51,8 +51,8 @@ export function FullBenchmarkConsent({plans, removeData, onRemoveData, onStart, 
 }
 
 /**
- * The full benchmark in the Certification dialog: the invitation with the total of the plans' estimates, the "Full
- * benchmark" button (never disabled or relabelled), its consent step, the running benchmark's rows (one per EP and GPU,
+ * The full benchmark in the Certification dialog: the invitation with the total of the plans' estimates, the teal "Run a
+ * full benchmark" button (never disabled or relabelled, ADR-2CC2), its consent step, the running benchmark's rows (one per EP and GPU,
  * with a turning icon while it runs), its count of finished checks and "Cancel check", then how the last one ended with
  * its rows as they ended (the server keeps them until the next one starts).
  * The plan and the refusal belong to one server identity; the consent step shows only the plan read for its opening and
@@ -102,7 +102,7 @@ export function FullBenchmarkSection({frozen = false}: {frozen?: boolean}) {
     return <div className="flex flex-col gap-2 bg-secondary p-2 br-1">
         <p className="text sm text-white">{invitationText(mine.plans)}</p>
         <div className="flex flex-row">
-            <ButtonSm text={FULL_BENCHMARK_TEXT.button} buttonType="secondary" onClick={() =>
+            <ButtonSm text={FULL_BENCHMARK_TEXT.button} textColor="text-white" className="primary accent" onClick={() =>
                 update(serverKey, previous => ({consent: true, opened: (previous.opened ?? 0) + 1}))}/>
         </div>
         {mine.consent && (shown.plans

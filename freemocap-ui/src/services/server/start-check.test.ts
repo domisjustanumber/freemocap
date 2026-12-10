@@ -5,13 +5,17 @@ import {CERTIFICATION_TEXT} from './certification-hand-in';
 import {quickCheckProgressText} from './execution-providers';
 import {planLines, requestStartCheck, requestStartCheckPlan, START_CHECK_PACKAGES, START_CHECK_TEXT, startCheckRowStatus, startResultLines} from './start-check';
 
-test('each package\'s plan is one line with its checks, estimate, downloads and changes', () => {
+// The quick-check rows say "N checks, about T", T rounded to the nearest 30 s and at least 30 s (ADR-2CC2).
+test('each package\'s plan is one line with its checks, estimate rounded to 30 seconds, downloads and changes', () => {
+    const plan = (total: number, seconds_estimate: number) =>
+        ({package: 'freemocap', seconds_estimate, total, risks: [], downloads: [], system_changes: [], checks: []});
     assert.deepEqual(planLines([
-        {package: 'freemocap', seconds_estimate: 30, total: 2, risks: [], downloads: [], system_changes: [], checks: ['a', 'b']},
+        plan(1, 10), plan(2, 44), plan(3, 45), plan(4, 75), plan(5, 120),
         {package: 'skellytracker', seconds_estimate: 75, total: 6, risks: [], downloads: [{name: 'x.whl', bytes: 1_500_000}], system_changes: ['Installs X.'], checks: ['ep@1']},
         {package: 'skellytracker', seconds_estimate: 0, total: 0, risks: [], downloads: [], system_changes: [], checks: []},
-    ]), ['freemocap: 2 checks, up to about 30 seconds', 'skellytracker: 6 checks, up to about 75 seconds, downloads about 2 MB, Installs X.',
-        'skellytracker: nothing to check, up to about 0 seconds']);
+    ]), ['freemocap: 1 check, about 30 seconds', 'freemocap: 2 checks, about 30 seconds','freemocap: 3 checks, about 1 minute',
+        'freemocap: 4 checks, about 1 minute 30 seconds', 'freemocap: 5 checks, about 2 minutes',
+        'skellytracker: 6 checks, about 1 minute 30 seconds, downloads about 2 MB, Installs X.', 'skellytracker: nothing to check']);
 });
 
 test('how the start check ended uses the quick check\'s result texts, per package', () => {

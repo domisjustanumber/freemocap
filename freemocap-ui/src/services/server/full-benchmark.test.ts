@@ -58,7 +58,7 @@ test('a running full benchmark locks the app until a cancel is asked; how it end
         .map(appLocked), [true, true, false, false, false]);
     assert.deepEqual(fullResultLines([{package: 'skellytracker', result: 'pass'}, {package: 'skellytracker', result: 'not-run', reason: 'cancelled'},
         {package: 'skellytracker', result: 'fail', reason: 'crashed'}, {result: 'crashed', reason: 'exit-code-3'}]).map(line => line.text),
-    ['skellytracker: finished', 'skellytracker: cancelled', 'skellytracker: stopped unexpectedly', 'Full benchmark: stopped unexpectedly']);
+    ['skellytracker: finished', 'skellytracker: cancelled', 'skellytracker: stopped unexpectedly', 'Full benchmark: stopped unexpectedly']);  // FULL_BENCHMARK_TEXT.crashed, not the button text
 });
 
 test('the required start check locks the app through skellytracker\'s part by the server\'s start_required alone', () => {

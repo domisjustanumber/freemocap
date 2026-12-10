@@ -68,7 +68,7 @@ An Electron window opens.
 
 ### 5. The first start
 
-On a new system, the Certification dialog opens and locks the app. Click **Start now** to run the start check.
+On a new system, the Certification dialog opens and locks the app. Click **Run quick checks** to run the start check.
 
 - Windows: the camera check opens each connected camera, records a 3-second test clip and then deletes it. Close
   other camera apps first.

@@ -8,7 +8,8 @@ export type FullRunRow = NonNullable<CertificationRun['rows']>[number];
 
 /** Every text of the full benchmark (fifth grilling, "Full benchmark"), in one place; "system" for the computer. */
 export const FULL_BENCHMARK_TEXT = {
-    button: 'Full benchmark',
+    button: 'Run a full benchmark',
+    crashed: 'Full benchmark',
     invitationStart: "If you have the time",
     invitationEnd: ", we'd really appreciate the results from a full benchmark run on your system.",
     downloadsHeading: 'Downloads',
@@ -120,7 +121,7 @@ export function fullResultLines(results: readonly StartCheckResult[], items: rea
             : result === 'pass' || result === 'record-only' ? 'finished'
                 : result === 'fail' ? `finished with failed checks: ${why}`
                     : result === 'not-run' ? (reason === 'cancelled' ? 'cancelled' : `not run: ${why}`) : `could not run: ${why}`;
-        return [{text: `${name ?? FULL_BENCHMARK_TEXT.button}: ${ended}`, failed: result !== 'pass' && result !== 'record-only' && result !== 'not-run'},
+        return [{text: `${name ?? FULL_BENCHMARK_TEXT.crashed}: ${ended}`, failed: result !== 'pass' && result !== 'record-only' && result !== 'not-run'},
             ...(reported?.length ? [{text: reportedOnlyText(reported, items, rows), failed: false}] : [])];
     });
 }

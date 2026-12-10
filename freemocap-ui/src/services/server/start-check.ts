@@ -20,13 +20,18 @@ export const START_CHECK_TEXT = {
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
-/** A package's count of checks (its plan's `total`, the M of the run's "N of M"), its one-off estimate, and any download
- * or system change it would make. */
+/** An estimate rounded to the nearest 30 s, at least 30 s: "30 seconds", "1 minute", "1 minute 30 seconds" (ADR-2CC2). */
+function roughDuration(seconds: number): string {
+    const halves = Math.max(1, Math.round(seconds / 30));
+    return [halves >= 2 ? plural(Math.floor(halves / 2), 'minute') : '', halves % 2 ? '30 seconds' : ''].filter(Boolean).join(' ');
+}
+
+/** A package's count of checks (its plan's `total`, the M of the run's "N of M") with its one-off estimate ("6 checks,
+ * about 1 minute"), and any download or system change it would make. */
 export function planDetail(plan: PackagePlan): string {
     const megabytes = plan.downloads.reduce((sum, download) => sum + (Number(download.bytes) || 0), 0) / 1e6;
-    return [plan.total ? plural(plan.total, 'check') : 'nothing to check',
-        `up to about ${plan.seconds_estimate} seconds`, megabytes ? `downloads about ${Math.ceil(megabytes)} MB` : '',
-        ...plan.system_changes].filter(Boolean).join(', ');
+    return [plan.total ? `${plural(plan.total, 'check')}, about ${roughDuration(plan.seconds_estimate)}` : 'nothing to check',
+        megabytes ? `downloads about ${Math.ceil(megabytes)} MB` : '', ...plan.system_changes].filter(Boolean).join(', ');
 }
 
 /** One line per package: its name and its plan detail. */

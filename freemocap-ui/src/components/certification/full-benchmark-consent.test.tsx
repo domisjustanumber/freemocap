@@ -29,14 +29,15 @@ test('with nothing to download the consent step says so', () => {
     assert.ok(!/checked=""/.test(consent([PLAN], false)), 'the box shows the choice it is given');
 });
 
-test('the "Full benchmark" button keeps its label and is never disabled, also while a full benchmark runs', () => {
+// The button is the teal action "Run a full benchmark" (ADR-2CC2).
+test('the teal "Run a full benchmark" button keeps its label and is never disabled, also while a full benchmark runs', () => {
     for (const run of [undefined, {level: 'full', items: [], state: 'running', done: 2, package: 'skellytracker',
         rows: [{name: 'cpu', package: 'skellytracker', execution_provider: 'cpu', state: 'running'}]}]) {
         const certification = {host: {name: 'h', os: 'o'}, items: [], gpu_held_by: [], pending_reports: [], run,
             full_results: [{package: 'skellytracker', result: 'fail', reason: 'start-check-not-passed'}]};
         const store = configureStore({reducer: () => ({connection: {isConnected: false, serverPid: null, certification}})});
         const html = renderToStaticMarkup(<Provider store={store}><FullBenchmarkSection/></Provider>);
-        assert.match(html, />Full benchmark<\/p>/);
+        assert.match(html, /<button[^>]*class="[^"]*primary accent"[^>]*><p class="text-white[^"]*">Run a full benchmark<\/p>/);
         assert.ok(!/disabled/.test(html), html);
         if (run) assert.match(text(html), /CPU Running Cancel check 2 checks finished/);
     }

@@ -73,7 +73,9 @@ and 2, [ADR-RCP7](../../decisions/entries/RCP7-quick-level-target-time-and-no-sk
    has them.
 9. **Shares.** The quick shares are skellycam 30 s and skellytracker 65 s. The part of freemocap has a target of 30 s
    (item 10). skellytracker sets its share in its own repository. freemocap does not pass or assume the share of
-   skellytracker. The "up to about N seconds" of the UI is the sum of the plans.
+   skellytracker. Each row of the check table in the dialog shows the estimate of its own plan
+   ([User-facing wording and the dialog](#user-facing-wording-and-the-dialog) item 7,
+   [ADR-2CC2](../../decisions/entries/2CC2-run-quick-checks-button-rounded-estimates-and-run-a-full-benchmark.md)).
 10. **Target of freemocap** ([ADR-RCP7](../../decisions/entries/RCP7-quick-level-target-time-and-no-skipped-check.md)).
     The target of the quick module of freemocap is 30 s (`QUICK_TARGET_SECONDS` in `freemocap/certification.py`). It
     is a target, not a limit. It is the `seconds_estimate` of the quick plan, and nothing else. The module always runs
@@ -201,7 +203,9 @@ Origin: [ADR-5ZRX](../../decisions/entries/5ZRX-full-benchmark-offer-consent-loc
 [ADR-YZC3](../../decisions/entries/YZC3-start-check-required-run-and-lock.md) item 9, freemocap
 [ADR-Z7EQ](../../freemocap/decisions/entries/Z7EQ-full-benchmark-requests-the-opencv-checks-on-macos-and-linux-only.md).
 
-1. **Name.** The button is "Full benchmark". It runs the full tests of each package.
+1. **Name.** The button is "Run a full benchmark". It has the teal style of the other action buttons
+   ([ADR-2CC2](../../decisions/entries/2CC2-run-quick-checks-button-rounded-estimates-and-run-a-full-benchmark.md)).
+   It runs the full tests of each package.
 2. **Offer and gate.** The app offers the full benchmark only after the start check passed. It offers it also from
    the Certification button. It is never required. A reviewed row, a recorded pass or "nothing to check" admit it. A
    crash marker counts as no pass (`start_check_needed(crash_skips=False)`). `start_required` does not change for
@@ -336,7 +340,9 @@ In this section, a check is an EP pair quick check, the start check or the full 
   - the line is under the sub-title of the dialog. In the two states the running icon stops turning
     (`animation-play-state: paused`). It turns only while neither line shows;
   - progress clears "hung" at once and starts the 180 s again. A new connection clears "server stopped". No line gates
-    a request, and no control changes its label or becomes disabled;
+    a request, and no line changes the label of a control or disables it. The start button follows only the current
+    run ([User-facing wording and the dialog](#user-facing-wording-and-the-dialog) item 2,
+    [ADR-2CC2](../../decisions/entries/2CC2-run-quick-checks-button-rounded-estimates-and-run-a-full-benchmark.md));
   - the header comment of `CertificationDialog` states these states. The owner has not confirmed the two lines, except
     the words "The server stopped".
 - **The way out.** When a check fails or hangs, the user can close the app. The close of the app must stop the server
@@ -658,8 +664,12 @@ Origin: [ADR-NG3E](../../decisions/entries/NG3E-user-facing-wording-of-certifica
    that the server sends to the UI and the report file. "Device" is only for a GPU or a camera. A user text never says
    "PC" or "machine". The rule does not apply to code identifiers, log lines, plan documents and test names.
 2. **Stable controls.** A label never changes with the history of the client. A refusal or a failure shows as the
-   sentence of the server beside the control. The control keeps its label and stays clickable. The start button and
-   the Certification button never disable and never change their label, also after a failed start check.
+   sentence of the server beside the control. The control keeps its label and stays clickable. The Certification
+   button never disables and never changes its label. The start button reads "Running..." and is disabled only while
+   the current server state has a run of the level quick (`certification.run.level` is `quick`). When that run ends,
+   it reads "Run quick checks" again and is enabled
+   ([ADR-2CC2](../../decisions/entries/2CC2-run-quick-checks-button-rounded-estimates-and-run-a-full-benchmark.md)).
+   A refusal or a failed start check changes neither button.
 3. **Reason sentences.** The UI shows a plain sentence for each reason code that it knows (`REASON_TEXT` in
    `freemocap-ui/src/services/server/execution-providers.ts`), not the raw code. A report file keeps the codes and
    the check names. A failed skellycam row shows the raw check name.
@@ -681,7 +691,16 @@ Origin: [ADR-NG3E](../../decisions/entries/NG3E-user-facing-wording-of-certifica
    - title: "Certify FreeMoCap on this system"; the dialog shows no host name;
    - sub-title while the start check is required: "FreeMoCap has not run on this type of system before, so we need to
      run some checks to confirm things work before launching.";
-   - the heading of the check table: "Quick system checks to run:"; its start button: "Start now";
+   - the heading of the check table: "Quick system checks to run:"; its start button: "Run quick checks", and
+     "Running..." while a quick check runs (item 2,
+     [ADR-2CC2](../../decisions/entries/2CC2-run-quick-checks-button-rounded-estimates-and-run-a-full-benchmark.md));
+   - the estimate of each row of the check table: "N checks, about T" ("1 check" for one check). T is the
+     `seconds_estimate` of the plan of the package, rounded to the nearest 30 s, and at least 30 s: "30 seconds",
+     "1 minute", "1 minute 30 seconds", "2 minutes". A package with no checks shows "nothing to check" with no time.
+     The downloads and the system changes of the plan follow the estimate. The consent step of the full benchmark
+     keeps its own estimate form, for example "about 6 minutes";
+   - the full benchmark button: "Run a full benchmark", teal like the other action buttons
+     ([Full benchmark](#full-benchmark) item 1);
    - the share heading: "Help FreeMoCap by sharing your (anonymous) results"; the count line: "Share N reports with
      FreeMoCap"; the note label: "Anything you'd like to tell us?";
    - the paragraph: "We'd love your help to know this is a good configuration for FreeMoCap to run on in the future,
@@ -696,7 +715,7 @@ Origin: [ADR-NG3E](../../decisions/entries/NG3E-user-facing-wording-of-certifica
    apps (for example LogiTune, Razer Synapse, Teams, browser tabs) first."
 9. **Layout.** Buttons must look like buttons, not only text. The dialog must not jump while the checks run. It has a
    clear table of the checks with their status and a moving icon that shows that the work goes on. The gap between
-   the table and the start button and the gap between "Start now" and the share heading are small. The reports do
+   the table and the start button and the gap between the start button and the share heading are small. The reports do
    not show in the dialog until the checks are complete. [The locks](#the-locks) states what the dialog must show
    during a lock.
 10. **Close and Continue.** The bottom button "Close" changes to "Continue" when the start check is complete.

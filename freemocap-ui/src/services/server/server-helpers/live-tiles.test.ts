@@ -9,10 +9,10 @@
 //   image of each camera. The worker pipeline files that ADR-783D removed stay removed.
 // The charuco line (ADR-6GRW):
 // - While the tile draws a block of the charuco detector, the camera view shows "Charuco <squares_x>x<squares_y> · <seen>
-//   of <total> corners" (`charucoStatsText`), or "Charuco <squares_x>x<squares_y> · not seen" when no corner is seen.
+//   of <total> inner corners" (`charucoStatsText`; "inner corners", ADR-SC19), or "Charuco <squares_x>x<squares_y> · not seen" when no corner is seen.
 //   <total> is the count of inner corners, (squares_x - 1) x (squares_y - 1). The board is `charuco_board` of the
 //   applied real-time config (`pipelineConfig.camera_node_config`). Without a board (a page that opened while the
-//   pipeline already ran), the line has no size and no total: "Charuco · <seen> corners".
+//   pipeline already ran), the line has no size and no total: "Charuco · <seen> inner corners".
 // - With no charuco block, or while the overlay is hidden, there is no charuco line.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
@@ -147,9 +147,9 @@ test('a turned camera draws its upright overlay unstretched, a layer toggle redr
 });
 
 test('the charuco line gives the board size and the seen inner corners while the tile draws a charuco block (ADR-6GRW)', () => {
-    assert.equal(charucoStatsText(8, {squares_x: 5, squares_y: 3}), 'Charuco 5x3 · 8 of 8 corners');
+    assert.equal(charucoStatsText(8, {squares_x: 5, squares_y: 3}), 'Charuco 5x3 · 8 of 8 inner corners');
     assert.equal(charucoStatsText(0, {squares_x: 5, squares_y: 3}), 'Charuco 5x3 · not seen');
-    assert.equal(charucoStatsText(3, undefined), 'Charuco · 3 corners', 'no board: no size and no total');
+    assert.equal(charucoStatsText(3, undefined), 'Charuco · 3 inner corners', 'no board: no size and no total');
 
     let draw: ((ctx: CanvasRenderingContext2D, info: unknown) => void) | undefined;
     const tile = {update: () => Promise.resolve('drawn'), setOptions(options: {draw?: typeof draw}) {draw = options.draw ?? draw;}} as unknown as Tile;
@@ -161,7 +161,7 @@ test('the charuco line gives the board size and the seen inner corners while the
     appendOverlay(value, {cameraId: 'a', frameNumber: 3, layer: OverlayLayer.DETECTIONS, trackerId: 'charuco',
         names: ['CharucoCorner-0', 'CharucoCorner-1'], columns: ['x', 'y', 'visibility'], data: Float32Array.from([1, 1, 1, NaN, NaN, NaN])});
     draw!(ctx, {data: value, width: 100, height: 100});
-    assert.equal(tiles.getCharucoText('a', board), 'Charuco 5x3 · 1 of 8 corners');
+    assert.equal(tiles.getCharucoText('a', board), 'Charuco 5x3 · 1 of 8 inner corners');
     assert.equal(tiles.getStatsText('a'), '1 keypoints · 0 landmarks · frame 3', 'the board points are not in the keypoints');
     draw!(ctx, {data: observation('a', 4, 100, 100, 1, 1), width: 100, height: 100});
     assert.equal(tiles.getCharucoText('a', board), null, 'no charuco block: no charuco line');

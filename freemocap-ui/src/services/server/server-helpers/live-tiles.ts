@@ -27,7 +27,7 @@ export const overlayStatsText = ({keypoints, landmarks}: Pick<OverlayCounts, 'ke
 export function charucoStatsText(seenCorners: number, board: Pick<CharucoBoardConfigForPipeline, 'squares_x' | 'squares_y'> | undefined): string {
     const size = board ? ` ${board.squares_x}x${board.squares_y}` : '';
     const total = board ? ` of ${(board.squares_x - 1) * (board.squares_y - 1)}` : '';
-    return `Charuco${size} · ${seenCorners > 0 ? `${seenCorners}${total} corners` : 'not seen'}`;
+    return `Charuco${size} · ${seenCorners > 0 ? `${seenCorners}${total} inner corners` : 'not seen'}`;
 }
 
 export class LiveTiles {

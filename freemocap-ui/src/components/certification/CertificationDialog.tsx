@@ -103,12 +103,15 @@ export function CertificationDialog({open, onClose, required = false}: {open: bo
         {/* Anchored at a fixed top, so the one step when the reports appear grows downward and nothing above moves. */}
         <Centred zIndex={1000} top block={required}>
         <div className="settings-modal bg-primary border-1 border-black elevated-sharp p-1 flex flex-col br-2" role="dialog" ref={dialogRef} tabIndex={-1}
-             aria-label={CERTIFICATION_TEXT.title} style={{...UNTRANSFORMED, width: 560, outline: 'none', scrollPaddingBottom: '4em'}}>
-            <div className="flex flex-col p-2 gap-2 bg-middark br-1">
+             aria-label={CERTIFICATION_TEXT.title} style={{...UNTRANSFORMED, width: 560, outline: 'none', overflowY: 'hidden'}}>
+            {/* Only the body scrolls (the dialog stops at 80vh), between the title and the footer: a sticky footer in the
+                padded box let the scrolled content show in the padding under it. */}
+            <div className="flex flex-col p-2 gap-2 bg-middark br-1" style={{minHeight: 0}}>
                 <div className="flex justify-content-space-between items-center">
                     <SubactionHeader text={CERTIFICATION_TEXT.title}/>
                     {!required && <IconButton icon="close-icon" onClick={onClose}/>}
                 </div>
+                <div className="flex flex-col gap-2" style={{minHeight: 0, overflowY: 'auto'}}>
                 <p className="text sm text-white">{certification?.start_required ? START_CHECK_TEXT.required : START_CHECK_TEXT.optional}</p>
                 {alarm && <p className="text sm settings-note-error" role="alert">
                     {alarm === 'hung' ? CHECK_WATCH_TEXT.hung : CHECK_WATCH_TEXT.serverStopped}</p>}
@@ -160,11 +163,11 @@ export function CertificationDialog({open, onClose, required = false}: {open: bo
 
                 {/* Offered once the start check is not required; the server refuses a start until it passed. */}
                 {certification && !certification.start_required && <FullBenchmarkSection frozen={alarm !== null}/>}
+                </div>
 
-                {/* Sticky: the dialog scrolls at 80vh, and Continue must stay in sight; the dialog's scroll padding keeps a
-                    focused control (the consent's Start) clear of it. None while the app is locked (the start check is
+                {/* Outside the scrolling body, so Continue stays in sight. None while the app is locked (the start check is
                     required, also after a cancel, or a full benchmark runs): the server does not release the app then. */}
-                {!required && <div className="flex flex-row gap-2 bg-middark pt-1" style={{justifyContent: 'flex-end', position: 'sticky', bottom: 0}}>
+                {!required && <div className="flex flex-row gap-2 bg-middark pt-1" style={{justifyContent: 'flex-end', flexShrink: 0}}>
                     {offer ? <>
                         {/* "Do not send": the pending reports stay pending, and a kept file of theirs is deleted so nothing is retried. */}
                         {/* Not while a send is in flight: its answer would race the mark. */}

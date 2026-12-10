@@ -1,4 +1,4 @@
-"""freemocap's own certify checks (skellycertify report format 1.11.0; ep-certification-integration.md, "freemocap's own
+"""freemocap's own certify checks (skellycertify report format 1.12.0; ep-certification-integration.md, "freemocap's own
 checks"): only what freemocap owns. No check uses a camera. Only `posthoc-session` and `realtime-session` load models,
 on the EP that the app selects by default, and they run on skellytracker's test frames (`certify_frames`), downloading
 none.
@@ -74,8 +74,12 @@ skellytracker's `quick_frames.zip` (once) when `posthoc-session` or `realtime-se
 (`shared`) when it holds the file, else the package's own (`bundled`), the file skellytracker's run reads too (`certify_frames()` reads only a file whose
 SHA-256 is the one of skellytracker's record), and `freemocap_sample_data.zip` (`shared`) once the `recording` check has checked the archive's SHA-256.
 
-freemocap's reason codes (report format 5.4), besides the common ones (`models-missing`, `test-media-missing`,
-`timed-out`, `crashed`, `hung-at-exit`):
+freemocap's reason codes (report format 5.4), besides the common codes of format 5.3 (`timed-out`, `crashed`,
+`bad-output`, `hung-at-exit`, `cancelled`, `interrupted`). `REASON_TEXTS` gives the text for the person of each code
+(format 1.12.0, 5.4), which part 8 of the report file shows; an exception class name has the text `EXCEPTION_TEXT`
+(owner, Q325):
+- `models-missing`: a model file of the tracker is not on this system, so the session check did not run.
+- `test-media-missing`: skellytracker's test frames file is absent or its SHA-256 is wrong.
 - `spawn-failed`: the spawn child of `spawn-child` gave no answer, so the later checks did not run.
 - `import-failed`: a module of the bundle did not import in the spawn child (`numbers.failed` names them).
 - `session-failed`: the post-hoc session ended without completing, or the realtime session stopped while it ran.
@@ -122,8 +126,25 @@ import freemocap
 
 logger = logging.getLogger(__name__)
 
-SCHEMA = "skellycertify.report/1.11.0"  # `summary`: the `component` items, and at `full` the `benchmark` items
+SCHEMA = "skellycertify.report/1.12.0"  # `summary`: the `component` items, and at `full` the `benchmark` items
 SCHEMA_PREFIX = "skellycertify.report/1."
+# The text for the person of each reason code of freemocap (format 1.12.0, 5.4): at most 200 characters, only the
+# characters of rule 18, and rule 17. `None` would mark a note for the team (no row in part 8); no code is one yet.
+REASON_TEXTS = {
+    "spawn-failed": "The app could not start its helper process, so the next checks did not run.",
+    "import-failed": "A part of the app did not load.",
+    "session-failed": "A test session of the app did not finish.",
+    "untracked": "The live tracking test did not track the test frames.",
+    "over-frame-period": "The camera preview took longer to make than one frame at 30 fps.",
+    "bad-hash": "The sample recording that the app downloaded was damaged. Run the check again.",
+    "recording-missing": "The sample recording was not ready, so this check did not run.",
+    "ep-not-passed": "The tracker checks did not pass on this GPU, so this check did not run.",
+    "not-installed": "Blender is not installed.",
+    "reason-lost": "The app stopped before the run ended, so the reason is not known.",
+    "models-missing": "A tracker model file is not on this system.",
+    "test-media-missing": "The test frames file is missing or damaged.",
+}
+EXCEPTION_TEXT = "The check stopped with an error."  # the text of a code that is an exception class name (owner, Q325)
 REPORT_STATES = ("pending", "opened", "covered")  # as skellytracker's: `opened` = issue form opened, `covered` = an issue holds it
 REPORT_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$")  # a safe file name only; ids are v4 UUIDs, never parsed
 QUICK_CHECKS = ("build-identity", "spawn-child", "bundle-imports", "data-folder", "posthoc-session", "realtime-session",

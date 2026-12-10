@@ -42,26 +42,39 @@ test('the component table of format 1.5.0 reads as a table of its own after the 
 
 // The pop-up colours the result cells only, its text stays the file's: pass green, fail red, the fail, partial or busy
 // skip of a camera that the dialog shows as a warning yellow, and no colour for a note for the team (owner, Q306, Q312 to
-// Q316; ADR-3BJ7).
+// Q316; ADR-3BJ7). The warned cameras come from the JSON block; the table of checks that did not pass of format 1.12.0
+// has no Result column, so it has no colour (ADR-XBM5).
 test('result cells are coloured and a failed camera beside a passed one is a warning', () => {
-    const file = (cameras: string[], checks: string[]) => parseReportMarkdown(['| Module | Result |', '|---|---|', '| Data folder | pass |', '',
-        '| Camera | Result |', '|---|---|', ...cameras, '', 'Checks that did not pass:', '',
-        '| Package | Module | Test | Result | Reason |', '|---|---|---|---|---|', ...checks].join('\n'));
+    type Check = [module: string, result: string, reason: string];
+    const file = (cameras: Array<[string, string]>, checks: Check[]) => {
+        const summary = cameras.map(([name, result]) => result === 'skipped (busy)'
+            ? {group: 'camera', name, result: 'skipped', reason: 'busy'} : {group: 'camera', name, result});
+        const data = {modules: [{package: {name: 'skellycam'}, summary,
+            checks: checks.map(([module, result, reason]) => ({name: 'x', ...(module ? {module} : {}), result, reason}))}]};
+        return parseReportMarkdown(['| Module | Result |', '|---|---|', '| Data folder | pass |', '',
+            '| Camera | Result |', '|---|---|', ...cameras.map(([name, result]) => `| ${name} | ${result} |`), '',
+            'Checks that did not pass:', '', '| Package | Module | Reason |', '|---|---|---|',
+            ...checks.map(([module]) => `| skellycam | ${module} | did not pass a check |`), '',
+            '## Data', '', '```json', JSON.stringify(data), '```'].join('\n'));
+    };
     const tones = (blocks: ReturnType<typeof parseReportMarkdown>) => {
         const warned = warnedCameras(blocks);
         return blocks.flatMap(block => block.kind === 'table' ? [block.rows.map(row => row.map((_, index) => resultTone(block, row, index, warned) ?? '-').join(' '))] : []);
     };
-    const c922 = '| skellycam | Logitech C922 | cam.0:rate | fail | no-mjpg-mode |';
-    const usb = '| skellycam | USB Camera | cam.2:opens | not run | prior-check-failed |';
-    assert.deepEqual(tones(file(['| Logitech C922 | fail |', '| Razer Kiyo Pro | pass |', '| USB Camera | partial |'], [c922, usb])), [
-        ['- pass'], ['- warning', '- pass', '- warning'], ['- - - warning -', '- - - - -']]);
-    assert.deepEqual(tones(file(['| Logitech C922 | fail |', '| Razer Kiyo Pro | skipped (busy) |'], [c922])), [
-        ['- pass'], ['- fail', '- -'], ['- - - fail -']], 'no camera passed: a fail');
-    assert.deepEqual(tones(file(['| USB Camera | partial |', '| Razer Kiyo Pro | skipped (busy) |'], [usb])), [
-        ['- pass'], ['- warning', '- warning'], ['- - - - -']], 'no failed check: a warning (Q316)');
-    assert.deepEqual(tones(file(['| Logitech C922 | partial |', '| Razer Kiyo Pro | fail |'],
-        ['| skellycam | Logitech C922 | cam.0:native-jpeg:format | fail | no-native-jpeg |', '| skellycam | Razer Kiyo Pro | cam.1:rate | fail | rate-low |'])),
-    [['- pass'], ['- -', '- warning'], ['- - - - -', '- - - warning -']], 'a camera with only a note for the team passed (Q314)');
-    assert.deepEqual(tones(file(['| Logitech C922 | fail |', '| Razer Kiyo Pro | pass |'], [c922, '| skellycam | | group:take:finished | fail | take-error |'])),
-        [['- pass'], ['- fail', '- pass'], ['- - - fail -', '- - - fail -']], 'a failed check of no camera keeps the fail');
+    const c922: Check = ['Logitech C922', 'fail', 'no-mjpg-mode'];
+    const usb: Check = ['USB Camera', 'not-run', 'prior-check-failed'];
+    assert.deepEqual(tones(file([['Logitech C922', 'fail'], ['Razer Kiyo Pro', 'pass'], ['USB Camera', 'partial']], [c922, usb])), [
+        ['- pass'], ['- warning', '- pass', '- warning'], ['- - -', '- - -']]);
+    assert.deepEqual(tones(file([['Logitech C922', 'fail'], ['Razer Kiyo Pro', 'skipped (busy)']], [c922])), [
+        ['- pass'], ['- fail', '- -'], ['- - -']], 'no camera passed: a fail');
+    assert.deepEqual(tones(file([['USB Camera', 'partial'], ['Razer Kiyo Pro', 'skipped (busy)']], [usb])), [
+        ['- pass'], ['- warning', '- warning'], ['- - -']], 'no failed check: a warning (Q316)');
+    assert.deepEqual(tones(file([['Logitech C922', 'partial'], ['Razer Kiyo Pro', 'fail']],
+        [['Logitech C922', 'fail', 'no-native-jpeg'], ['Razer Kiyo Pro', 'fail', 'rate-low']])),
+    [['- pass'], ['- -', '- warning'], ['- - -', '- - -']], 'a camera with only a note for the team passed (Q314)');
+    assert.deepEqual(tones(file([['Logitech C922', 'fail'], ['Razer Kiyo Pro', 'pass']], [c922, ['', 'fail', 'take-error']])),
+        [['- pass'], ['- fail', '- pass'], ['- - -', '- - -']], 'a failed check of no camera keeps the fail');
+    const old = parseReportMarkdown(['| Package | Module | Test | Result | Reason |', '|---|---|---|---|---|',
+        '| skellycam | | group:take | fail | take-error |', '| skellycam | | cam.0:jpeg | fail | no-native-jpeg |'].join('\n'));
+    assert.deepEqual(tones(old), [['- - - fail -', '- - - - -']], 'the table of format 1.11.0 keeps its colours');
 });

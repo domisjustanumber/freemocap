@@ -438,12 +438,13 @@ Origin: [ADR-FS03](../../decisions/entries/FS03-crash-record-and-incomplete-repo
 Origin: [ADR-8BP8](../../decisions/entries/8BP8-report-file-and-format-1-10-0.md),
 [ADR-7E3C](../../decisions/entries/7E3C-second-privacy-guard-in-the-report-file.md),
 [ADR-4ZPY](../../decisions/entries/4ZPY-hand-in-leaves-out-a-refused-report.md) items 1 and 4,
-[ADR-5BZG](../../decisions/entries/5BZG-hand-in-offered-file-network-fallback-first-send-and-public-fork.md) item 4.
+[ADR-5BZG](../../decisions/entries/5BZG-hand-in-offered-file-network-fallback-first-send-and-public-fork.md) item 4,
+[ADR-XBM5](../../decisions/entries/XBM5-format-1-12-0-reason-texts-in-the-report-file.md).
 
-1. **Format.** freemocap follows skellycertify report format 1.10.0 (skellycertify
-   [ADR-2EXP](https://github.com/domisjustanumber/skellycertify/blob/27134868550e17fa6bc5bb4f0f60d5c11852cb73/decisions/entries/2EXP-format-1-10-0.md)).
+1. **Format.** freemocap follows skellycertify report format 1.12.0 (skellycertify
+   [ADR-MC3T](https://github.com/domisjustanumber/skellycertify/blob/bb8f5f78c31461f00e2c6a980e014abb3707d1b2/decisions/entries/MC3T-format-1-12-0-readable-reasons-of-checks-that-did-not-pass.md)).
    The text of the spec is the authority. The module of freemocap, the report of a crash record and the file declare
-   `skellycertify.report/1.10.0`. A move to a later format needs the owner.
+   `skellycertify.report/1.12.0`. A move to a later format needs the owner.
 2. **No rewrite.** The writer keeps the schema id of each module report. freemocap never rewrites or changes the
    report of a package. Old pending reports with old ids pass through unchanged.
 3. **One file.** The file is `certify-report-<yyyymmddThhmmssZ>.md`. `freemocap/system/certify/report_file.py` builds
@@ -457,6 +458,20 @@ Origin: [ADR-8BP8](../../decisions/entries/8BP8-report-file-and-format-1-10-0.md
    has the header `| GPU | Module | Stage | ms/frame set | Frame sets/s |`. The JSON block holds each check. Each item
    of the `checks` list of a module is on one line of the block. The rest of the block is as `json.dumps(indent=1)`
    gives it.
+   - The table of the checks that did not pass is `| Package | Module | Reason |` (spec 4.2 part 8). `Reason` is the
+     text for the person of the reason code. `reason_text()` in `report_file.py` finds it in this order: the text of a
+     common code of spec 5.3 (`COMMON_TEXTS`), else the text of the package that owns the code, else
+     `did not pass a check`. The text of freemocap is in `REASON_TEXTS` of `freemocap/certification.py`. freemocap
+     also owns `reason-lost` in the report of another package. An exception class name as a code of freemocap reads
+     "The check stopped with an error." (`EXCEPTION_TEXT`, owner Q325). The text of another package is in the table with the
+     cells `Code` and `Text for the person` of `<package folder>/REASON_CODES.md`. A text that starts with
+     `A note for the team` marks a note for the team.
+   - A note for the team gives no row. Identical rows are one row.
+   - A text with more than 200 characters, a character that rule 18 of spec section 6 does not keep, `://` or `www.`
+     gives `did not pass a check`. A missing list or a list with no texts gives `did not pass a check`.
+   - The writer never uses the camera texts of the UI (`CAMERA_REASON_TEXT`) for skellycam. Until skellycam ships its
+     texts, each code of skellycam that is not a common code reads `did not pass a check`, also a note for the team
+     (owner, Q326).
 6. **Components.** Each check of the module of freemocap has `module` (`certification.COMPONENTS`). Each such check
    that ended `pass`, `fail` or `record-only` gets a `component` item with its result. A Blender that is not
    installed gives the check `not-run` with `not-installed` and the `component` item `skipped` with `not-installed`.
@@ -588,7 +603,7 @@ Origin: [ADR-NAN5](../../decisions/entries/NAN5-build-identity-by-the-shared-tre
    ignores `PYTHONUTF8`. skellylogs does not change for this.
 7. **Build identity.** `source_read()` in `freemocap/system/certify/report_file.py` gives `package.commit`,
    `package.tree_modified`, `package.tree_rule` and `details.tree_read`, one time for each process. The module report
-   and the report file declare format 1.11.0.
+   and the report file declare format 1.12.0.
    `source_identity()` gives the first two and the `commit` of the `app` block.
    - A CI build (`BUILD_GIT_SHA` is 40 hex digits): `BUILD_GIT_SHA`, `BUILD_TREE_MODIFIED`, `null`, `build-file`. The
      workflow computes `BUILD_TREE_MODIFIED` before it writes `build_info.py`. The value in the repository stays
@@ -682,8 +697,9 @@ Origin: [ADR-NG3E](../../decisions/entries/NG3E-user-facing-wording-of-certifica
    The send button is grey and disabled while it reads "Sending..." or "Sent!" ([ADR-D2XS](../../decisions/entries/D2XS-certification-dialog-footer-view-reports-under-the-list-and-the-owner-texts.md)).
    A refusal or a failed start check changes neither button.
 3. **Reason sentences.** The UI shows a plain sentence for each reason code that it knows (`REASON_TEXT` in
-   `freemocap-ui/src/services/server/execution-providers.ts`), not the raw code. A report file keeps the codes and
-   the check names. A failed skellycam row shows the raw check name, except for a camera warning (item 15).
+   `freemocap-ui/src/services/server/execution-providers.ts`), not the raw code. The JSON block of a report file
+   keeps the codes and the check names. Its Markdown shows the texts of the owners of the codes
+   ([Report file and privacy](#report-file-and-privacy) item 5). A failed skellycam row shows the raw check name, except for a camera warning (item 15).
 4. **Confirmed sentences.** These sentences are confirmed by the owner. Change them only with the owner:
    - the five pair states and the six quick-check result texts of [Unchecked EP pairs](#unchecked-ep-pairs);
    - the texts of the EP pack panel in `freemocap-ui/src/services/server/ep-packs.ts` and the refusal sentences of the
@@ -778,7 +794,8 @@ Origin: [ADR-NG3E](../../decisions/entries/NG3E-user-facing-wording-of-certifica
     - The notes for the FreeMoCap team are `not-built`, `same-model`, `no-native-jpeg`, `no-sequence`, `no-quick-sync`,
       `no-auto-focus`, `auto-off-as-found` and `focus-before-unknown` (`INFO_CODES` in
       `freemocap/system/certify/start_check.py`, `CAMERA_INFO_CODES` in
-      `freemocap-ui/src/services/server/report-markdown.ts`). The UI never shows them. The report file keeps them.
+      `freemocap-ui/src/services/server/report-markdown.ts`). The UI never shows them. The JSON block of the report
+      file keeps them.
     - skellycam shows "Warning" with each camera that is not usable when another camera passed, or when no camera that is
       not usable has a failed check. It shows "Fail" with each camera that is not usable when no camera passed and one of
       them has a failed check. It shows "Pass" when every camera is usable and only checks with notes for the team
@@ -798,8 +815,10 @@ Origin: [ADR-NG3E](../../decisions/entries/NG3E-user-facing-wording-of-certifica
     - The rule is only for cameras. Other items, for example an EP that is `partial`, keep their texts.
     - "View report" shows the exact text of the file. It adds only colour to the cells of each `Result` column: `pass`
       green, `fail` red, the `fail`, `partial` or `skipped (busy)` of a camera that the dialog shows as a warning yellow,
-      and no colour for a check whose reason is a note for the team. The pop-up finds these cameras from the text of the
-      file by the same rule (`warnedCameras` in `freemocap-ui/src/services/server/report-markdown.ts`).
+      and no colour for a check whose reason is a note for the team. The pop-up finds these cameras from the JSON block
+      of the file by the same rule (`warnedCameras` in `freemocap-ui/src/services/server/report-markdown.ts`). The
+      table of the checks that did not pass of format 1.12.0 has no `Result` column, so it has no colour. The table of
+      format 1.11.0 or earlier keeps its colours ([ADR-XBM5](../../decisions/entries/XBM5-format-1-12-0-reason-texts-in-the-report-file.md)).
     - These rules are not built: "a camera fail is a fail when the system was never seen before"; `no-mjpg-mode` only
       when the camera also has no raw mode at 1280 × 720 and 30 fps or more (the report of skellycam holds no raw
       modes); `focus-not-settable` as a note when the camera has no auto focus (the report cannot tell).

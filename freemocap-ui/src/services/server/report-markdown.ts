@@ -73,27 +73,41 @@ const column = (table: Table, name: string) => table.header.indexOf(name);
 export const CAMERA_INFO_CODES: ReadonlySet<string> = new Set(['not-built', 'same-model', 'no-native-jpeg', 'no-sequence',
     'no-quick-sync', 'no-auto-focus', 'auto-off-as-found', 'focus-before-unknown']);
 
+type Item = {name?: unknown; group?: unknown; result?: unknown; reason?: unknown; module?: unknown; package?: {name?: unknown};
+    summary?: unknown; checks?: unknown};
+const list = (value: unknown): Item[] => Array.isArray(value) ? value.filter(item => item && typeof item === 'object') : [];
+
 /**
  * The cameras of the file that the Certification dialog shows as a warning (owner, Q312 to Q316; ADR-3BJ7), by the rule
- * of the server's `camera_presentation` read from the file's own text. A camera is not usable when its row is `fail` or
- * `partial` and the table of checks that did not pass has a skellycam row of it whose reason is not a note for the team,
- * or when it is `skipped (busy)`. They are a warning when no other skellycam check failed, and another camera passed or
- * none of them has a failed check.
+ * of the server's `camera_presentation`, read from the file's JSON block (the data; the Markdown of format 1.12.0 has no
+ * result and no code in its table of checks that did not pass, ADR-XBM5). A camera is not usable when its summary item
+ * is `fail` or `partial` and it has a failed check, or a not-run check with a reason, whose reason is not a note for the
+ * team, or when it is `skipped` (`busy`). They are a warning when no other skellycam check failed, and another camera
+ * passed or none of them has a failed check.
  */
 export function warnedCameras(blocks: readonly Block[]): Set<string> {
-    const tables = blocks.filter((block): block is Table => block.kind === 'table');
-    const cameras = tables.find(table => table.header[0] === 'Camera')?.rows ?? [];
-    const checks = tables.find(table => column(table, 'Package') >= 0 && column(table, 'Module') >= 0);
-    const at = (row: readonly string[], name: string) => checks ? row[column(checks, name)] : undefined;
-    const rows = (checks?.rows ?? []).filter(row => at(row, 'Package') === 'skellycam' && !CAMERA_INFO_CODES.has(at(row, 'Reason') ?? ''));
-    const unusable = new Set(cameras.filter(([name, result]) => result === 'skipped (busy)'
-        || (result === 'fail' || result === 'partial') && rows.some(row => at(row, 'Module') === name)).map(row => row[0]));
-    const failed = (mine: boolean) => rows.some(row => at(row, 'Result') === 'fail' && unusable.has(at(row, 'Module') ?? '') === mine);
-    return !failed(false) && (unusable.size < cameras.length || !failed(true)) ? unusable : new Set();
+    const data = [...blocks].reverse().find(block => block.kind === 'code' && block.language === 'json');
+    let modules: Item[] = [];
+    try {
+        modules = list(data?.kind === 'code' ? JSON.parse(data.text)?.modules : undefined);
+    } catch { /* not JSON: no camera is warned */ }
+    const warned = new Set<string>();
+    for (const report of modules) {
+        if (report.package?.name !== 'skellycam') continue;
+        const cameras = list(report.summary).filter(item => item.group === 'camera');
+        const checks = list(report.checks).filter(check => !CAMERA_INFO_CODES.has(String(check.reason)));
+        const unusable = new Set(cameras.filter(item => item.result === 'skipped' ? item.reason === 'busy'
+            : (item.result === 'fail' || item.result === 'partial') && checks.some(check => check.module === item.name
+                && (check.result === 'fail' || check.result === 'not-run' && Boolean(check.reason)))).map(item => String(item.name)));
+        const failed = (mine: boolean) => checks.some(check => check.result === 'fail' && unusable.has(String(check.module)) === mine);
+        if (!failed(false) && (unusable.size < cameras.length || !failed(true))) unusable.forEach(name => warned.add(name));
+    }
+    return warned;
 }
 
 /** The colour of a cell of a `Result` column: pass green, fail red, the fail, partial or busy skip of a warned camera
- * yellow, and none for a check whose reason is a note for the team. */
+ * yellow, and none for a check whose reason is a note for the team (the table of checks that did not pass of format
+ * 1.11.0 or earlier). The table of checks that did not pass of format 1.12.0 has no `Result` column: no colour. */
 export function resultTone(table: Table, row: readonly string[], index: number, warned: ReadonlySet<string>): 'pass' | 'warning' | 'fail' | undefined {
     if (table.header[index] !== 'Result' || CAMERA_INFO_CODES.has(row[column(table, 'Reason')] ?? '')) return undefined;
     const name = row[Math.max(column(table, 'Camera'), column(table, 'Module'))];

@@ -128,7 +128,7 @@ def test_a_record_found_at_launch_is_an_incomplete_report_and_a_failure_of_its_p
     _, data, _ = report_file_for([report["id"]], None)
     text = data.decode("utf-8")
     assert "skellytracker" in text and "quick run · incomplete · not valid as evidence:" in text
-    assert f"| skellytracker | | {LABEL}:video | fail | crashed |" in text
+    assert "| skellytracker | | The check stopped with an error. |" in text
 
 
 def test_a_start_check_found_at_launch_releases_the_gated_starts(failures):

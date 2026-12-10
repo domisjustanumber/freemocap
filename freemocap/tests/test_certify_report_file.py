@@ -1,9 +1,9 @@
-"""The certify report file against skellycertify's contract (report format 1.11.0, section 4).
+"""The certify report file against skellycertify's contract (report format 1.12.0, section 4).
 
 `fixtures/certify/valid.md`, `valid-quick.md` and `refused-privacy.md` are copies of skellycertify `relay/samples/` at
 `9e6d575` (format 1.4.0, unchanged at `0966552`, format 1.5.0, and at `ba9a071`, format 1.6.0); `build_report_file`
-reproduces the two valid files byte for byte but for the file's schema id, which is now 1.11.0, and the layout of the
-data block of 1.10.0, which puts each check on one line (`_as_built_now`). `valid-component.md` is freemocap's own: the
+reproduces the two valid files byte for byte but for the file's schema id, which is now 1.12.0, the layout of the
+data block of 1.10.0, which puts each check on one line, and the part 8 table of 1.12.0 (`_as_built_now`). `valid-component.md` is freemocap's own: the
 writer built it (format 1.10.0) from a freemocap module with `component` items (Blender `skipped` with
 `not-installed`), `seconds` and a `test_media` list, and the first skellytracker module of `valid-quick.md`.
 When the skellycertify checkout and node are present, the relay's own validator (`relay/src/report.js`, `relay/src/privacy.js`) checks the built file.
@@ -29,6 +29,14 @@ RELAY_SRC = Path(__file__).resolve().parents[3] / "skellycertify" / "relay" / "s
 # The UI's `cleanNote` test reads the same cases, so the two cleanings cannot drift apart unnoticed.
 CLEAN_NOTE_CASES = json.loads((Path(__file__).parents[2] / "freemocap-ui" / "src" / "services" / "server"
                                / "clean-note-cases.json").read_text(encoding="utf-8"))
+
+
+@pytest.fixture(autouse=True)
+def _no_sibling_texts(monkeypatch):
+    """Part 8 reads the texts of skellytracker and skellycam from their installed lists; these tests fix them as none,
+    so a sibling that adds texts does not change the expected tables. freemocap's own texts stay."""
+    real = report_file.package_texts.__wrapped__
+    monkeypatch.setattr(report_file, "package_texts", lambda name: real(name) if name == "freemocap" else {})
 
 
 def _sample(name: str) -> tuple[str, dict]:
@@ -80,11 +88,16 @@ def _module(name="skellytracker", created="2026-11-20T00:25:51Z", checks=(), sum
 
 
 def _as_built_now(sample: str) -> str:
-    """A 1.4.0 sample as the writer builds it now: the file's own schema id is 1.11.0, each module keeps its own, the
-    benchmark table has the header of 1.10.0, and each item of the `checks` list of a module is on one line of the
-    data block (format 1.10.0, 4.2)."""
+    """A 1.4.0 sample as the writer builds it now: the file's own schema id is 1.12.0, each module keeps its own, the
+    benchmark table has the header of 1.10.0, each item of the `checks` list of a module is on one line of the
+    data block (format 1.10.0, 4.2), and part 8 has the table of 1.12.0 (skellytracker's codes have no text yet, so
+    its two rows of one module are one row)."""
     sample = re.sub(r'\{\n "schema": "skellycertify\.report/1\.\d+\.0",', f'{{\n "schema": "{report_file.SCHEMA}",', sample, count=1)
     sample = sample.replace("| GPU | Module | Stage | ms/frame | FPS |", "| GPU | Module | Stage | ms/frame set | Frame sets/s |")
+    sample = sample.replace("| Package | Module | Test | Result | Reason |\n|---|---|---|---|---|\n"
+                            "| skellytracker | TensorRT RTX | trt-rtx@10de-2484-0 | fail | image-failed |\n"
+                            "| skellytracker | TensorRT RTX | trt-rtx@10de-2484-0:image | fail | output-mismatch |\n",
+                            "| Package | Module | Reason |\n|---|---|---|\n| skellytracker | TensorRT RTX | did not pass a check |\n")
 
     def one_line(checks: re.Match) -> str:  # each check of one `checks` list: its lines become one line
         return re.sub(r"(?m)^    \{\n(?:     .*\n)*?    \}",
@@ -109,8 +122,8 @@ def test_a_failed_check_adds_the_failed_table_and_the_note_is_cleaned_and_quoted
                              {"name": "y", "result": "pass", "reason": None}], valid=False)
     text = _head(build_report_file([module], "works | elsewhere\n# ![x](y) a_b", None)[1])
     assert "· not valid as evidence: modified-tree" in text
-    assert ("Checks that did not pass:\n\n| Package | Module | Test | Result | Reason |\n|---|---|---|---|---|\n"
-            "| skellytracker | | directml@8086-a780-0 | fail | image-mismatch |\n\n") in text
+    assert ("Checks that did not pass:\n\n| Package | Module | Reason |\n|---|---|---|\n"
+            "| skellytracker | | did not pass a check |\n\n") in text
     assert text.endswith("Note of the person:\n\n> works   elsewhere\n>     x (y) a\\_b\n")
     assert "Checks that did not pass:" not in _head(build_report_file([_module()], None, None)[1])
 
@@ -127,10 +140,90 @@ def test_a_not_run_check_has_a_row_only_when_a_partial_or_failed_item_names_its_
     module = _module("skellycam", checks=[{**check, "section": "1"} for check in checks], summary=camera)
     text = _head(build_report_file([{**module, "sections": sections}], None, None)[1])
     assert "| Logitech C922 | partial |\n| Razer Kiyo | skipped (busy) |\n" in text
-    assert text.endswith("Checks that did not pass:\n\n| Package | Module | Test | Result | Reason |\n|---|---|---|---|---|\n"
-                         "| skellycam | Logitech C922 | set-fps | fail | timed-out |\n"
-                         "| skellycam | Logitech C922 | record-30s | not run | over-budget |\n"
-                         "| skellycam | | crashed-part | fail | crashed |\n")
+    assert text.endswith("Checks that did not pass:\n\n| Package | Module | Reason |\n|---|---|---|\n"
+                         "| skellycam | Logitech C922 | The check took longer than its time limit. |\n"
+                         "| skellycam | Logitech C922 | The time limit of the run ended before this check. |\n"
+                         "| skellycam | | The check stopped with an error. |\n")
+
+
+def test_part_8_shows_the_owners_text_drops_a_note_for_the_team_and_merges_identical_rows():
+    """Format 1.12.0, 4.2 part 8: a common code has the text of 5.3, a code of freemocap the text of `REASON_TEXTS`, a
+    code with no text `did not pass a check`, an exception class name of freemocap "The check stopped with an error."
+    (owner, Q325); `not-built` (a note for the team) gives no row; identical rows are one."""
+    camera = [{"group": "camera", "name": "Logitech C922", "device": "046d:085c", "result": "fail"}]
+    skellycam = _module("skellycam", summary=camera, checks=[
+        {"name": "cam.0:rate", "module": "Logitech C922", "result": "fail", "reason": "rate-low"},
+        {"name": "cam.0:mode", "module": "Logitech C922", "result": "fail", "reason": "no-mjpg-mode"},
+        {"name": "cam.0:clock", "module": "Logitech C922", "result": "fail", "reason": "not-built"},
+        {"name": "cam.0:open", "module": "Logitech C922", "result": "not-run", "reason": "cancelled"}])
+    own = _module("freemocap", summary=None, checks=[
+        {"name": "posthoc-session", "module": "Post-hoc session", "result": "fail", "reason": "session-failed"},
+        {"name": "data-folder", "module": "Data folder", "result": "fail", "reason": "PermissionError"}])
+    text = _head(build_report_file([skellycam, own], None, None)[1])
+    assert text.endswith("Checks that did not pass:\n\n| Package | Module | Reason |\n|---|---|---|\n"
+                         "| skellycam | Logitech C922 | did not pass a check |\n"
+                         "| skellycam | Logitech C922 | The run was cancelled before this check ended. |\n"
+                         "| freemocap | Post-hoc session | A test session of the app did not finish. |\n"
+                         "| freemocap | Data folder | The check stopped with an error. |\n")
+    only_note = _module("skellycam", summary=camera, checks=[{**skellycam["checks"][2]}])
+    assert "Checks that did not pass:" not in _head(build_report_file([only_note], None, None)[1])
+
+
+def test_a_package_list_gives_its_texts_and_a_text_that_breaks_a_rule_shows_the_fallback(tmp_path, monkeypatch):
+    """Format 1.12.0, 5.4: the table of the package's `REASON_CODES.md` with the cells `Code` and `Text for the person`.
+    A text over 200 characters, or with a character that rule 18 does not keep, or with `://` or `www.` (rule 17), or a
+    form of a code, shows `did not pass a check`. A missing file gives no text."""
+    codes = tmp_path / "REASON_CODES.md"
+    codes.write_text("\n".join([
+        "| Code | Meaning |", "|---|---|", "| `other` | Not a text table. |", "",
+        "| Code | Meaning | Text for the person |", "|---|---|---|",
+        "| `rate-low` | m | The camera is slow. Try more light. |",
+        "| `same-model` | m | A note for the team: no row. |",
+        "| `too-long` | m | " + "a" * 201 + " |",
+        "| `max-long` | m | " + "b" * 200 + " |",
+        "| `angle` | m | See <b>this</b>. |",
+        "| `link` | m | See www.example.org now. |",
+        "| `quote` | m | Say \"hi\". |",
+        "| `ep-<code>` | m | A form. |", ""]), encoding="utf-8")
+    texts = report_file.code_texts(codes)
+    assert texts == {"rate-low": "The camera is slow. Try more light.", "same-model": None, "max-long": "b" * 200}
+    assert report_file.code_texts(tmp_path / "absent.md") == {}
+    # freemocap's `reason-lost` in the report of another package has freemocap's text (crash_record.py)
+    assert report_file.reason_text("skellytracker", "reason-lost") == report_file.reason_text("freemocap", "reason-lost") \
+        != report_file.NO_TEXT
+    monkeypatch.setattr(report_file, "package_texts", lambda name: texts if name == "skellycam" else {})
+    camera = [{"group": "camera", "name": "Logitech C922", "device": "046d:085c", "result": "fail"}]
+    checks = [{"name": f"cam.0:{code}", "module": "Logitech C922", "result": "fail", "reason": code}
+              for code in ("rate-low", "same-model", "too-long", "angle", "link")]
+    text = _head(build_report_file([_module("skellycam", summary=camera, checks=checks)], None, None)[1])
+    assert text.endswith("| Package | Module | Reason |\n|---|---|---|\n"
+                         "| skellycam | Logitech C922 | The camera is slow. Try more light. |\n"
+                         "| skellycam | Logitech C922 | did not pass a check |\n")
+
+
+def test_each_reason_code_of_freemocap_has_a_text_that_part_8_can_show():
+    """Format 1.12.0, 5.4: freemocap's list (the docstring of `freemocap/certification.py`) gives each of its codes a
+    text in `REASON_TEXTS`: at most 200 characters, the characters of rule 18 and rule 17. An exception class name has
+    `EXCEPTION_TEXT` (owner, Q325), which obeys the same rules; another package's exception class name has no text."""
+    from freemocap import certification
+    listed = re.findall(r"(?m)^- `([a-z][a-z-]*)`:", certification.__doc__.split("freemocap's reason codes")[1])
+    assert sorted(listed) == sorted(certification.REASON_TEXTS)
+    assert all(report_file.text_ok(text) for text in [*certification.REASON_TEXTS.values(), certification.EXCEPTION_TEXT])
+    assert report_file.reason_text("freemocap", "PermissionError") == certification.EXCEPTION_TEXT
+    assert report_file.reason_text("skellytracker", "DownloadError") == report_file.NO_TEXT
+    assert not report_file.text_ok("x" * 201) and not report_file.text_ok("a <b>") and not report_file.text_ok("a\nb")
+
+
+SPEC = Path(__file__).resolve().parents[3] / "skellycertify" / "report-format.md"
+
+
+@pytest.mark.skipif(not SPEC.is_file(), reason="needs the skellycertify checkout beside freemocap")
+def test_the_common_texts_are_the_texts_of_the_contract():
+    """`COMMON_TEXTS` is a copy of the table of texts of 5.3 of report-format.md (format 1.12.0)."""
+    table = SPEC.read_text(encoding="utf-8").split("| Code | Text for the person |")[1].split("\n\n")[0]
+    rows = dict(re.findall(r"(?m)^\| `([a-z-]+)` \| (.+?) \|$", table))
+    assert {code: None if text.startswith(report_file.TEAM_NOTE) else text for code, text in rows.items()} \
+        == report_file.COMMON_TEXTS
 
 
 def test_a_cancelled_or_interrupted_module_reads_incomplete_and_skipped_items_say_why():
@@ -340,14 +433,14 @@ def test_the_relay_validator_accepts_the_built_file():
     assert _relay_verdict(body.replace(b"Windows 11 Home 26H2", b"C:\\\\Us" b"ers\\\\x"))["rule"] == 1
 
 
-def test_modules_with_ids_pass_through_unchanged_in_a_file_that_declares_1_11_0():
+def test_modules_with_ids_pass_through_unchanged_in_a_file_that_declares_1_12_0():
     sample, data = _sample("valid-quick.md")  # two quick reports of one package, each with a v4 UUID id
     modules = copy.deepcopy(data["modules"])
     _, body = build_report_file(modules, data["note"], data["app"])
     text = body.decode("utf-8")
     assert text == _as_built_now(sample)  # its "Checks that did not pass:" table included
     built = json.loads(text.split("```json\n")[1].rsplit("```", 1)[0])
-    assert built["schema"] == "skellycertify.report/1.11.0" and built["modules"] == data["modules"]
+    assert built["schema"] == "skellycertify.report/1.12.0" and built["modules"] == data["modules"]
     if RELAY_SRC.is_dir() and shutil.which("node") is not None:
         assert _relay_verdict(body) == {"rule": 0}
         bad_id = body.replace(b"3f2b8c1e-9a4d-4e7b-b6a1-0c5d2e8f7a90", b"quick-20261119T100000Z")
@@ -395,8 +488,8 @@ def test_freemocaps_own_modules_obey_the_privacy_rules_and_the_relay_validator_b
     # build_report_file applies freemocap's Python copy of privacy rules 1 to 11 and raises on a break
     _, body = build_report_file([quick, full, *data["modules"]], "freemocap and skellytracker", report_file.app_block())
     built = json.loads(body.decode("utf-8").split("```json\n")[1].rsplit("```", 1)[0])
-    assert built["schema"] == "skellycertify.report/1.11.0" and built["modules"][:2] == [quick, full]
-    assert quick["schema"] == full["schema"] == "skellycertify.report/1.11.0"
+    assert built["schema"] == "skellycertify.report/1.12.0" and built["modules"][:2] == [quick, full]
+    assert quick["schema"] == full["schema"] == "skellycertify.report/1.12.0"
     # format 1.10.0, 3.1: the length of each whole run, a number of 0 or more, directly after `created_utc`
     assert all(isinstance(report["seconds"], float) and report["seconds"] >= 0 for report in (quick, full))
     assert list(quick)[list(quick).index("created_utc") + 1] == "seconds"
@@ -513,7 +606,7 @@ def test_a_kept_skellycam_report_reaches_the_hand_in_list_and_the_built_file(tmp
     text = body.decode("utf-8")
     assert SKELLYCAM_QUICK in json.loads(text.split("```json\n")[1].rsplit("```", 1)[0])["modules"]
     assert "| Camera | Result |\n|---|---|\n| Logitech C930e | pass |\n| USB Camera | fail |\n" in text
-    assert f"| skellycam | USB Camera | {_GEN}:rate | fail | rate-low |\n" in text
+    assert "| skellycam | USB Camera | did not pass a check |\n" in text  # skellycam's codes have no text yet
     assert f"| {_PIPE} | pass |\n" in text  # the pipeline item is in the component table
     if RELAY_SRC.is_dir() and shutil.which("node") is not None:
         assert _relay_verdict(body) == {"rule": 0}

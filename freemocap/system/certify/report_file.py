@@ -1,4 +1,4 @@
-"""The certify report file: one Markdown file that merges module reports (skellycertify report format 1.11.0, section 4).
+"""The certify report file: one Markdown file that merges module reports (skellycertify report format 1.12.0, section 4).
 
 `build_report_file()` is pure: the same module reports, note and app block give the same bytes, so the file the
 person views is the file that is sent. It refuses a file that breaks privacy rules 1 to 11 of section 6, the rules
@@ -7,13 +7,15 @@ applies rules 12 and 13 to the person's note before the file is built, and `clea
 whatever note reaches `build_report_file()`. At hand-in, `build_shareable_report_file()` leaves out each module report
 that these checks refuse alone and builds the file from the others (ADR-4ZPY).
 
-The file declares 1.11.0, the format of its layout (1.11.0 has the layout of 1.10.0). Each module report keeps its own schema id: a module of an older
+The file declares 1.12.0, the format of its layout. Part 8 shows the text for the person of each reason code
+(`reason_text()`, format 1.12.0, 5.3 and 5.4). Each module report keeps its own schema id: a module of an older
 1.x report (one kept from an earlier version of a package) is a module the reader of major version 1 accepts (spec 8),
 and the JSON block holds each report as its package wrote it.
 """
 
 import getpass
 import importlib.metadata
+import importlib.util
 import json
 import re
 import socket
@@ -28,7 +30,7 @@ import freemocap
 from freemocap.build_info import BUILD_GIT_SHA, BUILD_TREE_MODIFIED
 from freemocap.system.certify import source_tree
 
-SCHEMA = "skellycertify.report/1.11.0"  # the file declares the format of its Markdown layout (spec 4.1, 4.2)
+SCHEMA = "skellycertify.report/1.12.0"  # the file declares the format of its Markdown layout (spec 4.1, 4.2)
 NOTE_MAX_CHARS = 2000
 COMMIT = re.compile(r"^[0-9a-f]{40}$")
 # The siblings whose code a certify run of freemocap loads (report format 1.11.0, 3.2 `dependencies`); the Blender
@@ -363,6 +365,88 @@ def _row(cells: list[str]) -> str:
     return "|" + "|".join(f" {cell} " if cell else " " for cell in cells) + "|"
 
 
+# Part 8 (format 1.12.0): the texts of the common codes of a check or a section (5.3); `None` is a note for the team,
+# which gives no row. A copy of the contract's table: a test compares it with the skellycertify checkout when present.
+COMMON_TEXTS = {"timed-out": "The check took longer than its time limit.", "crashed": "The check stopped with an error.",
+                "bad-output": "The check gave a result that cannot be read.",
+                "hung-at-exit": "The check did not close after it finished.",
+                "cancelled": "The run was cancelled before this check ended.", "gpu-busy": "Another task used the GPU.",
+                "cameras-busy": "Another app used the cameras.", "interrupted": "The run stopped before it ended.",
+                "not-selected": "This check was not selected for the run.", "not-built": None,
+                "over-budget": "The time limit of the run ended before this check."}
+NO_TEXT = "did not pass a check"  # a code with no text (format 1.12.0, 4.2 part 8)
+TEXT_MAX_CHARS = 200
+TEAM_NOTE = "A note for the team"  # a text cell that starts so marks the code as a note for the team (as 5.3 does)
+EXCEPTION_CODE = re.compile(r"^[A-Z][A-Za-z0-9_]*$")  # an exception class name as the code; freemocap's codes are lower case
+PACKAGE_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")  # a top-level import name: `find_spec` runs no package code
+
+
+def text_ok(text: object) -> bool:
+    """A text for the person that part 8 can show (format 5.4): at most 200 characters, only the characters of rule 18
+    (no line feed) and no `://` or `www.`: so rule 17 holds, as rule 18 allows no `<` and no `]`."""
+    return isinstance(text, str) and 0 < len(text) <= TEXT_MAX_CHARS and not LINK_RE.search(text) and all(
+        c in NOTE_KEPT and c != "\n" or unicodedata.category(c)[0] in "LMN" for c in text)
+
+
+def code_texts(path: Path) -> dict[str, str | None]:
+    """The texts for the person of a package's list of reason codes (format 5.4): the rows of each Markdown table whose
+    header has the cells `Code` and `Text for the person`. A text that starts with `TEAM_NOTE` gives `None`. A form of a
+    code (`ep-<code>`) and a text that `text_ok()` refuses are left out, so they show `NO_TEXT`. No file gives `{}`."""
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeDecodeError):
+        return {}
+    texts, columns = {}, None
+    for line in lines:
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")] if line.lstrip().startswith("|") else None
+        if cells is None:
+            columns = None
+        elif "Code" in cells and "Text for the person" in cells:
+            columns = cells.index("Code"), cells.index("Text for the person")
+        elif columns and len(cells) > max(columns) and REASON_RE.match(code := cells[columns[0]].strip("`")):
+            text = cells[columns[1]]
+            if text.startswith(TEAM_NOTE):
+                texts[code] = None
+            elif text_ok(text):
+                texts[code] = text
+    return texts
+
+
+@cache
+def package_texts(name: str) -> dict[str, str | None]:
+    """The texts of the package that owns a code: freemocap's `REASON_TEXTS`, else the package's own
+    `<package folder>/REASON_CODES.md` (skellytracker, skellycam). Read once, so the file the person views is the file
+    that is sent. A package that is not installed, or a list with no texts yet, gives `{}`."""
+    if name == "freemocap":
+        from freemocap.certification import REASON_TEXTS
+        return {code: text for code, text in REASON_TEXTS.items() if text is None or text_ok(text)}
+    if not PACKAGE_NAME.match(name):
+        return {}
+    try:
+        spec = importlib.util.find_spec(name)
+    except (ImportError, ValueError):
+        return {}
+    folders = list(spec.submodule_search_locations or ()) if spec else []
+    return code_texts(Path(folders[0]) / "REASON_CODES.md") if folders else {}
+
+
+def reason_text(package: object, code: object) -> str | None:
+    """The `Reason` cell of part 8 (format 1.12.0): the text of a common code (5.3), else the text of the package that
+    owns the code (5.4), else `NO_TEXT`; `None` for a note for the team (no row). freemocap writes `reason-lost` into
+    the report of another package (`crash_record.py`), so freemocap's text applies to it. An exception class name as a
+    code of freemocap has freemocap's `EXCEPTION_TEXT` (owner, Q325)."""
+    if code in COMMON_TEXTS:
+        return COMMON_TEXTS[code]
+    owner = "freemocap" if code == "reason-lost" else package
+    texts = package_texts(owner) if isinstance(owner, str) else {}
+    if code in texts:
+        return texts[code]
+    if owner == "freemocap" and isinstance(code, str) and EXCEPTION_CODE.match(code):
+        from freemocap.certification import EXCEPTION_TEXT
+        return EXCEPTION_TEXT
+    return NO_TEXT
+
+
 SKIPPED = {"busy": "skipped (busy)", "reviewed": "skipped (already reviewed)", "not-installed": "skipped (not installed)",
            "declined": "skipped (declined)"}  # `declined`: format 1.9.0
 
@@ -480,10 +564,12 @@ def _markdown(modules: list[dict], note: str | None, app: dict | None, created: 
     cameras = [_row([_cell(item.get("name")), _result(item)]) for _, item in items if item.get("group") == "camera"]
     lines += ["| Camera | Result |", "|---|---|", *cameras, ""] if cameras else ["Cameras: not checked on this system.", ""]
     # Spec 4.2 part 8: each failed check, each not-run check whose `module` names a partial or failed item of its module
-    # report (not every check that cannot run here), then each failed section with no check of its own.
-    rows = []
+    # report (not every check that cannot run here), then each failed section with no check of its own. A note for the
+    # team gives no row, and identical rows are one row (format 1.12.0).
+    rows = {}
     for index, module in enumerate(modules):
-        name = _cell((module.get("package") or {}).get("name"))
+        package = (module.get("package") or {}).get("name")
+        name = _cell(package)
         open_items = {item.get("name") for other, item in items if other == index and item.get("result") in ("partial", "fail")}
         checks = [check for check in module.get("checks") or () if isinstance(check, dict)]
         with_checks = {check.get("section") for check in checks}
@@ -491,11 +577,10 @@ def _markdown(modules: list[dict], note: str | None, app: dict | None, created: 
                       or (check.get("result") == "not-run" and check.get("module") in open_items)),
                     *(section for section in module.get("sections") or ()
                       if isinstance(section, dict) and section.get("result") == "fail" and section.get("id") not in with_checks)]:
-            rows.append(_row([name, _cell(row.get("module")), _cell(row.get("name")),
-                              "fail" if row.get("result") == "fail" else "not run", _cell(row.get("reason"))]))
+            if (text := reason_text(package, row.get("reason"))) is not None:
+                rows.setdefault(_row([name, _cell(row.get("module")), _cell(text)]))
     if rows:
-        lines += ["Checks that did not pass:", "", "| Package | Module | Test | Result | Reason |", "|---|---|---|---|---|",
-                  *rows, ""]
+        lines += ["Checks that did not pass:", "", "| Package | Module | Reason |", "|---|---|---|", *rows, ""]
     if note is not None:
         # A clean note's one Markdown character, `_`, escaped so it shows as typed; wrapped under the 2000-character rule.
         quoted = [chunk.replace("_", "\\_") for line in note.split("\n") for chunk in textwrap.wrap(line, 900) or [""]]

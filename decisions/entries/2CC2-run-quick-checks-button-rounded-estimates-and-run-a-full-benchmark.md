@@ -23,6 +23,9 @@ The owner wrote these three changes of the Certification dialog (hand review, 20
 The owner added to change 1 (2026-12-10): "Running... button should turn to active grey colour - teal is only for
 clickable buttons."
 
+The owner added (2026-12-10): "What it checks column header should be "Estimated time". Drop the File report button
+from the Quick system checks table to give more space for the status message."
+
 The UI applies them so:
 
 1. **Start button.** The start button of the check table reads "Run quick checks". It is teal (`primary accent`,
@@ -40,6 +43,10 @@ The UI applies them so:
 3. **Full benchmark button.** The full benchmark button reads "Run a full benchmark". It has the teal style of the
    other action buttons (`className="primary accent"`, white text). It stays enabled, and its label does not change.
    A result line of a full benchmark that names no package keeps the name "Full benchmark".
+4. **Column header.** The middle column of the check table is "Estimated time".
+5. **No "File report" in the table.** A failed row of the check table has no button. The status text has the space.
+   The pending reports stay in the sharing part of the dialog below. "File report" of the quick-check panel of the
+   processing window does not change: it opens the dialog.
 
 The texts are in `CERTIFICATION_TEXT` (`runQuickChecks`, `runningQuickChecks`) and in `FULL_BENCHMARK_TEXT`
 (`button`, `crashed`). The estimate is `planDetail` in `freemocap-ui/src/services/server/start-check.ts`.

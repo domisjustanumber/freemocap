@@ -8,7 +8,7 @@ import {useHandIn} from '@/hooks/useHandIn';
 import {CHECK_WATCH_TEXT, useCheckWatch} from '@/hooks/useCheckWatch';
 import {
     bottomButtonLabel, certificationButtonSuffix, cleanNote, footerActionText, leftOutLines, reportFooterAction, reportsReady, sendAndOpenLabel, submitText, CERTIFICATION_TEXT, handedIn, ISSUE_FORM_URL, issueFormProminent, issueLabel, isLocalHost,
-    openCertification, outboxLine, pendingRows, pendingSummary, REPORTS_SECTION_ID, submitLabel,
+    openCertification, outboxLine, pendingRows, pendingSummary, submitLabel,
 } from '@/services/server/certification-hand-in';
 import {START_CHECK_TEXT} from '@/services/server/start-check';
 import {ReportMarkdown} from './ReportMarkdown';
@@ -111,7 +111,7 @@ export function CertificationDialog({open, onClose, required = false}: {open: bo
 
                 <StartCheckSection frozen={alarm !== null}/>
 
-                <div className={section} id={REPORTS_SECTION_ID}>
+                <div className={section}>
                     <SubactionHeader text={CERTIFICATION_TEXT.reports} className="text-gray"/>
                     {!ready && <p className="text sm text-gray">{CERTIFICATION_TEXT.resultsLater}</p>}
                     {ready && !pending.length && <p className="text sm text-gray">{CERTIFICATION_TEXT.nothingPending}</p>}

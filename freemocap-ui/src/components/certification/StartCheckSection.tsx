@@ -5,7 +5,7 @@ import {serverUrls} from '@/services';
 import {useAppSelector} from '@/store';
 import {PAUSED} from '@/hooks/useCheckWatch';
 import {QUICK_CHECK_TEXT, quickCheckProgressText, requestQuickCheckCancel} from '@/services/server/execution-providers';
-import {CERTIFICATION_TEXT, REPORTS_SECTION_ID} from '@/services/server/certification-hand-in';
+import {CERTIFICATION_TEXT} from '@/services/server/certification-hand-in';
 import {
     type PackagePlan, planDetail, requestStartCheck, requestStartCheckPlan, START_CHECK_PACKAGES, START_CHECK_TEXT, startCheckRowStatus,
 } from '@/services/server/start-check';
@@ -55,8 +55,6 @@ export function StartCheckSection({frozen = false}: {frozen?: boolean}) {
         const plan = mine.plans?.find(item => item.package === name);
         return plan ? planDetail(plan) : mine.planError ? START_CHECK_TEXT.couldNotReadPlan + mine.planError : START_CHECK_TEXT.loadingPlan;
     };
-    // A failed package's report is in the hand-in list below (freemocap's own and skellytracker's, J13).
-    const fileReport = () => document.getElementById(REPORTS_SECTION_ID)?.scrollIntoView({block: 'nearest'});
     const cell = {padding: '4px 6px', height: 36, verticalAlign: 'middle' as const};
 
     return <div className="flex flex-col gap-2 bg-secondary p-2 br-1">
@@ -65,7 +63,7 @@ export function StartCheckSection({frozen = false}: {frozen?: boolean}) {
             <thead>
             <tr className="text-darkgray" style={{textAlign: 'left'}}>
                 <th style={{...cell, width: '24%', height: 'auto'}}>Package</th>
-                <th style={{...cell, width: '38%', height: 'auto'}}>What it checks</th>
+                <th style={{...cell, width: '38%', height: 'auto'}}>Estimated time</th>
                 <th style={{...cell, height: 'auto'}}>Status</th>
             </tr>
             </thead>
@@ -81,7 +79,6 @@ export function StartCheckSection({frozen = false}: {frozen?: boolean}) {
                                                                    style={frozen ? PAUSED : undefined}/>}
                             <span className={status.kind === 'failed' ? 'settings-note-error' : status.kind === 'passed' || status.kind === 'running'
                                 ? 'text-white' : 'text-gray'}>{status.text}</span>
-                            {status.kind === 'failed' && <ButtonSm text={CERTIFICATION_TEXT.fileReport} buttonType="secondary" onClick={fileReport}/>}
                         </span>
                     </td>
                 </tr>;

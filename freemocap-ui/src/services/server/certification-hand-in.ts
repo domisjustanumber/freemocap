@@ -114,8 +114,6 @@ export function bottomButtonLabel(certification: Certification | null): string |
 /** Opens the Certification dialog from anywhere (the button, a failed check's "File report"; decisions 23, 25 to 27). */
 export const openCertification = () => window.dispatchEvent(new CustomEvent('open-certification'));
 
-/** The id of the dialog's "Reports to hand in" part, which a start check's "File report" scrolls to. */
-export const REPORTS_SECTION_ID = 'certification-reports';
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 

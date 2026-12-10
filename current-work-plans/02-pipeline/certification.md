@@ -687,7 +687,8 @@ Origin: [ADR-NG3E](../../decisions/entries/NG3E-user-facing-wording-of-certifica
    `· quick check 1 of 3` while a check runs, else `· N failure(s) to file` when a pending report has a failure, else
    `· N to file`. The button is dimmed while disconnected.
 6. **One dialog.** The dialog is the one place of certification. The start check is the same dialog in a required
-   mode. "File report" of a failure opens it.
+   mode. "File report" of a failure in the quick-check panel opens it. A failed row of the check table in the dialog
+   has no button: the status text has the space (ADR-2CC2).
 7. **Texts of the owner.** These texts are the words of the owner. Change them only with the owner:
    - title: "Certify FreeMoCap on this system"; the dialog shows no host name;
    - sub-title while the start check is required: "FreeMoCap has not run on this type of system before, so we need to
@@ -695,6 +696,7 @@ Origin: [ADR-NG3E](../../decisions/entries/NG3E-user-facing-wording-of-certifica
    - the heading of the check table: "Quick system checks to run:"; its start button: "Run quick checks", and
      "Running..." while a quick check runs (item 2,
      [ADR-2CC2](../../decisions/entries/2CC2-run-quick-checks-button-rounded-estimates-and-run-a-full-benchmark.md));
+   - the header of the middle column of the check table: "Estimated time" (ADR-2CC2);
    - the estimate of each row of the check table: "N checks, about T" ("1 check" for one check). T is the
      `seconds_estimate` of the plan of the package, rounded to the nearest 30 s, and at least 30 s: "30 seconds",
      "1 minute", "1 minute 30 seconds", "2 minutes". A package with no checks shows "nothing to check" with no time.

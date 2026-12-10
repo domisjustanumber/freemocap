@@ -17,6 +17,7 @@ export { useServer, useServerOptional, ServerContext, type ServerContextValue } 
 
 import {ConnectionState} from "@/services/server/server-helpers/websocket-connection";
 import {LiveTiles} from "@/services/server/server-helpers/live-tiles";
+import {CHECK_INTERVAL_MS, createSilenceWatchdog} from "@/services/server/server-helpers/silence-watchdog";
 import type {Tile} from "@/player/index.ts";
 import {serverUrls} from "@/services";
 import {FramerateStore} from "@/services/server/server-helpers/framerate-store";
@@ -174,14 +175,25 @@ export const ServerContextProvider: React.FC<{ children: ReactNode }> = ({childr
         };
         window.addEventListener('beforeunload', handleBeforeUnload);
 
+        // Silence on an open socket is a lost server: drop the socket so the state below clears, then try again.
+        const watchdog = createSilenceWatchdog(() => {
+            transport.disconnect();
+            if (connectionRequestedRef.current) transport.connect();
+        });
+        subs.push(transport.subscribeToMessages(() => watchdog.message()));
+        const watchdogTimer = window.setInterval(watchdog.tick, CHECK_INTERVAL_MS);
+        subs.push(() => window.clearInterval(watchdogTimer));
+
         const handleStateChange = (newState: ConnectionState): void => {
             const connected = newState === ConnectionState.CONNECTED;
             setIsConnected(connected);
             store.dispatch(wsConnectionChanged(connected));
             setIsFailed(newState === ConnectionState.FAILED);
+            if (connected) watchdog.connected(); else watchdog.disconnected();
 
-            if (newState === ConnectionState.DISCONNECTED || newState === ConnectionState.FAILED) {
-
+            // A lost socket goes to RECONNECTING first: clear at once there too, no frames and no camera count.
+            if (newState === ConnectionState.DISCONNECTED || newState === ConnectionState.FAILED
+                || newState === ConnectionState.RECONNECTING) {
                 serverFpsRef.current = null;
                 pendingPayloadRef.current = null;
                 pendingAckFrameNumberRef.current = null;

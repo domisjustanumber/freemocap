@@ -1,6 +1,6 @@
 // The video timing sidecar (specs/player.md sections 6.4 to 6.8; format spec sections 7 and 8).
 
-export const VIDEO_MARK = '# skellyspecs=video_timing';  // the old name skellyfileformat is not accepted (SFF-864, skellyspecs ADR-6PNN)
+export const VIDEO_MARK = '# skellyspecs=video_timing';  // only this name marks a sidecar (SFF-864, skellyspecs ADR-6PNN)
 
 const REQUIRED_KEYS = [
     'skellyspecs', 'format_version', 'format_prerelease', 'writer', 'take_uuid', 'take_start_host_ns',

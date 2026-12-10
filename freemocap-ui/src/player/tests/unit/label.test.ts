@@ -87,7 +87,8 @@ test('T-PLAY-83 the label from the capture info, camera by camera', async t => {
         {os_index: 0, os_name: 'USB Camera'}, {os_index: 1, os_name: null}, null, {os_index: '3', os_name: 'Cam Three'}])}];
     const mixed = await open(t, plan);
     assert.deepEqual(mixed.labels, ['Camera 0 · USB Camera', own[1], own[2], own[3]], 'the label of each camera');
-    assert.deepEqual(mixed.tileCameras, mixed.labels, 'the tile label is the label of the state');
+    assert.deepEqual(mixed.tileCameras, ['Cam 0 · USB Camera', own[1], own[2], own[3]], 'the tile label is "Cam <n> · <name>" [U Q1368]');
+    assert.ok(!mixed.tileCameras.some(l => /^Camera \d/.test(l ?? '')), 'no tile shows "Camera <n>"');
     assert.deepEqual(mixed.order, bare.order, 'the camera order does not change');
     assert.deepEqual(mixed.warnings, bare.warnings, 'no warning from the label');
     assert.equal(mixed.frameCount, bare.frameCount);

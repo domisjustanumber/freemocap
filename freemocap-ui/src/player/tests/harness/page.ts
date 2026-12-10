@@ -1,5 +1,6 @@
 // The page of the test Electron app. It holds no host code: the tile tests load only `tile/tile.ts`,
 // and the player tests load `index.ts` (specs/player.md section 12.1). The tests call `window.harness`.
+import './no-network.ts';   // first: no request leaves the page (ADR-8HHG)
 import {canvasPoint, readTile} from '../fixtures/barcode.ts';
 import type {Rgb, TileReading} from '../fixtures/barcode.ts';
 import {runTakeFilesChecks} from '../fixtures/take-files-checks.ts';

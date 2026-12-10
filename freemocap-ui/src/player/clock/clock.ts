@@ -89,6 +89,10 @@ const defaultLoop: FrameLoop = {
     cancel: id => cancelAnimationFrame(id),
 };
 
+/** The text on the tile (Q1368 of ADR-WAD0): "Camera <n> · <name>" shows as "Cam <n> · <name>"; `camera_label` stays.
+ * `shortCameraLabel` of `src/store/slices/cameras/camera-labels.ts` makes the same text: the player imports no store. */
+const tileLabelText = (label: string): string => label.replace(/^Camera (\d+) · /, 'Cam $1 · ');
+
 export async function openTake(files: TakeFiles, options: OpenTakeOptions = {}): Promise<TakePlayer> {
     try {
         return new Player(files, await readTake(files), options);
@@ -333,7 +337,7 @@ class Player implements TakePlayer {
             jpeg: entry ? entry.jpeg : null, image: entry?.image, blank: blank || undefined, row,
             rotationCwDeg: s.cam.info.rotation, rateText: null, cameraState: null, mark,
             label: {
-                frame: this.#frame, frameDigits: String(this.#K).length, camera: s.cam.info.label,
+                frame: this.#frame, frameDigits: String(this.#K).length, camera: tileLabelText(s.cam.info.label),
                 timeNs: row === null ? null : s.cam.times[row], nominalFps: s.cam.nominalFps,
             },
         });
@@ -355,9 +359,12 @@ class Player implements TakePlayer {
         const drop = target === null ? [] : s.queue.filter(q => q.row < target).slice(0, this.#playing ? -1 : undefined);
         for (const q of drop) q.image.close();
         s.queue = s.queue.filter(q => !drop.includes(q));
-        const space = Math.min(8, Math.max(2, Math.floor(64 / this.#slots.length))) - s.queue.length;
-        if (space <= 0) return [];
+        const limit = Math.min(8, Math.max(2, Math.floor(64 / this.#slots.length)));
         const have = (r: number) => r === s.shownRow || s.undecodable.has(r) || s.queue.some(q => q.row === r);
+        // not playing: a full queue gives up its farthest image for the row that the tile needs
+        if (!this.#playing && s.queue.length >= limit && target !== null && !have(target)) s.queue.pop()!.image.close();
+        const space = limit - s.queue.length;
+        if (space <= 0) return [];
         const rows: number[] = [];
         if (target !== null && !have(target)) rows.push(target);
         const end = this.#take.frameTimes[K - 1];

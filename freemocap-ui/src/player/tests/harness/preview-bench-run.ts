@@ -21,7 +21,8 @@ export interface PreviewBenchConfig {
 
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
-export async function runPreviewBench(openWindow: (name: string) => number, configPath: string): Promise<void> {
+/** `takeOutside`: the requests outside the harness that the main process kept (main.ts, ADR-8HHG). */
+export async function runPreviewBench(openWindow: (name: string) => number, configPath: string, takeOutside: () => string[]): Promise<void> {
     const c = JSON.parse(readFileSync(configPath, 'utf8')) as PreviewBenchConfig;
     const ids = c.cameras.map(k => k.id);
     const win = BrowserWindow.fromId(openWindow('preview'))!;
@@ -67,6 +68,9 @@ export async function runPreviewBench(openWindow: (name: string) => number, conf
     } catch (e) {
         result = {ok: false, error: String(e)};
     }
+    // the bench is not started through launch() (harness.ts): a request outside the harness fails the run here
+    const outside = takeOutside();
+    if (outside.length) result = {ok: false, error: `requests outside the harness, blocked or refused: ${outside.join(', ')}`};
     writeFileSync(c.out, JSON.stringify(result));
     app.quit();
 }

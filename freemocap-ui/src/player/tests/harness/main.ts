@@ -6,8 +6,9 @@
 // The page `preview` is the harness page of the step 4b preview (specs/preview-4b.md 7.2). With
 // PLAYER_HARNESS_PRODUCT_THROTTLING=1 (T-PRV-49) the app has no switch against backgrounding, as the product
 // app, and `openWindow(name, {productThrottling: true})` opens a window with the default `backgroundThrottling`.
-import {app, BrowserWindow, ipcMain, protocol, screen} from 'electron';
+import {app, BrowserWindow, ipcMain, protocol, screen, session} from 'electron';
 import type {NativeImage} from 'electron';
+import {readFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {patternBytes} from '../fixtures/take-files-checks.ts';
@@ -98,6 +99,35 @@ function installVariant(mode: 'ok-exact' | 'ok-whole' | 'bad-start'): void {
     });
 }
 
+// No request outside the harness (specs/player.md 12.1, ADR-8HHG): each http, https, ws and wss request is blocked
+// and kept, except to a loopback port that allowServerPort registered: from a started UiServer (preview-kit.ts) or the
+// bench config. This hook itself refuses only 53117. The close of the app in harness.ts, or the end of the bench run,
+// fails with the kept list.
+const PRODUCT_PORT = 53117;
+const LOOPBACK = new Set(['127.0.0.1', 'localhost', '[::1]']);
+const serverPorts = new Set<number>();
+const outside: string[] = [];
+
+function insideHarness(raw: string): boolean {
+    const url = new URL(raw);
+    if (!/^(https?|wss?):$/.test(url.protocol)) return true;   // file, data, blob, devtools and skellycam-take reach no server
+    const port = Number(url.port || (/^(https|wss):$/.test(url.protocol) ? 443 : 80));
+    return LOOPBACK.has(url.hostname) && port !== PRODUCT_PORT && serverPorts.has(port);
+}
+
+function allowServerPort(port: number): void {
+    if (port === PRODUCT_PORT) throw new Error(`never the port of the product server (${PRODUCT_PORT})`);
+    serverPorts.add(port);
+}
+
+function denyOutsideRequests(): void {
+    session.defaultSession.webRequest.onBeforeRequest((details, callback) => {
+        if (insideHarness(details.url)) return callback({});
+        outside.push(`${details.method} ${details.url}`);
+        callback({cancel: true});
+    });
+}
+
 const observed: Record<string, {rows: number[][]; read: (image: NativeImage) => void}> = {};
 
 const need = (): Handler => {
@@ -107,6 +137,8 @@ const need = (): Handler => {
 
 (globalThis as Record<string, unknown>).__harness = {
     productError: () => productError,
+    allowServerPort,
+    takeOutside: () => outside.splice(0),
     recordPick: (folder: string, options?: {recent: boolean}) => need().recordPick(folder, options),
     dialogFolder: () => need().dialogFolder(),
     setReadFault: (relativePath: string | null) => need().setReadFault(relativePath),
@@ -131,8 +163,10 @@ const need = (): Handler => {
 };
 
 ipcMain.handle('harness:product-error', () => productError);
+ipcMain.on('harness:outside', (_e, entry: string) => outside.push(entry));   // a server URL that the fetch of a page refused (no-network.ts)
 
 void app.whenReady().then(async () => {
+    denyOutsideRequests();   // before the first window
     if (scheme) {
         try {
             handler = await scheme.installTakeHandler({recordingsFolder});
@@ -141,8 +175,10 @@ void app.whenReady().then(async () => {
         }
     }
     // the preview bench runs in this process, with no Playwright attached (preview-bench-run.ts, Q869)
-    if (process.env.PREVIEW_BENCH_RUN) void runPreviewBench(name => openWindow(name), process.env.PREVIEW_BENCH_RUN);
-    else openWindow();
+    if (process.env.PREVIEW_BENCH_RUN) {
+        allowServerPort((JSON.parse(readFileSync(process.env.PREVIEW_BENCH_RUN, 'utf8')) as {port: number}).port);  // the ui_server.py of the bench
+        void runPreviewBench(name => openWindow(name), process.env.PREVIEW_BENCH_RUN, () => outside.splice(0));
+    } else openWindow();
 });
 
 app.on('window-all-closed', () => app.quit());

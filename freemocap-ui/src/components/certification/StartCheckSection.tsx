@@ -3,6 +3,7 @@ import ButtonSm from '@/components/ui-components/ButtonSm';
 import SubactionHeader from '@/components/ui-components/SubactionHeader';
 import {serverUrls} from '@/services';
 import {useAppSelector} from '@/store';
+import {PAUSED} from '@/hooks/useCheckWatch';
 import {QUICK_CHECK_TEXT, quickCheckProgressText, requestQuickCheckCancel} from '@/services/server/execution-providers';
 import {CERTIFICATION_TEXT, REPORTS_SECTION_ID} from '@/services/server/certification-hand-in';
 import {
@@ -15,9 +16,10 @@ import {
  * progress, the server's refusal of this window's start, "Start now" and "Cancel check". The table's rows and
  * the message lines keep their place whatever the state, so the dialog does not jump. The plan and the refusal belong
  * to one server identity; the rest is the server's current state. The buttons never change label or disable; Cancel
- * is hidden (its space kept) while nothing runs.
+ * is hidden (its space kept) while nothing runs. `frozen`: the check is hung or the server stopped, and the moving
+ * icon stops (ADR-3YWF).
  */
-export function StartCheckSection() {
+export function StartCheckSection({frozen = false}: {frozen?: boolean}) {
     const {isConnected, serverPid, certification} = useAppSelector(state => state.connection);
     const blenderExePath = useAppSelector(state => state.blender.blenderExePath);
     const endpoint = serverUrls.getHttpUrl();
@@ -74,7 +76,8 @@ export function StartCheckSection() {
                     <td style={cell} className="text-gray">{detail(name)}</td>
                     <td style={cell} role="status">
                         <span className="flex flex-row items-center gap-1">
-                            {status.kind === 'running' && <span className="icon loader-icon icon-size-20" role="img" aria-label="Running"/>}
+                            {status.kind === 'running' && <span className="icon loader-icon icon-size-20" role="img" aria-label="Running"
+                                                                   style={frozen ? PAUSED : undefined}/>}
                             <span className={status.kind === 'failed' ? 'settings-note-error' : status.kind === 'passed' || status.kind === 'running'
                                 ? 'text-white' : 'text-gray'}>{status.text}</span>
                             {status.kind === 'failed' && <ButtonSm text={CERTIFICATION_TEXT.fileReport} buttonType="secondary" onClick={fileReport}/>}

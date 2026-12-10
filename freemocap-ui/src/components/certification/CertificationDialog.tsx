@@ -5,6 +5,7 @@ import SubactionHeader from '@/components/ui-components/SubactionHeader';
 import {serverUrls} from '@/services';
 import {useAppSelector} from '@/store';
 import {useHandIn} from '@/hooks/useHandIn';
+import {CHECK_WATCH_TEXT, useCheckWatch} from '@/hooks/useCheckWatch';
 import {
     bottomButtonLabel, certificationButtonSuffix, cleanNote, footerActionText, leftOutLines, reportFooterAction, reportsReady, sendAndOpenLabel, submitText, CERTIFICATION_TEXT, handedIn, ISSUE_FORM_URL, issueFormProminent, issueLabel, isLocalHost,
     openCertification, outboxLine, pendingRows, pendingSummary, REPORTS_SECTION_ID, submitLabel,
@@ -34,10 +35,20 @@ const link = (url: string, text: string) => <a href={url} target="_blank" rel="n
  * each with "Not sent", and the full benchmark, offered once the start check is not required. Everything shown comes
  * from the current server state and the answers to this window's requests; no label changes with history and no working
  * button is greyed out. `required` (the server's `start_required`, decision 14, or a running full benchmark): the dialog
- * has no dismiss and no overlay; the layout greys out the rest of the UI except the server connection and the log terminal.
+ * has no dismiss and no overlay; the layout locks the rest of the app (ADR-X7JD).
+ * During a check the dialog shows what the user needs (ADR-X7JD, ADR-3YWF), from what this window observes now:
+ * - running: the turning icon of the running row, while the run of the server state changes;
+ * - hung: connected, and the run did not change for 180 s. A line says so, and the icon stops turning;
+ * - failed: the row's result from the server;
+ * - server stopped: the connection is lost, and the last state before the loss had a running check. A line says so,
+ *   and the icon stops turning until the state clears (at the first new try of the connection, after 5 s).
+ * Each line tells the way out: close the app, start it again and try again. Progress or a new connection clears it;
+ * no line gates a request. A single check that runs longer than 180 s with no progress shows "hung" until its
+ * progress comes.
  */
 export function CertificationDialog({open, onClose, required = false}: {open: boolean; onClose: () => void; required?: boolean}) {
     const {isConnected, serverPid, certification} = useAppSelector(state => state.connection);
+    const alarm = useCheckWatch(certification?.run, isConnected);
     const endpoint = serverUrls.getHttpUrl();
     const handIn = useHandIn(endpoint, `${endpoint}:${serverPid}:${isConnected}`, open, certification);
     const {list, view, message} = handIn;
@@ -95,8 +106,10 @@ export function CertificationDialog({open, onClose, required = false}: {open: bo
                     {!required && <IconButton icon="close-icon" onClick={onClose}/>}
                 </div>
                 <p className="text sm text-white">{certification?.start_required ? START_CHECK_TEXT.required : START_CHECK_TEXT.optional}</p>
+                {alarm && <p className="text sm settings-note-error" role="alert">
+                    {alarm === 'hung' ? CHECK_WATCH_TEXT.hung : CHECK_WATCH_TEXT.serverStopped}</p>}
 
-                <StartCheckSection/>
+                <StartCheckSection frozen={alarm !== null}/>
 
                 <div className={section} id={REPORTS_SECTION_ID}>
                     <SubactionHeader text={CERTIFICATION_TEXT.reports} className="text-gray"/>
@@ -149,7 +162,7 @@ export function CertificationDialog({open, onClose, required = false}: {open: bo
                 </div>
 
                 {/* Offered once the start check is not required; the server refuses a start until it passed. */}
-                {certification && !certification.start_required && <FullBenchmarkSection/>}
+                {certification && !certification.start_required && <FullBenchmarkSection frozen={alarm !== null}/>}
 
                 {/* Sticky: the dialog scrolls at 80vh, and Continue must stay in sight; the dialog's scroll padding keeps a
                     focused control (the consent's Start) clear of it. */}

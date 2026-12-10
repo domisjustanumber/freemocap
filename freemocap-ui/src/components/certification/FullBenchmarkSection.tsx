@@ -3,6 +3,7 @@ import ButtonSm from '@/components/ui-components/ButtonSm';
 import Checkbox from '@/components/ui-components/Checkbox';
 import {serverUrls} from '@/services';
 import {useAppSelector} from '@/store';
+import {PAUSED} from '@/hooks/useCheckWatch';
 import {requestQuickCheckCancel} from '@/services/server/execution-providers';
 import {CERTIFICATION_TEXT} from '@/services/server/certification-hand-in';
 import type {PackagePlan} from '@/services/server/start-check';
@@ -55,9 +56,10 @@ export function FullBenchmarkConsent({plans, removeData, onRemoveData, onStart, 
  * with a turning icon while it runs), its count of finished checks and "Cancel check", then how the last one ended with
  * its rows as they ended (the server keeps them until the next one starts).
  * The plan and the refusal belong to one server identity; the consent step shows only the plan read for its opening and
- * the current full-run state (`planReadKey`); the rest is the server's current state.
+ * the current full-run state (`planReadKey`); the rest is the server's current state. `frozen`: the check is hung or
+ * the server stopped, and the turning icon stops (ADR-3YWF).
  */
-export function FullBenchmarkSection() {
+export function FullBenchmarkSection({frozen = false}: {frozen?: boolean}) {
     const {isConnected, serverPid, certification} = useAppSelector(state => state.connection);
     const blenderExePath = useAppSelector(state => state.blender?.blenderExePath ?? null);
     const endpoint = serverUrls.getHttpUrl();
@@ -119,7 +121,8 @@ export function FullBenchmarkSection() {
                     <td style={{...cell, width: '62%'}} className="text-white">{fullRowName(row, certification?.items)}</td>
                     <td style={cell} role="status">
                         <span className="flex flex-row items-center gap-1">
-                            {status.kind === 'running' && <span className="icon loader-icon icon-size-20" role="img" aria-label="Running"/>}
+                            {status.kind === 'running' && <span className="icon loader-icon icon-size-20" role="img" aria-label="Running"
+                                                                   style={frozen ? PAUSED : undefined}/>}
                             <span className={status.kind === 'failed' ? 'settings-note-error' : status.kind === 'waiting' ? 'text-gray'
                                 : 'text-white'}>{status.text}</span>
                         </span>

@@ -325,6 +325,20 @@ In this section, a check is an EP pair quick check, the start check or the full 
   check, in a minimal way: an animation while the check runs, and the states "hung", "failed" and "server crashed".
   The animation must freeze when the check hangs
   ([ADR-X7JD](../../decisions/entries/X7JD-menu-actions-locked-during-the-certification-locks.md)).
+- **Hung and server stopped.** The dialog finds each state from what the client observes now
+  ([ADR-3YWF](../../decisions/entries/3YWF-certification-dialog-shows-hung-and-server-stopped.md)):
+  - each change of `certification.run` in the server state is progress. The same run again is not progress;
+  - hung: the client is connected, a check runs, and its run did not change for 180 s (`HUNG_AFTER_MS` in
+    `freemocap-ui/src/hooks/useCheckWatch.ts`). The line is "The check hung: no progress for 3 minutes. Close
+    FreeMoCap, then start it again and try again.";
+  - server stopped: the connection is lost, and the last state before the loss had a running check. The line is "The
+    server stopped. Close FreeMoCap, then start it again and try again.";
+  - the line is under the sub-title of the dialog. In the two states the running icon stops turning
+    (`animation-play-state: paused`). It turns only while neither line shows;
+  - progress clears "hung" at once and starts the 180 s again. A new connection clears "server stopped". No line gates
+    a request, and no control changes its label or becomes disabled;
+  - the header comment of `CertificationDialog` states these states. The owner has not confirmed the two lines, except
+    the words "The server stopped".
 - **The way out.** When a check fails or hangs, the user can close the app. The close of the app must stop the server
   ([App close and exit notice](#app-close-and-exit-notice) item 1). The user then starts the app again and tries
   again ([ADR-X7JD](../../decisions/entries/X7JD-menu-actions-locked-during-the-certification-locks.md)).

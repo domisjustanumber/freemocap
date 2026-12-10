@@ -4671,6 +4671,13 @@ export interface components {
             sources: {
                 [key: string]: components["schemas"]["VideoSourceInfo"];
             };
+            /**
+             * Annotated Runs
+             * @default {}
+             */
+            annotated_runs?: {
+                [key: string]: components["schemas"]["VideoSourceInfo"];
+            };
         };
         /** VideoSyncInfo */
         VideoSyncInfo: {
@@ -6356,6 +6363,8 @@ export interface operations {
                 source?: string | null;
                 /** @description Override the default recordings directory */
                 recording_parent_directory?: string | null;
+                /** @description The run of an annotated video */
+                run_id?: number;
             };
             header?: never;
             path: {
@@ -6414,6 +6423,7 @@ export interface operations {
                 duration_seconds: number;
                 source?: string | null;
                 recording_parent_directory?: string | null;
+                run_id?: number;
             };
             header?: never;
             path: {

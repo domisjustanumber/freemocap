@@ -21,6 +21,8 @@ class VideoSourceInfo(BaseModel):
 class VideoSourcesResponse(BaseModel):
     preferred_source: str
     sources: dict[str, VideoSourceInfo]
+    # The annotated videos of each run of the take, by run id; "Annotated" plays the set of the chosen run.
+    annotated_runs: dict[int, VideoSourceInfo] = {}
 
 
 class RecordingStatusSummary(BaseModel):

@@ -26,6 +26,11 @@ Rules that these tests check:
 - Playback discovery lists the annotated MKV once, and the recording status counts it once. Its sidecar is not a
   video. The MKV has no source tag in its container: its source is the manifest camera of the `camera_label` of
   its sidecar, and its frame count is the number of blocks. Playback gives it the timeline of that camera.
+- Each run lists only its own annotated videos (ADR-G859): the folder of `run_output_path` for that run
+  (`annotated_video_folder`). The bundle gives them in `videos.annotated_runs` by run id (run 0 only with no
+  manifest), and `videos.sources["annotated"]` is the set of the selected run. The bundle media hold the annotated
+  media of each run. A stream URL of run N other than 0 has `run_id=N`, and the video route and its browser stream
+  read that folder. The playback manifest gives each run only its own annotated media.
 """
 import hashlib
 import json
@@ -46,9 +51,13 @@ from freemocap.core.pipeline.posthoc.annotation_input import AnnotationInput
 from freemocap.core.pipeline.posthoc.annotation_style import ObservationAnnotator
 from freemocap.core.pipeline.posthoc.annotation_output import AnnotationOutputRequest, AnnotationVideoOutput
 from freemocap.core.pipeline.posthoc.video_group_helper import VideoMetadata
+from fastapi import HTTPException
+
+from freemocap.api.http.playback import playback_router
 from freemocap.api.http.playback.playback_router import _include_annotated_media
+from freemocap.api.http.playback.resource_loading import RecordingResource
 from freemocap.core.playback.media_selection import PlaybackVideoSource, discover_video_paths
-from freemocap.core.recording.playback_queries import PlaybackMedia, PlaybackTimeline
+from freemocap.core.recording.playback_queries import PlaybackManifest, PlaybackMedia, PlaybackRun, PlaybackTimeline
 from freemocap.system.recording_status.recording_status import compute_recording_status
 from skellytracker.core.data_primitives.observation import Observation
 
@@ -240,7 +249,7 @@ def test_a_take_camera_gets_only_the_mkv_and_playback_and_status_list_it_once(tm
     timeline = PlaybackTimeline(sensor_group="cameras", source=LABEL, frame_numbers=(0, 1, 2), timestamps_s=(0.0, 0.04, 0.07))
     raw = PlaybackMedia(video_source=PlaybackVideoSource.SYNCHRONIZED, video_filename=camera_video.name,
                         nominal_fps=30.0, timeline=timeline)
-    assert _include_annotated_media(folder=tmp_path, media=(raw,))[1:] == (raw.model_copy(update={
+    assert _include_annotated_media(folder=tmp_path, media=(raw,), run_id=0)[1:] == (raw.model_copy(update={
         "video_source": PlaybackVideoSource.ANNOTATED, "video_filename": f"{name}.mkv"}),)
 
 
@@ -268,3 +277,44 @@ def test_a_video_with_no_take_sidecar_writes_no_mkv(tmp_path):
     assert module.camera_sidecar_path(video) is None
     video.with_suffix(".csv").write_bytes(b"frame,timestamp\n")
     assert module.camera_sidecar_path(video) is None
+
+
+def test_each_run_lists_and_streams_only_its_own_annotated_videos(tmp_path, monkeypatch):
+    """The owner agreed (Q190): "Annotated" shows the files of the chosen run. Run 0 and run 2 have annotated
+    videos, run 1 has none: no run lists the files of another run."""
+    take = tmp_path / REC
+    camera_video, _ = make_take(take)
+    write(take, 0, [frame(90), frame(0), None])
+    write(take, 2, [frame(90), frame(0), None])
+    (take / f"{REC}_data.parquet").write_bytes(b"")
+    timeline = PlaybackTimeline(sensor_group="cameras", source=LABEL, frame_numbers=(0, 1, 2), timestamps_s=(0.0, 0.04, 0.07))
+    saved = PlaybackMedia(video_source=PlaybackVideoSource.SYNCHRONIZED, video_filename=camera_video.name, nominal_fps=30.0, timeline=timeline)
+    runs = tuple(PlaybackRun(model_sources={}, run_id=run_id, models=(), channels=(), static_channels=(), timelines=(), media=(saved,))
+                 for run_id in (0, 1, 2))
+    monkeypatch.setattr(playback_router, "playback_manifest",
+                        lambda path: PlaybackManifest(recording_id=REC, revision="r", selected_run_id=2, runs=runs))
+    name = f"{REC}.{LABEL}.annotated"
+    bundle = playback_router.get_recording_bundle(recording_id=REC, recording_parent_directory=str(tmp_path))
+    listed = {run_id: [video.filename for video in info.videos] for run_id, info in bundle.videos.annotated_runs.items()}
+    assert listed == {0: [f"{name}.mkv"], 1: [], 2: [f"{name}.run-2.mkv"]}
+    assert not bundle.videos.annotated_runs[1].available
+    assert bundle.videos.sources["annotated"] == bundle.videos.annotated_runs[2]
+    assert "run_id=2" in bundle.videos.annotated_runs[2].videos[0].stream_url
+    assert "run_id" not in bundle.videos.annotated_runs[0].videos[0].stream_url
+    raw = next(item for item in bundle.media if item.video_source == PlaybackVideoSource.SYNCHRONIZED)
+    annotated = {item.video_filename: item for item in bundle.media if item.video_source == PlaybackVideoSource.ANNOTATED}
+    assert set(annotated) == {f"{name}.mkv", f"{name}.run-2.mkv"}
+    assert raw.timeline == timeline and all(item.timeline == timeline for item in annotated.values())
+    assert not [error for error in bundle.errors if error.resource in (RecordingResource.ANNOTATED_VIDEO, RecordingResource.MEDIA_ASSOCIATIONS)]
+
+    def stream(video_id: str, run_id: int) -> Path:
+        return Path(playback_router.stream_video(recording_id=REC, video_id=video_id, source="annotated",
+                                                 recording_parent_directory=str(tmp_path), run_id=run_id).path)
+    assert stream(f"{name}.run-2.mkv", 2) == take / "annotated_videos" / "run-2" / f"{name}.run-2.mkv"
+    assert stream(f"{name}.mkv", 0) == take / "annotated_videos" / f"{name}.mkv"
+    with pytest.raises(HTTPException):
+        stream(f"{name}.mkv", 2)
+
+    manifest = playback_router.get_playback_manifest(recording_id=REC, recording_parent_directory=str(tmp_path))
+    assert {run.run_id: [item.video_filename for item in run.media[1:]] for run in manifest.runs} == {
+        0: [f"{name}.mkv"], 1: [], 2: [f"{name}.run-2.mkv"]}

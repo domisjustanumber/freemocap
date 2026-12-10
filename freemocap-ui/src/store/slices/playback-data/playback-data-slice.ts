@@ -8,6 +8,18 @@ import type {RecordingStatusSummary} from '@/types/recording-status';
 import type {LoadedCalibration} from '@/store/slices/calibration/calibration-slice';
 import {LoadedCalibrationSchema} from '@/store/slices/calibration/calibration-types';
 
+export interface PlaybackVideoSet {
+    available: boolean;
+    valid: boolean;
+    videoCount: number;
+    videos: Array<{
+        videoId: string;
+        filename: string;
+        sizeBytes: number;
+        streamUrl: string;
+    }>;
+}
+
 export interface PlaybackBundle {
     manifest: PlaybackManifest | null;
     errors: Array<{resource: string; item: string; message: string}>;
@@ -18,17 +30,9 @@ export interface PlaybackBundle {
     durationSeconds: number | null;
     videos: {
         preferredSource: string;
-        sources: Record<string, {
-            available: boolean;
-            valid: boolean;
-            videoCount: number;
-            videos: Array<{
-                videoId: string;
-                filename: string;
-                sizeBytes: number;
-                streamUrl: string;
-            }>;
-        }>;
+        sources: Record<string, PlaybackVideoSet>;
+        /** The annotated videos of each run, by run id: "Annotated" plays the set of the chosen run. */
+        annotatedRuns: Record<number, PlaybackVideoSet>;
     };
     calibration: LoadedCalibration | null;
     trackerSchema: Record<string, unknown> | null;
@@ -76,9 +80,8 @@ export const fetchPlaybackBundle = createAsyncThunk<
             const manifest = PlaybackManifestSchema.nullable().parse(data.manifest);
 
             const baseUrl = serverUrls.getHttpUrl();
-            const sources: PlaybackBundle['videos']['sources'] = {};
-            for (const [key, source] of Object.entries(data.videos?.sources ?? {}) as [string, any][]) {
-                sources[key] = {
+            const videoSets = (sets: Record<string, any>): Record<string, PlaybackVideoSet> => Object.fromEntries(
+                Object.entries(sets).map(([key, source]) => [key, {
                     available: source.available,
                     valid: source.valid,
                     videoCount: source.video_count,
@@ -88,8 +91,7 @@ export const fetchPlaybackBundle = createAsyncThunk<
                         sizeBytes: v.size_bytes,
                         streamUrl: `${baseUrl}${v.stream_url}`,
                     })),
-                };
-            }
+                }]));
 
             return {
                 recordingId: data.recording_id,
@@ -101,7 +103,8 @@ export const fetchPlaybackBundle = createAsyncThunk<
                 durationSeconds: data.duration_seconds ?? null,
                 videos: {
                     preferredSource: data.videos.preferred_source,
-                    sources,
+                    sources: videoSets(data.videos?.sources ?? {}),
+                    annotatedRuns: videoSets(data.videos?.annotated_runs ?? {}),
                 },
                 calibration: LoadedCalibrationSchema.nullable().parse(data.calibration ?? null),
                 trackerSchema: data.tracker_schema,

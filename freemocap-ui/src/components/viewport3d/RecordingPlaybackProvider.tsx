@@ -24,10 +24,12 @@ export function RecordingPlaybackPanel({children}: {children: ReactNode}): React
     </div>;
 }
 
-export function RecordingPlaybackProvider({recordingId, recordingParentDirectory, getRecordingTime, mediaAvailable, manifest, reloadManifest, onPlaybackRun, onDataReady, onTrackedPoints, load = true, children}: {
+export function RecordingPlaybackProvider({recordingId, recordingParentDirectory, getRecordingTime, mediaAvailable, manifest, reloadManifest, onPlaybackRun, onRunShown, onDataReady, onTrackedPoints, load = true, children}: {
     recordingId: string | null; recordingParentDirectory: string | null | undefined;
     getRecordingTime: () => number | null; mediaAvailable: boolean; children: ReactNode;
     manifest: PlaybackManifest | null; reloadManifest: () => void; onPlaybackRun: (run: PlaybackRun) => void;
+    /** The run that the viewport shows, or null with no run: "Annotated" plays the files of this run. */
+    onRunShown?: (runId: number | null) => void;
     onDataReady?: (manifest: PlaybackManifest, ready: boolean) => void;
     /** The tracked 2D points of the selected run for the tiles of a take; null while the data loads. */
     onTrackedPoints?: (points: TrackedPoints | null) => void;
@@ -78,6 +80,7 @@ export function RecordingPlaybackProvider({recordingId, recordingParentDirectory
     }, [manifest]);
 
     useEffect(() => {if (run) onPlaybackRun(run);}, [run, onPlaybackRun]);
+    useEffect(() => {onRunShown?.(run?.run_id ?? null);}, [run, onRunShown]);
     // the tiles of a take show the points of the run that this viewport shows (ADR-QCY3)
     useEffect(() => {
         if (!run || !onTrackedPoints || loaded?.manifest !== manifest) return;

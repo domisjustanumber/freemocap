@@ -44,7 +44,6 @@ const RecordingPlaybackSession: React.FC = () => {
 
     const isHorizontal = settings.layoutDirection === 'horizontal';
 
-    const loadedVideos = ctx?.loadedVideos ?? [];
     const recordingPath = activeRecordingPath;
     const recordingFps = ctx?.recordingFps;
     const onFrameChange = ctx?.onFrameChange;
@@ -71,6 +70,17 @@ const RecordingPlaybackSession: React.FC = () => {
         setResetKey((v) => v + 1);
     }, []);
 
+    const dispatch = useAppDispatch();
+    const bundle = useAppSelector(selectPlaybackBundle(activeRecordingName, activeRecordingBaseDirectory));
+    // "Annotated" plays the files of the run that the viewport shows, never the files of another run (ADR-G859).
+    const [shownRunId, setShownRunId] = useState<number | null>(null);
+    const annotatedRuns = bundle?.videos.annotatedRuns ?? {};
+    const showsRunAnnotated = selectedSource === 'annotated' && shownRunId !== null;
+    const loadedVideos = showsRunAnnotated ? annotatedRuns[shownRunId]?.videos ?? [] : ctx?.loadedVideos ?? [];
+    // The switch offers "Annotated" when one run has a valid set; the chosen run can have none.
+    const switchSources = availableSources && Object.values(annotatedRuns).some(set => set.available && set.valid)
+        ? {...availableSources, annotated: {available: true, valid: true, video_count: 0, videos: []}} : availableSources;
+
     const totalSize = loadedVideos.reduce((sum, v) => sum + v.sizeBytes, 0);
     const monoFont = '"JetBrains Mono", "Fira Code", "SF Mono", monospace';
     const recordingName = recordingPath ? recordingPath.split(/[\\/]/).pop() || recordingPath : t('noVideosLoaded');
@@ -82,8 +92,6 @@ const RecordingPlaybackSession: React.FC = () => {
         sizeBytes: v.sizeBytes,
     }));
 
-    const dispatch = useAppDispatch();
-    const bundle = useAppSelector(selectPlaybackBundle(activeRecordingName, activeRecordingBaseDirectory));
     const [readyManifest, setReadyManifest] = useState<PlaybackManifest | null>(null);
     const onDataReady = useCallback((manifest: PlaybackManifest, ready: boolean) => {
         setReadyManifest(current => ready ? manifest : current === manifest ? null : current);
@@ -118,6 +126,7 @@ const RecordingPlaybackSession: React.FC = () => {
                                     manifest: controller.manifest,
                                     reloadManifest: controller.reloadManifest,
                                     onPlaybackRun: controller.setPlaybackRun,
+                                    onRunShown: setShownRunId,
                                     onDataReady,
                                     onTrackedPoints: controller.setTrackedPoints,
                                     // the tiles of a take keep their tracked points with the 3D view hidden (ADR-QCY3)
@@ -150,7 +159,7 @@ const RecordingPlaybackSession: React.FC = () => {
                             onSeekToEnd={controller.handleSeekToEnd}
                             isLooping={controller.isLooping}
                             onToggleLoop={controller.handleToggleLoop}
-                            availableSources={availableSources}
+                            availableSources={switchSources}
                             selectedSource={selectedSource}
                             onSourceChange={setSelectedSource}
                         />
@@ -209,6 +218,8 @@ const RecordingPlaybackSession: React.FC = () => {
                             </div>
                         </details> : null}
                         {folderError && <p role="alert" className="text-error">{folderError}</p>}
+                        {showsRunAnnotated && !loadedVideos.length && <p role="status" data-testid="no-annotated-videos" className="text sm p-2">
+                            Run {shownRunId} has no annotated videos.</p>}
                         <PlaybackPanes folder={recordingPath} eligible={takeEligible} args={controllerArgs}
                             manualColumns={settings.columns} resetKey={resetKey} render={renderBody}/>
                     </div>

@@ -34,7 +34,9 @@ export function usePlaybackController({videos, recordingId, recordingParentDirec
     const seekGeneration = useRef(0);
     const onFrameChangeRef = useRef(onFrameChange); onFrameChangeRef.current = onFrameChange;
     const videosRef = useRef(videos); videosRef.current = videos;
-    const source = Object.entries(bundle?.videos.sources ?? {}).find(([, value]) => value.videos.some(video => video.streamUrl === videos[0]?.streamUrl));
+    // The annotated videos of a run that is not the selected run are only in `annotatedRuns`.
+    const source = [...Object.entries(bundle?.videos.sources ?? {}), ...Object.values(bundle?.videos.annotatedRuns ?? {}).map(value => ['annotated', value] as const)]
+        .find(([, value]) => value.videos.some(video => video.streamUrl === videos[0]?.streamUrl));
     const leader = media.find(item => item.video_source === source?.[0] && item.video_filename === videos[0]?.filename);
     const totalFrames = leader?.timeline.frame_numbers.length ?? 0;
     const fps = leader?.nominal_fps ?? 30;

@@ -1112,6 +1112,19 @@
               "title": "Recording Parent Directory"
             },
             "description": "Override the default recordings directory"
+          },
+          {
+            "name": "run_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "The run of an annotated video",
+              "default": 0,
+              "title": "Run Id"
+            },
+            "description": "The run of an annotated video"
           }
         ],
         "responses": {
@@ -1221,6 +1234,17 @@
                 }
               ],
               "title": "Recording Parent Directory"
+            }
+          },
+          {
+            "name": "run_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Run Id"
             }
           }
         ],
@@ -10650,6 +10674,14 @@
             },
             "type": "object",
             "title": "Sources"
+          },
+          "annotated_runs": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/VideoSourceInfo"
+            },
+            "type": "object",
+            "title": "Annotated Runs",
+            "default": {}
           }
         },
         "type": "object",

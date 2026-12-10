@@ -21,7 +21,7 @@ import logging
 from skellycam.core.recorders.videos.recording_statistics import read_recording_statistics
 from pathlib import Path
 from freemocap.core.playback.media_selection import (
-    PlaybackVideoSource, VIDEO_EXTENSIONS, video_source_folder, discover_video_paths,
+    PlaybackVideoSource, VIDEO_EXTENSIONS, annotated_video_folder, video_source_folder, discover_video_paths,
 )
 from typing import Any, Optional
 
@@ -89,14 +89,14 @@ def read_unprocessed_media(
             timeline=PlaybackTimeline(sensor_group="cameras", source=source or path.name,
                 frame_numbers=tuple(range(metadata.reported_frame_count)), timestamps_s=timestamps),
         ))
-    return _include_annotated_media(folder=folder, media=tuple(media))
+    return _include_annotated_media(folder=folder, media=tuple(media), run_id=0)
 
 
-def _include_annotated_media(*, folder: Path, media: tuple[PlaybackMedia, ...]) -> tuple[PlaybackMedia, ...]:
+def _include_annotated_media(*, folder: Path, media: tuple[PlaybackMedia, ...], run_id: int) -> tuple[PlaybackMedia, ...]:
     raw_folder = video_source_folder(recording=folder, source=PlaybackVideoSource.SYNCHRONIZED)
     originals = {(raw_folder / item.video_filename).resolve(): item for item in media}
     result = list(media)
-    directory = folder / ANNOTATED_VIDEOS_FOLDER_NAME
+    directory = annotated_video_folder(recording=folder, run_id=run_id)
     if not directory.is_dir():
         return media
     for path in discover_video_paths(folder=directory):
@@ -164,7 +164,7 @@ def get_playback_manifest(recording_id: str, recording_parent_directory: str | N
     try:
         manifest = playback_manifest(structure.data_parquet_path)
         return manifest.model_copy(update={"runs": tuple(
-            run.model_copy(update={"media": _include_annotated_media(folder=folder, media=run.media)})
+            run.model_copy(update={"media": _include_annotated_media(folder=folder, media=run.media, run_id=run.run_id)})
             for run in manifest.runs
         )})
     except ValueError as error:
@@ -457,13 +457,10 @@ def list_videos(
     )
 
 
-def _resolve_video_source_folder(recording_path: Path, source: str) -> Path:
-    """Resolve the folder for a named video source."""
-    folder_name = (
-        ANNOTATED_VIDEOS_FOLDER_NAME if source == "annotated"
-        else SYNCHRONIZED_VIDEOS_FOLDER_NAME
-    )
-    folder = recording_path / folder_name
+def _resolve_video_source_folder(recording_path: Path, source: str, run_id: int) -> Path:
+    """Resolve the folder for a named video source; the annotated videos of run N are in its own folder."""
+    folder = (annotated_video_folder(recording=recording_path, run_id=run_id) if source == "annotated"
+              else recording_path / SYNCHRONIZED_VIDEOS_FOLDER_NAME)
     if not folder.is_dir():
         raise HTTPException(
             status_code=404,
@@ -487,11 +484,12 @@ def stream_video(
         default=None,
         description="Override the default recordings directory",
     ),
+    run_id: int = Query(default=0, ge=0, description="The run of an annotated video"),
 ) -> FileResponse:
     recording_path = _resolve_recording_path(recording_id, recording_parent_directory)
 
     if source:
-        video_folder = _resolve_video_source_folder(recording_path, source)
+        video_folder = _resolve_video_source_folder(recording_path, source, run_id)
     else:
         try:
             video_folder = _find_video_folder(recording_path)
@@ -532,9 +530,10 @@ async def browser_video_stream(
     duration_seconds: float = Query(gt=0, allow_inf_nan=False),
     source: str | None = None,
     recording_parent_directory: str | None = None,
+    run_id: int = Query(default=0, ge=0),
 ) -> StreamingResponse:
     file = await run_in_threadpool(stream_video, recording_id=recording_id, video_id=video_id,
-        source=source, recording_parent_directory=recording_parent_directory)
+        source=source, recording_parent_directory=recording_parent_directory, run_id=run_id)
     chunks = browser_video_chunks(request=BrowserStreamRequest(path=Path(file.path),
         start_seconds=start_seconds, duration_seconds=duration_seconds))
     try:
@@ -685,11 +684,19 @@ def get_recording_bundle(
     with resource_boundary(resource=RecordingResource.MEDIA_ASSOCIATIONS, item=recording_id, errors=errors):
         associations = VideoAssociations.from_recording_folder(recording_folder=recording_path)
     raw_folder = video_source_folder(recording=recording_path, source=PlaybackVideoSource.SYNCHRONIZED)
+    manifest = None
+    with resource_boundary(resource=RecordingResource.RECONSTRUCTION, item=recording_id, errors=errors):
+        structure = RecordingStructure(base_directory=recording_path.parent, recording_name=recording_path.name)
+        if structure.data_parquet_path.is_file():
+            manifest = playback_manifest(structure.data_parquet_path)
+    # Each run lists only its own annotated videos; `sources["annotated"]` is the set of the selected run.
+    annotated_runs: dict[int, VideoSourceInfo] = {}
+    annotated_paths: dict[str, Path] = {}
+    folders = [(PlaybackVideoSource.SYNCHRONIZED, RecordingResource.RAW_VIDEO, raw_folder, 0)] + [
+        (PlaybackVideoSource.ANNOTATED, RecordingResource.ANNOTATED_VIDEO, annotated_video_folder(recording=recording_path, run_id=run_id), run_id)
+        for run_id in ([run.run_id for run in manifest.runs] if manifest is not None else [0])]
 
-    for source, resource in ((PlaybackVideoSource.SYNCHRONIZED, RecordingResource.RAW_VIDEO),
-                             (PlaybackVideoSource.ANNOTATED, RecordingResource.ANNOTATED_VIDEO)):
-        sources[source] = VideoSourceInfo(available=False, valid=False, video_count=0)
-        folder = video_source_folder(recording=recording_path, source=source)
+    for source, resource, folder, run_id in folders:
         paths: tuple[Path, ...] = ()
         with resource_boundary(resource=resource, item=str(folder), errors=errors):
             if folder.is_dir():
@@ -701,6 +708,8 @@ def get_recording_bundle(
             with resource_boundary(resource=resource, item=path.name, errors=errors):
                 metadata = VideoFileMetadata.from_path(path=path)
                 parameters = {"source": source} if folder != recording_path else {}
+                if run_id:
+                    parameters["run_id"] = str(run_id)
                 if recording_parent_directory:
                     parameters["recording_parent_directory"] = recording_parent_directory
                 videos.append(VideoInfo(video_id=path.name, filename=path.name, size_bytes=path.stat().st_size,
@@ -711,8 +720,13 @@ def get_recording_bundle(
         if videos and not valid:
             errors.append(ResourceFailure(resource=resource, item=str(folder),
                 message=f"Synchronized group is incomplete or has unequal frame counts: {frame_counts}"))
-        sources[source] = VideoSourceInfo(available=bool(videos), valid=valid, video_count=len(videos), videos=videos)
-        for video_info in sources[source].videos:
+        info = VideoSourceInfo(available=bool(videos), valid=valid, video_count=len(videos), videos=videos)
+        if source == PlaybackVideoSource.ANNOTATED:
+            annotated_runs[run_id] = info
+            annotated_paths.update((video.filename, folder / video.filename) for video in videos)
+        else:
+            sources[source] = info
+        for video_info in videos:
             with resource_boundary(resource=resource, item=video_info.filename, errors=errors):
                 metadata = properties[video_info.filename]
                 source_id = None
@@ -730,12 +744,8 @@ def get_recording_bundle(
                 media.append(PlaybackMedia(video_source=source, video_filename=video_info.filename, nominal_fps=metadata.reported_fps,
                     timeline=PlaybackTimeline(sensor_group="cameras", source=source_id or video_info.filename,
                         frame_numbers=tuple(range(metadata.reported_frame_count)), timestamps_s=timestamps)))
+    sources[PlaybackVideoSource.ANNOTATED] = annotated_runs[manifest.selected_run_id if manifest is not None else 0]
 
-    manifest = None
-    with resource_boundary(resource=RecordingResource.RECONSTRUCTION, item=recording_id, errors=errors):
-        structure = RecordingStructure(base_directory=recording_path.parent, recording_name=recording_path.name)
-        if structure.data_parquet_path.is_file():
-            manifest = playback_manifest(structure.data_parquet_path)
     if manifest is not None:
         selected = next(run for run in manifest.runs if run.run_id == manifest.selected_run_id)
         saved_media = {(item.video_source, item.video_filename): item for item in selected.media}
@@ -747,7 +757,7 @@ def get_recording_bundle(
         if item.video_source != PlaybackVideoSource.ANNOTATED:
             continue
         with resource_boundary(resource=RecordingResource.MEDIA_ASSOCIATIONS, item=item.video_filename, errors=errors):
-            path = recording_path / ANNOTATED_VIDEOS_FOLDER_NAME / item.video_filename
+            path = annotated_paths[item.video_filename]
             relationship = annotated_video_derivation(recording_path=recording_path, path=path)
             if relationship is None:
                 continue
@@ -785,7 +795,7 @@ def get_recording_bundle(
         annotated=sources[PlaybackVideoSource.ANNOTATED]) if any(source.available for source in sources.values()) else PlaybackVideoSource.SYNCHRONIZED
     return RecordingBundle(
         recording_id=recording_id, manifest=manifest, errors=errors, media=tuple(media),
-        videos=VideoSourcesResponse(preferred_source=preferred, sources=sources),
+        videos=VideoSourcesResponse(preferred_source=preferred, sources=sources, annotated_runs=annotated_runs),
         recording_fps=stats.get("fps"), total_frames=stats.get("total_frames"), duration_seconds=stats.get("duration_seconds"),
         calibration=calibration, tracker_schema=tracker_schema, status_summary=status_summary,
     )

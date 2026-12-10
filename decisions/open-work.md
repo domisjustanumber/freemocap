@@ -190,5 +190,6 @@ records.
   set, the Intel build row, one update file for two Mac architectures and a certify check that runs numba in the
   bundle. [NV]: each fact about a run on an Intel Mac.
 - **Annotated videos.** The freemocap team must decide when a run records annotated videos and how playback shows
-  them. Today each run writes them by default. "Annotated" plays the files of run 0 for each run. A processed take
-  opens in "Annotated". Do not build a change until the team decides.
+  them. Today each run writes them by default. "Annotated" plays the files of the chosen run
+  ([ADR-G859](entries/G859-annotated-shows-the-files-of-the-chosen-run.md)). A processed take opens in "Annotated".
+  Do not build a change until the team decides.

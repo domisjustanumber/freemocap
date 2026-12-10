@@ -1,6 +1,7 @@
 // Bundled by tools/test-sdk-integration.mjs, then node --test.
 // The start button reads "Run quick checks", teal. While the server reports a quick-level run it reads "Running..." and
-// is disabled and grey (the secondary style); with no run it comes back, teal and enabled (ADR-2CC2).
+// is disabled and grey (the secondary style); with no run it comes back, teal and enabled (ADR-2CC2). Its cancel
+// reads "Cancel checks" (ADR-D2XS).
 // The Status column reads Pass in green, Warning in yellow and Fail in red (ADR-3BJ7).
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
@@ -27,6 +28,7 @@ test('the start button reads Running... and is disabled and grey only while the 
     assert.match(running, /disabled=""/);
     assert.match(running, /secondary/, 'grey while it runs');
     assert.ok(!/accent/.test(running), running);
+    assert.match(render({level: 'quick', items: [], state: 'running', done: 1, total: 5, package: 'freemocap', rows: []}), />Cancel checks<\/p>/);
     const full = startButton(render({level: 'full', items: [], state: 'running', done: 1, package: 'skellytracker', rows: []}));
     assert.match(full, />Run quick checks<\/p>/, 'a full benchmark has its own section; the server refuses a quick start then');
 });

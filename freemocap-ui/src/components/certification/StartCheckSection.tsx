@@ -14,7 +14,7 @@ import {
 /**
  * The start check in the Certification dialog (decisions 14, 17, 27): a table with one row per package (its plan and
  * its status: waiting, running with a moving icon, done, pass in green, warning in yellow, fail in red, cancelled, not run), the running check's
- * progress, the server's refusal of this window's start, "Run quick checks" and "Cancel check". The table's rows and
+ * progress, the server's refusal of this window's start, "Run quick checks" and "Cancel checks". The table's rows and
  * the message lines keep their place whatever the state, so the dialog does not jump. The plan and the refusal belong
  * to one server identity; the rest is the server's current state. While the server reports a quick-level run, the start
  * button reads "Running..." and is disabled and grey, and it comes back teal when the run ends (ADR-2CC2); no refusal or other client
@@ -87,11 +87,11 @@ export function StartCheckSection({frozen = false}: {frozen?: boolean}) {
         </table>
         <p className="text sm text-gray">{START_CHECK_TEXT.cameras}</p>
         <div className="flex flex-row gap-2">
-            {/* Teal only while it is clickable; grey (the secondary style of "Cancel check") while a quick run is reported. */}
+            {/* Teal only while it is clickable; grey (the secondary style of "Cancel checks") while a quick run is reported. */}
             {running ? <ButtonSm text={CERTIFICATION_TEXT.runningQuickChecks} buttonType="secondary" disabled/>
                 : <ButtonSm text={CERTIFICATION_TEXT.runQuickChecks} textColor="text-white" className="primary accent" onClick={run}/>}
             <span style={{visibility: running ? 'visible' : 'hidden'}}>
-                <ButtonSm text={CERTIFICATION_TEXT.cancelCheck} buttonType="secondary" onClick={() =>
+                <ButtonSm text={CERTIFICATION_TEXT.cancelChecks} buttonType="secondary" onClick={() =>
                     requestQuickCheckCancel(endpoint).catch(error => console.warn("Could not cancel the quick check:", error))}/>
             </span>
             {/* One line beside the buttons (truncated, full text as its title), so nothing sits between them and the next section. */}

@@ -9,7 +9,7 @@ export type StartCheckResult = NonNullable<Certification['start_results']>[numbe
 /** Every text of the start check (decisions 13 to 17), in one place; "system" for the computer in this dialog. */
 export const START_CHECK_TEXT = {
     heading: 'Quick system checks to run:',
-    required: 'FreeMoCap has not run on this type of system before, so we need to run some checks to confirm things work before launching.',
+    required: 'Before FreeMoCap can start, we just need to verify a few things work on your system, as we have not seen some parts of it before.',
     optional: "The cameras, freemocap's own checks and every GPU execution provider that has no reviewed result on this system.",
     cameras: 'The camera check opens each connected camera, records a 3-second test clip and then deletes it. Close other camera apps (for example LogiTune, Razer Synapse, Teams, browser tabs) first.',
     loadingPlan: 'Reading what the check runs…',

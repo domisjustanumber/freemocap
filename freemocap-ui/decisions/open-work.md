@@ -17,8 +17,8 @@ result.
     report(s) and open FreeMoCap" (plural by the Submit rule), and "Sending..." also on the button of the first
     dialog;
   - "Sent!" for 1.5 s;
-  - the describing sub-title when the start check is not required; a send without a prior view; "Continue" also when
-    the dialog opens again later in the same server session; the dialog anchored 10vh from the top.
+  - the describing sub-title when the start check is not required; a send without a prior view; the dialog anchored
+    10vh from the top.
 - **The timing words of the pipeline metrics window**
   ([ADR-WX6N](entries/WX6N-pipeline-metrics-window-tabs-and-timing-words.md)). "timing of N frame(s) still arriving",
   "<kind> timing reports <frames> frame(s) behind" and the tooltip "This is about the timing display only. No camera

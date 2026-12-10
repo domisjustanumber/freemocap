@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import type {Certification} from '@freemocap/client';
 import {
-    bottomButtonLabel, certificationButtonSuffix, cleanNote, footerActionText, reportFooterAction, reportsReady, sendAndOpenLabel, submitLabel, submitText, handedIn, type HandInList, isLocalHost, issueFormProminent, leftOutLines, outboxLine, pendingRows, pendingSummary,
+    certificationButtonSuffix, cleanNote, footerActionText, reportFooterAction, reportsReady, sendAndOpenLabel, submitText, handedIn, type HandInList, isLocalHost, issueFormProminent, leftOutLines, outboxLine, pendingRows, pendingSummary,
     requestHandIn, requestNotSent, requestOpened, requestReportFile, requestSend, safeIssueUrl, sendAnswerMessage, viewIsCurrent,
     type ViewedReport,
 } from './certification-hand-in';
@@ -135,21 +135,6 @@ test('the requests name the routes, the reports, the note and the viewed SHA-256
     /view it again/);
 });
 
-test('the bottom button follows the server state: none while required, Continue once a start check ended, else Close', () => {
-    const run = {level: 'quick', items: [], state: 'running', done: 0};
-    assert.equal(bottomButtonLabel(null), 'Close');
-    assert.equal(bottomButtonLabel(BASE), 'Close');
-    assert.equal(bottomButtonLabel({...BASE, start_required: true, start_results: [{package: 'freemocap', result: 'pass'}]}), null);
-    assert.equal(bottomButtonLabel({...BASE, start_results: [{package: 'freemocap', result: 'fail'}]}), 'Continue');
-    assert.equal(bottomButtonLabel({...BASE, run, start_results: [{package: 'freemocap', result: 'pass'}]}), 'Close');
-    assert.equal(bottomButtonLabel({...BASE, start_results: [{package: 'freemocap', result: 'pass'},
-        {package: 'skellytracker', result: 'not-run', reason: 'cancelled'}]}), 'Close');
-});
-
-test('Submit report is plural while the server lists more than one pending report', () => {
-    assert.deepEqual([0, 1, 2, 5].map(submitLabel), ['Submit report', 'Submit report', 'Submit reports', 'Submit reports']);
-});
-
 test('the reports show once no check runs and a required start check has ended', () => {
     const run = {level: 'quick', items: [], state: 'running', done: 0};
     assert.equal(reportsReady(null), false);
@@ -171,8 +156,8 @@ test('the report pop-up offers Submit while the relay can take the file, else th
 });
 
 test('the send button says Sending... while the send is in flight and Sent! once accepted', () => {
-    assert.deepEqual([submitText('idle', 'Submit reports'), submitText('submitting', 'Submit reports'), submitText('sent', 'x')],
-        ['Submit reports', 'Sending...', 'Sent!']);
+    assert.deepEqual([submitText('idle', 'Send reports + Continue'), submitText('submitting', 'Send reports + Continue'), submitText('sent', 'x')],
+        ['Send reports + Continue', 'Sending...', 'Sent!']);
     assert.deepEqual([sendAndOpenLabel(1), sendAndOpenLabel(2)], ['Send report and open FreeMoCap', 'Send reports and open FreeMoCap']);
 });
 

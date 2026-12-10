@@ -78,7 +78,7 @@ export function useHandIn(endpoint: string, serverKey: string, open: boolean, ce
             .finally(() => { sending.current = false; });
     }, [endpoint, serverKey, update, answer]);
 
-    /** "Submit Report": send the viewed file, or build it first; a file the relay cannot take stays shown with the issue
+    /** "Send reports + Continue": send the viewed file, or build it first; a file the relay cannot take stays shown with the issue
      * form offered (relay off, too large). */
     const relayOff = local.list?.relay_enabled === false;
     const submit = useCallback(() => {
@@ -106,7 +106,7 @@ export function useHandIn(endpoint: string, serverKey: string, open: boolean, ce
             + errorText(error), error: true, offerIssueForm: false}})));
     }, [endpoint, serverKey, viewed, update, answer]);
 
-    /** "Not sent" (F19, F20): these reports are pending again and any kept file holding them is deleted. */
+    /** "Do not send + Continue" (F19, F20): these reports are pending again and any kept file holding them is deleted. */
     const notSent = useCallback((reportIds: string[]) => {
         const key = serverKey;
         requestNotSent(endpoint, reportIds).then(answer(key, list => update({list, message: null})),

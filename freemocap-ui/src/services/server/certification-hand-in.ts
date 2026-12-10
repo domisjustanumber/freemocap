@@ -22,14 +22,12 @@ export const CERTIFICATION_TEXT = {
         + "what we'll get before it sends, click the View report button first.",
     reports: 'Help FreeMoCap by sharing your (anonymous) results',
     nothingPending: 'Nothing to share right now.',
-    noteLabel: "Anything you'd like to tell us?",
+    noteLabel: "Anything you'd like to tell us about your system or cameras?",
     noteKept: 'Letters, numbers and basic punctuation are kept; links and other symbols are removed.',
     noteCleaned: 'Your note will read: ',
     privacy: 'The note becomes part of the report, which is public. Do not write your name, contact details or other '
         + 'personal details. Paths and this system\'s user and host names are removed.',
-    viewReport: 'View report',
-    submitReport: 'Submit report',
-    submitReports: 'Submit reports',
+    viewReports: 'View reports',
     resultsLater: 'Your results appear here when the checks are done.',
     runQuickChecks: 'Run quick checks',
     runningQuickChecks: 'Running...',
@@ -45,15 +43,16 @@ export const CERTIFICATION_TEXT = {
     couldNotMark: 'Could not record that the report was shared: ',
     issueFormOpened: 'Issue form opened',
     openIssueFormAgain: 'Open the issue form again',
-    notSent: 'Not sent',
     runningCheck: 'Running check',
     cancelCheck: 'Cancel check',
+    cancelChecks: 'Cancel checks',
     fileReport: 'File report',
     recordWaits: 'A recording can start once the quick check ends. ',
     recordWaitsFull: 'A recording can start once the full benchmark ends. ',
-    close: 'Close',
     continue: 'Continue',
     doNotSend: 'Do not send and open FreeMoCap',
+    doNotSendContinue: 'Do not send + Continue',
+    sendReportsContinue: 'Send reports + Continue',
 } as const;
 
 const NOTE_DROP = /[^\p{L}\p{M}\p{N} \n.,:;_+=()'%/?·-]/gu;
@@ -63,7 +62,7 @@ const IPV4 = new RegExp(`\\b(?:${IPV4_PART}\\.){3}${IPV4_PART}\\b`, 'g');
 
 /** The note as the report file will hold it (rules 18 and 20 of skellycertify's privacy rules): the mirror of the
  * server's `clean_note()`, checked against the same cases (`clean-note-cases.json`). Paths and this host's names are
- * removed only by the server, so "View report" shows the exact file. */
+ * removed only by the server, so "View reports" shows the exact file. */
 export function cleanNote(note: string): string {
     let text = note.replace(NOTE_DROP, ' ');
     while (text.search(NOTE_LINK) >= 0) text = text.replace(NOTE_LINK, '');
@@ -72,22 +71,19 @@ export function cleanNote(note: string): string {
     return text;
 }
 
-/** "Submit report", or "Submit reports" when the server lists more than one pending report. */
 export type SendPhase = 'idle' | 'submitting' | 'sent';
 
 /** A send button's label: "Sending..." while this window's send is in flight, "Sent!" just after it was accepted, else
  * its own label. */
 export const submitText = (phase: SendPhase, idle: string) => phase === 'submitting' ? 'Sending...' : phase === 'sent' ? 'Sent!' : idle;
 
-/** The report pop-up's send button (plural by the same rule as Submit, the coordinator's choice). */
+/** The report pop-up's send button (plural while the server lists more than one pending report, the coordinator's choice). */
 export const sendAndOpenLabel = (pendingCount: number) => pendingCount > 1 ? 'Send reports and open FreeMoCap' : 'Send report and open FreeMoCap';
 
 /** What the report pop-up's right-hand button does, in one sentence (coordinator's wording, awaiting the owner). */
 export const footerActionText = (action: 'submit' | 'issue-form', pendingCount: number) => action === 'submit'
     ? `${sendAndOpenLabel(pendingCount)} sends this report to the FreeMoCap team as a public issue on GitHub.`
     : `${CERTIFICATION_TEXT.issueForm} saves this report and opens the GitHub form to attach it to.`;
-
-export const submitLabel = (pendingCount: number) => pendingCount > 1 ? CERTIFICATION_TEXT.submitReports : CERTIFICATION_TEXT.submitReport;
 
 /** The reports to share show once no check runs and the start check, when required, has ended (passed, failed or
  * cancelled), from the server's current state. */
@@ -100,15 +96,6 @@ export function reportFooterAction(list: HandInList | null, file: ReportFile, me
     'submit' | 'issue-form' | null {
     if (!pendingCount) return null;
     return list?.relay_enabled === false || !file.fits_relay || message?.offerIssueForm ? 'issue-form' : 'submit';
-}
-
-/** The dialog's bottom button from the current server state: none while the start check is required, "Continue" once a
- * start check of this server session has ended and released the app, else "Close". */
-export function bottomButtonLabel(certification: Certification | null): string | null {
-    if (certification?.start_required) return null;
-    // As the server releases the app: a start check of this server session ended, and not by a cancel.
-    const results = certification?.run ? [] : certification?.start_results ?? [];
-    return results.length && results.every(row => row.reason !== 'cancelled') ? CERTIFICATION_TEXT.continue : CERTIFICATION_TEXT.close;
 }
 
 /** Opens the Certification dialog from anywhere (the button, a failed check's "File report"; decisions 23, 25 to 27). */

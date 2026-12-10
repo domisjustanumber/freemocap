@@ -7,8 +7,8 @@ import {useAppSelector} from '@/store';
 import {useHandIn} from '@/hooks/useHandIn';
 import {CHECK_WATCH_TEXT, useCheckWatch} from '@/hooks/useCheckWatch';
 import {
-    bottomButtonLabel, certificationButtonSuffix, cleanNote, footerActionText, leftOutLines, reportFooterAction, reportsReady, sendAndOpenLabel, submitText, CERTIFICATION_TEXT, handedIn, ISSUE_FORM_URL, issueFormProminent, issueLabel, isLocalHost,
-    openCertification, outboxLine, pendingRows, pendingSummary, submitLabel,
+    certificationButtonSuffix, cleanNote, footerActionText, leftOutLines, reportFooterAction, reportsReady, sendAndOpenLabel, submitText, CERTIFICATION_TEXT, handedIn, ISSUE_FORM_URL, issueFormProminent, issueLabel, isLocalHost,
+    openCertification, outboxLine, pendingRows, pendingSummary,
 } from '@/services/server/certification-hand-in';
 import {START_CHECK_TEXT} from '@/services/server/start-check';
 import {ReportMarkdown} from './ReportMarkdown';
@@ -30,9 +30,11 @@ const link = (url: string, text: string) => <a href={url} target="_blank" rel="n
 
 /**
  * The Certification dialog (decision 26, the SettingsModal pattern; the owner's notes of 2026-11-20): the title, the
- * start check's table with its run and cancel, and the reports to hand in: the invitation, note, "Submit Report",
- * "View report" with the exact file, "Save file and open issue form", the hand-ins already made and the kept files,
- * each with "Not sent", and the full benchmark, offered once the start check is not required. Everything shown comes
+ * start check's table with its run and cancel, and the reports to hand in: the invitation, note, "Save file and open
+ * issue form", the hand-ins already made and the kept files, and the full benchmark, offered once the start check is not
+ * required. Once the app is not locked, the footer has "Do not send + Continue", "View reports" (the exact file) and
+ * "Send reports + Continue" while reports wait to be sent, else only "Continue"; Continue closes the dialog, which opens
+ * FreeMoCap after a start check (the owner's mockup of 2026-12-10, ADR-D2XS). Everything shown comes
  * from the current server state and the answers to this window's requests; no label changes with history and no working
  * button is greyed out. `required` (the server's `start_required`, decision 14, or a running full benchmark): the dialog
  * has no dismiss and no overlay; the layout locks the rest of the app (ADR-X7JD).
@@ -52,7 +54,7 @@ export function CertificationDialog({open, onClose, required = false}: {open: bo
     const endpoint = serverUrls.getHttpUrl();
     const handIn = useHandIn(endpoint, `${endpoint}:${serverPid}:${isConnected}`, open, certification);
     const {list, view, message} = handIn;
-    // The report pop-up: opened by "View report", or by Submit Report's issue-form fallback; closed for this file only.
+    // The report pop-up: opened by "View reports", or by the send's issue-form fallback; closed for this file only.
     const [reportAsked, setReportAsked] = useState(false);
     const [closedView, setClosedView] = useState<typeof handIn.shownView>(null);
     const viewButton = useRef<HTMLSpanElement>(null);
@@ -89,8 +91,10 @@ export function CertificationDialog({open, onClose, required = false}: {open: bo
     if (!open) return null;
     const pending = certification?.pending_reports ?? [];
     const prominent = issueFormProminent(list, message, view);
-    const bottom = required ? null : bottomButtonLabel(certification);
     const ready = reportsReady(certification);
+    const sharing = ready && pending.length > 0;
+    // The send's "Sent!" stays in sight until the dialog closes, also once the server lists nothing pending.
+    const offer = sharing || phase !== 'idle';
     const footer = shown ? reportFooterAction(list, shown.file, message, pending.length) : null;
     const section = 'flex flex-col gap-2 bg-secondary p-2 br-1';
 
@@ -112,11 +116,11 @@ export function CertificationDialog({open, onClose, required = false}: {open: bo
                 <StartCheckSection frozen={alarm !== null}/>
 
                 <div className={section}>
-                    <SubactionHeader text={CERTIFICATION_TEXT.reports} className="text-gray"/>
+                    <SubactionHeader text={<strong>{CERTIFICATION_TEXT.reports}</strong>} className="text-white"/>
                     {!ready && <p className="text sm text-gray">{CERTIFICATION_TEXT.resultsLater}</p>}
                     {ready && !pending.length && <p className="text sm text-gray">{CERTIFICATION_TEXT.nothingPending}</p>}
-                    {ready && pending.length > 0 && <>
-                        <p className="text sm text-white">{CERTIFICATION_TEXT.invitation}</p>
+                    {sharing && <>
+                        <p className="text sm text-gray">{CERTIFICATION_TEXT.invitation}</p>
                         <p className="text sm text-white">{pendingSummary(pending)}</p>
                         <ul className="text sm text-gray">
                             {pendingRows(pending, list).map(row => <li key={row.report_id}>{row.text}</li>)}
@@ -127,21 +131,10 @@ export function CertificationDialog({open, onClose, required = false}: {open: bo
                                       onChange={event => handIn.setNote(event.target.value)}/>
                         </label>
                         {/* The field keeps what was typed (no caret jumps); the preview shows what the file will hold. */}
+                        <p className="text sm text-darkgray">{CERTIFICATION_TEXT.privacy}</p>
                         <p className="text sm text-darkgray">{CERTIFICATION_TEXT.noteKept}</p>
                         {cleanNote(handIn.note) !== handIn.note && <p className="text sm text-gray" style={{whiteSpace: 'pre-wrap', overflowWrap: 'anywhere'}}>
                             {CERTIFICATION_TEXT.noteCleaned}{cleanNote(handIn.note)}</p>}
-                        <div className="flex flex-row gap-2 flex-wrap">
-                            <SendButton phase={phase} text={submitText(phase, submitLabel(pending.length))} className={prominent ? '' : 'primary accent'}
-                                        buttonType={prominent ? 'secondary' : ''} onClick={() => { setClosedView(null); handIn.submit(); }}/>
-                            <span ref={viewButton}>
-                                <ButtonSm text={CERTIFICATION_TEXT.viewReport} buttonType="secondary" onClick={() => {
-                                    setReportAsked(true);
-                                    setClosedView(null);
-                                    handIn.viewReport();
-                                }}/>
-                            </span>
-                        </div>
-                        <p className="text sm text-darkgray">{CERTIFICATION_TEXT.privacy}</p>
                     </>}
                     {message && <p className={`text sm ${message.error ? 'settings-note-error' : 'text-white'}`} role="status">
                         {message.text}{message.issueUrl && <>: {link(message.issueUrl, message.issueUrl)}</>}</p>}
@@ -149,15 +142,13 @@ export function CertificationDialog({open, onClose, required = false}: {open: bo
                     {view && !showReport && message?.offerIssueForm && <div className="flex flex-row">
                         <ButtonSm text={CERTIFICATION_TEXT.issueForm} textColor="text-white" className="primary accent" onClick={handIn.issueForm}/>
                     </div>}
-                    {list?.outbox.map(entry => <div key={entry.sha256} className="settings-note settings-note-dismissable">
+                    {list?.outbox.map(entry => <div key={entry.sha256} className="settings-note">
                         <span>{outboxLine(entry)}</span>
-                        <ButtonSm text={CERTIFICATION_TEXT.notSent} buttonType="secondary" onClick={() => handIn.notSent(entry.report_ids)}/>
                     </div>)}
-                    {handedIn(list).map(group => <div key={group.issueUrl ?? 'opened'} className="settings-note settings-note-dismissable">
+                    {handedIn(list).map(group => <div key={group.issueUrl ?? 'opened'} className="settings-note">
                         <span>{group.issueUrl ? <>Shared as {link(group.issueUrl, issueLabel(group.issueUrl))}</>
                             : <>{CERTIFICATION_TEXT.issueFormOpened} ({link(ISSUE_FORM_URL, CERTIFICATION_TEXT.openIssueFormAgain)})</>}
                             {' '}· {group.reportIds.length} report{group.reportIds.length === 1 ? '' : 's'}</span>
-                        <ButtonSm text={CERTIFICATION_TEXT.notSent} buttonType="secondary" onClick={() => handIn.notSent(group.reportIds)}/>
                     </div>)}
                 </div>
 
@@ -165,10 +156,27 @@ export function CertificationDialog({open, onClose, required = false}: {open: bo
                 {certification && !certification.start_required && <FullBenchmarkSection frozen={alarm !== null}/>}
 
                 {/* Sticky: the dialog scrolls at 80vh, and Continue must stay in sight; the dialog's scroll padding keeps a
-                    focused control (the consent's Start) clear of it. */}
-                {bottom && <div className="flex flex-row gap-2 bg-middark pt-1" style={{justifyContent: 'flex-end', position: 'sticky', bottom: 0}}>
-                    <ButtonSm text={bottom} textColor="text-white" className={bottom === CERTIFICATION_TEXT.continue ? 'primary accent' : ''}
-                              buttonType={bottom === CERTIFICATION_TEXT.continue ? '' : 'secondary'} onClick={onClose}/>
+                    focused control (the consent's Start) clear of it. None while the app is locked (the start check is
+                    required, also after a cancel, or a full benchmark runs): the server does not release the app then. */}
+                {!required && <div className="flex flex-row gap-2 bg-middark pt-1" style={{justifyContent: 'flex-end', position: 'sticky', bottom: 0}}>
+                    {offer ? <>
+                        {/* "Do not send": the pending reports stay pending, and a kept file of theirs is deleted so nothing is retried. */}
+                        {/* Not while a send is in flight: its answer would race the mark. */}
+                        <ButtonSm text={CERTIFICATION_TEXT.doNotSendContinue} buttonType="secondary" disabled={phase === 'submitting'} onClick={() => {
+                            if (pending.length) handIn.notSent(pending.map(report => report.report_id));
+                            onClose();
+                        }}/>
+                        <span ref={viewButton}>
+                            <ButtonSm text={CERTIFICATION_TEXT.viewReports} buttonType="secondary" onClick={() => {
+                                setReportAsked(true);
+                                setClosedView(null);
+                                handIn.viewReport();
+                            }}/>
+                        </span>
+                        {/* Closes only after the send is accepted ("Sent!", then the timer above); a failure stays here with its message. */}
+                        <SendButton phase={phase} text={submitText(phase, CERTIFICATION_TEXT.sendReportsContinue)} className={prominent ? '' : 'primary accent'}
+                                    buttonType={prominent ? 'secondary' : ''} onClick={() => { setClosedView(null); handIn.submit(); }}/>
+                    </> : <ButtonSm text={CERTIFICATION_TEXT.continue} textColor="text-white" className="primary accent" onClick={onClose}/>}
                 </div>}
             </div>
         </div>
@@ -178,7 +186,7 @@ export function CertificationDialog({open, onClose, required = false}: {open: bo
             <div className="pos-fixed inset-0 bg-surface-overlay" style={{zIndex: 1001}} onClick={closeReport}/>
             <Centred zIndex={1002}>
             <div className="settings-modal bg-primary border-1 border-black elevated-sharp p-1 flex flex-col br-2" role="dialog"
-                 aria-label={CERTIFICATION_TEXT.viewReport} style={{...UNTRANSFORMED, width: 800, maxHeight: '90vh'}}>
+                 aria-label={CERTIFICATION_TEXT.viewReports} style={{...UNTRANSFORMED, width: 800, maxHeight: '90vh'}}>
                 <div className="flex flex-col p-2 gap-2 bg-middark br-1">
                     <div className="flex justify-content-space-between items-center">
                         <p className="text sm text-gray">{shown.file.file_name} ({shown.file.size_bytes} bytes)</p>
@@ -215,12 +223,13 @@ export function CertificationDialog({open, onClose, required = false}: {open: bo
     </>;
 }
 
-/** The single send action's button: dimmed, busy and not clickable with the turning icon while the send is in flight. */
+/** The single send action's button: grey (the secondary style), busy and not clickable with the turning icon while the
+ * send is in flight, and grey on "Sent!"; teal only while it is clickable (ADR-2CC2). */
 const SendButton = ({phase, text, className, buttonType, onClick}: {phase: string; text: string; className: string; buttonType: string;
                      onClick: () => void}) =>
-    <span className="certify-busy" aria-busy={phase === 'submitting'} style={phase === 'submitting' ? {opacity: 0.6} : undefined}>
-        <ButtonSm text={text} textColor="text-white" className={className} buttonType={buttonType} disabled={phase !== 'idle'}
-                  iconClass={phase === 'submitting' ? 'loader-icon' : ''} onClick={onClick}/>
+    <span className="certify-busy" aria-busy={phase === 'submitting'}>
+        <ButtonSm text={text} textColor="text-white" className={phase === 'idle' ? className : ''} buttonType={phase === 'idle' ? buttonType : 'secondary'}
+                  disabled={phase !== 'idle'} iconClass={phase === 'submitting' ? 'loader-icon' : ''} onClick={onClick}/>
     </span>;
 
 /** The settings-modal centres itself with translate(-50%, -50%), which puts the text on half pixels (blurred) whenever

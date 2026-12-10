@@ -1,7 +1,7 @@
 import React from "react";
 
 interface SubactionHeaderProps {
-  text?: string;
+  text?: React.ReactNode;
   className?: string;
 }
 

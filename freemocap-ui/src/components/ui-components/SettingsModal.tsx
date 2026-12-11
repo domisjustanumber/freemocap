@@ -6,7 +6,7 @@ import {activeRecordingBaseDirectoryChanged} from '@/store/slices/active-recordi
 import {filterVirtualCamerasToggled, selectFilterVirtualCameras} from '@/store/slices/cameras';
 import {recordingsDirFromBaseFolder} from '@/utils/dataFolder';
 import ButtonSm from '@/components/ui-components/ButtonSm';
-import IconButton from '@/components/ui-components/IconButton';
+import Modal from '@/components/ui-components/Modal';
 import Checkbox from '@/components/ui-components/Checkbox';
 import SubactionHeader from '@/components/ui-components/SubactionHeader';
 import {useTutorial} from '@/components/tutorial';
@@ -60,16 +60,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({open, onClose}) => 
             cancelled = true;
         };
     }, [open, isElectron, api]);
-
-    // Close on Escape
-    useEffect(() => {
-        if (!open) return;
-        const onKeyDown = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') onClose();
-        };
-        window.addEventListener('keydown', onKeyDown);
-        return () => window.removeEventListener('keydown', onKeyDown);
-    }, [open, onClose]);
 
     const applyNewBaseFolder = useCallback((newBase: string) => {
         setBaseFolder(newBase);
@@ -137,108 +127,88 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({open, onClose}) => 
         }
     }, [api]);
 
-    if (!open) return null;
-
     return (
-        <>
-            {/* Backdrop */}
-            <div className="pos-fixed inset-0 bg-surface-overlay z-10" onClick={onClose}/>
+        <Modal open={open} onClose={onClose} title="Settings" size="md"
+               footer={<ButtonSm text="Close" buttonType="quaternary" onClick={onClose}/>}>
+            {/* Data folder */}
+            <div className="modal-section">
+                <SubactionHeader text="Data folder" className="text-gray"/>
+                <p className="text sm text-gray">
+                    Where FreeMoCap stores recordings, calibrations, and logs.
+                </p>
+                <p className="text sm text-white font-mono break-all">
+                    {loaded ? (baseFolder || '—') : 'Loading…'}
+                </p>
+                <div className="flex flex-row gap-2 flex-wrap">
+                    <ButtonSm
+                        text={busy ? 'Applying…' : 'Change…'}
+                        textColor="text-white"
+                        buttonType=""
+                        className="primary accent"
+                        onClick={handleChangeFolder}
+                        disabled={busy || isRecording}
+                    />
+                    <ButtonSm
+                        text="Reset to default"
+                        buttonType="quaternary"
+                        onClick={handleReset}
+                        disabled={busy || isRecording}
+                    />
+                    <ButtonSm
+                        text="Open folder"
+                        buttonType="quaternary"
+                        onClick={handleOpenFolder}
+                        disabled={!baseFolder}
+                    />
+                </div>
+                {isRecording && (
+                    <p className="text sm text-gray">Stop the active recording to change the data folder.</p>
+                )}
+                {status && <p className="text sm text-gray">{status}</p>}
+                <p className="text sm text-darkgray">
+                    Changing the folder restarts the server. Existing recordings are not moved.
+                </p>
+            </div>
 
-            {/* Modal */}
-            <div className="settings-modal bg-primary border-1 border-black pos-fixed elevated-sharp p-1 flex flex-col br-2">
-                <div className="flex flex-col p-2 gap-2 bg-middark br-1">
-                    <div className="flex justify-content-space-between items-center">
-                        <SubactionHeader text="Settings"/>
-                        <IconButton icon="close-icon" onClick={onClose}/>
-                    </div>
+            {/* Privacy */}
+            <div className="modal-section gap-1">
+                <SubactionHeader text="Privacy" className="text-gray"/>
+                {loaded && (
+                    <Checkbox
+                        label="Send anonymous usage pings to help improve FreeMoCap"
+                        checked={telemetryEnabled}
+                        onChange={(e) => handleTelemetryToggle(e.target.checked)}
+                    />
+                )}
+            </div>
 
-                    {/* Data folder */}
-                    <div className="flex flex-col gap-2 bg-secondary p-2 br-1">
-                        <SubactionHeader text="Data folder" className="text-gray"/>
-                        <p className="text sm text-gray">
-                            Where FreeMoCap stores recordings, calibrations, and logs.
-                        </p>
-                        <p className="text sm text-white"
-                           style={{fontFamily: 'var(--font-mono)', wordBreak: 'break-all'}}>
-                            {loaded ? (baseFolder || '—') : 'Loading…'}
-                        </p>
-                        <div className="flex flex-row gap-2 flex-wrap">
-                            <ButtonSm
-                                text={busy ? 'Applying…' : 'Change…'}
-                                textColor="text-white"
-                                buttonType=""
-                                className="primary accent"
-                                onClick={handleChangeFolder}
-                                disabled={busy || isRecording}
-                            />
-                            <ButtonSm
-                                text="Reset to default"
-                                buttonType="quaternary"
-                                onClick={handleReset}
-                                disabled={busy || isRecording}
-                            />
-                            <ButtonSm
-                                text="Open folder"
-                                buttonType="quaternary"
-                                onClick={handleOpenFolder}
-                                disabled={!baseFolder}
-                            />
-                        </div>
-                        {isRecording && (
-                            <p className="text sm text-gray">Stop the active recording to change the data folder.</p>
-                        )}
-                        {status && <p className="text sm text-gray">{status}</p>}
-                        <p className="text sm text-darkgray">
-                            Changing the folder restarts the server. Existing recordings are not moved.
-                        </p>
-                    </div>
+            {/* Cameras */}
+            <div className="modal-section gap-1">
+                <SubactionHeader text="Cameras" className="text-gray"/>
+                <Checkbox
+                    label="Include virtual cameras when detecting devices"
+                    checked={!filterVirtualCameras}
+                    onChange={() => dispatch(filterVirtualCamerasToggled())}
+                />
+                <p className="text sm text-darkgray">
+                    Most users should leave this off — virtual cameras (OBS, Zoom, etc.) are usually noise.
+                    Enable it if your real camera is a virtual device.
+                </p>
+            </div>
 
-                    {/* Privacy */}
-                    <div className="flex flex-col gap-1 bg-secondary p-2 br-1">
-                        <SubactionHeader text="Privacy" className="text-gray"/>
-                        {loaded && (
-                            <Checkbox
-                                label="Send anonymous usage pings to help improve FreeMoCap"
-                                checked={telemetryEnabled}
-                                onChange={(e) => handleTelemetryToggle(e.target.checked)}
-                            />
-                        )}
-                    </div>
-
-                    {/* Cameras */}
-                    <div className="flex flex-col gap-1 bg-secondary p-2 br-1">
-                        <SubactionHeader text="Cameras" className="text-gray"/>
-                        <Checkbox
-                            label="Include virtual cameras when detecting devices"
-                            checked={!filterVirtualCameras}
-                            onChange={() => dispatch(filterVirtualCamerasToggled())}
-                        />
-                        <p className="text sm text-darkgray">
-                            Most users should leave this off — virtual cameras (OBS, Zoom, etc.) are usually noise.
-                            Enable it if your real camera is a virtual device.
-                        </p>
-                    </div>
-
-                    {/* Getting started */}
-                    <div className="flex flex-col gap-2 bg-secondary p-2 br-1">
-                        <SubactionHeader text="Getting started" className="text-gray"/>
-                        <p className="text sm text-gray">Replay the guided tour of the basics.</p>
-                        <div className="flex flex-row">
-                            <ButtonSm
-                                text="Replay tutorial"
-                                buttonType="quaternary"
-                                onClick={handleReplayTour}
-                            />
-                        </div>
-                    </div>
-
-                    {/* Bottom actions */}
-                    <div className="flex flex-row gap-2" style={{justifyContent: 'flex-end'}}>
-                        <ButtonSm text="Close" buttonType="quaternary" onClick={onClose}/>
-                    </div>
+            {/* Getting started */}
+            <div className="modal-section">
+                <SubactionHeader text="Getting started" className="text-gray"/>
+                <p className="text sm text-gray">Replay the guided tour of the basics.</p>
+                <div className="flex flex-row">
+                    <ButtonSm
+                        text="Replay tutorial"
+                        buttonType="quaternary"
+                        onClick={handleReplayTour}
+                    />
                 </div>
             </div>
-        </>
+        </Modal>
     );
 };
 

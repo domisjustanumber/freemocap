@@ -20,6 +20,8 @@ export interface ModalProps {
     /** false: no close button, no Escape, and the layer takes each pointer event of the window
      * (a step that the user must finish). */
     dismissible?: boolean;
+    /** false when the owner handles Escape itself, for example to close a dialog on top first. */
+    closeOnEscape?: boolean;
     /** Opt-in move, resize and maximize (MODAL-CONTRACT.md). Replaces the plain header. */
     windowControls?: boolean;
     /** 1 for a dialog that opens on top of another dialog. */
@@ -36,24 +38,24 @@ export interface ModalProps {
 /** The one dialog shell of the app: backdrop, panel, header, a body that scrolls and a footer.
  * The panel is centred by a flex layer, not by translate(-50%, -50%), so its text never sits on
  * half pixels. Use it for each dialog. Do not make an overlay in a screen. */
-export default function Modal({open, onClose, title, label, size = 'md', anchor = 'center', dismissible = true,
+export default function Modal({open, onClose, title, label, size = 'md', anchor = 'center', dismissible = true, closeOnEscape = true,
                                windowControls = false, stack = 0, footer, panelRef, className, bodyClassName, children}: ModalProps) {
     const close = useRef(onClose);
     close.current = onClose;
 
     useEffect(() => {
-        if (!open || !dismissible) return;
+        if (!open || !dismissible || !closeOnEscape) return;
         const onKeyDown = (event: KeyboardEvent) => {
             if (event.key === 'Escape') close.current?.();
         };
         window.addEventListener('keydown', onKeyDown);
         return () => window.removeEventListener('keydown', onKeyDown);
-    }, [open, dismissible]);
+    }, [open, dismissible, closeOnEscape]);
 
     if (!open) return null;
     const name = label ?? (typeof title === 'string' ? title : undefined);
 
-    return createPortal(<>
+    const content = <>
         {dismissible && <div className={clsx('modal-backdrop', stack && 'modal-stack-1')} onClick={() => close.current?.()}/>}
         <div className={clsx('modal-layer', anchor === 'top' && 'modal-layer-top', !dismissible && 'modal-layer-blocking', stack && 'modal-stack-1')}>
             <div ref={panelRef} role="dialog" aria-modal="true" aria-label={name} tabIndex={-1}
@@ -70,5 +72,7 @@ export default function Modal({open, onClose, title, label, size = 'md', anchor 
                 </div>
             </div>
         </div>
-    </>, document.body);
+    </>;
+    // A portal puts the dialog outside each stacking context. The server renderer of the tests has no document.
+    return typeof document === 'undefined' ? content : createPortal(content, document.body);
 }

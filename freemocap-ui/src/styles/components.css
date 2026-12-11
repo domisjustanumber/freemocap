@@ -1229,3 +1229,17 @@ a.server-api-link {
 .chip.error { background-color: var(--color-danger-surface); color: var(--color-danger-text); }
 .chip.record { background-color: var(--red-500-alpha-20); color: var(--color-status-record); }
 .chip.mono { font-family: var(--font-mono); font-weight: 500; }
+
+/* A working control shown dimmed (ADR-TCW5): the label keeps 4.5:1. */
+.dim-working {
+  --color-text-primary: var(--color-text-muted);
+}
+.pre-wrap-anywhere {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* The answer line of the report pop-up keeps its space, so nothing jumps. */
+.certify-answer-line {
+  min-height: 3em;
+}
+.break-all { word-break: break-all; }

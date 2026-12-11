@@ -1,0 +1,40 @@
+{
+  "inline-style": {
+    "freemocap-ui/src/components/camera-views/CameraView.tsx": 1,
+    "freemocap-ui/src/components/camera-views/ResizableCameraView.tsx": 1,
+    "freemocap-ui/src/components/log-terminal/LogTerminal.tsx": 3,
+    "freemocap-ui/src/components/pipeline-metrics/PipelineNetworkTimeline.tsx": 5,
+    "freemocap-ui/src/components/pipeline-progress/PipelineGroupCard.tsx": 2,
+    "freemocap-ui/src/components/pipeline-progress/PipelineProgressBar.tsx": 1,
+    "freemocap-ui/src/components/pipeline-progress/PipelineProgressSnackbar.tsx": 1,
+    "freemocap-ui/src/components/processing-graph/ProcessingGraphView.tsx": 9,
+    "freemocap-ui/src/components/viewport3d/scene/LayersPanel.tsx": 1,
+    "freemocap-ui/src/components/viewport3d/scene/ViewportPanel.tsx": 1
+  },
+  "raw-element": {
+    "freemocap-ui/src/components/control-panels/camera-config-panel/CameraConfigFramerate.tsx": 1,
+    "freemocap-ui/src/components/control-panels/camera-config-panel/CameraConfigResolution.tsx": 2,
+    "freemocap-ui/src/components/control-panels/realtime-panel/RealtimePipelineStageTreeItem.tsx": 1,
+    "freemocap-ui/src/components/control-panels/realtime-panel/RealtimeProcessingButton.tsx": 1,
+    "freemocap-ui/src/components/control-panels/recording-info-panel/RecordingPathPanel.tsx": 1,
+    "freemocap-ui/src/components/control-panels/recording-info-panel/RecordingPathTreeItem.tsx": 1,
+    "freemocap-ui/src/components/control-panels/recording-info-panel/recording-subcomponents/StartStopRecordingButton.tsx": 1,
+    "freemocap-ui/src/components/control-panels/streaming-outputs/StreamingOutputsControl.tsx": 2,
+    "freemocap-ui/src/components/control-panels/streaming-outputs/StreamingOutputsPanel.tsx": 3,
+    "freemocap-ui/src/components/languages/LanguageSwitcher.tsx": 2,
+    "freemocap-ui/src/components/mocap-setup/mocap-blender-settings.tsx": 1,
+    "freemocap-ui/src/components/mocap-setup/mocap-processing-directory.tsx": 1,
+    "freemocap-ui/src/components/mocap-setup/mocap-setup-modal.tsx": 1,
+    "freemocap-ui/src/components/mocap-setup/processing-outline.tsx": 2,
+    "freemocap-ui/src/components/mocap-setup/stage-section.tsx": 1,
+    "freemocap-ui/src/components/pipeline-progress/calibration-progress/calibration-settings.tsx": 1,
+    "freemocap-ui/src/components/pipeline-progress/realtime/realtimepipeline-3dreconstruction-settings.tsx": 1,
+    "freemocap-ui/src/components/pipeline-progress/realtime/realtimepipeline-actions-flyout.tsx": 1,
+    "freemocap-ui/src/components/playback/PlaybackControls.tsx": 1,
+    "freemocap-ui/src/components/playback/PlaybackStatusPanel.tsx": 1,
+    "freemocap-ui/src/components/playback/RecordingBrowser.tsx": 2,
+    "freemocap-ui/src/components/processing-graph/ProcessingGraphView.tsx": 5,
+    "freemocap-ui/src/components/viewport3d/scene/LayersPanel.tsx": 3,
+    "freemocap-ui/src/components/viewport3d/scene/ViewportPanel.tsx": 5
+  }
+}

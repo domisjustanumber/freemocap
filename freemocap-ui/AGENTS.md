@@ -48,13 +48,40 @@ When skellycam changes its pin, change the pin of freemocap-ui in the same perio
 Change a related package only when the new Electron needs it.
 Check the changes of each Electron major version from the old pin to the new pin.
 
-Dim a control that still works with a text colour of at least 4.5:1 on its background.
-Do not dim it with `opacity`.
-On `--color-bg-tertiary`, use `--color-text-muted`
-([ADR-TCW5](decisions/entries/TCW5-dim-a-working-control-by-colour-not-opacity.md)).
-
 `npm run test:harness` compares each screen with the baseline set of its own system in `e2e/visual-baselines/`.
 A file is named `<name>-<platform>.png`.
 Do not use one set for two systems, because the text renders differently on each OS.
 Make or refresh a set only on its own system
 ([ADR-4BG5](decisions/entries/4BG5-one-harness-baseline-set-for-each-system.md)).
+
+## UI rules
+
+The section "UI style" of the [root `AGENTS.md`](../AGENTS.md#ui-style) applies. Load the skill
+`ui-style-system`.
+This app holds the source of the shared style. `tools/style_copy.py` copies it into SkellyCam.
+After a change to a file of its `SHARED` list, run `uv run python tools/style_copy.py push` and make
+the same commit in SkellyCam.
+
+- Colours: Skull colours are the colour layer. Use the semantic tokens of `color.css`. `.accent`
+  is the teal primary action. Status colours: error red, warning orange, info light teal, recording
+  coral. Do not use yellow.
+- Fonts: Inter (`--font-sans`) for each control. JetBrains Mono (`--font-mono`) for data only:
+  numbers in tables, logs and timings.
+- Scale: type 11, 12 or 13px (headings 14, 16 or 20px). Corners 4, 6, 8 or 12px, or 999px for a
+  pill; 1 or 2px only for a mark of 12px or less. Use the utilities of `utilities.css` for gaps
+  and padding.
+- Controls: ButtonSm, IconButton, Checkbox, ToggleComponent, SegmentedControl, ValueSelector,
+  NameDropdownSelector, TextSelector, DropdownButton. Do not write a raw control in a screen.
+- Tooltips: use `Tooltip`. It uses TooltipSurface and the top layer. Do not copy tooltip markup.
+- Dialogs: use the modal shell (`Modal` and `ModalWindowControls`, see `MODAL-CONTRACT.md`) and
+  the z-index tokens. Do not make an overlay in a screen.
+- Errors on a surface: use `Callout` with the danger tone.
+- Tables: `.data-table`. Chips and badges: `.chip`.
+- Settings screens use the settings layout. Toolbars, side panels and camera tiles use Pooya's kit.
+- Charts: the series colours are `--chart-camera-1` to `--chart-camera-10`.
+- Disabled: dim a control that still works with a text colour of at least 4.5:1 on its background.
+  Do not dim it with `opacity`. On `--color-bg-tertiary`, use `--color-text-muted`
+  ([ADR-TCW5](decisions/entries/TCW5-dim-a-working-control-by-colour-not-opacity.md)).
+- Names: PascalCase for component files, kebab-case for CSS files, other modules and classes.
+  Icons: the class `name-icon` and the file `name_icon.svg`. Rename a file only when you change it.
+- `src/player/` is the copy of the SkellyCam player. Do not edit it.

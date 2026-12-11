@@ -108,3 +108,41 @@ values = "e9a60566a15034658da0db1c3ffd7b3da1b198ddd892e684074d7b324df5bbdb"
 "tools/tests/test_private_data.py" = "554941bd3fdab2507cb03d1bb2089e2e43769950f0a783d753527067f28ffd82"
 "tools/tests/test_references_repo.py" = "093d8c6b33de4e24a57aa87713efa6569b96285e9345412c5b45ad53e413f754"
 "tools/tests/test_tools_import_no_product.py" = "3358386e689cc71f6e82796ede8bdc968aca342df289038d3afc4c9e1ea4434f"
+[check_ui_style]
+# The UI files that the check reads.
+ui_roots = ["freemocap-ui/src"]
+# src/player is the copy of the skellycam player (tools/player_copy.py). SkellyCam checks it.
+exclude = ["freemocap-ui/src/player"]
+# Tests hold colours and raw elements as data.
+exclude_patterns = ["*.test.ts", "*.test.tsx"]
+# Only these files define colours, ramps and z-index values.
+token_files = ["freemocap-ui/src/styles/color.css"]
+# The shared components can use raw elements and inline styles.
+component_dir = "freemocap-ui/src/components/ui-components"
+# Flags, and the scene and overlay palettes that WebGL and the canvas read as numbers (decision Q20).
+literal_paths = [
+    "freemocap-ui/src/components/languages/custom-flag-icons",
+    "freemocap-ui/src/components/viewport3d/helpers/colors.ts",
+    "freemocap-ui/src/components/viewport3d/helpers/layer-colors.ts",
+    "freemocap-ui/src/components/viewport3d/helpers/skeleton-colors.ts",
+    "freemocap-ui/src/components/viewport3d/renderers/CenterOfMassRenderer.tsx",
+    "freemocap-ui/src/components/viewport3d/renderers/RigidBodyBoneInstances.ts",
+    "freemocap-ui/src/services/server/server-helpers/image-overlay",
+]
+# The settings primitives own their raw elements, as the shared components do. Flags and charts draw SVG.
+element_paths = [
+    "freemocap-ui/src/components/common/settings-layout",
+    "freemocap-ui/src/components/languages/custom-flag-icons",
+    "freemocap-ui/src/components/framerate-viewer/BaseD3ChartView.tsx",
+    "freemocap-ui/src/components/pipeline-metrics/PipelineNetworkTimeline.tsx",
+]
+runtime_tokens = []
+ramp_prefixes = ["--gray-", "--red-", "--green-", "--blue-", "--warning-", "--overlay-"]
+raw_elements = ["button", "checkbox", "dialog", "select", "svg", "switch"]
+# The type scale of font.css, and the headings. Decision Q8 snaps 10.5, 11.5, 12.5 and 13.5.
+font_sizes_px = ["11", "12", "13", "14", "16", "20"]
+# Pooya's corner utilities (br-1 4, br-1-1 6, br-2 8, br-3 12), the pill, and the 1 and 2 of his
+# checkbox mark, for marks of 12px or less.
+radii_px = ["1", "2", "4", "6", "8", "12", "999"]
+baseline = "freemocap-ui/ui-style-baseline.json"
+copy_record = ""

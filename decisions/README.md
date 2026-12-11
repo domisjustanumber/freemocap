@@ -19,6 +19,7 @@ These entries are `accepted`.
 
 | # | Decision | Status |
 |---|----------|--------|
+| [D3Z6](entries/D3Z6-one-ui-style-system-with-a-ratchet-check.md) | One UI style system for FreeMoCap and SkellyCam, with a ratchet check | accepted |
 
 ### Proposed
 

@@ -22,7 +22,7 @@ Run from `repos/freemocap-ui-harness/freemocap-ui` unless stated otherwise.
 - `npm install` also installs and builds `../packages/freemocap-client`; the dev, build and test scripts rebuild it when its sources change.
 - `npx playwright install chromium`.
 - `npm test`: existing SDK/typecheck/unit runner, including camera and operation-progress checks.
-- `npm run test:styles`: all source CSS variable definitions, exact-case `icons.css` targets, and hex additions relative to `8c209ec2` outside `styles/color.css`.
+- `npm run test:styles`: all source CSS variable definitions and exact-case `icons.css` targets. Colour literals, ramp tokens, z-index numbers, raw elements and the scale are checked by `tools/check_ui_style.py` at the repository root, against `ui-style-baseline.json`.
 - `VSCODE_DEBUG=1 npm run dev`: UI at port 7777 without automatic Electron launch.
 - `npm run test:harness`: main screens, all eight modal sections, full modal processing POST, axe contrast, and Electron startup. Screens use a fixed clock, 1280×720 viewport, en-US, dark mode, and disconnected camera/server state. Backend processing is tested separately.
 - `npm run test:harness -- --update-snapshots`: explicit initial visual capture only. Never update baseline images while checking a refactor. The committed request fixture is never auto-updated.

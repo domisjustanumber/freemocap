@@ -45,6 +45,7 @@ The rules in this file also apply.
 | [`change-decision-log`](.claude/skills/change-decision-log/SKILL.md) | Add a decision entry, change a status, absorb or supersede an entry, or move a row of a log |
 | [`verify-on-other-systems`](.claude/skills/verify-on-other-systems/SKILL.md) | Get a fact from another system: another OS, or hardware that the system that you work on does not have |
 | [`kit-or-local`](.claude/skills/kit-or-local/SKILL.md) | Decide if a change of kit text or of the certify contract stays local or goes to the kit as a request |
+| [`ui-style-system`](.agents/skills/ui-style-system/SKILL.md) | Add or change a screen, a component, a CSS file, a colour, an icon, a dialog or a tooltip, or fix a finding of the UI style check |
 
 ## 3. Install and Test
 
@@ -97,6 +98,24 @@ The pause of a recording in playback, of the log and metrics views and of the re
 A freeze of the display only needs a new decision of the owner.
 
 Do not change code that your task does not need.
+
+### UI style
+
+The UI uses one style system: the tokens in `freemocap-ui/src/styles/color.css`, the shared
+components in `freemocap-ui/src/components/ui-components`, and one type scale and corner scale.
+Load the skill [`ui-style-system`](.agents/skills/ui-style-system/SKILL.md) before you change the UI.
+Use a shared component or class when one does the job. When it does not, extend it. Do not make a
+new variant in a screen.
+Do not write a literal colour, a ramp token, a z-index number or a size off the scale outside the
+token files.
+`tools/check_ui_style.py` checks these rules. The pre-commit hook runs it on the files of the
+commit, and an agent hook (`tools/ui_style_hook.py`) runs it after each UI edit. Git does not
+track `.claude/settings.json`, so each checkout adds the hook entry that the header of
+`tools/ui_style_hook.py` gives; another agent can run the same command after each edit. A file fails when
+it has more findings than the baseline `freemocap-ui/ui-style-baseline.json`. Do not raise the
+baseline without the agreement of the user and a decision entry.
+The UI rules of [`freemocap-ui/AGENTS.md`](freemocap-ui/AGENTS.md#ui-rules) name the parts.
+This text is staged as the kit unit "UI style" and moves into a kit block when the kit takes it.
 
 <!-- kit:kit-text -->
 Some text of this repository comes from the agents and ADR kit of freemocap/project. This is each

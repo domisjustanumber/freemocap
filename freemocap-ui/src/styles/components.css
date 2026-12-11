@@ -1006,6 +1006,6 @@ a.server-api-link {
 }
 
 .connection-idle-outline {
-  outline: 1px solid var(--color-accent);
+  outline: 1px solid var(--color-info);
   outline-offset: -1px;
 }

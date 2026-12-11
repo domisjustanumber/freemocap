@@ -92,7 +92,7 @@ export const CameraConfigTreeViewHeader: React.FC<CameraConfigTreeViewHeaderProp
                     onClick={() => dispatch(autoApplyToggled())}
                     title={isAutoApply ? 'Auto-apply on — changes send automatically' : 'Auto-apply off — use apply button to send'}
                     style={{
-                        color: isAutoApply ? 'var(--color-accent)' : 'inherit',
+                        color: isAutoApply ? 'var(--color-info)' : 'inherit',
                         opacity: isAutoApply ? 1 : 0.5,
                     }}
                 />
@@ -103,10 +103,10 @@ export const CameraConfigTreeViewHeader: React.FC<CameraConfigTreeViewHeaderProp
                     onClick={handleConnectOrApply}
                     title={t("connectCameras")}
                     style={{
-                        color: 'var(--color-accent)',
-                        border: '2px solid var(--color-accent)',
+                        color: 'var(--color-info)',
+                        border: '2px solid var(--color-info)',
                     }}
-                    iconStyle={{color: 'var(--color-accent)'}}
+                    iconStyle={{color: 'var(--color-info)'}}
                 />
 
                 <IconButton

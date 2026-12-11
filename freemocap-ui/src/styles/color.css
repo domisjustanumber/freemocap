@@ -105,6 +105,28 @@
   --red-600-alpha-20: rgba(152, 41, 48, 0.2);
 
   --red-700-alpha-10: rgba(127, 33, 39, 0.1);
+  --red-500-alpha-15: rgba(191, 42, 56, 0.15);
+  --red-500-alpha-40: rgba(191, 42, 56, 0.4);
+
+  /* White and black alpha. Pooya's names (camera.css asked for them). */
+  --color-white-alpha-40: rgba(255, 255, 255, 0.4);
+  --color-white-alpha-45: rgba(255, 255, 255, 0.45);
+  --color-white-alpha-50: rgba(255, 255, 255, 0.5);
+  --color-white-alpha-60: rgba(255, 255, 255, 0.6);
+  --overlay-50: rgba(6, 6, 6, 0.5);
+  --overlay-65: rgba(6, 6, 6, 0.65);
+  --overlay-75: rgba(6, 6, 6, 0.75);
+
+  /* Status alpha. Pooya's names, on the Skull status colours. */
+  --color-success-alpha-08: rgba(112, 210, 105, 0.08);
+  --color-success-alpha-10: rgba(112, 210, 105, 0.1);
+  --color-success-alpha-20: rgba(112, 210, 105, 0.2);
+  --color-warning-alpha-06: rgba(209, 96, 60, 0.06);
+  --color-warning-alpha-08: rgba(209, 96, 60, 0.08);
+  --color-warning-alpha-15: rgba(209, 96, 60, 0.15);
+  --color-warning-alpha-20: rgba(209, 96, 60, 0.2);
+  --color-text-secondary-alpha-10: rgba(206, 211, 211, 0.1);
+  --color-text-secondary-alpha-20: rgba(206, 211, 211, 0.2);
 
   /* ========================================
      SEMANTIC COLOR SYSTEM
@@ -162,6 +184,8 @@
   --color-warning-text: var(--warning-300);
   /* Words in the info colour: work that an action will do. */
   --color-info-text: var(--blue-300);
+  /* Soft warning words. Pooya's name; the Skull value is orange, not yellow. */
+  --color-warning-soft: var(--color-warning-text);
 
   /* Error / Danger */
   --color-danger: var(--red-500);
@@ -185,6 +209,52 @@
   --color-record-dot: var(--red-400);
   --color-record-fill: #a8473f;
   --color-record-fill-dim: #933a33;
+
+  /* Status roles (decision Q26). Error is red, warning is orange, info is
+     the lighter teal, recording is coral. There is no yellow status. */
+  --color-status-error: var(--color-danger);
+  --color-status-error-text: var(--color-danger-text);
+  --color-status-warning: var(--color-warning);
+  --color-status-warning-text: var(--color-warning-text);
+  --color-status-info: var(--blue-300);
+  --color-status-info-text: var(--color-info-text);
+  --color-status-record: var(--color-record-dot);
+  --color-status-ok: var(--color-success);
+
+  /* ========================================
+     STACKING (z-index)
+     ======================================== */
+
+  /* Use these in place of a number. Inside one component, use
+     --z-raised or --z-float; across the app, use the layers below. */
+  --z-below: -1;
+  --z-raised: 1;
+  --z-float: 10;
+  --z-sticky: 100;
+  --z-dropdown: 200;
+  --z-drawer: 300;
+  --z-overlay: 1000;
+  --z-modal: 1010;
+  --z-toast: 1200;
+  --z-tooltip: 1400;
+  --z-system: 9999;
+
+  /* ========================================
+     CHART SERIES
+     ======================================== */
+
+  /* One colour for each camera in charts and camera tiles. They avoid the
+     status hues (red, orange, green) so a series never reads as a state. */
+  --chart-camera-1: #4cafb4;
+  --chart-camera-2: #8fa8ff;
+  --chart-camera-3: #d6a6f5;
+  --chart-camera-4: #9db4c0;
+  --chart-camera-5: #7ec8ff;
+  --chart-camera-6: #f2a7c8;
+  --chart-camera-7: #a3c9a8;
+  --chart-camera-8: #c9b18f;
+  --chart-camera-9: #b4b8ff;
+  --chart-camera-10: #9fd8d0;
 
   /* ========================================
      PROCESSING GRAPH SEMANTICS

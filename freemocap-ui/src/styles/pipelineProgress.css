@@ -4,7 +4,7 @@
 
 .resize-handle {
   position: absolute;
-  z-index: 10;
+  z-index: var(--z-float);
 }
 
 .resize-handle-n {
@@ -80,12 +80,12 @@
   width: 280px;
   bottom: 24px;
   right: 24px;
-  z-index: 1400;
+  z-index: var(--z-tooltip);
 }
 
 .snackbar-container-dragged {
   position: fixed;
-  z-index: 1400;
+  z-index: var(--z-tooltip);
 }
 
 .snackbar-container-dragged>.pipeline-progress-toast-flyout>div:active:not(.inner-content) {
@@ -99,7 +99,7 @@
 .pipeline-toast-flyout {
   border-radius: 8px;
   border: 1px solid transparent;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--shadow-elevated-sharp);
 }
 
 .pipeline-toast-flyout--running {
@@ -112,11 +112,11 @@
 
 .progress-track-sm {
   height: 3px;
-  border-radius: 2px;
+  border-radius: 4px;
 }
 
 .progress-fill-sm {
-  border-radius: 2px;
+  border-radius: 4px;
 }
 
 /* =========================
@@ -149,14 +149,9 @@
   margin-bottom: 2px;
 }
 
+/* The pipeline type chip (shared .chip) before the pipeline id. */
 .pipeline-group-card__type-badge {
-  padding: 1px 6px;
   margin-right: 6px;
-}
-
-.pipeline-group-card__type-badge-text {
-  font-weight: 600;
-  line-height: 1.4;
 }
 
 .pipeline-group-card__bold {
@@ -187,15 +182,83 @@
 /* Sub progress bar track */
 .sub-progress-track {
   height: 4px;
-  border-radius: 2px;
+  border-radius: 4px;
 }
 
 .sub-progress-fill {
-  border-radius: 2px;
+  border-radius: 4px;
 }
 
 .sub-progress-indeterminate {
   width: 40%;
-  border-radius: 2px;
+  border-radius: 4px;
   animation: indeterminateProgress 1.5s infinite ease-in-out;
+}
+
+/* =========================
+   PROGRESS STATES
+   ========================= */
+
+/* The fill of a progress bar by state: running info, complete success, failed danger, waiting or stopped neutral. */
+.progress-fill-info { background-color: var(--color-info); }
+.progress-fill-success { background-color: var(--color-success); }
+.progress-fill-danger { background-color: var(--color-danger); }
+.progress-fill-idle { background-color: var(--color-text-secondary); }
+
+/* A state label in its status colour (the words use the -text tokens). */
+.progress-state-info { color: var(--color-info-text); }
+.progress-state-success { color: var(--color-success); }
+.progress-state-danger { color: var(--color-danger-text); }
+.progress-state-idle { color: var(--color-text-secondary); }
+
+/* One pipeline row, a progress panel's filter row. */
+.pipeline-progress-pad {
+  padding: 4px 8px;
+}
+
+/* A finished pipeline row stays readable but steps back. */
+.pipeline-progress-row.terminal {
+  opacity: 0.5;
+}
+
+.pipeline-progress-title {
+  font-weight: 700;
+}
+
+.pipeline-progress-detail {
+  margin-top: 2px;
+}
+
+.input-field.pipeline-filter-input {
+  height: 28px;
+  font-size: 12px;
+}
+
+/* A label or detail that may hold a long name or path breaks anywhere, never past the card. */
+.operation-wrap {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Timings beside an operation: data, so in --font-mono, one line each. */
+.operation-meta {
+  white-space: nowrap;
+  color: var(--color-text-secondary);
+}
+
+.operation-state {
+  white-space: nowrap;
+}
+
+.pipeline-toast-header-rule {
+  border-bottom: 1px solid var(--color-border-secondary);
+}
+
+.calibration-path-dir {
+  min-width: 0;
+  max-width: 20%;
+}
+
+.pipeline-stop-button {
+  color: var(--color-danger);
 }

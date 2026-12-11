@@ -46,7 +46,7 @@
 
 /* Track */
 ::-webkit-scrollbar-track {
-  border-radius: 10px;
+  border-radius: 8px;
   background-color: transparent;
 }
 
@@ -59,7 +59,7 @@
 
 /* Thumb */
 ::-webkit-scrollbar-thumb {
-  border-radius: 99px;
+  border-radius: 999px;
   background-color: var(--color-border-secondary);
   cursor: grab;
   border: 2px solid var(--color-bg-secondary);
@@ -102,63 +102,63 @@ a.link:hover {
    ========================= */
 
 .z-1 {
-  z-index: 1;
+  z-index: var(--z-raised);
 }
 
 .z-2 {
-  z-index: 2;
+  z-index: calc(var(--z-raised) + 1);
 }
 
 .z-3 {
-  z-index: 3;
+  z-index: calc(var(--z-raised) + 2);
 }
 
 .z-4 {
-  z-index: 4;
+  z-index: calc(var(--z-raised) + 3);
 }
 
 .z-5 {
-  z-index: 5;
+  z-index: calc(var(--z-raised) + 4);
 }
 
 .z-6 {
-  z-index: 6;
+  z-index: calc(var(--z-raised) + 5);
 }
 
 .z-7 {
-  z-index: 7;
+  z-index: calc(var(--z-raised) + 6);
 }
 
 .z-8 {
-  z-index: 8;
+  z-index: calc(var(--z-raised) + 7);
 }
 
 .z-9 {
-  z-index: 9;
+  z-index: calc(var(--z-raised) + 8);
 }
 
 .z-10 {
-  z-index: 10;
+  z-index: var(--z-float);
 }
 
 .z-50 {
-  z-index: 50;
+  z-index: calc(var(--z-float) + 40);
 }
 
 .z-100 {
-  z-index: 100;
+  z-index: var(--z-sticky);
 }
 
 .z-200 {
-  z-index: 200;
+  z-index: var(--z-dropdown);
 }
 
 .z-110i {
-  z-index: 110 !important;
+  z-index: calc(var(--z-sticky) + 10) !important;
 }
 
 .z-111 {
-  z-index: 111 !important;
+  z-index: calc(var(--z-sticky) + 11) !important;
 }
 
 /* =========================
@@ -797,11 +797,11 @@ a.link:hover {
 }
 
 .br-4 {
-  border-radius: 16px;
+  border-radius: 12px;
 }
 
 .br-5 {
-  border-radius: 18px;
+  border-radius: 12px;
 }
 .br-100 {
   border-radius: 100%;
@@ -1063,13 +1063,32 @@ body,
 }
 
 /* =========================
+   RESIZE HANDLE
+   The width and cursor of a PanelResizeHandle between two columns.
+   ========================= */
+
+.resize-handle-col {
+  width: 4px;
+  cursor: col-resize;
+}
+
+/* =========================
+   STATUS WORDS
+   Words in the warning colour use the -text token (the fill fails AA as text).
+   ========================= */
+
+.text-warning-text {
+  color: var(--color-warning-text);
+}
+
+/* =========================
    SPLASH OVERLAY
    ========================= */
 
 .splash-overlay {
   position: fixed;
   inset: 0;
-  z-index: 100;
+  z-index: var(--z-sticky);
 }
 
 /* =========================
@@ -1100,7 +1119,7 @@ body,
    ========================= */
 
 .shadow-lg {
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--shadow-elevated-sharp);
 }
 
 /* =========================

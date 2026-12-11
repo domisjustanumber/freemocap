@@ -83,7 +83,7 @@
   position: absolute;
   left: 6px;
   top: 6px;
-  z-index: 2;
+  z-index: calc(var(--z-raised) + 1);
 }
 
 .active-tools-header {
@@ -123,7 +123,7 @@
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  z-index: 1200;
+  z-index: var(--z-toast);
   max-width: calc(100vw - 24px);
   max-height: calc(100dvh - 24px);
   overflow-y: auto;
@@ -293,7 +293,7 @@
 
 /* react-resizable-panels adds this attribute */
 .resizable-component[data-resize-handle-state="drag"] {
-  background-color: rgba(255, 255, 255, 0.08);
+  background-color: color-mix(in srgb, var(--color-text-primary) 8%, transparent);
 }
 
 /* Wider while dragging */
@@ -424,7 +424,7 @@
 /* ---- Toast Notification ---- */
 .operation-error-banner {
   position: relative;
-  z-index: 200;
+  z-index: var(--z-dropdown);
   min-width: 0;
 }
 
@@ -451,7 +451,7 @@
   bottom: 36px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 200;
+  z-index: var(--z-dropdown);
   padding: 8px 8px;
   border-radius: 6px;
   border: 1px solid var(--color-bg-elevated);
@@ -515,7 +515,7 @@
   position: absolute;
   top: calc(100% + 4px);
   left: 0;
-  z-index: 100;
+  z-index: var(--z-sticky);
   min-width: 220px;
   max-height: 200px;
   overflow-y: auto;
@@ -586,7 +586,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 50;
+  z-index: var(--z-overlay);
   /* animation: fadeIn 0.3s ease forwards; */
   animation: fadeIn;
 }
@@ -651,7 +651,7 @@
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  z-index: 1000;
+  z-index: var(--z-overlay);
 }
 .bottom-area-action-container {
  height: 66px;
@@ -713,7 +713,7 @@
 
 
 .unit-text {
-  color: #007acc;
+  color: var(--color-link);
   font-style: italic;
 }
 
@@ -810,7 +810,7 @@
   position: absolute;
   top: -2px;
   left: -2px;
-  border-radius: 9px;
+  border-radius: 8px;
   padding: 2px;
 
 }
@@ -908,7 +908,7 @@
   max-height: 80vh;
 
   position: fixed;
-  z-index: 9999;
+  z-index: var(--z-system);
 }
 
 .update-progress-fill {
@@ -943,7 +943,7 @@
   ;
   left: 8px !important;
   ;
-  z-index: 100 !important;
+  z-index: var(--z-sticky) !important;
   ;
   max-width: 400px !important;
   ;
@@ -955,7 +955,7 @@
 a.server-api-link {
   width: fit-content;
   max-width: 100%;
-  color: var(--blue-300);
+  color: var(--color-link);
 }
 
 .server-api-url {
@@ -966,7 +966,7 @@ a.server-api-link {
 .server-api-link:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 3px;
-  border-radius: 3px;
+  border-radius: 4px;
 }
 
 .playback-settings-popup {
@@ -1049,7 +1049,7 @@ a.server-api-link {
 }
 .modal-layer-blocking {
   pointer-events: auto;
-  background-color: var(--overlay-50);
+  background-color: var(--color-scrim);
 }
 .modal-backdrop.modal-stack-1 { z-index: calc(var(--z-modal) + 1); }
 .modal-layer.modal-stack-1 { z-index: calc(var(--z-modal) + 2); }
@@ -1227,7 +1227,7 @@ a.server-api-link {
 .chip.ok { background-color: var(--color-success-surface); color: var(--color-success); }
 .chip.warning { background-color: var(--color-warning-surface); color: var(--color-warning-text); }
 .chip.error { background-color: var(--color-danger-surface); color: var(--color-danger-text); }
-.chip.record { background-color: var(--red-500-alpha-20); color: var(--color-status-record); }
+.chip.record { background-color: var(--color-status-record-surface); color: var(--color-status-record); }
 .chip.mono { font-family: var(--font-mono); font-weight: 500; }
 
 /* A working control shown dimmed (ADR-TCW5): the label keeps 4.5:1. */

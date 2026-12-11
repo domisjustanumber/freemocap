@@ -65,7 +65,7 @@ export default function Modal({open, onClose, title, label, size = 'md', anchor 
                 <div className="modal-inner">
                     {!windowControls && <div className="modal-header">
                         <SubactionHeader text={title}/>
-                        {dismissible && onClose && <IconButton icon="close-icon" ariaLabel="Close" onClick={onClose}/>}
+                        {dismissible && onClose && <IconButton icon="close-icon" ariaLabel={name ? `Close ${name}` : "Close"} onClick={onClose}/>}
                     </div>}
                     <div className={clsx('modal-body modal-window-body', bodyClassName)}>{children}</div>
                     {footer && <div className="modal-footer">{footer}</div>}

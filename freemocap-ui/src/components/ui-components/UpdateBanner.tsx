@@ -8,23 +8,23 @@ const bannerStyle: React.CSSProperties = {
     left: 0,
     right: 0,
     bottom: 0,
-    zIndex: 250,
+    zIndex: 'var(--z-drawer)',
     borderTop: '1px solid var(--color-bg-elevated)',
 };
 
 const availableBannerStyle: React.CSSProperties = {
     ...bannerStyle,
-    backgroundColor: '#cf563d',
-    color: '#ffffff',
+    backgroundColor: 'var(--color-banner-update)',
+    color: 'var(--color-banner-text)',
     justifyContent: 'center',
     padding: '8px 44px',
-    borderTop: '1px solid rgba(241, 0, 0, 0.2)',
+    borderTop: '1px solid var(--color-danger-surface)',
 };
 
 const upToDateBannerStyle: React.CSSProperties = {
     ...bannerStyle,
-    backgroundColor: '#3f7d5a',
-    color: '#ffffff',
+    backgroundColor: 'var(--color-banner-ok)',
+    color: 'var(--color-banner-text)',
     justifyContent: 'center',
     padding: '8px 44px',
 };

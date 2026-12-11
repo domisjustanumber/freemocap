@@ -54,7 +54,7 @@
   cursor: pointer;
 
   background:
-linear-gradient(to right, #3b82f6 0%, #3b82f6 var(--progress-percent), #212121 var(--progress-percent), #212121 100%)
+linear-gradient(to right, var(--color-info) 0%, var(--color-info) var(--progress-percent), var(--color-bg-primary) var(--progress-percent), var(--color-bg-primary) 100%)
 }
 
 /* =========================================
@@ -95,10 +95,10 @@ linear-gradient(to right, #3b82f6 0%, #3b82f6 var(--progress-percent), #212121 v
 
   margin-top: 9px;
 
-  border-radius: 2px;
+  border-radius: 4px;
   border: none;
 
-  background: white;
+  background: var(--color-text-primary);
 
   /* cursor: pointer; */
 
@@ -136,10 +136,10 @@ linear-gradient(to right, #3b82f6 0%, #3b82f6 var(--progress-percent), #212121 v
   width: 4px;
   height: 18px;
 
-  border-radius: 2px;
+  border-radius: 4px;
   border: none;
 
-  background: white;
+  background: var(--color-text-primary);
 
   cursor: pointer;
 
@@ -169,7 +169,7 @@ linear-gradient(to right, #3b82f6 0%, #3b82f6 var(--progress-percent), #212121 v
 
   transform: translateY(-50%);
 
-  z-index: 2;
+  z-index: calc(var(--z-raised) + 1);
 
   pointer-events: none;
 
@@ -181,7 +181,7 @@ linear-gradient(to right, #3b82f6 0%, #3b82f6 var(--progress-percent), #212121 v
 
   font-weight: 600;
 
-  color: white;
+  color: var(--color-text-primary);
 }
 
 /* Left timestamp */
@@ -242,9 +242,9 @@ linear-gradient(to right, #3b82f6 0%, #3b82f6 var(--progress-percent), #212121 v
 
   border: 1px solid var(--color-surface-active);
 
-  border-radius: 3px;
+  border-radius: 4px;
 
-  font-size: 0.85rem;
+  font-size: 14px;
 
   font-weight: 500;
 
@@ -264,7 +264,7 @@ linear-gradient(to right, #3b82f6 0%, #3b82f6 var(--progress-percent), #212121 v
 
   border-color: var(--color-info-medium);
 
-  box-shadow: 0 0 4px rgba(59, 130, 246, 0.3);
+  box-shadow: 0 0 4px var(--color-info-surface);
 }
 
 .playback-speed-select:active {
@@ -342,7 +342,7 @@ linear-gradient(to right, #3b82f6 0%, #3b82f6 var(--progress-percent), #212121 v
   flex: 0 0 auto;
   min-width: 0;
   padding: 0.25rem 0.5rem;
-  font-size: 0.8rem;
+  font-size: 13px;
 }
 
 .playback-resource-errors summary {
@@ -366,13 +366,180 @@ linear-gradient(to right, #3b82f6 0%, #3b82f6 var(--progress-percent), #212121 v
   bottom: 0;
   width: 100%;
   height: 4px;
-  color: var(--color-success, #69a87b);
+  color: var(--color-success);
   pointer-events: none;
-  z-index: 3;
+  z-index: calc(var(--z-raised) + 2);
 }
 
 
 .playback-display-framerate {
   min-width: 18ch;
   font-variant-numeric: tabular-nums;
+}
+
+/* =========================================
+   PLAYBACK STATUS PANEL
+   Shown while a recording prepares, is processed, or fails to load.
+========================================= */
+
+.playback-status-panel {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  min-height: 360px;
+  padding: 32px;
+  background: var(--color-bg-primary);
+  border-radius: 12px;
+}
+
+.playback-status-surface {
+  width: min(520px, 100%);
+  padding: 32px;
+  border-radius: 12px;
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border-secondary);
+}
+
+.playback-status-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.playback-status-badge {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  color: var(--color-info);
+  background: var(--color-info-surface);
+}
+
+.playback-status-badge.is-failed {
+  color: var(--color-danger);
+  background: var(--color-danger-surface);
+}
+
+.playback-status-kicker {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: var(--color-text-muted);
+}
+
+.playback-status-title {
+  font-size: 20px;
+  font-weight: 600;
+  margin: 0 0 12px;
+  color: var(--color-text-primary);
+}
+
+.playback-status-detail {
+  font-size: 13px;
+  line-height: 1.7;
+  margin: 0 0 24px;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.playback-status-recording {
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border-muted);
+  font-size: 12px;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+/* =========================================
+   VIDEO TILES
+========================================= */
+
+.playback-video-tile {
+  background-color: var(--color-bg-primary);
+}
+
+.playback-video {
+  object-fit: contain;
+}
+
+.playback-video-error {
+  background-color: var(--color-surface-overlay);
+  color: var(--color-danger-text);
+}
+
+.text.sm.playback-video-error-title {
+  font-weight: 600;
+}
+
+.playback-frame-overlay {
+  background-color: var(--color-surface-overlay);
+  border-radius: 4px;
+  user-select: none;
+  pointer-events: none;
+}
+
+.playback-filename-overlay {
+  box-sizing: border-box;
+  max-width: calc(100% - 12px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background-color: var(--color-surface-overlay);
+  color: var(--color-text-secondary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  user-select: none;
+}
+
+/* =========================================
+   RECORDING BROWSER
+========================================= */
+
+.button.icon-button.recording-filter-button,
+.button.icon-button.recording-filter-button:hover {
+  background-color: transparent;
+}
+
+.button.icon-button.recording-filter-button.is-active,
+.button.icon-button.recording-filter-button.is-active:hover {
+  background-color: var(--color-info);
+}
+
+.sort-select.recording-sort-select {
+  width: 63px;
+  min-width: 63px;
+  max-width: 63px;
+}
+
+.button.quaternary.recording-row-active,
+.button.quaternary.recording-row-active:hover {
+  background-color: var(--color-bg-primary);
+}
+
+.text.md.recording-name {
+  font-weight: 600;
+}
+
+.text.md.recording-name.is-active {
+  color: var(--color-info-text);
+}
+
+.load-container {
+  min-width: 36px;
+}
+
+.button.icon-button.recording-expand-button,
+.button.icon-button.recording-expand-button:active {
+  align-self: center;
+  transform: rotate(0deg);
+  transition: transform 0.2s ease;
+}
+
+.button.icon-button.recording-expand-button.is-expanded,
+.button.icon-button.recording-expand-button.is-expanded:active {
+  transform: rotate(180deg);
 }

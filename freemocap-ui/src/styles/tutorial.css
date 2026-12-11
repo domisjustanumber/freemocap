@@ -1,16 +1,17 @@
 /* =========================================
    TUTORIAL / GUIDED TOUR
-   Layering: app < spotlight dim (300) < pointer bubble (320) < fallback & overlay (340).
+   Layering: app < spotlight dim (--z-drawer, 300) < pointer bubble (320) < fallback (340).
+   The branch/info overlay is a shared Modal, above all of these.
    FloatingOnboarding hard-codes z-index:99 inline on its portal, so these
    overrides use !important on the classes it forwards to that portal.
 ========================================= */
 
 .prompt-tooltip-reference-container.tour-spotlight-layer {
-  z-index: 300 !important;
+  z-index: var(--z-drawer) !important;
 }
 
 .prompt-tooltip-reference-container.tour-bubble-layer {
-  z-index: 320 !important;
+  z-index: calc(var(--z-drawer) + 20) !important;
 }
 
 /* The tour bubble carries its own nav row, so give it a little more room than
@@ -31,8 +32,8 @@
   height: 100%;
   border-radius: 8px;
   box-shadow:
-    0 0 0 3px var(--color-info, #4aa3ff),
-    0 0 0 9999px rgba(0, 0, 0, 0.55);
+    0 0 0 3px var(--color-info),
+    0 0 0 9999px var(--color-surface-overlay);
   transition: box-shadow 0.15s linear;
 }
 
@@ -71,7 +72,7 @@
   top: 96px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 340;
+  z-index: calc(var(--z-drawer) + 40);
   width: 340px;
   max-width: 90vw;
 }
@@ -80,13 +81,9 @@
   line-height: 1.3;
 }
 
-/* =========================================
-   OVERLAY — centered modal for branch/info steps
-   Sits above the spotlight/bubble layers so an intro/finish screen is unobstructed.
-========================================= */
-
-.tour-overlay {
-  z-index: 340;
+/* Step text keeps the line breaks of its translation. */
+.tour-text {
+  white-space: pre-line;
 }
 
 /* =========================================
@@ -94,8 +91,8 @@
 ========================================= */
 
 @keyframes tour-nudge-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(74, 163, 255, 0.5); }
-  50%      { box-shadow: 0 0 0 6px rgba(74, 163, 255, 0); }
+  0%, 100% { box-shadow: 0 0 0 0 var(--color-info); }
+  50%      { box-shadow: 0 0 0 6px transparent; }
 }
 
 .tour-nudge-pulse {

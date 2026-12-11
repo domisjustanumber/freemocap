@@ -65,7 +65,7 @@
 }
 
 .camera-cell.recording {
-  border: 2px solid var(--color-danger);
+  border: 2px solid var(--color-status-record);
 }
 
 /* Recording pulse: a glow ring on ::after that animates ONLY opacity, which the
@@ -77,7 +77,7 @@
   position: absolute;
   inset: 0;
   border-radius: 4px;
-  box-shadow: inset 0 0 8px 2px var(--red-500-alpha-40);
+  box-shadow: inset 0 0 8px 2px color-mix(in srgb, var(--color-status-record) 40%, transparent);
   pointer-events: none;
   animation: recording-pulse-opacity 3s infinite ease-in-out;
 }
@@ -92,9 +92,9 @@
    go to the GPU, but this runs on the camera grid container, not per-tile,
    so repaint cost is bounded). */
 @keyframes recordingBorderPulse {
-  0% { border-color: var(--color-danger); box-shadow: 0 0 4px var(--red-500-alpha-40); }
-  50% { border-color: var(--color-danger-muted); box-shadow: 0 0 8px var(--red-500-alpha-15); }
-  100% { border-color: var(--color-danger); box-shadow: 0 0 4px var(--red-500-alpha-40); }
+  0% { border-color: var(--color-status-record); box-shadow: 0 0 4px color-mix(in srgb, var(--color-status-record) 40%, transparent); }
+  50% { border-color: var(--color-record-fill-dim); box-shadow: 0 0 8px color-mix(in srgb, var(--color-status-record) 15%, transparent); }
+  100% { border-color: var(--color-status-record); box-shadow: 0 0 4px color-mix(in srgb, var(--color-status-record) 40%, transparent); }
 }
 
 /* ============================================================
@@ -108,7 +108,7 @@
 }
 
 .camera-grid-container .react-grid-item > .react-resizable-handle {
-  z-index: 10;
+  z-index: var(--z-float);
   opacity: 0.4;
   transition: opacity 0.2s ease;
 }
@@ -164,7 +164,7 @@
   width: 16px;
   height: 16px;
   cursor: nwse-resize;
-  z-index: 2;
+  z-index: var(--z-float);
 }
 
 .resize-handle::after {
@@ -191,14 +191,14 @@
   position: absolute;
   top: 8px;
   right: 8px;
-  z-index: 100;
+  z-index: var(--z-sticky);
 }
 
 .settings-overlay-panel {
   position: absolute;
   top: 30px;
   right: 8px;
-  z-index: 99;
+  z-index: var(--z-float);
   min-width: 220px;
 }
 
@@ -212,7 +212,7 @@
   width: 100%;
   height: 4px;
   background: var(--color-border-secondary);
-  border-radius: 2px;
+  border-radius: 4px;
   outline: none;
   cursor: pointer;
 }
@@ -329,7 +329,7 @@
 .camera-config-chip {
   padding: 0 4px;
   border: 1px solid var(--color-border-secondary);
-  border-radius: 2px;
+  border-radius: 4px;
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -613,13 +613,13 @@
 
   background: linear-gradient(
     to bottom,
-    var(--overlay-65) 0%,
+    var(--color-surface-overlay) 0%,
     transparent 100%
   );
 
   opacity: 0;
   transition: opacity 0.15s ease;
-  z-index: 10;
+  z-index: var(--z-float);
 }
 
 .camera-cell:hover .camera-cell-overlay {
@@ -627,12 +627,12 @@
 }
 
 .camera-cell-toggle {
-  background-color: var(--overlay-50);
+  background-color: var(--color-surface-overlay);
   border: 1px solid var(--color-border-muted);
 }
 
 .camera-cell-toggle:hover {
-  background-color: var(--overlay-75);
+  background-color: var(--color-bg-primary);
 }
 
 /* ============================================================
@@ -684,4 +684,90 @@
   white-space: nowrap;
   direction: rtl;
   text-align: left;
+}
+
+/* ============================================================
+   Camera view (CameraView.tsx): the tile and its statistics box
+   ============================================================ */
+
+.camera-view {
+  background-color: var(--color-surface-ground);
+}
+
+.camera-view-stats {
+  background-color: var(--color-surface-overlay);
+  color: var(--color-text-primary);
+  padding: 4px 8px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.camera-view-stats-line {
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.camera-view-rates {
+  margin-top: 2px;
+  gap: 6px;
+}
+
+.camera-view-stats-dim {
+  color: var(--color-text-muted);
+}
+
+.camera-view-stats-frontend {
+  color: var(--chart-frontend);
+}
+
+.camera-view-stats-backend {
+  color: var(--chart-backend);
+}
+
+.camera-view-stats-num {
+  display: inline-block;
+  min-width: 5ch;
+  text-align: right;
+}
+
+/* Camera grid tile (CameraViewsGrid.tsx): the border pulses while a recording runs. */
+.camera-grid-host {
+  min-height: 300px;
+}
+
+.camera-grid-tile {
+  border: 2px solid transparent;
+  transition: border 0.3s ease, box-shadow 0.3s ease;
+}
+
+.camera-grid-tile.recording {
+  border-color: var(--color-status-record);
+  animation: recordingBorderPulse 3s infinite ease-in-out;
+}
+
+/* Floating camera window (ResizableCameraView.tsx). */
+.camera-float {
+  border: 1px solid var(--color-border-hairline-strong);
+  box-shadow: var(--shadow-raised-low);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.camera-float.active {
+  border-color: var(--color-info);
+  box-shadow: var(--shadow-elevated-sharp);
+  transition: none;
+}
+
+.camera-float-body {
+  cursor: grab;
+}
+
+.camera-float-body.dragging {
+  cursor: grabbing;
+}
+
+.camera-float-resize {
+  width: 16px;
+  height: 16px;
+  cursor: nwse-resize;
 }

@@ -87,7 +87,7 @@ export const GridSettingsOverlay: React.FC<GridSettingsOverlayProps> = ({
                 top: "100%",
                 right: 0,
                 marginTop: 8,
-                zIndex: 999,
+                zIndex: "var(--z-dropdown)",
                 minWidth: 260,
               }}
             >

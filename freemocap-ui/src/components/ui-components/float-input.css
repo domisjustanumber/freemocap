@@ -7,14 +7,14 @@
     font-variant-numeric: tabular-nums;
     color: var(--color-text-primary);
     background: transparent;
-    border: 1px solid color-mix(in srgb, var(--color-text-muted, #aaa) 18%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-text-muted) 18%, transparent);
     touch-action: none;
 }
 .float-input[readonly] { cursor: ew-resize; user-select: none; }
 .float-input:not([readonly]) { cursor: text; }
 .float-input:hover {
     background: var(--color-bg-elevated);
-    border-color: color-mix(in srgb, var(--color-text-muted, #aaa) 45%, transparent);
+    border-color: color-mix(in srgb, var(--color-text-muted) 45%, transparent);
 }
 .float-input:focus {
     background: var(--color-bg-elevated);

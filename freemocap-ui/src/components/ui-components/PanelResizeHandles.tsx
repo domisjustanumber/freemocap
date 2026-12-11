@@ -67,7 +67,7 @@ export function PanelResizeHandles({panelRef}: {panelRef: RefObject<HTMLDivEleme
         tabIndex={0}
         aria-label={`Resize panel from ${handle.label} edge`}
         title="Drag to resize; use arrow keys when focused"
-        style={{position: 'absolute', zIndex: 2, touchAction: 'none', ...handle.style}}
+        style={{position: 'absolute', zIndex: 'var(--z-float)', touchAction: 'none', ...handle.style}}
         onPointerDown={start}
         onPointerMove={event => move(event, handle)}
         onPointerUp={event => {

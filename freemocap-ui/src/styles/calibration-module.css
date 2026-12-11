@@ -6,7 +6,7 @@
   max-width: min(360px, 80vw);
   background: var(--color-surface-raised);
   border-color: var(--color-border-control);
-  z-index: 111;
+  z-index: var(--z-dropdown);
 }
 
 .calibration-progress-columns {
@@ -24,7 +24,7 @@
   background-color: var(--color-bg-primary);
   transition: background-color 0.2s ease;
   flex: 0 0 auto;
-  border-radius: 2px;
+  border-radius: 4px;
 }
 
 .calibration-progress-columns > div.is-active {

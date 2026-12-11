@@ -106,7 +106,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({ open, onClose }) => 
     return (
         <div
             className="splash-overlay inset-0 reveal fadeIn"
-            style={{ position: "fixed", zIndex: 100 }}
+            style={{ position: "fixed", zIndex: "var(--z-overlay)" }}
             onClick={onClose}
         >
             <div

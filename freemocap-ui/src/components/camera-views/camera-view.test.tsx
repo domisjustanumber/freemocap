@@ -23,6 +23,6 @@ test('the camera line of the live view names the camera "Cam <index>"; the stati
     const html = renderToStaticMarkup(<ServerContext.Provider value={server}><CameraView cameraIndex={2} cameraId="cam-a"/></ServerContext.Provider>);
     assert.ok(html.includes('>Cam 2 - cam-a</span>'), html);
     assert.ok(!html.includes('Camera 2') && !html.includes('#2'));
-    assert.match(html, /<div hidden="" style="font-size:10px;white-space:nowrap"><\/div><div hidden="" style="font-size:10px;white-space:nowrap"><\/div><div class="camera-stats flex" style="font-size:10px/,
+    assert.match(html, /<div hidden="" class="camera-view-stats-line"><\/div><div hidden="" class="camera-view-stats-line"><\/div><div class="camera-stats camera-view-stats-line /,
         'the charuco line, then the statistics line, have the size of the camera line, above it, in the box of the view (ADR-6GRW)');
 });

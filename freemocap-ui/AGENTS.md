@@ -75,7 +75,7 @@ the same commit in SkellyCam.
 - Tooltips: use `Tooltip`. It uses TooltipSurface and the top layer. Do not copy tooltip markup.
 - Dialogs: use the modal shell (`Modal` and `ModalWindowControls`, see `MODAL-CONTRACT.md`) and
   the z-index tokens. Do not make an overlay in a screen.
-- Errors on a surface: use `Callout` with the danger tone.
+- Errors on a surface: use `Callout` with the `error` tone.
 - Tables: `.data-table`. Chips and badges: `.chip`.
 - Settings screens use the settings layout. Toolbars, side panels and camera tiles use Pooya's kit.
 - Charts: the series colours are `--chart-camera-1` to `--chart-camera-10`.

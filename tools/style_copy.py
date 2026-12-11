@@ -40,6 +40,7 @@ from pathlib import Path, PurePosixPath
 # (source path or folder in this repository, the same in skellycam). A folder ends with "/".
 SHARED: tuple[tuple[str, str], ...] = (
     ("freemocap-ui/src/styles/color.css", "skellycam-ui/src/styles/color.css"),
+    ("freemocap-ui/src/styles/utilities.css", "skellycam-ui/src/styles/utilities.css"),
     ("freemocap-ui/src/styles/animation.css", "skellycam-ui/src/styles/animation.css"),
     ("freemocap-ui/src/styles/reset.css", "skellycam-ui/src/styles/reset.css"),
     ("freemocap-ui/src/styles/components.css", "skellycam-ui/src/styles/components.css"),

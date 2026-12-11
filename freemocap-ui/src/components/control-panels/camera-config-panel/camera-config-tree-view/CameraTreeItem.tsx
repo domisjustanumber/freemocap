@@ -13,7 +13,6 @@ import { Camera, cameraLabel } from "@/store/slices/cameras/cameras-types";
 import { isRealtimeIncluded, selectConnectedCameras } from "@/store/slices/cameras/cameras-selectors";
 import { selectIsAnyRecording } from "@/store/slices/recording/recording-slice";
 import Checkbox from "@/components/ui-components/Checkbox";
-import "../../control-panels.css";
 
 interface CameraTreeItemProps {
   camera: Camera;

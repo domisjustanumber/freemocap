@@ -39,7 +39,6 @@
   } from "react";
 
   import { createPortal } from "react-dom";
-  import "@/components/control-panels/control-panels.css";
 
   interface FloatingOnboardingProps {
     // CSS selector of target element

@@ -1,5 +1,4 @@
 import React from "react";
-import "@/components/control-panels/control-panels.css";
 
 /**
  * Yiddish language flag icon.

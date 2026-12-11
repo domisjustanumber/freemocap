@@ -2,7 +2,6 @@ import {useId} from 'react';
 import {useRealtimeStartup} from '@/hooks/useRealtimeStartup';
 import {useAppSelector} from '@/store/hooks';
 import {realtimeIndication} from '@/services/server/realtime-progress';
-import '../control-panels.css';
 
 // busy: a request of this client is open and the server reports no start yet
 // stopped: a camera change stopped it, which is not a failure (ADR-C1H1)

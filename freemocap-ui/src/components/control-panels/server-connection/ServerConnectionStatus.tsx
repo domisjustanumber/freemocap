@@ -9,7 +9,6 @@ import NameDropdownSelector from '@/components/ui-components/NameDropdownSelecto
 import IconButton from '@/components/ui-components/IconButton';
 import ButtonSm from '@/components/ui-components/ButtonSm';
 import Callout from '@/components/ui-components/Callout';
-import '../control-panels.css';
 import { STATES } from '@/components/ui-components/states';
 import { useAppSelector } from '@/store';
 import { selectServerPid } from '@/store/slices/connection/connection-selectors';

@@ -15,4 +15,5 @@
 @import './toggle.css';
 @import './button-sm.css';
 @import './pipelineProgress.css';
+@import '../components/control-panels/control-panels.css';
 @import './utilities.css';

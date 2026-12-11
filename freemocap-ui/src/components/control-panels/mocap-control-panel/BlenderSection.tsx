@@ -6,7 +6,6 @@ import ToggleComponent from '@/components/ui-components/ToggleComponent';
 import IconButton from '@/components/ui-components/IconButton';
 import ButtonSm from '@/components/ui-components/ButtonSm';
 import {DangerCallout} from '@/components/ui-components/Callout';
-import '../control-panels.css';
 import type {DetectorType} from '@/store/slices/mocap/mocap-slice';
 
 interface BlenderSectionProps {

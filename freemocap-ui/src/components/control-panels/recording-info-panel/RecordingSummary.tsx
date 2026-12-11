@@ -1,5 +1,4 @@
 import React, {useEffect, useState} from "react";
-import "../control-panels.css";
 
 function formatDuration(startedAt: string): string {
     const seconds = Math.floor((Date.now() - new Date(startedAt).getTime()) / 1000);

@@ -52,6 +52,8 @@ async function mountPipeline(page: Page) {
         if (file.path.endsWith('.css')) await page.addStyleTag({content: file.text});
         else await page.addScriptTag({content: file.text, type: 'module'});
     }
+    // The shared classes of the app (pre-wrap-anywhere and the like) come from the global sheet, not the bundle.
+    await page.addStyleTag({path: resolve('src/styles/components.css')});
 }
 
 test('Apply sends selected settings without replaying generated tracker recipes', async ({page}) => {

@@ -14,7 +14,6 @@ import { OperationErrorBanner } from "@/components/common/OperationErrorBanner";
 import { MainNavTabs } from "@/components/ui-components/MainNavTabs";
 import { CertificationButton } from "@/components/certification/CertificationDialog";
 import { useAppSelector } from "@/store";
-import "@/components/control-panels/control-panels.css";
 
 // The camera views are the primary content: the sidebar and the console may grow
 // to at most these shares of the window, so they can never squeeze the views away.

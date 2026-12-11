@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import "../control-panels.css";
 
 interface PipelineStageTreeItemProps {
     itemId: string;

@@ -8,7 +8,6 @@ import {withResolution} from "@/store/slices/cameras/capture-modes";
 import {useAppDispatch, useAppSelector} from "@/store";
 import {configCopiedToAll, selectCameras} from "@/store/slices/cameras";
 import IconButton from "@/components/ui-components/IconButton";
-import "../control-panels.css";
 
 interface CameraConfigPanelProps {
     config: CameraConfig;

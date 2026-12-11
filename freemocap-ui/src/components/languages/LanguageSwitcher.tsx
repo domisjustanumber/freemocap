@@ -9,7 +9,6 @@ import type { SupportedLocale } from "@/i18n";
 import * as Flags from "country-flag-icons/react/3x2";
 import { CherokeeFlag } from "@/components/languages/custom-flag-icons/CherokeeFlag";
 import { YiddishFlag } from "@/components/languages/custom-flag-icons/YiddishFlag";
-import "@/components/control-panels/control-panels.css";
 
 const FlagIcon: React.FC<{ countryCode: string }> = ({ countryCode }) => {
     if (countryCode === "CHEROKEE") return <CherokeeFlag />;

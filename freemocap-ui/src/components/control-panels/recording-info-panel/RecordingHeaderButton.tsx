@@ -1,6 +1,5 @@
 import React from "react";
 import IconButton from "@/components/ui-components/IconButton";
-import "../control-panels.css";
 
 interface RecordingHeaderButtonProps {
     isRecording: boolean;

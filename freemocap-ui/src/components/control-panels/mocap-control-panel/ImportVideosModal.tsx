@@ -18,7 +18,6 @@ import SubactionHeader from '@/components/ui-components/SubactionHeader';
 import Checkbox from '@/components/ui-components/Checkbox';
 import {DangerCallout} from '@/components/ui-components/Callout';
 import Modal from '@/components/ui-components/Modal';
-import '../control-panels.css';
 
 interface ImportVideosModalProps {
     open: boolean;

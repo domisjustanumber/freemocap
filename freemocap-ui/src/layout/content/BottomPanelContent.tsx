@@ -3,7 +3,6 @@ import {useLocation} from "react-router-dom";
 import {LogTerminal} from "@/components/log-terminal";
 import {Panel, PanelGroup, PanelResizeHandle} from "react-resizable-panels";
 import FramerateViewerPanel from "@/components/framerate-viewer/FrameRateViewer";
-import "@/components/control-panels/control-panels.css";
 
 export default function BottomPanelContent({isCollapsed, onExpand}: { isCollapsed: boolean; onExpand: () => void }) {
     const location = useLocation();

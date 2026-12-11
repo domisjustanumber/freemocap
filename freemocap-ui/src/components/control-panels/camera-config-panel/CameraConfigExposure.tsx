@@ -2,7 +2,6 @@ import React from 'react';
 import {ExposureMode} from "@/store/slices/cameras/cameras-types";
 import {useTranslation} from 'react-i18next';
 import SegmentedControl from '@/components/ui-components/SegmentedControl';
-import '../control-panels.css';
 
 interface CameraConfigExposureProps {
     exposureMode: ExposureMode;

@@ -5,7 +5,6 @@ import {
     selectPipelineError,
     selectPipelineId,
 } from "@/store/slices/realtime";
-import "../control-panels.css";
 
 /**
  * Display-only status badge.

@@ -14,7 +14,6 @@ import {RTMW_CONFIDENCE_THRESHOLD} from '@/types/rtmw-confidence';
 import {pipelineConfigUpdated, resetSkeletonFitter} from "@/store/slices/realtime";
 import ValueSelector from "@/components/ui-components/ValueSelector";
 import ButtonSm from "@/components/ui-components/ButtonSm";
-import "../control-panels.css";
 import {selectLoadedCalibration} from "@/store/slices/calibration/calibration-slice";
 
 export type PipelineContext = "realtime" | "posthoc";

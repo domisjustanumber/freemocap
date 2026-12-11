@@ -1,5 +1,4 @@
 import React from "react";
-import "@/components/control-panels/control-panels.css";
 
 /**
  * Simplified Cherokee Nation flag icon.

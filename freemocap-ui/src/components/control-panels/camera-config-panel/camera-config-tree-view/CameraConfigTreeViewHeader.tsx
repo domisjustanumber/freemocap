@@ -10,7 +10,6 @@ import {autoApplyToggled, savedSettingsCleared} from "@/store/slices/cameras/cam
 import {selectAutoApply, selectFilterVirtualCameras} from "@/store/slices/cameras/cameras-selectors";
 import {useTranslation} from 'react-i18next';
 import IconButton from "@/components/ui-components/IconButton";
-import "../../control-panels.css";
 
 interface CameraConfigTreeViewHeaderProps {
     cameraCount: number;

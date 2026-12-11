@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import IconButton from "@/components/ui-components/IconButton";
+import ButtonSm from "@/components/ui-components/ButtonSm";
 import ToggleComponent from "@/components/ui-components/ToggleComponent";
 import { Row } from "@/components/ui-components/Row";
 import SegmentedControl from "@/components/ui-components/SegmentedControl";
@@ -187,20 +188,15 @@ export const CameraViewWithOverlay: React.FC<CameraViewWithOverlayProps> = ({
                   isToggled={isAutoApply}
                   onToggle={() => dispatch(autoApplyToggled())}
                 />
-                <button
-                  className={`button sm br-1 secondary flex-1${isAutoApply ? " disabled" : ""}`}
-
+                <ButtonSm
+                  buttonType="secondary"
+                  className={`flex-1${isAutoApply ? " disabled" : ""}`}
+                  textColor="text-white"
                   onClick={handleApply}
                   disabled={isApplying || isAutoApply}
                   title="Apply changes to camera"
-                >
-                  <p
-                    className="text md text-white"
-
-                  >
-                    {isApplying ? "Applying..." : "Apply"}
-                  </p>
-                </button>
+                  text={isApplying ? "Applying..." : "Apply"}
+                />
               </div>
             </div>
           </div>

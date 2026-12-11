@@ -28,6 +28,8 @@ export const TakeTile: React.FC<TakeTileProps> = ({player, camera, cameraState, 
     const tileRef = useRef<Tile | null>(null);
     const reader = useRef<TrackedPointsReader | null>(null);
     const {zoomWrapperStyle, cursor, containerHandlers} = useZoomTransform(containerRef);
+    // the zoom state sets the cursor at run time
+    const cursorStyle: React.CSSProperties = {cursor};
 
     useEffect(() => {
         const tile = new Tile(canvasRef.current!);
@@ -50,7 +52,7 @@ export const TakeTile: React.FC<TakeTileProps> = ({player, camera, cameraState, 
     }, [trackedPoints, cameraState]);
 
     return (
-        <div ref={containerRef} className="w-full h-full overflow-hidden pos-rel" style={{backgroundColor: 'var(--color-bg-primary)', cursor}} {...containerHandlers}>
+        <div ref={containerRef} className="playback-video-tile w-full h-full overflow-hidden pos-rel" style={cursorStyle} {...containerHandlers}>
             <div style={zoomWrapperStyle}>
                 <canvas ref={canvasRef} data-camera-label={cameraState.label} className="w-full h-full block"/>
             </div>

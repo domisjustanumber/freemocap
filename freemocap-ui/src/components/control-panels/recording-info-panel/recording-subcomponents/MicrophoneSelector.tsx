@@ -108,7 +108,6 @@ export const MicrophoneSelector: React.FC<MicrophoneSelectorProps> = ({
       {error && (
         <p
           className="error-message text-center text sm text-error text-nowrap overflow-hidden"
-          style={{ textOverflow: "ellipsis" }}
           title={error}
         >
           {error}

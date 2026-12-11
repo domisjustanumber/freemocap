@@ -14,14 +14,13 @@ import {getPipelineStageRowTooltip} from '@/components/pipeline-metrics/pipeline
 import {CATEGORY_COLORS} from '@/components/pipeline-metrics/pipelineTaskTopology';
 import IconButton from '@/components/ui-components/IconButton';
 import {useTimelineChartZoom} from '@/hooks/useTimelineChartZoom';
+import '@/components/pipeline-metrics/pipeline-metrics.css';
 
+// pipeline-metrics.css uses the same row height, label width and chart padding (the .pipeline-timeline-* rules).
 const ROW_HEIGHT = 22;
 const LABEL_WIDTH = 300;
-const RULER_HEIGHT = 28;
 const CHART_PADDING_RIGHT = 8;
 const INDENT_PX = 14;
-
-const tint = (color: string, percent: number) => `color-mix(in srgb, ${color} ${percent}%, transparent)`;
 
 type Props = {
     model: PipelineTimelineViewModel;
@@ -41,7 +40,7 @@ function TimelineLinks({model}: {model: PipelineTimelineViewModel}): React.React
         return `M ${x1} ${fromY} C ${midX} ${fromY}, ${midX} ${toY}, ${x2} ${toY}`;
     });
     return (
-        <svg style={{position: 'absolute', left: 0, top: 0, width: '100%', height, pointerEvents: 'none', overflow: 'visible'}}>
+        <svg className="pipeline-timeline-links" height={height}>
             {paths.map((d, i) => <path key={i} d={d} fill="none" stroke="currentColor" strokeOpacity={0.25} strokeWidth={1}/>)}
         </svg>
     );
@@ -81,36 +80,25 @@ const TimelineRow = memo(function TimelineRow({row, visibleWindow, selected, onS
         return () => observer.disconnect();
     }, [visible, widthPct, visibleWindow.visibleDurationMs, durationLabel]);
 
-    const frameBg = row.frameNumber == null ? 'transparent' : row.frameNumber % 2 === 1 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.10)';
-    const rowBg = selected ? tint('var(--green-500)', 12) : frameBg;
+    const frameClass = row.frameNumber == null ? '' : row.frameNumber % 2 === 1 ? ' frame-odd' : ' frame-even';
+    // The task category's colour, for the bar and its parent span.
+    const barColor = {'--bar-color': color} as React.CSSProperties;
     return (
-        <div onClick={onSelect} style={{
-            display: 'flex', alignItems: 'center', height: ROW_HEIGHT, cursor: 'pointer', minWidth: 0, backgroundColor: rowBg,
-            // Hatching marks a frame the server lists as incomplete.
-            backgroundImage: isIncomplete
-                ? 'repeating-linear-gradient(-45deg, transparent, transparent 4px, rgba(255, 200, 50, 0.08) 4px, rgba(255, 200, 50, 0.08) 8px)'
-                : undefined,
-        }}>
-            <div style={{width: LABEL_WIDTH, minWidth: LABEL_WIDTH, flexShrink: 0, overflow: 'hidden', display: 'flex',
-                alignItems: 'center', gap: 4, paddingLeft: 8 + row.indentLevel * INDENT_PX, paddingRight: 8}}>
-                <span title={tooltipText} style={{flex: 1, minWidth: 0, fontSize: '0.7rem', color: 'var(--gray-400)', cursor: 'help',
-                    overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}}>
+        <div onClick={onSelect}
+            className={`pipeline-timeline-row${selected ? ' is-selected' : frameClass}${isIncomplete ? ' is-incomplete' : ''}`}>
+            <div className="pipeline-timeline-label-col" style={{paddingLeft: 8 + row.indentLevel * INDENT_PX}}>
+                <span title={tooltipText} className="pipeline-timeline-label">
                     {row.label}
                 </span>
-                {row.engine && <span title={`skellytracker ${row.engine} span`} style={{fontSize: '0.6rem', color: 'var(--blue-300)',
-                    border: '1px solid var(--blue-700)', borderRadius: 3, padding: '0 3px'}}>{row.engine}</span>}
+                {row.engine && <span title={`skellytracker ${row.engine} span`} className="chip info">{row.engine}</span>}
             </div>
-            <div style={{flex: 1, position: 'relative', height: '100%', paddingRight: CHART_PADDING_RIGHT, minWidth: 0, overflow: 'hidden'}}>
-                {parentSpan?.visible && <div style={{position: 'absolute', top: 2, bottom: 2, left: `${parentSpan.leftPct}%`,
-                    width: `${parentSpan.widthPct}%`, borderLeft: `1px solid ${tint(color, 35)}`,
-                    borderRight: `1px solid ${tint(color, 35)}`, backgroundColor: tint(color, 8), pointerEvents: 'none'}}/>}
+            <div className="pipeline-timeline-chart-col">
+                {parentSpan?.visible && <div className="pipeline-timeline-parent-span"
+                    style={{...barColor, left: `${parentSpan.leftPct}%`, width: `${parentSpan.widthPct}%`}}/>}
                 {visible && (
-                    <div ref={barRef} title={tooltipText} style={{position: 'absolute', top: 4, bottom: 4, left: `${leftPct}%`,
-                        width: `${widthPct}%`, minWidth: 2, borderRadius: 4, backgroundColor: color, display: 'flex',
-                        alignItems: 'center', justifyContent: 'center', overflow: 'hidden'}}>
-                        <span ref={labelRef} style={{fontSize: '0.6rem', fontWeight: 600, lineHeight: 1, color: 'var(--gray-100)',
-                            textShadow: '0 0 2px rgba(0,0,0,0.75)', pointerEvents: 'none', padding: '0 1px', whiteSpace: 'nowrap',
-                            visibility: labelFits ? 'visible' : 'hidden'}}>
+                    <div ref={barRef} title={tooltipText} className="pipeline-timeline-bar"
+                        style={{...barColor, left: `${leftPct}%`, width: `${widthPct}%`}}>
+                        <span ref={labelRef} className={`pipeline-timeline-bar-label${labelFits ? '' : ' is-hidden'}`}>
                             {durationLabel}
                         </span>
                     </div>
@@ -131,27 +119,27 @@ export function PipelineNetworkTimeline({model, selectedTaskId, onSelectTask}: P
     const selectedRow = model.rows.find(row => row.taskId === selectedTaskId) ?? null;
 
     return (
-        <div style={{display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0}}>
-            <div style={{display: 'flex', height: RULER_HEIGHT, borderBottom: '1px solid var(--gray-700)', flexShrink: 0}}>
-                <div style={{width: LABEL_WIDTH, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 2, paddingRight: 4}}>
+        <div className="pipeline-timeline">
+            <div className="pipeline-timeline-ruler">
+                <div className="pipeline-timeline-ruler-controls">
                     <IconButton icon="minus-icon" title={t('zoomOut')} onClick={zoomOut}/>
                     <IconButton icon="plus-icon" title={t('zoomIn')} onClick={zoomIn}/>
                     {isZoomed && <IconButton icon="back-icon" title={t('resetZoom')} onClick={resetZoom}/>}
                 </div>
-                <div style={{flex: 1, position: 'relative', marginRight: CHART_PADDING_RIGHT}}>
+                <div className="pipeline-timeline-ruler-ticks">
                     {rulerTicks.map(tick => (
-                        <span key={tick} style={{position: 'absolute', left: `${(tick / visibleWindow.visibleDurationMs) * 100}%`,
-                            transform: 'translateX(-50%)', fontSize: '0.65rem', color: 'var(--gray-500)', top: 6}}>
+                        <span key={tick} className="pipeline-timeline-tick"
+                            style={{left: `${(tick / visibleWindow.visibleDurationMs) * 100}%`}}>
                             {formatRulerTick(tick + (visibleWindow.visibleStartMs - model.windowStartMs))}
                         </span>
                     ))}
                 </div>
             </div>
             <div ref={containerRef as React.Ref<HTMLDivElement>}
-                style={{flex: 1, overflow: 'auto', position: 'relative', cursor: chartCursor}} {...chartHandlers}>
+                className="pipeline-timeline-rows" style={{cursor: chartCursor}} {...chartHandlers}>
                 <TimelineLinks model={model}/>
                 {model.rows.length === 0
-                    ? <p className="text sm p-2" style={{color: 'var(--gray-400)'}}>No task events in the newest frames yet.</p>
+                    ? <p className="text sm p-2 text-gray">No task events in the newest frames yet.</p>
                     : model.rows.map(row => (
                         <TimelineRow key={row.taskId} row={row} visibleWindow={visibleWindow} selected={row.taskId === selectedTaskId}
                             onSelect={() => onSelectTask(row.taskId === selectedTaskId ? null : row.taskId)}
@@ -159,10 +147,10 @@ export function PipelineNetworkTimeline({model, selectedTaskId, onSelectTask}: P
                     ))}
             </div>
             {selectedRow && (
-                <div className="text sm" style={{padding: 8, borderTop: '1px solid var(--gray-700)', flexShrink: 0, color: 'var(--gray-400)'}}>
-                    <span style={{fontWeight: 600}}>{selectedRow.label}</span> · {selectedRow.durationMs.toFixed(2)} ms
+                <div className="pipeline-timeline-detail text sm text-gray">
+                    <span className="pipeline-timeline-detail-label">{selectedRow.label}</span> · {selectedRow.durationMs.toFixed(2)} ms
                     {selectedRow.engine ? ` · skellytracker ${selectedRow.engine}` : ''}
-                    <div style={{marginTop: 2}}>{getPipelineStageRowTooltip(selectedRow.sourceKey, t).long}</div>
+                    <div className="pipeline-timeline-detail-text">{getPipelineStageRowTooltip(selectedRow.sourceKey, t).long}</div>
                 </div>
             )}
         </div>

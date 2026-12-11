@@ -1,6 +1,5 @@
 import React, {memo, useEffect, useMemo, useRef} from 'react';
 import {useServer} from '@/services/server/ServerContextProvider';
-import {backendColor, frontendColor} from '@/components/framerate-viewer/FrameRateViewer';
 import {useZoomTransform} from '@/hooks/useZoomTransform';
 import {Tile} from '@/player/index.ts';
 import {cameraLabel} from '@/store/slices/cameras/cameras-types';
@@ -88,11 +87,8 @@ export const CameraView: React.FC<CameraViewProps> = memo(({cameraIndex, cameraI
     return (
         <div
             ref={containerRef}
-            className="w-full h-full flex flex-col items-center justify-center pos-rel overflow-hidden"
-            style={{
-                backgroundColor: '#000',
-                cursor,
-            }}
+            className="camera-view w-full h-full flex flex-col items-center justify-center pos-rel overflow-hidden"
+            style={{cursor}}
             {...containerHandlers}
         >
             <div style={zoomWrapperStyle}>
@@ -101,28 +97,18 @@ export const CameraView: React.FC<CameraViewProps> = memo(({cameraIndex, cameraI
                     style={canvasStyle}
                 />
             </div>
-            <div
-                className="pos-abs bottom-8 left-8 br-1"
-                style={{
-                    backgroundColor: 'rgba(0, 0, 0, 0.75)',
-                    color: '#fff',
-                    padding: '4px 8px',
-                    fontSize: '12px',
-                    fontFamily: 'var(--font-mono)',
-                    lineHeight: 1.4,
-                }}
-            >
-                <div ref={charucoRef} hidden style={{ fontSize: '10px', whiteSpace: 'nowrap' }}/>
-                <div ref={statsRef} hidden style={{ fontSize: '10px', whiteSpace: 'nowrap' }}/>
-                <div className="camera-stats flex" style={{ fontSize: '10px', marginTop: '2px', gap: '6px', whiteSpace: 'nowrap' }}>
-                    <span style={{color:'#aaa'}}>{`${cameraLabel(cameraIndex)} - ${cameraId}`}</span>
-                    <span title="Decoded camera images per second; not the camera capture rate" style={{ color: frontendColor }}>
-                        D:<span ref={displayFpsRef} style={{display: 'inline-block', minWidth: '5ch', textAlign: 'right'}}>--</span>
+            <div className="camera-view-stats pos-abs bottom-8 left-8 br-1 font-mono">
+                <div ref={charucoRef} hidden className="camera-view-stats-line"/>
+                <div ref={statsRef} hidden className="camera-view-stats-line"/>
+                <div className="camera-stats camera-view-stats-line camera-view-rates flex">
+                    <span className="camera-view-stats-dim">{`${cameraLabel(cameraIndex)} - ${cameraId}`}</span>
+                    <span title="Decoded camera images per second; not the camera capture rate" className="camera-view-stats-frontend">
+                        D:<span ref={displayFpsRef} className="camera-view-stats-num">--</span>
                     </span>
-                    <span title="Camera-group frames delivered by the server per second; not the camera capture rate" style={{ color: backendColor }}>
-                        S:<span ref={serverFpsRef} style={{display: 'inline-block', minWidth: '5ch', textAlign: 'right'}}>--</span>
+                    <span title="Camera-group frames delivered by the server per second; not the camera capture rate" className="camera-view-stats-backend">
+                        S:<span ref={serverFpsRef} className="camera-view-stats-num">--</span>
                     </span>
-                    <span style={{ color: '#aaa' }}>fps</span>
+                    <span className="camera-view-stats-dim">fps</span>
                 </div>
             </div>
         </div>

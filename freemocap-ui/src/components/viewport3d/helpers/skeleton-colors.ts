@@ -1,5 +1,7 @@
 import {Color} from "three";
 
+// Scene data: WebGL reads these values, not CSS, so they stay literal colours (not UI tokens).
+
 // Stick / connection colors — bright and vivid for clear body-side distinction.
 export const SKELETON_COLORS = {
     left:       new Color('#4488FF'),

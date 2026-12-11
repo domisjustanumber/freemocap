@@ -10,7 +10,7 @@
   padding: 9px 11px;
   background: var(--color-surface-control);
   border: 1px solid var(--color-border-hairline);
-  border-radius: 7px;
+  border-radius: 8px;
 }
 
 .posthoc-calibration-save-source {

@@ -23,6 +23,7 @@ export abstract class BaseOverlayRenderer {
     protected scaleX: number = 1;
     protected scaleY: number = 1;
 
+    /** The dark outline of overlay text. Scene data: the overlay canvas cannot read CSS tokens. */
     protected readonly TEXT_STROKE = '#111';
 
     /** Use `ctx` for this draw call, with the scale from the overlay space to `width` x `height` image pixels. */
@@ -45,7 +46,7 @@ export abstract class BaseOverlayRenderer {
         strokeWidth: number,
         fontWeight: string = 'normal'
     ): void {
-        this.ctx.font = `${fontWeight} ${fontSize}px Arial, sans-serif`;
+        this.ctx.font = `${fontWeight} ${fontSize}px 'Inter Variable', sans-serif`;
         this.ctx.textBaseline = 'middle';
 
         this.ctx.strokeStyle = strokeColor;

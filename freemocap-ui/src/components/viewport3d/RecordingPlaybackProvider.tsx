@@ -1,5 +1,6 @@
 import {createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode} from 'react';
 import {serverUrls} from '@/constants/server-urls';
+import ButtonSm from '@/components/ui-components/ButtonSm';
 import {KeypointsSourceProvider, type KeypointsSource, type KeypointsFrame, type KeypointsCallback, type ModelsCallback, type ModelFramesCallback} from './KeypointsSourceContext';
 import type {ModelDefinition} from '@/services/server/transport/message-contract';
 import type {ResolvedModelFrame} from '@/services/server/transport/frame-types';
@@ -18,7 +19,7 @@ const StatusContext = createContext<ReactNode>(null);
 export function RecordingPlaybackPanel({children}: {children: ReactNode}): React.ReactElement {
     return <div className="flex flex-col h-full">
         {useContext(StatusContext)}
-        <div className="flex-1 min-h-0" style={{position: 'relative'}}>
+        <div className="flex-1 min-h-0 pos-rel">
         {children}
         </div>
     </div>;
@@ -228,7 +229,7 @@ export function RecordingPlaybackProvider({recordingId, recordingParentDirectory
 
     const status = <>
         {!mediaAvailable && clock && <div className="flex items-center gap-2 p-1">
-            <button disabled={loaded?.manifest !== manifest || !!error} onClick={() => setDataPlaying(value => !value)}>{dataPlaying ? 'Pause' : 'Play data'}</button>
+            <ButtonSm buttonType="secondary" text={dataPlaying ? 'Pause' : 'Play data'} disabled={loaded?.manifest !== manifest || !!error} onClick={() => setDataPlaying(value => !value)} />
             <input aria-label="Recording time" type="range" min={clock.timestamps_s[0]} max={clock.timestamps_s[clock.timestamps_s.length - 1]}
                 step="any" value={dataTime} onChange={event => {dataTimeRef.current = Number(event.target.value); setDataTime(dataTimeRef.current);}} />
             <span>{dataTime.toFixed(3)} s</span>

@@ -6,6 +6,7 @@ import FramerateHistogramView from "./FramerateHistogramView"
 import FramerateStatisticsView from "./FramerateStatisticsView"
 import { useTranslation } from "react-i18next"
 import { useServer } from "@/services/server/ServerContextProvider"
+import ButtonSm from "@/components/ui-components/ButtonSm"
 
 export const frontendColor: string = "var(--chart-frontend)"
 export const backendColor: string = "var(--chart-backend)"
@@ -56,27 +57,24 @@ export const FramerateViewerPanel = ({ isCollapsed = false }: { isCollapsed?: bo
             <div className="framerate-viewer-header">
                 <p className="text bg text-gray">{t('cameraPerformanceMetrics')}</p>
                 <div className="flex gap-1">
-                    <button
-                        className={clsx("button sm br-1", showStats && "isOn")}
+                    <ButtonSm
+                        text="Stats"
+                        className={clsx(showStats && "isOn")}
                         onClick={() => setShowStats(v => !v)}
                         title={t("statisticsView")}
-                    >
-                        <p className="text sm">Stats</p>
-                    </button>
-                    <button
-                        className={clsx("button sm br-1", showTimeseries && "isOn")}
+                    />
+                    <ButtonSm
+                        text="Timeline"
+                        className={clsx(showTimeseries && "isOn")}
                         onClick={() => setShowTimeseries(v => !v)}
                         title={t("timelineView")}
-                    >
-                        <p className="text sm">Timeline</p>
-                    </button>
-                    <button
-                        className={clsx("button sm br-1", showHistogram && "isOn")}
+                    />
+                    <ButtonSm
+                        text="Distribution"
+                        className={clsx(showHistogram && "isOn")}
                         onClick={() => setShowHistogram(v => !v)}
                         title={t("distributionView")}
-                    >
-                        <p className="text sm">Distribution</p>
-                    </button>
+                    />
                 </div>
             </div>
 

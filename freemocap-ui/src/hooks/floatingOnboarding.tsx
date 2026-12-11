@@ -39,6 +39,7 @@
   } from "react";
 
   import { createPortal } from "react-dom";
+  import "@/components/control-panels/control-panels.css";
 
   interface FloatingOnboardingProps {
     // CSS selector of target element
@@ -110,8 +111,6 @@ const childShouldRender =
 
 
 
-    const POSITION_TRANSITION =
-      "top 0.01s linear, left 0.01s linear";
 
       useEffect(() => {
         let observer: MutationObserver | null =
@@ -370,32 +369,14 @@ const childShouldRender =
     // Auto-remove container
     if (!isActive) return null;
 
+    // The position and the layer follow the target at run time; the rest is in the class.
+    const portalPosition = {top: position.top, left: position.left, zIndex};
+
     return createPortal(
       <div
-        className={`prompt-tooltip-reference-container${className ? ` ${className}` : ''}`}
+        className={`prompt-tooltip-reference-container floating-onboarding-portal${className ? ` ${className}` : ''}`}
         ref={tooltipRef}
-        style={{
-          position: "fixed",
-
-          top: position.top,
-          left: position.left,
-
-          zIndex,
-
-          boxSizing: "border-box",
-
-          transition:
-            POSITION_TRANSITION,
-
-          pointerEvents: "none",
-
-          userSelect: "none",
-          WebkitUserSelect: "none",
-
-          touchAction: "none",
-
-          WebkitTouchCallout: "none",
-        }}
+        style={portalPosition}
       >
         {content}
       </div>,

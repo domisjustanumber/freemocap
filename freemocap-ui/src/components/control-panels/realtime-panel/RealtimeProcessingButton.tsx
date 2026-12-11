@@ -2,6 +2,7 @@ import {useId} from 'react';
 import {useRealtimeStartup} from '@/hooks/useRealtimeStartup';
 import {useAppSelector} from '@/store/hooks';
 import {realtimeIndication} from '@/services/server/realtime-progress';
+import '../control-panels.css';
 
 // busy: a request of this client is open and the server reports no start yet
 // stopped: a camera change stopped it, which is not a failure (ADR-C1H1)
@@ -22,7 +23,6 @@ export function RealtimeProcessingButton({connected, loading, onToggle}: {
     // the description is outside the button, so the text of the button stays its label
     return <><button type="button"
         className={`button sm br-1 flex items-center gap-1 realtime-processing-button ${state === 'running' ? 'activated' : 'secondary'}`}
-        style={{border: '1px solid var(--color-border-control)'}}
         aria-label="Real-time processing" title="Real-time processing" aria-pressed={connected}
         aria-busy={state === 'starting' || state === 'busy'} aria-describedby={statusId}
         onClick={startup.pending ? startup.stop : onToggle}>

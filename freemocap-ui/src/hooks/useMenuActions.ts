@@ -32,7 +32,6 @@ const MENU_LABEL_KEYS = [
     'menuCloseAllCameras',
     'menuOpenRecordingFolder',
     'menuToggleSidebar',
-    'menuToggleTheme',
     'menuToggleFullScreen',
     'menuConnectApplySettings',
     'menuCloseAll',

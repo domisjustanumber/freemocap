@@ -1,4 +1,5 @@
 import React, {useEffect, useState} from "react";
+import "../control-panels.css";
 
 function formatDuration(startedAt: string): string {
     const seconds = Math.floor((Date.now() - new Date(startedAt).getTime()) / 1000);
@@ -35,21 +36,14 @@ export const RecordingSummary: React.FC<RecordingSummaryProps> = ({
 
     if (!isRecording) {
         return (
-            <span className="text sm text-gray text-nowrap" style={{fontWeight: 500}}>
+            <span className="text sm text-gray text-nowrap">
                 Ready
             </span>
         );
     }
 
     return (
-        <span
-            className="tag text sm"
-            style={{
-                backgroundColor: 'var(--color-danger)',
-                color: '#fff',
-                animation: 'pulse-record 2s infinite ease-in-out',
-            }}
-        >
+        <span className="chip record recording-pulse">
             {recordingDuration || "Recording..."}
         </span>
     );

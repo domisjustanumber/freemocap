@@ -9,7 +9,8 @@
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
-  z-index: 999;
+  /* Just under the overlays, above the tutorial's dim: the order it had as 999. */
+  z-index: calc(var(--z-overlay) - 1);
   display: flex;
   flex-direction: column;
   box-sizing: border-box;

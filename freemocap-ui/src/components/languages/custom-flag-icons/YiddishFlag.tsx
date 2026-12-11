@@ -1,4 +1,5 @@
 import React from "react";
+import "@/components/control-panels/control-panels.css";
 
 /**
  * Yiddish language flag icon.
@@ -14,8 +15,7 @@ export const YiddishFlag: React.FC<React.SVGProps<SVGSVGElement>> = (props) => (
     viewBox="0 0 60 42"
     width={20}
     height={14}
-    className="flex-shrink-0"
-    style={{ borderRadius: 2 }}
+    className="flex-shrink-0 flag-icon"
     {...props}
   >
     {/* White background */}

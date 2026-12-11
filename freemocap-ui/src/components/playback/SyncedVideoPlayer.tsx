@@ -65,7 +65,6 @@ export const SyncedVideoPlayer: React.FC<SyncedVideoPlayerProps> = ({
             <div
                 ref={containerRef}
                 className="flex items-center justify-center h-full"
-                style={{color: 'var(--color-text-secondary)'}}
             >
                 <p className="text md text-gray">{t("noVideosLoaded")}</p>
             </div>

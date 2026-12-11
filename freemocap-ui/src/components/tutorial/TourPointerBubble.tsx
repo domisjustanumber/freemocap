@@ -33,7 +33,7 @@ const Bubble: React.FC<BubbleProps> = ({title, text, position}) => (
                 </div>
             )}
             <div className="tooltip-description-holder flex flex-row pos-rel">
-                <p className="text-white text md" style={{whiteSpace: 'pre-line'}}>{text}</p>
+                <p className="tour-text text-white text md">{text}</p>
             </div>
             <TourNav/>
         </div>

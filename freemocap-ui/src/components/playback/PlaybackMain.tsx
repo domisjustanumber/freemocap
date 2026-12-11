@@ -24,14 +24,7 @@ export const PlaybackMain = ({show3dView, direction, panelsKey, grid, viewport, 
                     {grid}
                 </div>
             </Panel>
-            {show3dView && <PanelResizeHandle
-                className="resizable-component"
-                style={{
-                    width: "4px",
-                    cursor: "col-resize",
-                    backgroundColor: "var(--color-surface-active)",
-                }}
-            />}
+            {show3dView && <PanelResizeHandle className="resizable-component resize-handle-col"/>}
             {show3dView && <Panel id="playback-viewport" order={2} defaultSize={40} minSize={10}>
                 <div className="h-full">
                     <RecordingPlaybackPanel>{viewport}</RecordingPlaybackPanel>

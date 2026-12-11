@@ -75,8 +75,7 @@ export const CameraViewsGrid: React.FC<CameraViewsGridProps> = ({ manualColumns,
     return (
         <div
             ref={containerRef}
-            className="streaming-page-camera-feed-inner pos-rel overflow-hidden w-full h-full"
-            style={{minHeight: 300}}
+            className="streaming-page-camera-feed-inner camera-grid-host pos-rel overflow-hidden w-full h-full"
         >
             <ReactGridLayout
                 className="streaming-page-camera-feed-item-container"
@@ -94,14 +93,7 @@ export const CameraViewsGrid: React.FC<CameraViewsGridProps> = ({ manualColumns,
                     return (
                         <div
                             key={cameraId}
-                            className="streaming-page-camera-feed-item overflow-hidden br-2"
-                            style={{
-                                border: isRecording
-                                    ? "2px solid var(--color-danger)"
-                                    : "2px solid transparent",
-                                transition: "border 0.3s ease, box-shadow 0.3s ease",
-                                ...(isRecording ? {animation: 'recordingBorderPulse 3s infinite ease-in-out'} : {}),
-                            }}
+                            className={`streaming-page-camera-feed-item camera-grid-tile overflow-hidden br-2${isRecording ? " recording" : ""}`}
                         >
                             <CameraViewWithOverlay cameraIndex={cam?.index ?? -1} cameraId={cameraId} isLoading={isLoading} isAutoApply={isAutoApply} />
                         </div>

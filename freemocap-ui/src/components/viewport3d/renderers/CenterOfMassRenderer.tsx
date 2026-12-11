@@ -13,7 +13,13 @@ const COM_SCALE = 0.35;
 const COM_PROJECTION_SCALE = COM_SCALE * 0.25; // quarter radius
 const COM_COLOR = LAYER_HEX.centerOfMass;
 const COM_COLOR_NUM = Number.parseInt(COM_COLOR.slice(1), 16); // LineMaterial needs a number
-const COM_COLOR_DARK = "#002200"; // near-black green — checker quadrants
+/** The CoM symbol texture and glow. Scene data: WebGL reads these values, not CSS, so they stay literal colours (not UI tokens). */
+const COM_SYMBOL_HEX = {
+    dark: "#002200",    // near-black green: checker quadrants
+    outline: "#000000", // the cross and the circle of the symbol
+    glow: "#44ff44",    // emissive green of the sphere
+} as const;
+const COM_COLOR_DARK = COM_SYMBOL_HEX.dark;
 
 // XCoM (Hof 2008) — extrapolated center of mass on the ground plane.
 // Amber/orange to distinguish from the green CoM family.
@@ -88,7 +94,7 @@ export function CenterOfMassRenderer() {
         }
 
         // Cross lines (the "+" in the COM symbol)
-        ctx.strokeStyle = "#000000";
+        ctx.strokeStyle = COM_SYMBOL_HEX.outline;
         ctx.lineWidth = 6;
         ctx.beginPath();
         ctx.moveTo(half, 0);
@@ -102,7 +108,7 @@ export function CenterOfMassRenderer() {
         // Circle outline
         ctx.beginPath();
         ctx.arc(half, half, half - 8, 0, Math.PI * 2);
-        ctx.strokeStyle = "#000000";
+        ctx.strokeStyle = COM_SYMBOL_HEX.outline;
         ctx.lineWidth = 6;
         ctx.stroke();
 
@@ -113,7 +119,7 @@ export function CenterOfMassRenderer() {
 
     const sphereMat = useMemo(() => new MeshStandardMaterial({
         map: checkerTexture,
-        emissive: "#44ff44",
+        emissive: COM_SYMBOL_HEX.glow,
         emissiveIntensity: 0.6,
         roughness: 0.4,
         metalness: 0.0,

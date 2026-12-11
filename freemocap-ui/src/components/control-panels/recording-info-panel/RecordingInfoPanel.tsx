@@ -32,6 +32,7 @@ import { useTranslation } from "react-i18next";
 import ToggleComponent from "@/components/ui-components/ToggleComponent";
 import MocapSetupModal from "@/components/mocap-setup/mocap-setup-modal";
 import IconButton from "@/components/ui-components/IconButton";
+import ButtonSm from "@/components/ui-components/ButtonSm";
 import { useRef } from "react";
 
 export const RecordingInfoPanel: React.FC = () => {
@@ -229,15 +230,13 @@ export const RecordingInfoPanel: React.FC = () => {
             />
           </div>
           {/* Read-only path preview */}
-          <button
-            className="button-sm-group gap-1 br-1 button items-center sm fit-content flex-inline text-left items-center text-black full-width w-full"
+          <ButtonSm
+            text={displayPath || "Set recording path"}
+            iconClass="subfolder-icon"
+            className="full-width w-full"
+            textClass="md flex flex-end"
             onClick={() => setPathModalOpen(true)}
-          >
-            <span className="icon icon-size-20 subfolder-icon" />
-            <p className="text-gray text-nowrap text md text-align-left flex flex-end">
-              {displayPath || "Set recording path"}
-            </p>
-          </button>
+          />
 
           {/* Tag input */}
           <div ref={tagInputContainerRef}>

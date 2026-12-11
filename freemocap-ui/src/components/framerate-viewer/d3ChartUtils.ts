@@ -8,12 +8,26 @@ export type ChartTheme = {
     backgroundPaperColor: string
 }
 
+// Semantic tokens of color.css, passed to style() and attr() as var(), like frontendColor and backendColor.
 export const darkChartTheme: ChartTheme = {
-    dividerColor: "rgba(255,255,255,0.12)",
-    textSecondaryColor: "rgba(255,255,255,0.6)",
-    textDisabledColor: "rgba(255,255,255,0.3)",
-    backgroundPaperColor: "#1e1e2e",
+    dividerColor: "var(--color-border-hairline-strong)",
+    textSecondaryColor: "var(--color-text-muted)",
+    // The "Waiting for data" line and other empty states: secondary prose, not a disabled control.
+    textDisabledColor: "var(--color-text-help)",
+    backgroundPaperColor: "var(--color-bg-secondary)",
 }
+
+/** One colour per series (per camera), in order. They avoid the status hues (red, orange, green), so a series
+ * never reads as a state; use them instead of d3's category palettes. The frontend and backend lines keep
+ * --chart-frontend and --chart-backend. */
+export const CHART_SERIES_COLORS: readonly string[] = [
+    "var(--chart-camera-1)", "var(--chart-camera-2)", "var(--chart-camera-3)", "var(--chart-camera-4)",
+    "var(--chart-camera-5)", "var(--chart-camera-6)", "var(--chart-camera-7)", "var(--chart-camera-8)",
+    "var(--chart-camera-9)", "var(--chart-camera-10)",
+]
+
+export const chartSeriesColor = (index: number): string =>
+    CHART_SERIES_COLORS[((index % CHART_SERIES_COLORS.length) + CHART_SERIES_COLORS.length) % CHART_SERIES_COLORS.length]
 
 export function applyAxisStyles(
     svg: d3.Selection<SVGGElement, unknown, null, undefined>,
@@ -25,7 +39,7 @@ export function applyAxisStyles(
 
     svg.selectAll(".tick text")
         .style("font-family", "var(--font-mono)")
-        .style("font-size", "10px")
+        .style("font-size", "11px")
         .style("color", theme.textSecondaryColor)
 }
 
@@ -77,7 +91,7 @@ export function renderThresholdLines(
                 .attr("y", yScale(threshold.value) - 5)
                 .attr("text-anchor", "end")
                 .style("font-family", "var(--font-mono)")
-                .style("font-size", "10px")
+                .style("font-size", "11px")
                 .style("fill", threshold.color)
                 .text(threshold.label)
         } else {
@@ -99,7 +113,7 @@ export function renderThresholdLines(
                 .attr("y", 15)
                 .attr("text-anchor", "middle")
                 .style("font-family", "var(--font-mono)")
-                .style("font-size", "10px")
+                .style("font-size", "11px")
                 .style("fill", threshold.color)
                 .text(threshold.label)
         }

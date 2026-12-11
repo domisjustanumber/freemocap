@@ -30,9 +30,9 @@ export function classifyTaskCategory(event: Pick<StoredPipelineTaskEvent, 'nodeK
 }
 
 export const CATEGORY_COLORS: Record<PipelineTaskCategory, string> = {
-    capture: 'var(--green-400)',
-    tracking: 'var(--warning-400)',
-    other: 'var(--gray-400)',
+    capture: 'var(--color-success-muted)',
+    tracking: 'var(--color-warning-text)',
+    other: 'var(--color-text-muted)',
 };
 
 /** Labels of freemocap's stages; a 2.0 span keeps its own `<node_id>.<span>` name. */

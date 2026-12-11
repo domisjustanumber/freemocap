@@ -4,6 +4,9 @@ import {useBlender} from '@/hooks/useBlender';
 import {useElectronIPC} from '@/services';
 import ToggleComponent from '@/components/ui-components/ToggleComponent';
 import IconButton from '@/components/ui-components/IconButton';
+import ButtonSm from '@/components/ui-components/ButtonSm';
+import {DangerCallout} from '@/components/ui-components/Callout';
+import '../control-panels.css';
 import type {DetectorType} from '@/store/slices/mocap/mocap-slice';
 
 interface BlenderSectionProps {
@@ -82,20 +85,17 @@ export const BlenderSection: React.FC<BlenderSectionProps> = ({
 
     return (
         <div className="mt-2">
-            <div style={{height: 1, backgroundColor: 'var(--color-border-secondary)', margin: '4px 0'}} />
+            <div className="blender-section-divider" />
             <div className="flex flex-row items-center gap-1 mb-2">
                 <span className="icon processmocap-icon icon-size-20" />
-                <p className="text sm text-gray" style={{textTransform: 'uppercase', letterSpacing: 1}}>Blender</p>
+                <p className="blender-section-title text sm text-gray">Blender</p>
             </div>
 
             <div className="flex flex-col gap-2">
                 {error && (
-                    <div className="toast-notification error">
-                        <div className="flex flex-row items-center justify-content-space-between">
-                            <p className="text sm">{error}</p>
-                            <IconButton icon="clear-icon" iconSize="icon-size-12" onClick={clearError} title="Dismiss error" />
-                        </div>
-                    </div>
+                    <DangerCallout onDismiss={clearError}>
+                        <p className="text sm">{error}</p>
+                    </DangerCallout>
                 )}
 
                 <div className="flex flex-col gap-1">
@@ -154,24 +154,24 @@ export const BlenderSection: React.FC<BlenderSectionProps> = ({
                     />
                 </div>
 
-                <button
-                    className="button sm secondary w-full"
+                <ButtonSm
+                    text={isExporting ? 'Exporting to Blender…' : 'Process Recording with Blender'}
+                    buttonType="secondary"
+                    className="w-full"
                     onClick={handleProcessWithBlender}
                     disabled={!canExport}
-                >
-                    {isExporting ? 'Exporting to Blender…' : 'Process Recording with Blender'}
-                </button>
+                />
 
-                <button
-                    className="button sm secondary w-full"
+                <ButtonSm
+                    text={isOpening ? 'Opening…' : 'Open .blend in Blender'}
+                    buttonType="secondary"
+                    className="w-full"
                     onClick={handleOpenInBlender}
                     disabled={!canOpen}
-                >
-                    {isOpening ? 'Opening…' : 'Open .blend in Blender'}
-                </button>
+                />
 
                 {lastBlendFilePath && (
-                    <p className="text sm text-gray" style={{fontFamily: 'var(--font-mono)'}}>
+                    <p className="text sm text-gray font-mono">
                         Last export: {lastBlendFilePath}
                     </p>
                 )}

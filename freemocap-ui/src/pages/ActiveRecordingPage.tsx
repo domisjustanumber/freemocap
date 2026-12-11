@@ -18,8 +18,8 @@ import {useBlender} from "@/hooks/useBlender";
 import {RecordingPathPanel} from '@/components/control-panels/recording-info-panel/RecordingPathPanel';
 import {RecordingControlPanel} from '@/components/control-panels/recording-info-panel/RecordingControlPanel';
 import {MocapPanel} from '@/components/control-panels/mocap-control-panel/MocapPanel';
-
-const MONO_FONT = 'var(--font-mono)';
+import ButtonSm from '@/components/ui-components/ButtonSm';
+import '@/components/common/recording-panels.css';
 
 const ORIGIN_LABEL: Record<string, string> = {
     'pending-capture': 'Pending capture',
@@ -65,22 +65,18 @@ const ActiveRecordingPage: React.FC = () => {
     }, [structure?.blendPath, triggerOpenInBlender]);
 
     return (
-        <div className="flex flex-col w-full overflow-y overflow-hidden bg-dark h-full" style={{border: '1px solid var(--color-border-secondary)'}}>
+        <div className="active-recording-page flex flex-col w-full overflow-y overflow-hidden bg-dark h-full">
             <div className="flex flex-col p-2 gap-2">
                 <ErrorBoundary>
                     {!recordingName ? (
-                        <div className="pl-4 pr-4" style={{paddingTop: 32}}>
+                        <div className="active-recording-empty pl-4 pr-4">
                             <div className="flex flex-col gap-2">
-                                <p className="text sm text-gray" style={{fontStyle: 'italic'}}>
+                                <p className="active-recording-empty-note text sm text-gray">
                                     No active recording. This folder will be created when you start recording.
                                 </p>
                                 <div className="flex flex-row gap-1 mt-1">
-                                    <button className="button sm secondary" onClick={() => navigate('/streaming')}>
-                                        Go to Streaming
-                                    </button>
-                                    <button className="button sm secondary" onClick={() => navigate('/browse')}>
-                                        Browse recordings
-                                    </button>
+                                    <ButtonSm text="Go to Streaming" buttonType="secondary" onClick={() => navigate('/streaming')}/>
+                                    <ButtonSm text="Browse recordings" buttonType="secondary" onClick={() => navigate('/browse')}/>
                                 </div>
                             </div>
                             <RecordingPathPanel />
@@ -90,7 +86,7 @@ const ActiveRecordingPage: React.FC = () => {
                         <>
                             <div className="p-2 br-1 border-1 border-mid-black">
                                 <div className="flex flex-row items-center gap-1 mb-1 flex-wrap">
-                                    <p className="text bg text-white m-0" style={{fontFamily: MONO_FONT, fontWeight: 600}}>
+                                    <p className="text bg text-white m-0 font-mono">
                                         {recordingName}
                                     </p>
                                     {origin && (
@@ -101,33 +97,24 @@ const ActiveRecordingPage: React.FC = () => {
                                 </div>
                                 <p
                                     title={fullPath ?? ''}
-                                    className="text sm text-gray m-0 overflow-hidden"
-                                    style={{fontFamily: MONO_FONT, textOverflow: 'ellipsis', whiteSpace: 'nowrap'}}
+                                    className="text sm text-gray m-0 font-mono truncate"
                                 >
                                     {fullPath}
                                 </p>
                                 <div className="flex flex-row gap-1 mt-2 flex-wrap">
-                                    <button className="button sm secondary" onClick={handleOpenFolder}>
-                                        <span className="icon load-icon icon-size-20"/>
-                                        {t('openFolder')}
-                                    </button>
-                                    <button className="button sm secondary" onClick={() => navigate('/playback')}>
-                                        <span className="icon play-icon icon-size-20"/>
-                                        Open in Playback
-                                    </button>
-                                    <button className="button sm secondary" onClick={handleOpenInBlender}>
-                                        <span className="icon expand-icon icon-size-20"/>
-                                        Open in Blender
-                                    </button>
-                                    <button className="button sm secondary" onClick={() => navigate('/browse')}>
-                                        <span className="icon load-icon icon-size-20"/>
-                                        Browse recordings
-                                    </button>
+                                    <ButtonSm text={t('openFolder')} iconClass="load-icon" buttonType="secondary"
+                                        onClick={() => void handleOpenFolder()}/>
+                                    <ButtonSm text="Open in Playback" iconClass="play-icon" buttonType="secondary"
+                                        onClick={() => navigate('/playback')}/>
+                                    <ButtonSm text="Open in Blender" iconClass="expand-icon" buttonType="secondary"
+                                        onClick={() => void handleOpenInBlender()}/>
+                                    <ButtonSm text="Browse recordings" iconClass="load-icon" buttonType="secondary"
+                                        onClick={() => navigate('/browse')}/>
                                 </div>
                             </div>
 
                             <div className="p-2 br-1 border-1 border-mid-black">
-                                <p className="text md text-white m-0" style={{fontWeight: 600}}>Pipeline stages</p>
+                                <p className="active-recording-heading text md text-white m-0">Pipeline stages</p>
                                 <RecordingStatusPanel
                                     status={status}
                                     isLoading={statusLoading}
@@ -152,10 +139,9 @@ const ActiveRecordingPage: React.FC = () => {
 
 const PathRow: React.FC<{ label: string; value: string }> = ({label, value}) => (
     <div className="flex flex-row gap-1 items-center">
-        <span className="text sm text-gray" style={{minWidth: 160}}>{label}</span>
+        <span className="active-recording-path-label text sm text-gray">{label}</span>
         <span
-            className="text sm overflow-hidden"
-            style={{fontFamily: MONO_FONT, textOverflow: 'ellipsis', whiteSpace: 'nowrap'}}
+            className="text sm font-mono truncate"
         >
             {value}
         </span>

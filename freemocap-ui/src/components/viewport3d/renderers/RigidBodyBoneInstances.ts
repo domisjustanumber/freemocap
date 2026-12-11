@@ -34,6 +34,7 @@ export const DEFAULT_SEGMENT_LENGTH = 1.0;
  *
  *  This is the ONE place skeleton coloring is decided — the bone meshes and the
  *  segment-origin connection lines both read it, so they cannot drift apart. */
+/** Scene data: WebGL reads these values, not CSS, so they stay literal colours (not UI tokens). */
 /** The bone-side palette, authored once as hex. Everything that needs these colours
  *  derives from HERE — a second hand-written copy is how the lines and the meshes drifted
  *  apart the last time. */

@@ -158,20 +158,16 @@ export default function PipelineProgressSnackbar() {
             <div className={
                 `pipeline-progress-toast-flyout bg-middark flex flex-col w-full overflow-hidden` +
                 ` pipeline-toast-flyout shadow-lg` +
-                (hasRunningVisible ? ' pipeline-toast-flyout--running' : '')
-            } style={{
-                height: collapsed ? 'auto' : '100%',
-            }}>
+                (hasRunningVisible ? ' pipeline-toast-flyout--running' : '') +
+                (collapsed ? '' : ' h-full')
+            }>
                 <div
                     onMouseDown={handleHeaderMouseDown}
-                    className="flex flex-row items-center flex-shrink-0 px-2 pt-1 pb-1 gap-2 cursor-grab select-none"
-                    style={{
-                        borderBottom: collapsed ? 'none' : '1px solid var(--color-border-secondary)',
-                    }}
+                    className={`flex flex-row items-center flex-shrink-0 px-2 pt-1 pb-1 gap-2 cursor-grab select-none${collapsed ? '' : ' pipeline-toast-header-rule'}`}
                 >
                     {collapsed ? (
                         <div className="flex-1 min-w-0 mr-1">
-                            <div className="flex flex-row items-center justify-content-space-between" style={{marginBottom: 2}}>
+                            <div className="flex flex-row items-center justify-content-space-between pipeline-group-card__label-row">
                                 <p className="text flex-1 mr-1 m-0 truncate">
                                     {summaryLabel}
                                 </p>
@@ -190,9 +186,7 @@ export default function PipelineProgressSnackbar() {
                     )}
 
                     {hasRunningVisible && (
-                        <div className="flex-shrink-0 mr-1 w-7 h-7 rounded-full bg-info" style={{
-                            animation: 'fmcPulse 1.4s ease-in-out infinite',
-                        }}/>
+                        <div className="flex-shrink-0 mr-1 w-7 h-7 rounded-full bg-info pulse-dot"/>
                     )}
 
                     <IconButton

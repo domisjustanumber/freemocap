@@ -13,6 +13,8 @@ import {useAppDispatch, useAppSelector} from "@/store/hooks";
 import {RTMW_CONFIDENCE_THRESHOLD} from '@/types/rtmw-confidence';
 import {pipelineConfigUpdated, resetSkeletonFitter} from "@/store/slices/realtime";
 import ValueSelector from "@/components/ui-components/ValueSelector";
+import ButtonSm from "@/components/ui-components/ButtonSm";
+import "../control-panels.css";
 import {selectLoadedCalibration} from "@/store/slices/calibration/calibration-slice";
 
 export type PipelineContext = "realtime" | "posthoc";
@@ -178,21 +180,21 @@ export const RealtimePipelineConfigTree: React.FC<PipelineConfigTreeProps> = ({
                     onToggle={onSkeletonToggle}
                     summaryWhenCollapsed={REALTIME_DETECTOR_OPTIONS.find(option => option.value === activeDetectorType)?.label}
                 >
-                    <div className="p-1 flex flex-col gap-1 pl-4" style={{borderLeft: '2px solid var(--color-border-secondary)'}}>
+                    <div className="stage-tree-indent p-1 flex flex-col gap-1 pl-4">
 
                         {/* Detector toggle */}
                         <div className="flex flex-row gap-1 items-center justify-content-space-between">
                             <span className="text-sm">Detector</span>
                             <div className="flex flex-row gap-1">
                                 {detectorOptions.map(({value: type, label, disabledReason}) => (
-                                    <button
+                                    <ButtonSm
                                         key={type}
+                                        text={label}
                                         disabled={!!disabledReason} title={disabledReason}
-                                        className={`button sm br-1 ${activeDetectorType === type ? "primary accent" : "quaternary"}`}
+                                        buttonType={activeDetectorType === type ? "" : "quaternary"}
+                                        className={activeDetectorType === type ? "primary accent" : ""}
                                         onClick={() => handleSetDetectorType(type)}
-                                    >
-                                        {label}
-                                    </button>
+                                    />
                                 ))}
                             </div>
                         </div>
@@ -264,13 +266,13 @@ export const RealtimePipelineConfigTree: React.FC<PipelineConfigTreeProps> = ({
                     onToggle={onTriangulateToggle}
                     summaryWhenCollapsed={calibration ? "Selected calibration" : "No calibration"}
                 >
-                    <div className="p-1 pl-4 flex flex-col gap-1" style={{borderLeft: '2px solid var(--color-border-secondary)'}}>
+                    <div className="stage-tree-indent p-1 pl-4 flex flex-col gap-1">
                         <p className="text-sm text-gray">
                             Calibration TOML used for 3D triangulation.
                             By default the most recent calibration is used automatically.
                         </p>
                         <div className="flex flex-col gap-1">
-                            <span className="text-sm" style={{wordBreak: 'break-all', color: 'var(--color-text-secondary)'}}>
+                            <span className="text-sm break-all text-secondary">
                                 {calibration?.path ?? "No calibration selected"}
                             </span>
                         </div>
@@ -286,7 +288,7 @@ export const RealtimePipelineConfigTree: React.FC<PipelineConfigTreeProps> = ({
 
                     summaryWhenCollapsed={context === "realtime" ? "Smoothing and timed recovery" : "Butterworth low-pass"}
                 >
-                    <div className="p-1 pl-4" style={{borderLeft: '2px solid var(--color-border-secondary)'}}>
+                    <div className="stage-tree-indent p-1 pl-4">
                         {context === "realtime" ? <TemporalFilterControls/> : <PosthocFilterConfigPanel/>}
                     </div>
                 </RealtimePipelineStageTreeItem>
@@ -305,13 +307,11 @@ export const RealtimePipelineConfigTree: React.FC<PipelineConfigTreeProps> = ({
                             over the last ~10s. Reset clears that window, so it re-fits from
                             anthropometric priors over the next few seconds.
                         </p>
-                        <button
-                            className="button sm"
+                        <ButtonSm
+                            text="Reset Fitter"
                             onClick={handleResetSkeletonFitter}
                             title="Forget learned bone lengths and re-fit from scratch"
-                        >
-                            Reset Fitter
-                        </button>
+                        />
                     </div>
                 </RealtimePipelineStageTreeItem>
             </RealtimePipelineStageTreeItem>

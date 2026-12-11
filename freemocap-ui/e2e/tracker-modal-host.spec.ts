@@ -53,7 +53,7 @@ test('streaming toolbar opens a centered tracker dialog and restores the actual 
     }
     const trigger=page.getByRole('button',{name:'Processing settings',exact:true});
     const dialog=page.getByRole('dialog',{name:'Real-time processing settings',exact:true});
-    const overlay=page.locator('.tracker-dialog-overlay');
+    const overlay=page.locator('.modal-layer');
     await expect(overlay).toHaveCount(0);
     await trigger.click();
     await expect(dialog).toBeVisible();

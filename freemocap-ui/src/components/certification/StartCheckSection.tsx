@@ -10,6 +10,7 @@ import {
     type PackagePlan, planDetail, requestStartCheck, requestStartCheckPlan, START_CHECK_PACKAGES, START_CHECK_TEXT, startCheckRowStatus,
     statusColour,
 } from '@/services/server/start-check';
+import './certification-sections.css';
 
 /**
  * The start check in the Certification dialog (decisions 14, 17, 27): a table with one row per package (its plan and
@@ -73,25 +74,24 @@ export function StartCheckSection({frozen = false}: {frozen?: boolean}) {
         const plan = mine.plans?.find(item => item.package === name);
         return plan ? planDetail(plan) : mine.planError ? START_CHECK_TEXT.couldNotReadPlan + mine.planError : START_CHECK_TEXT.loadingPlan;
     };
-    const cell = {padding: '4px 6px', height: 36, verticalAlign: 'middle' as const};
 
     return <div className="flex flex-col gap-2 bg-secondary p-2 br-1">
         <SubactionHeader text={START_CHECK_TEXT.heading} className="text-gray"/>
-        <table className="certify-table text sm" style={{width: '100%', tableLayout: 'fixed', borderCollapse: 'collapse'}}>
+        <table className="certify-table data-table certify-fixed start-check-table">
             <thead>
-            <tr className="text-darkgray" style={{textAlign: 'left'}}>
-                <th style={{...cell, width: '24%', height: 'auto'}}>Package</th>
-                <th style={{...cell, width: '38%', height: 'auto'}}>Estimated time</th>
-                <th style={{...cell, height: 'auto'}}>Status</th>
+            <tr>
+                <th className="start-check-col-package">Package</th>
+                <th className="start-check-col-time">Estimated time</th>
+                <th>Status</th>
             </tr>
             </thead>
             <tbody>
             {packages.map((name, index) => {
                 const status = statuses[index];
-                return <tr key={name} className="border-1" title={mine.plans?.find(item => item.package === name)?.checks.join(', ')}>
-                    <td style={cell} className="text-white">{name}</td>
-                    <td style={cell} className="text-gray">{detail(name)}</td>
-                    <td style={cell} role="status">
+                return <tr key={name} title={mine.plans?.find(item => item.package === name)?.checks.join(', ')}>
+                    <td className="text-white">{name}</td>
+                    <td className="text-gray">{detail(name)}</td>
+                    <td role="status">
                         <span className="flex flex-row items-center gap-1">
                             {status.kind === 'running' && <span className="icon loader-icon icon-size-20" role="img" aria-label="Running"
                                                                    style={frozen ? PAUSED : undefined}/>}
@@ -109,12 +109,12 @@ export function StartCheckSection({frozen = false}: {frozen?: boolean}) {
             {running || inFlight ? <ButtonSm text={CERTIFICATION_TEXT.runningQuickChecks} buttonType="secondary" disabled/>
                 : ran ? <ButtonSm text={CERTIFICATION_TEXT.runQuickChecks} buttonType="secondary" onClick={run}/>
                     : <ButtonSm text={CERTIFICATION_TEXT.runQuickChecks} textColor="text-white" className="primary accent" onClick={run}/>}
-            <span style={{visibility: running ? 'visible' : 'hidden'}}>
+            <span className={running ? undefined : 'keep-space-hidden'}>
                 <ButtonSm text={CERTIFICATION_TEXT.cancelChecks} buttonType="secondary" onClick={() =>
                     requestQuickCheckCancel(endpoint).catch(error => console.warn("Could not cancel the quick check:", error))}/>
             </span>
             {/* One line beside the buttons (truncated, full text as its title), so nothing sits between them and the next section. */}
-            <p className="text sm" style={{flex: 1, minWidth: 0, overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis', alignSelf: 'center'}}
+            <p className="text sm truncate certify-message-line"
                title={mine.refusal ? QUICK_CHECK_TEXT.couldNotStart + mine.refusal : undefined}>
                 {mine.refusal ? <span className="settings-note-error" role="alert">{QUICK_CHECK_TEXT.couldNotStart}{mine.refusal}</span>
                     // An EP pair's check is not in the table; the start check's progress is in its status cells.

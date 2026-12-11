@@ -3,6 +3,7 @@ import type {SystemInformation, SystemInformationState} from '@/services/server/
 import type {RunTimingSnapshot} from '@/services/server/server-helpers/pipeline-timing-types';
 import type {LiveLoad} from '@/services/server/transport/message-contract';
 import IconButton from '@/components/ui-components/IconButton';
+import '@/components/pipeline-metrics/pipeline-metrics.css';
 
 /** What a value the server does not know shows: never 0. */
 export const MISSING = '—';
@@ -25,31 +26,28 @@ export function formatHz(value: number | null | undefined): string {
 
 export const formatShare = (value: number | null | undefined): string => value == null ? MISSING : `${(value * 100).toFixed(0)} %`;
 
-const muted: React.CSSProperties = {color: 'var(--gray-500)'};
-const cell: React.CSSProperties = {paddingRight: 10, verticalAlign: 'top'};
-
 function Rows({rows}: {rows: [string, React.ReactNode][]}): React.ReactElement {
-    return <table className="text sm" style={{borderCollapse: 'collapse'}}><tbody>
-        {rows.map(([label, value]) => <tr key={label}><td style={{...cell, ...muted}}>{label}</td><td>{value}</td></tr>)}
+    return <table className="data-table compact"><tbody>
+        {rows.map(([label, value]) => <tr key={label}><td className="pipeline-metrics-row-label">{label}</td><td>{value}</td></tr>)}
     </tbody></table>;
 }
 
 function Table({head, rows}: {head: string[]; rows: React.ReactNode[][]}): React.ReactElement {
-    return <table className="text sm" style={{borderCollapse: 'collapse'}}>
-        <thead><tr style={{...muted, textAlign: 'left'}}>{head.map(name => <th key={name} style={cell}>{name}</th>)}</tr></thead>
-        <tbody>{rows.map((row, index) => <tr key={index}>{row.map((value, column) => <td key={column} style={cell}>{value}</td>)}</tr>)}</tbody>
+    return <table className="data-table compact">
+        <thead><tr>{head.map(name => <th key={name}>{name}</th>)}</tr></thead>
+        <tbody>{rows.map((row, index) => <tr key={index}>{row.map((value, column) => <td key={column}>{value}</td>)}</tr>)}</tbody>
     </table>;
 }
 
 function Group({title, summary, open = true, children}: {title: string; summary?: string; open?: boolean; children: React.ReactNode}): React.ReactElement {
     return <details className="settings-disclosure" open={open} aria-label={title}>
-        <summary>{title}{summary && <span className="text sm" style={{...muted, fontWeight: 400}}>{summary}</span>}</summary>
-        <div style={{paddingBottom: 4}}>{children}</div>
+        <summary>{title}{summary && <span className="text sm pipeline-metrics-group-summary">{summary}</span>}</summary>
+        <div className="pipeline-metrics-group-body">{children}</div>
     </details>;
 }
 
 const Errors = ({errors}: {errors: readonly string[]}) => errors.length === 0 ? null
-    : <p className="text sm" style={{color: 'var(--warning-300)'}}>{errors.join(' · ')}</p>;
+    : <p className="text sm pipeline-metrics-warning-text">{errors.join(' · ')}</p>;
 
 function HostGroup({host}: {host: SystemInformation['host']}): React.ReactElement {
     const virtual = [host.is_wsl && 'WSL', host.is_vm && `VM${host.hypervisor ? ` (${host.hypervisor})` : ''}`,
@@ -70,7 +68,7 @@ function HostGroup({host}: {host: SystemInformation['host']}): React.ReactElemen
 
 function GpuGroup({gpus}: {gpus: SystemInformation['gpus']}): React.ReactElement {
     return <Group title="GPUs" summary={`${gpus.length}`}>
-        {gpus.length === 0 ? <p className="text sm" style={muted}>No GPU found.</p> : <Table
+        {gpus.length === 0 ? <p className="text sm pipeline-metrics-help">No GPU found.</p> : <Table
             head={['Name', 'Vendor', 'Device key', 'Driver', 'VRAM', 'Compute']}
             rows={gpus.map(gpu => [shown(gpu.name), gpu.vendor, shown(gpu.device_key), shown(gpu.driver_version),
                 formatBytes(gpu.vram_total_bytes), gpu.compute_capability ? `${gpu.compute_capability}${gpu.brand ? ` (${gpu.brand})` : ''}` : MISSING])}/>}
@@ -126,9 +124,9 @@ export function runAwaitingModels(state: SystemInformationState, run: RunTimingS
 function ModelsGroup({info, run}: {info: SystemInformation; run: RunTimingSnapshot | null}): React.ReactElement {
     const models = run ? modelsOfRun(info, run) : undefined;
     return <Group title="Models of this run" summary={models?.requested_provider ? `requested EP: ${models.requested_provider}` : undefined}>
-        {!run ? <p className="text sm" style={muted}>No run is selected.</p>
+        {!run ? <p className="text sm pipeline-metrics-help">No run is selected.</p>
             : !models || models.models.length === 0
-                ? <p className="text sm" style={muted}>This run reports no models yet: it has not started tracking, or runs none. This window asks again for a minute.</p>
+                ? <p className="text sm pipeline-metrics-help">This run reports no models yet: it has not started tracking, or runs none. This window asks again for a minute.</p>
                 : <Table head={['Node', 'Model', 'Size', 'Precision', 'EP', 'Device']} rows={models.models.map(model => {
                     const keys = model.device == null ? [] : Array.isArray(model.device) ? model.device : [model.device];
                     return [model.node, `${shown(model.key)}${model.version ? ` ${model.version}` : ''}${model.engine ? ` (${model.engine})` : ''}`,
@@ -140,7 +138,7 @@ function ModelsGroup({info, run}: {info: SystemInformation; run: RunTimingSnapsh
 
 export function LiveLoadGroup({load}: {load: LiveLoad | null}): React.ReactElement {
     return <Group title="Live load" summary={load ? `every ${load.interval_s} s` : undefined}>
-        {!load ? <p className="text sm" style={muted}>
+        {!load ? <p className="text sm pipeline-metrics-help">
             Live load comes with the pipeline timing messages, so it needs a pipeline: start real-time processing or process a recording.
         </p> : <>
             <Rows rows={[
@@ -160,17 +158,16 @@ export function LiveLoadGroup({load}: {load: LiveLoad | null}): React.ReactEleme
 export function SystemInformationPanel({state, run, liveLoad, connected, onRefresh}: {state: SystemInformationState; run: RunTimingSnapshot | null;
     liveLoad: LiveLoad | null; connected: boolean; onRefresh: () => void}): React.ReactElement {
     const {info} = state;
-    return <section aria-label="System information" data-slot="system-information"
-        style={{padding: '2px 8px 4px', borderBottom: '1px solid var(--gray-700)', maxHeight: '45vh', overflowY: 'auto'}}>
+    return <section aria-label="System information" data-slot="system-information" className="pipeline-metrics-system">
         <div className="flex flex-row items-center gap-2">
             <span className="text md">System information</span>
-            <span className="text sm" style={state.error ? {color: 'var(--warning-300)'} : muted}>
+            <span className={`text sm ${state.error ? 'pipeline-metrics-warning-text' : 'pipeline-metrics-help'}`}>
                 {!connected ? 'Not connected' : state.loading ? 'Loading…' : state.error ? `Could not load: ${state.error}` : ''}
             </span>
             <div className="flex-1"/>
             <IconButton icon="loop-icon" title="Refresh system information" onClick={onRefresh}/>
         </div>
-        <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(360px, 1fr))', columnGap: 16}}>
+        <div className="pipeline-metrics-system-grid">
             {info && <>
                 <HostGroup host={info.host}/>
                 <GpuGroup gpus={info.gpus}/>

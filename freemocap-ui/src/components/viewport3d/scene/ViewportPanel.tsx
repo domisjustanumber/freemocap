@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import clsx from "clsx";
+import ButtonSm from "@/components/ui-components/ButtonSm";
 import { useViewportState } from "./ViewportStateContext";
 import { useRecordingSelection, type RecordingSelection } from "../RecordingSelectionContext";
 import { LAYER_GROUPS, type LayerGroup, type LayerSpec, type LayerSwatch } from "./layer-catalog";
@@ -54,9 +55,7 @@ export function ViewportPanel() {
                         <LayerGroupSection key={group.id} group={group} visibility={visibility} onToggle={toggle} />
                     ))}
                     <div className="vp-layers-footer">
-                        <button type="button" className="vp-link-button" disabled={isDefault} onClick={resetToDefaults}>
-                            Reset to defaults
-                        </button>
+                        <ButtonSm buttonType="quaternary" text="Reset to defaults" disabled={isDefault} onClick={resetToDefaults} />
                     </div>
                 </div>
             )}
@@ -70,9 +69,7 @@ function RecordingSection({ recording }: { recording: RecordingSelection }) {
         <div className="vp-layer-group" role="group" aria-label="Recording">
             <div className="vp-layer-group-title">
                 <span>Recording</span>
-                <button type="button" className="vp-link-button" onClick={recording.reload} title="Re-read the results saved for this recording">
-                    Reload
-                </button>
+                <ButtonSm buttonType="quaternary" text="Reload" onClick={recording.reload} title="Re-read the results saved for this recording" />
             </div>
             <label className="vp-field">
                 <span className="vp-field-label">Result</span>

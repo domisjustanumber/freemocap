@@ -11,9 +11,7 @@ import {
     consentPlan, downloadRows, estimateLine, finishedText, FULL_BENCHMARK_TEXT, fullResultLines, fullRowName, fullRowStatus, invitationText,
     planReadKey, requestFullBenchmark, requestFullBenchmarkPlan,
 } from '@/services/server/full-benchmark';
-
-const cell = {padding: '4px 6px', verticalAlign: 'middle' as const};
-const table = {width: '100%', tableLayout: 'fixed' as const, borderCollapse: 'collapse' as const};
+import './certification-sections.css';
 
 /** The consent step (fifth grilling): the downloads with their total, each package's time estimate, the risks, the
  * clean-up choice, Start and Cancel, and the server's refusal of this window's start beside them. */
@@ -24,17 +22,17 @@ export function FullBenchmarkConsent({plans, removeData, onRemoveData, onStart, 
     const downloads = downloadRows(plans);
     return <div className="flex flex-col gap-2">
         <p className="text sm text-gray">{FULL_BENCHMARK_TEXT.downloadsHeading}</p>
-        {downloads.rows.length ? <table className="certify-table text sm" style={table}>
-            <thead><tr className="text-darkgray" style={{textAlign: 'left'}}>
-                <th style={{...cell, width: '45%'}}>Name</th><th style={cell}>Source</th><th style={{...cell, width: '20%'}}>Size</th>
+        {downloads.rows.length ? <table className="certify-table data-table certify-fixed">
+            <thead><tr>
+                <th className="download-col-name">Name</th><th>Source</th><th className="download-col-size">Size</th>
             </tr></thead>
             <tbody>
-            {downloads.rows.map((row, index) => <tr key={index} className="border-1">
-                <td style={cell} className="text-white">{row.name}</td><td style={cell} className="text-gray">{row.source}</td>
-                <td style={cell} className="text-gray">{row.size}</td>
+            {downloads.rows.map((row, index) => <tr key={index}>
+                <td className="text-white">{row.name}</td><td className="text-gray">{row.source}</td>
+                <td className="mono text-gray">{row.size}</td>
             </tr>)}
-            <tr className="border-1"><td style={cell} className="text-white">{FULL_BENCHMARK_TEXT.total}</td><td style={cell}/>
-                <td style={cell} className="text-white">{downloads.total}</td></tr>
+            <tr><td className="text-white">{FULL_BENCHMARK_TEXT.total}</td><td/>
+                <td className="mono text-white">{downloads.total}</td></tr>
             </tbody>
         </table> : <p className="text sm text-white">{FULL_BENCHMARK_TEXT.nothingDownloaded}</p>}
         <p className="text sm text-gray">{FULL_BENCHMARK_TEXT.estimatesHeading}</p>
@@ -109,18 +107,17 @@ export function FullBenchmarkSection({frozen = false}: {frozen?: boolean}) {
             ? <FullBenchmarkConsent plans={shown.plans} removeData={removeData} onRemoveData={setRemoveData} onStart={start}
                                     onCancel={() => update(serverKey, {consent: false, refusal: undefined})} refusal={mine.refusal}/>
             : <p className="text sm text-gray">{shown.planError ? FULL_BENCHMARK_TEXT.couldNotReadPlan + shown.planError : FULL_BENCHMARK_TEXT.loadingPlan}</p>)}
-        {rows.length > 0 && <table className="certify-table text sm" style={table}>
+        {rows.length > 0 && <table className="certify-table data-table certify-fixed">
             <tbody>
             {rows.map((row, index) => {
                 // After the run, skellycam's row shows its cameras from the package's result (ADR-3BJ7).
                 const status = fullRowStatus(row, run ? undefined : certification?.full_results?.find(result => result.package === row.package));
                 // Each package's rows under its name: skellytracker's checks and freemocap's benchmark of one pair stay apart.
                 return <React.Fragment key={`${row.package}:${row.name}`}>
-                {row.package !== rows[index - 1]?.package && <tr><th colSpan={2} style={{...cell, textAlign: 'left'}}
-                    className="text-gray">{row.package}</th></tr>}
-                <tr className="border-1">
-                    <td style={{...cell, width: '62%'}} className="text-white">{fullRowName(row, certification?.items)}</td>
-                    <td style={cell} role="status">
+                {row.package !== rows[index - 1]?.package && <tr><th colSpan={2} className="text-gray">{row.package}</th></tr>}
+                <tr>
+                    <td className="full-row-name text-white">{fullRowName(row, certification?.items)}</td>
+                    <td role="status">
                         <span className="flex flex-row items-center gap-1">
                             {status.kind === 'running' && <span className="icon loader-icon icon-size-20" role="img" aria-label="Running"
                                                                    style={frozen ? PAUSED : undefined}/>}

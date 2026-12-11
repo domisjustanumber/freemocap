@@ -1,11 +1,12 @@
 import {Panel, PanelGroup, PanelResizeHandle} from 'react-resizable-panels';
-import ModalWindowControls from '@/components/ui-components/ModalWindowControls';
+import Modal from '@/components/ui-components/Modal';
 import {useEffect, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
 import {Matrix4} from 'three';
 import ButtonSm from '@/components/ui-components/ButtonSm';
 
 import FormalismCard from './formalism-card';
+import './mocap-processing.css';
 import './transform-editor.css';
 import TransformPreview from './transform-preview';
 import {TransformRepresentation, validateRigidTransform} from './reference-transform';
@@ -24,7 +25,8 @@ export default function TransformEditor({initialMatrix, onAccept, onClose}: Tran
         dialog.current?.focus();
         return () => previous?.focus();
     }, []);
-    return createPortal(<div className="pos-fixed inset-0" style={{zIndex: 1000}}
+    // The dialog's events bubble through this wrapper in the React tree: Escape closes this dialog only and Tab stays inside it.
+    return createPortal(<div className="dialog-events"
         onKeyDown={event => {
             if (event.key === 'Escape') {event.stopPropagation(); onClose();}
             if (event.key === 'Tab') {
@@ -35,44 +37,28 @@ export default function TransformEditor({initialMatrix, onAccept, onClose}: Tran
                 else if (!event.shiftKey && document.activeElement === last) {event.preventDefault(); first.focus();}
             }
         }}>
-        <div className="pos-fixed inset-0 bg-surface-overlay" onClick={onClose}/>
-        <div ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Custom reference frame"
-            className="settings-modal bg-primary border-1 border-black pos-fixed elevated-sharp p-1 flex flex-col br-2"
-            style={{width: 'min(1000px, 94vw)', height: 'min(600px, 85vh)'}}>
-<ModalWindowControls title="Custom reference frame"/>
-            <div className="modal-window-body flex flex-col p-2 gap-2 bg-middark br-1">
-                <PanelGroup direction="horizontal" className="transform-editor-layout">
-                    <Panel defaultSize={62} minSize={30}>
-                    <TransformPreview matrix={matrix} onChange={setMatrix}/>
-                    </Panel>
-                    <PanelResizeHandle className="transform-panel-divider"/>
-                    <Panel defaultSize={38} minSize={25} className="transform-controls-panel">
-                    <div className="formalism-cards">
-                        <FormalismCard title="Position" help={<><p><strong>Translation</strong> moves the custom origin.</p><p>These values also appear in the <strong>last column</strong> of the matrix.</p></>} representation={TransformRepresentation.Euler} indices={[0, 1, 2]} matrix={matrix} onChange={setMatrix}/>
-                        <FormalismCard title="Euler · XYZ" help={<><p><strong>Intrinsic XYZ</strong> rotations, measured in degrees.</p><p><em>Near ±90° Y:</em> equivalent angles may jump while the orientation stays continuous.</p></>} representation={TransformRepresentation.Euler} indices={[3, 4, 5]} matrix={matrix} onChange={setMatrix}/>
-                        <FormalismCard title="Quaternion · WXYZ" help={<><p><strong>Four components, one rotation.</strong> Edits are normalized to unit length.</p><p>A <strong>zero quaternion</strong> is rejected.</p><p><em>q and −q describe the same orientation.</em></p></>} representation={TransformRepresentation.Quaternion} indices={[3, 4, 5, 6]} matrix={matrix} onChange={setMatrix}/>
-                        <FormalismCard title="Axis–angle" help={<><p><strong>Axis:</strong> a unit direction. Edits are normalized; a zero axis is rejected.</p><p><strong>Angle:</strong> rotation in degrees.</p><p><em>At zero rotation, any axis gives the same result.</em></p></>} representation={TransformRepresentation.AxisAngle} indices={[3, 4, 5, 6]} matrix={matrix} onChange={setMatrix}/>
-                        <FormalismCard title="Transform · 4×4" help={<><p><strong>Column vectors:</strong> <code>p′ = R p + t</code></p><p><strong>Translation:</strong> millimetres in the last column.</p><p><strong>Rotation:</strong> orthonormal, with determinant +1. Scaling, shear and reflection are rejected.</p><p><em>Use the rotation controls to change coupled entries together.</em></p></>} representation={TransformRepresentation.Matrix} indices={Array.from({length: 16}, (_, index) => index)} matrix={matrix} onChange={setMatrix}/>
-                    </div></Panel></PanelGroup>
-                <div className="transform-footer flex gap-2 justify-content-space-between">
-                    <ButtonSm className="transform-action" text="Reset to identity" onClick={() => {const identity = new Matrix4(); setMatrix(identity);}}/>
-                    <div className="flex gap-2">
-                        <ButtonSm className="transform-action" text="Cancel" onClick={onClose}/>
-                        <ButtonSm className="transform-action" textColor="text-white" text="Accept transformation" onClick={() => onAccept(validateRigidTransform(matrix.clone()))}/>
-                    </div>
+        <Modal open title="Custom reference frame" onClose={onClose} size="xl" windowControls closeOnEscape={false} panelRef={dialog}
+            className="transform-editor-modal" bodyClassName="transform-editor-body"
+            footer={<div className="transform-footer flex gap-2 justify-content-space-between">
+                <ButtonSm buttonType="secondary" text="Reset to identity" onClick={() => {const identity = new Matrix4(); setMatrix(identity);}}/>
+                <div className="flex gap-2">
+                    <ButtonSm buttonType="secondary" text="Cancel" onClick={onClose}/>
+                    <ButtonSm className="primary accent" textColor="text-white" text="Accept transformation" onClick={() => onAccept(validateRigidTransform(matrix.clone()))}/>
                 </div>
-            </div>
-        </div>
+            </div>}>
+            <PanelGroup direction="horizontal" className="transform-editor-layout">
+                <Panel defaultSize={62} minSize={30}>
+                <TransformPreview matrix={matrix} onChange={setMatrix}/>
+                </Panel>
+                <PanelResizeHandle className="transform-panel-divider"/>
+                <Panel defaultSize={38} minSize={25} className="transform-controls-panel">
+                <div className="formalism-cards">
+                    <FormalismCard title="Position" help={<><p><strong>Translation</strong> moves the custom origin.</p><p>These values also appear in the <strong>last column</strong> of the matrix.</p></>} representation={TransformRepresentation.Euler} indices={[0, 1, 2]} matrix={matrix} onChange={setMatrix}/>
+                    <FormalismCard title="Euler · XYZ" help={<><p><strong>Intrinsic XYZ</strong> rotations, measured in degrees.</p><p><em>Near ±90° Y:</em> equivalent angles may jump while the orientation stays continuous.</p></>} representation={TransformRepresentation.Euler} indices={[3, 4, 5]} matrix={matrix} onChange={setMatrix}/>
+                    <FormalismCard title="Quaternion · WXYZ" help={<><p><strong>Four components, one rotation.</strong> Edits are normalized to unit length.</p><p>A <strong>zero quaternion</strong> is rejected.</p><p><em>q and −q describe the same orientation.</em></p></>} representation={TransformRepresentation.Quaternion} indices={[3, 4, 5, 6]} matrix={matrix} onChange={setMatrix}/>
+                    <FormalismCard title="Axis–angle" help={<><p><strong>Axis:</strong> a unit direction. Edits are normalized; a zero axis is rejected.</p><p><strong>Angle:</strong> rotation in degrees.</p><p><em>At zero rotation, any axis gives the same result.</em></p></>} representation={TransformRepresentation.AxisAngle} indices={[3, 4, 5, 6]} matrix={matrix} onChange={setMatrix}/>
+                    <FormalismCard title="Transform · 4×4" help={<><p><strong>Column vectors:</strong> <code>p′ = R p + t</code></p><p><strong>Translation:</strong> millimetres in the last column.</p><p><strong>Rotation:</strong> orthonormal, with determinant +1. Scaling, shear and reflection are rejected.</p><p><em>Use the rotation controls to change coupled entries together.</em></p></>} representation={TransformRepresentation.Matrix} indices={Array.from({length: 16}, (_, index) => index)} matrix={matrix} onChange={setMatrix}/>
+                </div></Panel></PanelGroup>
+        </Modal>
     </div>, document.body);
 }
-
-
-
-
-
-
-
-
-
-
-

@@ -1,7 +1,6 @@
 // src/components/framerate-viewer/FramerateStatisticsView.tsx
 import React, {useEffect, useRef, useState} from "react";
 import {DetailedFramerate} from "@/services/server/server-helpers/framerate-store";
-import {backendColor, frontendColor} from "@/components/framerate-viewer/FrameRateViewer";
 import {useTranslation} from "react-i18next";
 import {useServer} from "@/services/server/ServerContextProvider";
 
@@ -32,7 +31,7 @@ export const ProgressiveTooltip = ({
         <span
             title={isExpanded ? longInfo : shortInfo}
             onClick={() => setIsExpanded(v => !v)}
-            style={{cursor: 'help'}}
+            className="stats-help"
         >
             {children}
         </span>
@@ -43,16 +42,15 @@ type HeaderCellWithTooltipProps = {
     label: string;
     shortInfo: string;
     longInfo: string;
-    style?: React.CSSProperties;
-    align?: "left" | "center" | "right";
+    /** Extra classes, for example the column's colour (stats-col-*). */
+    className?: string;
 };
 
 export const HeaderCellWithTooltip = ({
     label,
     shortInfo,
     longInfo,
-    style = {},
-    align = "center",
+    className = "",
 }: HeaderCellWithTooltipProps) => {
     const [isExpanded, setIsExpanded] = useState(false);
     const {t} = useTranslation();
@@ -60,7 +58,7 @@ export const HeaderCellWithTooltip = ({
     return (
         <th
             title={isExpanded ? longInfo : shortInfo}
-            style={{...style, textAlign: align, cursor: 'help', userSelect: 'none'}}
+            className={`stats-th ${className}`}
             onClick={() => setIsExpanded(v => !v)}
         >
             {label}
@@ -110,13 +108,14 @@ function computeCellValues(
     };
 }
 
-const colorMap: Record<string, string> = {
-    recent: '#66bb6a',
-    mean: '#ffa726',
-    median: '#f57c00',
-    stdDev: '#42a5f5',
-    max: '#ef5350',
-    min: '#29b6f6',
+// The column colours: the --metric-*-bg tokens, through framerate.css.
+const COLUMN_CLASS: Record<MetricKey, string> = {
+    recent: 'stats-col-recent',
+    mean: 'stats-col-mean',
+    median: 'stats-col-median',
+    stdDev: 'stats-col-stddev',
+    max: 'stats-col-max',
+    min: 'stats-col-min',
 };
 
 export default function FramerateStatisticsView({
@@ -165,15 +164,8 @@ export default function FramerateStatisticsView({
         min: {short: t("statsMinShort"), long: t("statsMinLong")},
     };
 
-    const cellStyle = (metric: string): React.CSSProperties => ({
-        backgroundColor: colorMap[metric] ? colorMap[metric] + '22' : undefined,
-        borderBottom: 'none',
-        padding: '1px 4px',
-        textAlign: 'center',
-    });
-
     const renderMetricCell = (rowKey: RowKey, metric: MetricKey) => (
-        <td key={metric} style={cellStyle(metric)}>
+        <td key={metric} className={`mono ${COLUMN_CLASS[metric]}`}>
             <div>
                 <span ref={setSpanRef(`${rowKey}-${metric}-primary`)}>--</span>
             </div>
@@ -183,14 +175,15 @@ export default function FramerateStatisticsView({
         </td>
     );
 
-    const renderRow = (rowKey: RowKey, sourceColor: string, sourceLabel: string, shortTooltip: string, longTooltip: string) => (
+    // The source colours: --chart-backend and --chart-frontend, through framerate.css.
+    const renderRow = (rowKey: RowKey, sourceLabel: string, shortTooltip: string, longTooltip: string) => (
         <tr key={rowKey}>
             <td
                 title={shortTooltip}
-                style={{fontWeight: '800', borderLeft: `4px solid ${sourceColor}`, backgroundColor: `${sourceColor}22`, padding: '1px 4px 1px 8px', color: sourceColor, cursor: 'help'}}
+                className={`stats-source-cell stats-source-${rowKey}`}
             >
                 {sourceLabel}
-                <div style={{color: 'var(--color-text-secondary)'}}>
+                <div className="stats-source-samples">
                     <span ref={setSpanRef(`${rowKey}-samples`)}>--</span>
                 </div>
             </td>
@@ -198,35 +191,33 @@ export default function FramerateStatisticsView({
         </tr>
     );
 
-    const thStyle: React.CSSProperties = {};
-
     return (
         <div className="overflow-x">
-            <table className="w-full text sm" style={{}}>
+            <table className="data-table compact stats-table">
                 <thead>
                     <tr>
-                        <HeaderCellWithTooltip label={t("source")} shortInfo={tooltips.source.short} longInfo={tooltips.source.long} style={{...thStyle, width: '12%', color: 'var(--color-text-primary)', textAlign: 'left'}} align="left" />
-                        <HeaderCellWithTooltip label={t("Recent")} shortInfo={tooltips.recent.short} longInfo={tooltips.recent.long} style={{...thStyle, ...{backgroundColor: colorMap.recent + '22'}}} />
-                        <HeaderCellWithTooltip label={t("mean")} shortInfo={tooltips.mean.short} longInfo={tooltips.mean.long} style={{...thStyle, ...{backgroundColor: colorMap.mean + '22'}}} />
-                        <HeaderCellWithTooltip label={t("median")} shortInfo={tooltips.median.short} longInfo={tooltips.median.long} style={{...thStyle, ...{backgroundColor: colorMap.median + '22'}}} />
-                        <HeaderCellWithTooltip label={t("stdDevCv")} shortInfo={tooltips.stdDev.short} longInfo={tooltips.stdDev.long} style={{...thStyle, ...{backgroundColor: colorMap.stdDev + '22'}}} />
-                        <HeaderCellWithTooltip label={t("max")} shortInfo={tooltips.max.short} longInfo={tooltips.max.long} style={{...thStyle, ...{backgroundColor: colorMap.max + '22'}}} />
-                        <HeaderCellWithTooltip label={t("min")} shortInfo={tooltips.min.short} longInfo={tooltips.min.long} style={{...thStyle, ...{backgroundColor: colorMap.min + '22'}}} />
+                        <HeaderCellWithTooltip label={t("source")} shortInfo={tooltips.source.short} longInfo={tooltips.source.long} className="stats-th-source" />
+                        <HeaderCellWithTooltip label={t("Recent")} shortInfo={tooltips.recent.short} longInfo={tooltips.recent.long} className="stats-col-recent" />
+                        <HeaderCellWithTooltip label={t("mean")} shortInfo={tooltips.mean.short} longInfo={tooltips.mean.long} className="stats-col-mean" />
+                        <HeaderCellWithTooltip label={t("median")} shortInfo={tooltips.median.short} longInfo={tooltips.median.long} className="stats-col-median" />
+                        <HeaderCellWithTooltip label={t("stdDevCv")} shortInfo={tooltips.stdDev.short} longInfo={tooltips.stdDev.long} className="stats-col-stddev" />
+                        <HeaderCellWithTooltip label={t("max")} shortInfo={tooltips.max.short} longInfo={tooltips.max.long} className="stats-col-max" />
+                        <HeaderCellWithTooltip label={t("min")} shortInfo={tooltips.min.short} longInfo={tooltips.min.long} className="stats-col-min" />
                     </tr>
-                    <tr>
-                        <td colSpan={7} className="p-0">
-                            <div style={{height: 1, backgroundColor: 'var(--color-border-secondary)', margin: '2px 0'}} />
+                    <tr className="stats-divider">
+                        <td colSpan={7}>
+                            <div className="stats-divider-line" />
                         </td>
                     </tr>
                 </thead>
                 <tbody>
-                    {renderRow("backend", backendColor, t("server"), "Delivered camera-group frames per second", "Counts camera-group frames delivered to this viewer. Skipped capture frames are not counted. This does not measure the cameras' capture or recording rate.")}
-                    <tr>
-                        <td colSpan={7} className="p-0">
-                            <div style={{height: 1, backgroundColor: 'var(--color-border-secondary)', margin: '2px 0'}} />
+                    {renderRow("backend", t("server"), "Delivered camera-group frames per second", "Counts camera-group frames delivered to this viewer. Skipped capture frames are not counted. This does not measure the cameras' capture or recording rate.")}
+                    <tr className="stats-divider">
+                        <td colSpan={7}>
+                            <div className="stats-divider-line" />
                         </td>
                     </tr>
-                    {renderRow("frontend", frontendColor, "Decoded images", "Completed image batches per second", "Measured in the browser when an image batch finishes decoding. Counts a group once regardless of camera count; does not count monitor refreshes or measure camera capture rate.")}
+                    {renderRow("frontend", "Decoded images", "Completed image batches per second", "Measured in the browser when an image batch finishes decoding. Counts a group once regardless of camera count; does not count monitor refreshes or measure camera capture rate.")}
                 </tbody>
             </table>
         </div>

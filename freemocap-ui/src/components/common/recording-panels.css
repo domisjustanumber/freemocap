@@ -1,0 +1,56 @@
+/* =========================================================
+   RECORDING PANELS
+   The calibration picker, the folder and recording status panels,
+   and the active recording page.
+   ========================================================= */
+
+.calibration-toml-picker {
+  min-height: 36px;
+}
+
+/* Folder status: the border states the result of the check. */
+.directory-status-panel {
+  border: 2px solid var(--color-border-muted);
+}
+
+.directory-status-panel.is-ok {
+  border-color: var(--color-info-muted);
+}
+
+.directory-status-panel.is-bad {
+  border-color: var(--color-danger);
+}
+
+.icon.directory-status-icon {
+  background-color: var(--color-info);
+}
+
+/* The chevron of a panel that folds open. */
+.status-panel-chevron {
+  transform: rotate(0deg);
+}
+
+.status-panel-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+/* Active recording page */
+.active-recording-page {
+  border: 1px solid var(--color-border-secondary);
+}
+
+.active-recording-empty {
+  padding-top: 32px;
+}
+
+.active-recording-empty-note {
+  font-style: italic;
+}
+
+.text.md.active-recording-heading {
+  font-weight: 600;
+}
+
+.active-recording-path-label {
+  min-width: 160px;
+}

@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import "../control-panels.css";
 
 interface PipelineStageTreeItemProps {
     itemId: string;
@@ -40,8 +41,7 @@ export const RealtimePipelineStageTreeItem: React.FC<PipelineStageTreeItemProps>
             onMouseDown={(e) => e.stopPropagation()}
             onClick={handleCheckboxClick}
             onChange={() => {}}
-            className="flex-shrink-0"
-            style={{ accentColor: 'var(--color-info)' }}
+            className="flex-shrink-0 accent-info"
         />
     );
 
@@ -57,14 +57,14 @@ export const RealtimePipelineStageTreeItem: React.FC<PipelineStageTreeItemProps>
                 ) : (
                     checkboxEl
                 )}
-                <p className="text sm flex-1" style={{ color: disabled ? 'var(--color-text-disabled)' : 'var(--color-text-primary)' }}>
+                <p className={`text sm flex-1 ${disabled ? 'text-disabled' : 'text-primary'}`}>
                     {label}
                 </p>
                 {!expanded && summaryWhenCollapsed && (
-                    <span className="tag text sm" style={{ height: 18, fontSize: 10 }}>{summaryWhenCollapsed}</span>
+                    <span className="chip">{summaryWhenCollapsed}</span>
                 )}
                 {children && (
-                    <span className="icon icon-size-20 collapse-icon" style={{ transform: expanded ? 'rotate(0deg)' : 'rotate(-90deg)' }} />
+                    <span className={`icon icon-size-20 collapse-icon stage-collapse-icon ${expanded ? 'expanded' : ''}`} />
                 )}
             </div>
             {expanded && children && (

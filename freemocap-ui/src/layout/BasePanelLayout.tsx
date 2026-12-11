@@ -14,6 +14,7 @@ import { OperationErrorBanner } from "@/components/common/OperationErrorBanner";
 import { MainNavTabs } from "@/components/ui-components/MainNavTabs";
 import { CertificationButton } from "@/components/certification/CertificationDialog";
 import { useAppSelector } from "@/store";
+import "@/components/control-panels/control-panels.css";
 
 // The camera views are the primary content: the sidebar and the console may grow
 // to at most these shares of the window, so they can never squeeze the views away.
@@ -65,17 +66,13 @@ export const BasePanelLayout = ({
   useKeyboardShortcuts();
 
   return (
-    <div
-      className="main-app-container flex flex-col"
-      style={{ height: "100vh" }}
-    >
+    <div className="main-app-container app-viewport flex flex-col">
       <PanelGroup className="app-container flex-1" direction="vertical">
         {/* Top section (horizontal panels) */}
         <Panel className="app-container-inner" defaultSize={87} minSize={100 - CONSOLE_MAX_PCT}>
           <PanelGroup
-            className="pos-rel app-container-sub pr-1 pl-1 pt-1 pb-0"
+            className="pos-rel app-container-sub dir-ltr pr-1 pl-1 pt-1 pb-0"
             direction="horizontal"
-            style={{ direction: "ltr" }}
           >
             <Panel
               className="left-side-panel p-1 action-container bg-darkgray br-2 border-mid-black border-1"
@@ -94,17 +91,10 @@ export const BasePanelLayout = ({
                 onOpenWelcome={onOpenWelcome}
               />
             </Panel>
-            <PanelResizeHandle
-              className="resizable-component"
-              style={{
-                width: "4px",
-                cursor: "col-resize",
-                backgroundColor: "var(--color-surface-active)",
-              }}
-            />
+            <PanelResizeHandle className="resizable-component resize-handle-col" />
             <Panel className="right-side-panel" defaultSize={76} minSize={100 - SIDEBAR_MAX_PCT}>
-              <div className="flex flex-col h-full pos-rel bg-darkgray br-2" inert={startRequired}
-                   style={startRequired ? { opacity: 0.4 } : undefined}>
+              <div className={`flex flex-col h-full pos-rel bg-darkgray br-2 ${startRequired ? "is-disabled" : ""}`}
+                   inert={startRequired}>
                 <div className="pos-abs top-0 left-0 flex items-center">
                   <MainNavTabs />
                   <CertificationButton />
@@ -121,14 +111,7 @@ export const BasePanelLayout = ({
           </PanelGroup>
         </Panel>
 
-        <PanelResizeHandle
-          className="resizable-component"
-          style={{
-            height: "4px",
-            cursor: "row-resize",
-            backgroundColor: "var(--color-surface-active)",
-          }}
-        />
+        <PanelResizeHandle className="resizable-component resize-handle-row" />
 
         <Panel
           className="console-area pr-1 pl-1 pb-1"

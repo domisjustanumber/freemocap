@@ -10,6 +10,7 @@ import {basename} from './graph-model';
 import {DATA, type DataKey, type GraphNode, type NodeBar, type NodeId, type NodeState, type StageGraph} from './stage-graph';
 import {type Box, NODE_WIDTH, portOffset, ROWS, type StageLayout, stageLayout} from './stage-layout';
 import {DATA_TEXT, SAVE_TEXT, STAGE_TEXT} from './explain-copy';
+import ButtonSm from '@/components/ui-components/ButtonSm';
 import './processing-graph.css';
 
 /** The node the graph is zoomed onto, by its section's id, and whether its parts are being explained. */
@@ -34,6 +35,9 @@ const FIT_MARGIN = 24;
 const colour = (data: DataKey): string => DATA[data].colour;
 const stateClass = (state: NodeState): string => state.replace(' ', '-');
 const quiet = (state: NodeState): boolean => state === 'not run' || state === 'off';
+/** The shared chip tone of a node's state: running and queued info, complete ok, failed error, skipped warning. */
+const CHIP_TONE: Partial<Record<string, string>> = {running: 'info', queued: 'info', complete: 'ok', failed: 'error', skipped: 'warning'};
+const chipTone = (state: NodeState): string => CHIP_TONE[state] ?? '';
 
 function Bars({bars}: {bars: NodeBar[]}) {
     return <div className="pg-bars">{bars.map(bar => <div key={bar.label} className={`pg-bar ${stateClass(bar.state)}`}>
@@ -65,7 +69,7 @@ function Disk({node, section}: {node: GraphNode; section: ProcessingSection<stri
     if (!files.length) return null;
     const verb = node.id === 'recording' ? 'reads' : node.writes.length ? 'saved' : 'saves';
     return <div ref={explain} className={`pg-disk ${node.id === 'recording' ? 'read' : 'write'}`} aria-label={`${section.title} files`}>
-        <svg viewBox="0 0 16 13" aria-hidden="true"><path d="M1 3a2 2 0 0 1 2-2h3l2 2h5a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2z"/></svg>
+        <span className="icon subfolder-icon pg-disk-icon" aria-hidden="true"/>
         <span>{verb}</span>
         {(node.id === 'recording' && files.length > 2 ? [files[0]] : files).map(path => <button key={path} type="button" className="pg-file" title={path}
             onClick={() => openFolder(path)}>{basename(path)}</button>)}
@@ -116,13 +120,13 @@ function Header<Id extends string>({node, section, focused, explaining, onFocus}
         {node.id === 'exports' && <ExportsToggle/>}
         <span className="pg-node-title">{section.number !== null && <small>{section.number}</small>}{section.title}</span>
         {(node.provenance || !['will run', 'waiting'].includes(node.state)) &&
-            <span className={`pg-pill ${stateClass(node.state)}`}>{node.provenance ?? node.state}</span>}
+            <span className={`chip pg-head-chip ${chipTone(node.state)}`}>{node.provenance ?? node.state}</span>}
         <button type="button" className={`pg-head-button${explaining ? ' on' : ''}`} aria-label={`Explain ${section.title}`} aria-pressed={explaining}
             onClick={() => onFocus(explaining ? null : {id: section.id, explain: true})}>
-            <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2"/><path d="M8 7.2v4M8 4.8v.2"/></svg></button>
+            <span className="icon explainer-icon pg-head-icon" aria-hidden="true"/></button>
         <button type="button" className={`pg-head-button${focused && !explaining ? ' on' : ''}`} aria-label={`Zoom to ${section.title}`}
             aria-pressed={focused && !explaining} onClick={() => onFocus(focused && !explaining ? null : {id: section.id, explain: false})}>
-            <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="M10.5 10.5L14 14"/></svg></button>
+            <span className="icon search-icon pg-head-icon" aria-hidden="true"/></button>
     </div>;
 }
 
@@ -305,10 +309,10 @@ export default function ProcessingGraphView<Id extends string>({graph, sections,
             <Explain entries={entryGetters.current.get(focus.id)?.() ?? []} nodeElement={nodeElements.current.get(focus.id)!}
                 canvasElement={canvasRef.current} size={size} onClose={() => onFocus(null)}/>}
         <div className="pg-zoom" role="toolbar" aria-label="Zoom">
-            <button type="button" aria-label="Zoom out" onClick={() => zoomAbout(cam.z / 1.2, size.w / 2, size.h / 2)}>−</button>
+            <ButtonSm text="−" ariaLabel="Zoom out" buttonType="quaternary" onClick={() => zoomAbout(cam.z / 1.2, size.w / 2, size.h / 2)}/>
             <span>{Math.round(cam.z * 100)}%</span>
-            <button type="button" aria-label="Zoom in" onClick={() => zoomAbout(cam.z * 1.2, size.w / 2, size.h / 2)}>+</button>
-            <button type="button" onClick={() => {onFocus(null); setCamera(null);}}>Fit all</button>
+            <ButtonSm text="+" ariaLabel="Zoom in" buttonType="quaternary" onClick={() => zoomAbout(cam.z * 1.2, size.w / 2, size.h / 2)}/>
+            <ButtonSm text="Fit all" buttonType="quaternary" onClick={() => {onFocus(null); setCamera(null);}}/>
         </div>
     </div>;
 }

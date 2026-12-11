@@ -8,7 +8,11 @@ import ToggleComponent from '@/components/ui-components/ToggleComponent';
 import ReferenceGizmo from './reference-gizmo';
 import ReferenceFraming from './reference-framing';
 
-
+/** The value of a colour token, for the scene: three.js takes no CSS variables. Without the token, the text colour. */
+function token(name: string): string {
+    const root = getComputedStyle(document.documentElement);
+    return root.getPropertyValue(name).trim() || root.color;
+}
 
 export default function TransformPreview({matrix, onChange}: {matrix: Matrix4; onChange: (matrix: Matrix4) => void}) {
     const [normalize, setNormalize] = useState(true);
@@ -30,6 +34,8 @@ export default function TransformPreview({matrix, onChange}: {matrix: Matrix4; o
     }, [matrix, millimetersPerUnit, controlledFrame, dragging]);
     const origin = new Vector3().setFromMatrixPosition(preview);
     const radius = Math.max(1.4, origin.length() + 1);
+    const colours = useMemo(() => ({gridCentre: token('--color-bg-elevated'), grid: token('--color-bg-tertiary'),
+        axis: token('--color-text-secondary'), link: token('--color-text-help'), origin: token('--color-text-primary')}), []);
     return <div className="transform-preview bg-secondary br-1 p-1" aria-label="Neutral and transformed coordinate frames">
         <div className="flex justify-content-space-between p-1 text sm text-gray">
             <span>Reference preview</span>
@@ -39,17 +45,17 @@ export default function TransformPreview({matrix, onChange}: {matrix: Matrix4; o
         <Canvas frameloop="demand" camera={{position: [radius, -radius * 1.4, radius], up: [0, 0, 1], fov: 40, near: .001, far: 100000}}>
             <OrbitControls target={[.25, .25, .25]} makeDefault/>
             <ReferenceFraming x={origin.x} y={origin.y} z={origin.z} dragging={dragging}/>
-            <gridHelper args={[3, 12, '#555555', '#333333']} rotation={[Math.PI / 2, 0, 0]}/>
+            <gridHelper args={[3, 12, colours.gridCentre, colours.grid]} rotation={[Math.PI / 2, 0, 0]}/>
             {(['x', 'y', 'z'] as const).map((axis, index) => {
                 const tip: [number, number, number] = [0, 0, 0];
                 tip[index] = 1;
                 return <group key={axis}>
-                    <Line points={[[0, 0, 0], tip]} color="#c2cbd6" lineWidth={2.5} depthTest={false} renderOrder={1}/>
-                    {showAxisLabels && <Html position={tip} center style={{pointerEvents: 'none'}}><span className="text sm reference-axis-label reference-axis-label-neutral">{axis}₀</span></Html>}
+                    <Line points={[[0, 0, 0], tip]} color={colours.axis} lineWidth={2.5} depthTest={false} renderOrder={1}/>
+                    {showAxisLabels && <Html position={tip} center className="reference-axis-anchor"><span className="text sm reference-axis-label reference-axis-label-neutral">{axis}₀</span></Html>}
                 </group>;
             })}
-            <mesh><sphereGeometry args={[.03, 16, 12]}/><meshBasicMaterial color="#c2cbd6"/></mesh>
-            <Line points={[[0, 0, 0], origin]} color="#888888" dashed dashSize={.04} gapSize={.025}/>
+            <mesh><sphereGeometry args={[.03, 16, 12]}/><meshBasicMaterial color={colours.axis}/></mesh>
+            <Line points={[[0, 0, 0], origin]} color={colours.link} dashed dashSize={.04} gapSize={.025}/>
             <ReferenceGizmo object={controlledFrame}
                 onStart={() => {dragScale.current = millimetersPerUnit; setDragging(true);}}
                 onEnd={() => setDragging(false)}
@@ -64,29 +70,24 @@ export default function TransformPreview({matrix, onChange}: {matrix: Matrix4; o
                 {showAxisLabels && (['x̂', 'ŷ', 'ẑ'] as const).map((label, index) => {
                     const tip: [number, number, number] = [0, 0, 0];
                     tip[index] = 1;
-                    return <Html key={label} position={tip} center style={{pointerEvents: 'none'}}>
+                    return <Html key={label} position={tip} center className="reference-axis-anchor">
                         <span className="text sm reference-axis-label reference-axis-label-custom">{label}</span>
                     </Html>;
                 })}
                 <mesh>
                     <sphereGeometry args={[.055, 24, 16]}/>
-                    <meshBasicMaterial color="#dddddd"/>
+                    <meshBasicMaterial color={colours.origin}/>
                 </mesh>
             </primitive>
         </Canvas>
         </div>
         <div className="reference-preview-toggles">
-        <div className="normalization-chip" title="Preview only: distances over 1 m are compressed to keep both frames visible. Transform values are unchanged.">
+        <div className="chip reference-preview-toggle" title="Preview only: distances over 1 m are compressed to keep both frames visible. Transform values are unchanged.">
             <ToggleComponent text="Normalize distances" isToggled={normalize} onToggle={setNormalize}/>
         </div>
-        <div className="normalization-chip">
+        <div className="chip reference-preview-toggle">
             <ToggleComponent text="Show axis labels" isToggled={showAxisLabels} onToggle={setShowAxisLabels}/>
         </div>
         </div>
     </div>;
 }
-
-
-
-
-

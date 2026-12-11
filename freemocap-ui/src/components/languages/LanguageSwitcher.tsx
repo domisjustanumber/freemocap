@@ -9,13 +9,14 @@ import type { SupportedLocale } from "@/i18n";
 import * as Flags from "country-flag-icons/react/3x2";
 import { CherokeeFlag } from "@/components/languages/custom-flag-icons/CherokeeFlag";
 import { YiddishFlag } from "@/components/languages/custom-flag-icons/YiddishFlag";
+import "@/components/control-panels/control-panels.css";
 
 const FlagIcon: React.FC<{ countryCode: string }> = ({ countryCode }) => {
     if (countryCode === "CHEROKEE") return <CherokeeFlag />;
     if (countryCode === "YIDDISH") return <YiddishFlag />;
     const Flag = Flags[countryCode as keyof typeof Flags];
     if (!Flag) return null;
-    return <Flag className="flex-shrink-0" style={{ width: 20, height: 14, borderRadius: 2 }} />;
+    return <Flag className="flex-shrink-0 flag-icon" />;
 };
 
 export const LanguageSwitcher: React.FC = () => {
@@ -80,7 +81,7 @@ export const LanguageSwitcher: React.FC = () => {
                                     {label !== englishName && (
                                         <p className="text-darkgray text sm text-nowrap">{englishName}</p>
                                     )}
-                                    <p className="text-darkgray text sm" style={{ fontFamily: 'var(--font-mono)' }}>{code}</p>
+                                    <p className="text-darkgray text sm font-mono">{code}</p>
                                 </button>
                             ))}
                         </div>

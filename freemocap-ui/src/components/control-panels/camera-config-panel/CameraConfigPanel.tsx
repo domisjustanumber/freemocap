@@ -8,6 +8,7 @@ import {withResolution} from "@/store/slices/cameras/capture-modes";
 import {useAppDispatch, useAppSelector} from "@/store";
 import {configCopiedToAll, selectCameras} from "@/store/slices/cameras";
 import IconButton from "@/components/ui-components/IconButton";
+import "../control-panels.css";
 
 interface CameraConfigPanelProps {
     config: CameraConfig;
@@ -65,14 +66,7 @@ export const CameraConfigPanel: React.FC<CameraConfigPanelProps> = ({
     if (!isExpanded) return null;
 
     return (
-        <div
-            className="flex flex-col gap-1 br-1 pl-3 pr-2 pt-2 pb-1 mr-1 mb-1"
-            style={{
-                marginLeft: 20,
-                border: '1px solid var(--color-border-secondary)',
-                backgroundColor: 'var(--color-surface-raised)',
-            }}
-        >
+        <div className="camera-config-panel flex flex-col gap-1 br-1 pl-3 pr-2 pt-2 pb-1 mr-1 mb-1">
             <div className="flex flex-row items-center gap-2 flex-wrap">
                 <CameraConfigResolution
                     resolution={config.resolution}
@@ -96,13 +90,11 @@ export const CameraConfigPanel: React.FC<CameraConfigPanelProps> = ({
                             ? `Copy settings to ${otherCamerasCount} other camera${otherCamerasCount > 1 ? "s" : ""}`
                             : "No other cameras to copy to"
                     }
-                    style={{
-                        border: '1px solid var(--color-border-secondary)',
-                    }}
+                    className="icon-size-25 camera-config-copy-button"
                 />
             </div>
 
-            <div className="pt-1" style={{borderTop: '1px solid var(--color-border-secondary)'}}>
+            <div className="camera-config-section pt-1">
                 {/* Remount when the config changes elsewhere (e.g. copy to all) so the field shows it. */}
                 <CameraConfigFramerate
                     key={`framerate-${config.framerate}`}
@@ -113,7 +105,7 @@ export const CameraConfigPanel: React.FC<CameraConfigPanelProps> = ({
                 />
             </div>
 
-            <div className="pt-1" style={{borderTop: '1px solid var(--color-border-secondary)'}}>
+            <div className="camera-config-section pt-1">
                 <CameraConfigExposure
                     exposureMode={config.exposure_mode}
                     exposure={config.exposure}

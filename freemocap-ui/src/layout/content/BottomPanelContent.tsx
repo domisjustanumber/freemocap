@@ -3,6 +3,7 @@ import {useLocation} from "react-router-dom";
 import {LogTerminal} from "@/components/log-terminal";
 import {Panel, PanelGroup, PanelResizeHandle} from "react-resizable-panels";
 import FramerateViewerPanel from "@/components/framerate-viewer/FrameRateViewer";
+import "@/components/control-panels/control-panels.css";
 
 export default function BottomPanelContent({isCollapsed, onExpand}: { isCollapsed: boolean; onExpand: () => void }) {
     const location = useLocation();
@@ -15,7 +16,7 @@ export default function BottomPanelContent({isCollapsed, onExpand}: { isCollapse
                     <LogTerminal isCollapsed={isCollapsed} onExpand={onExpand} />
                 </div>
             ) : (
-                <PanelGroup className="console-area p-0" direction="horizontal" style={{direction: "ltr"}}>
+                <PanelGroup className="console-area dir-ltr p-0" direction="horizontal">
                     <Panel className="camera-performance-metric-container bg-middark bg-darkgray p-1 br-1" defaultSize={30} minSize={15}>
                         <FramerateViewerPanel isCollapsed={isCollapsed} />
                     </Panel>

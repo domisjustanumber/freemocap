@@ -361,7 +361,7 @@ export function useServerPanel(): ServerPanelState {
 
     // ── Derived values ──
 
-    const wsStatusColor = isConnected ? '#00ffff' : '#f44336';
+    const wsStatusColor = isConnected ? 'var(--color-info)' : 'var(--color-danger)';
     const serverStatusColor = serverRunning ? 'var(--color-success)' : 'var(--color-text-muted)';
     const validCandidates = candidates.filter((c) => c.isValid);
     const invalidCandidates = candidates.filter((c) => !c.isValid);

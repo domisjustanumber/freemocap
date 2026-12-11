@@ -8,6 +8,8 @@ import SubactionHeader from '@/components/ui-components/SubactionHeader';
 import NameDropdownSelector from '@/components/ui-components/NameDropdownSelector';
 import IconButton from '@/components/ui-components/IconButton';
 import ButtonSm from '@/components/ui-components/ButtonSm';
+import Callout from '@/components/ui-components/Callout';
+import '../control-panels.css';
 import { STATES } from '@/components/ui-components/states';
 import { useAppSelector } from '@/store';
 import { selectServerPid } from '@/store/slices/connection/connection-selectors';
@@ -89,7 +91,7 @@ export const ServerConnectionStatus: React.FC<{ compact?: boolean }> = ({ compac
                         {/* Launching needs Electron; HTTP shutdown works for any configured backend. */}
                         <div className="row-1 gap-1 p-1 br-1 flex justify-content-space-between items-center h-25">
                             <div className="text-container overflow-hidden flex items-center gap-1">
-                                <span className={`${isConnected ? 'bg-green' : serverStatusColor} br-5 icon icon-warning icon-size-20`} style={{ width: 8, height: 8, flexShrink: 0 }} />
+                                <span className={`${isConnected ? 'bg-green' : serverStatusColor} br-5 icon icon-warning icon-size-20 status-dot`} />
                                 <p className="text text-nowrap text-left bg">
                                     {isConnected ? t('running') : serverRunning ? 'Process running' : 'Not connected'}
                                 </p>
@@ -124,7 +126,7 @@ export const ServerConnectionStatus: React.FC<{ compact?: boolean }> = ({ compac
                         </div>
                     </div>
 
-                    {error && <p role="alert" className="text sm text-warning p-2 border-1 border-warning br-1 text-wrap">{error}</p>}
+                    {error && <Callout tone="warning"><p className="text sm text-wrap">{error}</p></Callout>}
                     {shutdownNotice && <p role="status" className="text sm text-gray p-2 text-wrap">{shutdownNotice}</p>}
 
                     {/* Detailed settings */}
@@ -143,8 +145,7 @@ export const ServerConnectionStatus: React.FC<{ compact?: boolean }> = ({ compac
                                     {/* Status dot */}
                                     <div className="flex items-center gap-1 p-1">
                                         <div
-                                            className={`${serverStatusColor} br-5 flex-shrink-0 icon icon-warning icon-size-20`}
-                                            style={{ width: 8, height: 8 }}
+                                            className={`${serverStatusColor} br-5 flex-shrink-0 icon icon-warning icon-size-20 status-dot`}
                                         />
                                         <p className="text sm text-gray">
                                             {serverRunning ? t('running') : t('stopped')}

@@ -56,7 +56,7 @@ export default function FormalismCard({title, help, representation, indices, mat
             <AnchoredInfo title={`About ${title}`} text={help}/>
         </div>
 
-        <div className={representation === TransformRepresentation.Matrix ? 'transform-matrix' : 'formalism-fields'} style={{gridTemplateColumns: `repeat(${representation === TransformRepresentation.Matrix ? 4 : indices.length}, minmax(0, 1fr))`}}>
+        <div className={representation === TransformRepresentation.Matrix ? 'transform-matrix' : `formalism-fields formalism-cols-${indices.length}`}>
             {indices.map(index => <div className="transform-field" key={index}>
                 {representation !== TransformRepresentation.Matrix && <span className="text sm text-gray">{label(index)}</span>}
                 <FloatInput label={`${title}: ${label(index)}`} value={String(Number((values[index] / unitScale).toPrecision(12)))}

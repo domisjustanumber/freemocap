@@ -14,6 +14,8 @@ import {TabbedContent} from '@/components/ui-components/TabbedContent';
 import SettingSelectInput from '@/components/common/settings-layout/setting-select-input';
 import {runAwaitingModels, SystemInformationPanel} from '@/components/pipeline-metrics/SystemInformationPanel';
 import {requestSystemInformation, type SystemInformationState, watchSystemInformation} from '@/services/server/system-information';
+import Callout from '@/components/ui-components/Callout';
+import '@/components/pipeline-metrics/pipeline-metrics.css';
 
 const POLL_MS = 250;
 // A run's models load after it starts; the window asks again this often, for about a minute per run.
@@ -36,16 +38,13 @@ export const TIMING_OFF_TEXT: Record<RunTimingSnapshot['mode'], string> = {
 };
 
 export function StateNotice({state, run}: {state: Exclude<MetricsState, 'ready'>; run: RunTimingSnapshot | null}): React.ReactElement {
-    return <p className="text md" style={{margin: 8, padding: '8px 12px', borderRadius: 4, backgroundColor: 'var(--gray-800)',
-        borderLeft: `3px solid ${state === 'timing-disabled' ? 'var(--warning-400)' : 'var(--green-500)'}`}}>
+    return <Callout tone={state === 'timing-disabled' ? 'warning' : 'info'} className="pipeline-metrics-notice">
         {state === 'timing-disabled' ? TIMING_OFF_TEXT[run?.mode ?? 'realtime'] : STATE_TEXT[state]}
-    </p>;
+    </Callout>;
 }
 
 /** The tooltip of the timing lines that read like frame loss. */
 const TIMING_ONLY = 'This is about the timing display only. No camera frame is dropped. The dropped-frame count is in the server log.';
-// The tabs keep at least this height; the part above them shrinks and scrolls first.
-const TAB_MIN_HEIGHT_PX = 240;
 
 const ms = (value: number) => value.toFixed(value >= 100 ? 0 : 1);
 // Most capture steps take well under 0.1 ms, so they keep the 3 decimals that skellycam gives.
@@ -133,10 +132,10 @@ export default function PipelineMetricsWindowPage(): React.ReactElement {
     }), [run]);
 
     return (
-        <div style={{height: '100vh', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--gray-900)', color: 'var(--gray-300)'}}>
-            <div className="flex flex-row items-center gap-2 flex-wrap" style={{flexShrink: 0, padding: '4px 8px', borderBottom: '1px solid var(--gray-700)'}}>
+        <div className="pipeline-metrics-page">
+            <div className="pipeline-metrics-header flex flex-row items-center gap-2 flex-wrap">
                 <span className="title">Pipeline metrics</span>
-                <span className="text md" style={{color: connected ? 'var(--green-300)' : 'var(--gray-400)'}}>
+                <span className={`text md ${connected ? 'text-success' : 'text-gray'}`}>
                     {connected ? 'Connected' : 'Not connected'}
                 </span>
                 <div className="flex-1"/>
@@ -150,7 +149,7 @@ export default function PipelineMetricsWindowPage(): React.ReactElement {
             </div>
 
             {/* The part above the tabs stays put; it shrinks and scrolls when the window is short, so the tabs keep their height. */}
-            <div style={{flex: '0 1 auto', minHeight: 0, overflowY: 'auto'}}>
+            <div className="pipeline-metrics-top">
                 {/* Host, GPUs, runtime, execution providers, models of the selected run and live load (pipeline-metrics-port-plan.md §5). */}
                 <SystemInformationPanel state={systemInformation} run={run} connected={connected}
                     liveLoad={runs.find(entry => entry.liveLoad)?.liveLoad ?? null} onRefresh={() => refreshSystemInformation.current()}/>
@@ -161,7 +160,7 @@ export default function PipelineMetricsWindowPage(): React.ReactElement {
             </div>
 
             {state === 'ready' && run && (
-                <div style={{flex: '1 1 0', minHeight: TAB_MIN_HEIGHT_PX, margin: '0 8px 8px'}}>
+                <div className="pipeline-metrics-tabs">
                     <RunTabs run={run} model={model} selectedTaskId={selectedTaskId} onSelectTask={setSelectedTaskId}/>
                 </div>
             )}
@@ -172,8 +171,8 @@ export default function PipelineMetricsWindowPage(): React.ReactElement {
 export function RunSummary({run}: {run: RunTimingSnapshot}): React.ReactElement {
     const lag = Object.entries(run.nodeLag);
     return (
-        <div className="flex flex-col gap-1" style={{padding: '4px 8px'}}>
-            <p className="text sm" style={{color: 'var(--warning-300)'}}>
+        <div className="pipeline-metrics-summary flex flex-col gap-1">
+            <p className="text sm pipeline-metrics-warning-text">
                 {run.mode === 'realtime'
                     ? `Timing is on for this pipeline (log_pipeline_times). ${SPAN_COST}`
                     : `Timing is on for the whole posthoc run. ${SPAN_COST}`}
@@ -184,17 +183,17 @@ export function RunSummary({run}: {run: RunTimingSnapshot}): React.ReactElement 
                         (range {ms(run.endToEnd.minMs)}–{ms(run.endToEnd.maxMs)} ms, {run.endToEnd.frames} frames)</>
                     : 'Waiting for a complete frame…'}
             </p>
-            <p className="text sm" style={{color: 'var(--gray-500)'}}>
+            <p className="text sm pipeline-metrics-help">
                 From each frame's own events: its first event start to its last event end. Frames are sampled about four times a second.
             </p>
-            <p className="text sm" style={{color: 'var(--gray-400)'}}>
+            <p className="text sm text-gray">
                 {run.mode === 'realtime'
                     ? `Dropped timing events: ${run.droppedInLastMessage} in the newest message, ${run.droppedSinceOpened} since this window opened.`
                     : 'Dropped timing events are not counted for a posthoc run: its buffer drops its oldest records silently while nothing reads them.'}
-                {run.incompleteFrames.length > 0 && <span title={TIMING_ONLY} style={{color: 'var(--warning-400)'}}> · timing of {run.incompleteFrames.length} frame(s) still arriving</span>}
+                {run.incompleteFrames.length > 0 && <span title={TIMING_ONLY} className="pipeline-metrics-warning-text"> · timing of {run.incompleteFrames.length} frame(s) still arriving</span>}
                 {/* Lag and stall follow the camera rate; a posthoc run reads its videos as fast as it tracks. */}
-                {run.mode === 'realtime' && lag.map(([kind, frames]) => <span key={kind} title={TIMING_ONLY} style={{color: frames <= 3 ? 'var(--warning-300)' : 'var(--red-300)'}}> · {kind} timing reports {frames} frame(s) behind</span>)}
-                {run.mode === 'realtime' && run.staleNodes.length > 0 && <span style={{color: 'var(--red-400)'}}> · stalled: {run.staleNodes.join(', ')}</span>}
+                {run.mode === 'realtime' && lag.map(([kind, frames]) => <span key={kind} title={TIMING_ONLY} className={frames <= 3 ? 'pipeline-metrics-warning-text' : 'text-error'}> · {kind} timing reports {frames} frame(s) behind</span>)}
+                {run.mode === 'realtime' && run.staleNodes.length > 0 && <span className="text-error"> · stalled: {run.staleNodes.join(', ')}</span>}
             </p>
         </div>
     );
@@ -206,16 +205,16 @@ export function RunTabs({run, model, selectedTaskId, onSelectTask}: {
     selectedTaskId: string | null; onSelectTask: (taskId: string | null) => void;
 }): React.ReactElement {
     return <TabbedContent tabs={[
-        {label: 'Timeline', content: <div style={{height: '100%', display: 'flex', flexDirection: 'column'}}>
-            <p className="text sm" style={{color: 'var(--gray-500)', padding: '0 0 4px'}}>
+        {label: 'Timeline', content: <div className="pipeline-metrics-tab-column">
+            <p className="text sm pipeline-metrics-help pipeline-metrics-tab-intro">
                 The timeline shows the newest {PIPELINE_TIMELINE_FRAME_WINDOW} frames and hides bars shorter than {TIMELINE_MIN_BAR_MS} ms.
                 All stages lists every stage.
             </p>
-            <div style={{flex: 1, minHeight: 0, border: '1px solid var(--gray-700)', borderRadius: 4, overflow: 'hidden'}}>
+            <div className="pipeline-metrics-timeline-frame">
                 <PipelineNetworkTimeline model={model} selectedTaskId={selectedTaskId} onSelectTask={onSelectTask}/>
             </div>
         </div>},
-        {label: 'All stages', content: <div style={{height: '100%', overflowY: 'auto'}}><StageTable run={run}/></div>},
+        {label: 'All stages', content: <div className="pipeline-metrics-scroll"><StageTable run={run}/></div>},
     ]}/>;
 }
 
@@ -223,38 +222,38 @@ export function RunTabs({run, model, selectedTaskId, onSelectTask}: {
 export function StageTable({run}: {run: RunTimingSnapshot}): React.ReactElement {
     return (
         <div className="flex flex-col gap-1">
-            {(run.stages.length > 0 || Object.keys(run.captureSteps).length > 0) && <table className="text sm" style={{borderCollapse: 'collapse', maxWidth: 760}}>
+            {(run.stages.length > 0 || Object.keys(run.captureSteps).length > 0) && <table className="data-table compact pipeline-metrics-stage-table">
                 <thead>
-                    <tr style={{color: 'var(--gray-500)', textAlign: 'left'}}>
-                        <th>Stage</th><th>Engine</th><th style={{textAlign: 'right'}}>ms/frame</th><th style={{textAlign: 'right'}}>FPS</th>
-                        <th style={{textAlign: 'right'}}>range (ms)</th><th style={{textAlign: 'right'}}>frames</th>
+                    <tr>
+                        <th>Stage</th><th>Engine</th><th className="num">ms/frame</th><th className="num">FPS</th>
+                        <th className="num">range (ms)</th><th className="num">frames</th>
                     </tr>
                 </thead>
                 <tbody>
                     {sortStages(run.stages).map(stage => (
                         <tr key={stage.sourceKey}>
-                            <td style={{paddingRight: 12}}>{stageLabel(stage.sourceKey, stage.stage, stage.cameraId)}</td>
+                            <td>{stageLabel(stage.sourceKey, stage.stage, stage.cameraId)}</td>
                             <td>{timingEngine(stage) ?? 'freemocap'}</td>
-                            <td style={{textAlign: 'right'}}>{ms(stage.meanMs)}</td>
-                            <td style={{textAlign: 'right'}}>{stage.fps.toFixed(1)}</td>
-                            <td style={{textAlign: 'right'}}>{ms(stage.minMs)}–{ms(stage.maxMs)}</td>
-                            <td style={{textAlign: 'right'}}>{stage.frames}</td>
+                            <td className="num">{ms(stage.meanMs)}</td>
+                            <td className="num">{stage.fps.toFixed(1)}</td>
+                            <td className="num">{ms(stage.minMs)}–{ms(stage.maxMs)}</td>
+                            <td className="num">{stage.frames}</td>
                         </tr>
                     ))}
                     {/* One row for each camera and each step that skellycam sends: its p50 as ms/frame, its p95 and max as range. */}
                     {Object.entries(run.captureSteps).flatMap(([cameraId, steps]) => Object.entries(steps).map(([step, entry]) => (
                         <tr key={`capture:${cameraId}:${step}`}>
-                            <td style={{paddingRight: 12}}>{cameraId} {step}</td>
+                            <td>{cameraId} {step}</td>
                             <td>skellycam</td>
-                            <td style={{textAlign: 'right'}}>{captureMs(entry.p50_ms)}</td>
-                            <td style={{textAlign: 'right'}}>{entry.cadence === 'frame' && entry.p50_ms ? (1000 / entry.p50_ms).toFixed(1) : '–'}</td>
-                            <td style={{textAlign: 'right'}}>p95 {captureMs(entry.p95_ms)}, max {captureMs(entry.max_ms)}</td>
-                            <td style={{textAlign: 'right'}}>{entry.n}</td>
+                            <td className="num">{captureMs(entry.p50_ms)}</td>
+                            <td className="num">{entry.cadence === 'frame' && entry.p50_ms ? (1000 / entry.p50_ms).toFixed(1) : '–'}</td>
+                            <td className="num">p95 {captureMs(entry.p95_ms)}, max {captureMs(entry.max_ms)}</td>
+                            <td className="num">{entry.n}</td>
                         </tr>
                     )))}
                 </tbody>
             </table>}
-            <p className="text sm" style={{color: 'var(--gray-500)'}}>
+            <p className="text sm pipeline-metrics-help">
                 FPS is 1000 ÷ the stage's mean ms/frame: the rate that stage alone would allow, not the pipeline's frame rate.
                 A skellycam row is a capture step of one camera over its last second: ms/frame is its p50, range is its p95 and max,
                 frames is its sample count, and FPS is shown only for a step that runs once per frame.

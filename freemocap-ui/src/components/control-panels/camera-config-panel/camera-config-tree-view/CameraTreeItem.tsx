@@ -13,7 +13,7 @@ import { Camera, cameraLabel } from "@/store/slices/cameras/cameras-types";
 import { isRealtimeIncluded, selectConnectedCameras } from "@/store/slices/cameras/cameras-selectors";
 import { selectIsAnyRecording } from "@/store/slices/recording/recording-slice";
 import Checkbox from "@/components/ui-components/Checkbox";
-import IconButton from "@/components/ui-components/IconButton";
+import "../../control-panels.css";
 
 interface CameraTreeItemProps {
   camera: Camera;
@@ -125,8 +125,8 @@ export const CameraTreeItem: React.FC<CameraTreeItemProps> = ({ camera }) => {
             !isVirtual && "cursor-pointer",
             settingsOpen && "selected-camera-feed",
             settingsOpen && "selected-camera-settings",
+            isVirtual && "is-disabled",
           )}
-          style={isVirtual ? { opacity: 0.5 } : undefined}
           onClick={handleOpenSettings}
         >
           <div className="flex flex-row items-center gap-2">
@@ -136,14 +136,7 @@ export const CameraTreeItem: React.FC<CameraTreeItemProps> = ({ camera }) => {
             >
               {cameraLabel(camera.index)}
             </p>
-            <p
-              className="text sm text-gray text-nowrap"
-              style={{
-                flex: "0 1 auto",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-              }}
-            >
+            <p className="text sm text-gray text-nowrap overflow-hidden">
               {camera.name}
             </p>
             {camera.deviceInfo?.usbVersion && (
@@ -191,14 +184,14 @@ export const CameraTreeItem: React.FC<CameraTreeItemProps> = ({ camera }) => {
           </div>
 
           {warnings.map((warning, index) => warning.kind in WARNING_CHIPS ? (
-            <span key={index} className="camera-config-chip text-warning text-nowrap" style={{ alignSelf: "flex-start" }}
+            <span key={index} className="camera-config-chip camera-warning-chip text-warning text-nowrap"
                   title={warning.text}>{t(WARNING_CHIPS[warning.kind])}</span>
           ) : (
-            <p key={index} className="text sm text-warning" style={{ whiteSpace: "normal" }}>{warning.text ?? warning.kind}</p>
+            <p key={index} className="camera-warning-text text sm text-warning">{warning.text ?? warning.kind}</p>
           ))}
 
           {failed && (
-            <p role="alert" className="text sm text-warning" style={{ whiteSpace: "normal" }}>
+            <p role="alert" className="camera-warning-text text sm text-warning">
               {t("cameraFailed", { reason: camera.failure ?? t("unknownReason") })}
             </p>
           )}

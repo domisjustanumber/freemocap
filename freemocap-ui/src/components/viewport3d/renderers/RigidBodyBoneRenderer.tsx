@@ -8,6 +8,7 @@ import { createBoneMeshGeometry } from "./RigidBodyBoneGeometry";
 import { prepareModels, preparedModelsMatch, type PreparedModel } from "./prepared-models";
 import { prepareBones, writeBoneMatrices, type PreparedBones } from "./prepared-bones";
 import { ensureInstanceBuffers } from "./instance-buffers";
+import { INSTANCE_BASE_HEX } from "../helpers/layer-colors";
 
 import type {InspectionTarget} from "../helpers/viewport3d-types";
 
@@ -24,7 +25,7 @@ export function RigidBodyBoneRenderer() {
     const rotation = useMemo(() => new Float64Array(9), []);
     const dirtyRef = useRef(false);
     const geometry = useMemo(() => createBoneMeshGeometry(), []);
-    const material = useMemo(() => new MeshBasicMaterial({color: "#ffffff"}), []);
+    const material = useMemo(() => new MeshBasicMaterial({color: INSTANCE_BASE_HEX}), []);
     useEffect(() => () => {geometry.dispose(); material.dispose();}, [geometry, material]);
     useEffect(() => subscribeToModelFrames(frames => {framesRef.current = frames; dirtyRef.current = true;}), [subscribeToModelFrames]);
     useEffect(() => {

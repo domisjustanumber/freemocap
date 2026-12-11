@@ -172,7 +172,7 @@ const CollapsedToolbar: React.FC<{ onToggleCollapse: () => void }> = ({ onToggle
     const startRequired = useAppSelector(state => state.connection.certification?.start_required === true);
     return (
         <div className="collapsed-sidebar items-center flex flex-col items-center w-full h-full pt-1 gap-1">
-            <div inert={startRequired} style={startRequired ? {opacity: 0.4} : undefined}>
+            <div inert={startRequired} className={startRequired ? "is-disabled" : undefined}>
                 <IconButton
                     icon="expand-icon"
                     onClick={onToggleCollapse}
@@ -244,8 +244,7 @@ export const SidePanelContent = ({ isCollapsed = false, onToggleCollapse, onOpen
                 <CollapsedToolbar onToggleCollapse={onToggleCollapse} />
             )}
 
-            <div className="playback-mode left-side-panel flex gap-1 flex-col bg-darkgray br-2 w-full h-full"
-                style={{ display: isCollapsed ? 'none' : 'flex' }}>
+            <div className={`playback-mode left-side-panel flex gap-1 flex-col bg-darkgray br-2 w-full h-full ${isCollapsed ? 'hidden' : ''}`}>
                 {/* Header — home + connection + collapse button */}
 
                 <div className="left-side-top-bar flex flex-row items-center gap-1 p-1"
@@ -280,8 +279,8 @@ export const SidePanelContent = ({ isCollapsed = false, onToggleCollapse, onOpen
                 {/* Sidebar Sections — vertically resizable (react-resizable-panels).
                     The camera list keeps a guaranteed floor; other sections are sized
                     to their content when it fits and scroll internally when it does not. */}
-                <div ref={setGroupEl} className="flex-1 min-h-0" inert={startRequired}
-                     style={startRequired ? {opacity: 0.4} : undefined}>
+                <div ref={setGroupEl} className={`flex-1 min-h-0 ${startRequired ? "is-disabled" : ""}`}
+                     inert={startRequired}>
                     <PanelGroup
                         ref={panelGroupRef}
                         key={visibleSections.join('|')}

@@ -417,18 +417,15 @@ const CalibrationModule = ({
       {importVideosModal}
 
       <div
-        className="calibration-module-calibarted z-4 flex flex-col p-1 bg-middark br-1 pos-rel"
-        style={{ minWidth: 0 }}
+        className="calibration-module-calibarted z-4 flex flex-col p-1 bg-middark br-1 pos-rel min-w-0"
       >
         {errorBanner}
         <div className="flex flex-row items-center">
           <div
-            className="flex flex-row flex-1 justify-content-space-between items-center w-full"
-            style={{ minWidth: 0 }}
+            className="flex flex-row flex-1 justify-content-space-between items-center w-full min-w-0"
           >
             <div
-              className="flex flex-row items-center flex-1"
-              style={{ minWidth: 0 }}
+              className="flex flex-row items-center flex-1 min-w-0"
             >
               <div className="calibrate-icon-group flex flex-row items-center">
                 <span className="icon calibrated-icon icon-size-20" />
@@ -436,17 +433,15 @@ const CalibrationModule = ({
                 <p className="text md text-success p-1">Calibrated</p>
               </div>
               <div
-                className="recording-path-preview tooltip-wrapper pos-rel flex flex-row items-center flex-1 p-1"
-                style={{ minWidth: 0, overflow: "visible" }}
+                className="recording-path-preview tooltip-wrapper pos-rel flex flex-row items-center flex-1 p-1 min-w-0 overflow-visible"
               >
-                <div className="recording-path-part" style={{minWidth: 0, maxWidth: "20%"}}>
+                <div className="recording-path-part calibration-path-dir">
                   <p className="text-gray text md">{calibrationPathDir}</p>
                 </div>
                 <p
-                  className="text-gray text md text-nowrap text-align-left"
-                  style={{ minWidth: 0, display: "flex", flex: 1 }}
+                  className="text-gray text md text-nowrap text-align-left flex flex-1 min-w-0"
                 >
-                  <span style={{overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0}}>{calibrationPathFilename.slice(0, Math.ceil(calibrationPathFilename.length / 2))}</span><span style={{flexShrink: 0}}>{calibrationPathFilename.slice(Math.ceil(calibrationPathFilename.length / 2))}</span>
+                  <span className="truncate min-w-0">{calibrationPathFilename.slice(0, Math.ceil(calibrationPathFilename.length / 2))}</span><span className="flex-shrink-0">{calibrationPathFilename.slice(Math.ceil(calibrationPathFilename.length / 2))}</span>
                 </p>
                 {loadedCalibration?.path && (
                   <Tooltip text={loadedCalibration.path} mono wide />

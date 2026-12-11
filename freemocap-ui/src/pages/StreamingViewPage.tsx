@@ -68,14 +68,7 @@ export const StreamingViewPage = () => {
                 </div>
               </Panel>
 
-              <PanelResizeHandle
-                className="resizable-component"
-                style={{
-                  width: "4px",
-                  cursor: "col-resize",
-                  backgroundColor: "var(--color-surface-active)",
-                }}
-              />
+              <PanelResizeHandle className="resizable-component resize-handle-col" />
 
               <Panel defaultSize={40} minSize={10}>
                 <div className="h-full 3d-viewport-master">

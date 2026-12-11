@@ -13,6 +13,8 @@ import {useRecordingStatus} from "@/hooks/useRecordingStatus";
 import {selectEffectiveRecordingPath} from "@/store/slices/active-recording/active-recording-slice";
 import {useAppSelector, useAppDispatch} from "@/store";
 import IconButton from "@/components/ui-components/IconButton";
+import ButtonSm from "@/components/ui-components/ButtonSm";
+import {DangerCallout} from "@/components/ui-components/Callout";
 import {useRecordingCalibrationDefault} from '@/hooks/useRecordingCalibrationDefault';
 
 export const MocapPanel: React.FC = () => {
@@ -175,6 +177,9 @@ export const MocapPanel: React.FC = () => {
         return null;
     }, [canProcessMocapRecording, isRecording, isLoading, mocapRecordingPath]);
 
+    // The fill width follows the progress at run time.
+    const recordingProgressWidth = {width: `${recordingProgress}%`};
+
     return (
         <CollapsibleSidebarSection
             icon={<span className="icon processmocap-icon icon-size-20" />}
@@ -187,25 +192,22 @@ export const MocapPanel: React.FC = () => {
             <div className="p-2">
                 <div className="flex flex-col gap-2">
                     {/* Process button at TOP per requirements */}
-                    <button
-                        className="button sm secondary w-full"
+                    <ButtonSm
+                        text="Process Selected Recording"
+                        buttonType="secondary"
+                        className="w-full"
                         onClick={() => dispatchProcessMocapRecording()}
                         disabled={!canProcessMocapRecording}
                         title={processBlockedReason ?? undefined}
-                    >
-                        Process Selected Recording
-                    </button>
+                    />
                     {processBlockedReason && (
                         <p className="text sm text-gray">{processBlockedReason}</p>
                     )}
 
                     {displayError && (
-                        <div className="toast-notification error">
-                            <div className="flex flex-row items-center justify-content-space-between">
-                                <p className="text sm">{displayError}</p>
-                                <IconButton icon="clear-icon" iconSize="icon-size-12" onClick={handleClearError} title="Dismiss" />
-                            </div>
-                        </div>
+                        <DangerCallout onDismiss={handleClearError}>
+                            <p className="text sm">{displayError}</p>
+                        </DangerCallout>
                     )}
 
                     {/* Recording ID — prominent at top level */}
@@ -214,7 +216,7 @@ export const MocapPanel: React.FC = () => {
                             <div className="flex flex-row gap-1 items-center">
                                 <p className="text sm text-gray">Recording ID</p>
                             </div>
-                            <p className="text md text-white" style={{fontFamily: 'var(--font-mono)', fontWeight: 600}}>
+                            <p className="text bg text-white font-mono">
                                 {recordingId}
                             </p>
                         </div>
@@ -298,7 +300,7 @@ export const MocapPanel: React.FC = () => {
                             <div className="update-progress-track">
                                 <div
                                     className="update-progress-fill"
-                                    style={{width: `${recordingProgress}%`, transition: 'width 0.3s'}}
+                                    style={recordingProgressWidth}
                                 />
                             </div>
                         </div>

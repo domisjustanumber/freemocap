@@ -7,6 +7,8 @@ import {useAppDispatch} from '@/store';
 import {recordingDirectoryChanged} from '@/store/slices/recording/recording-slice';
 import {useElectronIPC} from '@/services';
 import IconButton from '@/components/ui-components/IconButton';
+import ButtonSm from '@/components/ui-components/ButtonSm';
+import Callout from '@/components/ui-components/Callout';
 
 /** The parent of `folder`, with its separators kept; null for a folder with no parent. */
 export function parentFolder(folder: string): string | null {
@@ -26,12 +28,12 @@ export async function parentIfRecording(folder: string, validate: (folder: strin
 
 /** The warning of the picker for a recording folder that is itself a recording. It does not block. */
 export const RecordingFolderWarning: React.FC<{parent: string; onUseParent: () => void}> = ({parent, onUseParent}) => (
-    <div role="alert" className="flex flex-col gap-1 p-2 border-1 border-warning br-1">
-        <p className="text sm text-warning text-wrap">
+    <Callout tone="warning"
+             action={<ButtonSm text="Use the parent folder" buttonType="secondary" onClick={onUseParent}/>}>
+        <p className="text sm text-wrap">
             {`This folder is itself a recording, so new recordings go inside it. Use its parent folder: ${parent}`}
         </p>
-        <button className="button sm bg-middark br-1 border-1 border-black" onClick={onUseParent}>Use the parent folder</button>
-    </div>
+    </Callout>
 );
 
 interface RecordingPathTreeItemProps {

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { Color, InstancedMesh, MeshBasicMaterial, SphereGeometry } from "three";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useViewportState } from "../scene/ViewportStateContext";
-import { LAYER_HEX } from "../helpers/layer-colors";
+import { INSTANCE_BASE_HEX, LAYER_HEX } from "../helpers/layer-colors";
 import { classifyPointName, getPointStyle } from "../helpers/skeleton-config";
 import { registerPickingMesh, unregisterPickingMesh } from "./PickingRegistry";
 import { useKeypointsSource, useModelDefinitionsById, type KeypointsFrame } from "../KeypointsSourceContext";
@@ -59,7 +59,7 @@ function KeypointLayer({pointSource, color, radius, statsKey, inspectionKind}: K
     const batchesRef = useRef<PointBatch[]>([]);
     const visibilityRef = useRef(new Uint8Array(MAX_POINTS));
     const geo = useMemo(() => new SphereGeometry(50, 4, 3), []);
-    const mat = useMemo(() => new MeshBasicMaterial({color: "#ffffff"}), []);
+    const mat = useMemo(() => new MeshBasicMaterial({color: INSTANCE_BASE_HEX}), []);
     useEffect(() => () => {geo.dispose(); mat.dispose();}, [geo, mat]);
     useEffect(() => {
         const changed = () => {dirtyRef.current = true; invalidate();};

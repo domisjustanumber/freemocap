@@ -1,4 +1,5 @@
 import React from "react";
+import "@/components/control-panels/control-panels.css";
 
 /**
  * Simplified Cherokee Nation flag icon.
@@ -33,8 +34,7 @@ export const CherokeeFlag: React.FC<React.SVGProps<SVGSVGElement>> = (props) => 
       viewBox="0 0 20 14"
       width={20}
       height={14}
-      className="flex-shrink-0"
-      style={{ borderRadius: 2 }}
+      className="flex-shrink-0 flag-icon"
       {...props}
     >
       <rect width="20" height="14" fill="#CF6924" />

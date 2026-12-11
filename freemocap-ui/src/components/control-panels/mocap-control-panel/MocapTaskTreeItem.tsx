@@ -5,6 +5,8 @@ import {useMocap} from "@/hooks/useMocap";
 import {useElectronIPC} from "@/services";
 import {PosthocFilterConfigPanel} from "@/components/control-panels/mocap-control-panel/PosthocFilterConfigPanel";
 import IconButton from "@/components/ui-components/IconButton";
+import ButtonSm from "@/components/ui-components/ButtonSm";
+import {DangerCallout} from "@/components/ui-components/Callout";
 
 export const MocapTaskTreeItem: React.FC = () => {
     const [localError, setLocalError] = useState<string | null>(null);
@@ -211,6 +213,9 @@ export const MocapTaskTreeItem: React.FC = () => {
         </div>
     );
 
+    // The fill width follows the progress at run time.
+    const recordingProgressWidth = {width: `${recordingProgress}%`};
+
     return (
         <CollapsibleSidebarSection
             icon={<span className="icon processmocap-icon icon-size-20" />}
@@ -225,30 +230,27 @@ export const MocapTaskTreeItem: React.FC = () => {
                 <div className="flex flex-col gap-2">
                     {/* Error Display */}
                     {displayError && (
-                        <div className="toast-notification error">
-                            <div className="flex flex-row items-center justify-content-space-between">
-                                <p className="text sm">{displayError}</p>
-                                <IconButton icon="clear-icon" iconSize="icon-size-12" onClick={handleClearError} title="Dismiss" />
-                            </div>
-                        </div>
+                        <DangerCallout onDismiss={handleClearError}>
+                            <p className="text sm">{displayError}</p>
+                        </DangerCallout>
                     )}
 
                     {/* Recording Controls */}
                     <div className="flex flex-row gap-2">
-                        <button
-                            className="button sm primary flex-1"
+                        <ButtonSm
+                            text="Start Mocap Recording"
+                            iconClass="play-icon"
+                            className="primary accent flex-1"
                             onClick={dispatchStartMocapRecording}
                             disabled={!canStartRecording}
-                        >
-                            <span className="icon play-icon icon-size-20" /> Start Mocap Recording
-                        </button>
+                        />
                         {isRecording && (
-                            <button
-                                className="button sm btn-danger flex-1"
+                            <ButtonSm
+                                text="Stop Recording"
+                                iconClass="stopstreaming-icon"
+                                className="btn-danger flex-1"
                                 onClick={dispatchStopMocapRecording}
-                            >
-                                <span className="icon stopstreaming-icon icon-size-20" /> Stop Recording
-                            </button>
+                            />
                         )}
                     </div>
 
@@ -299,7 +301,7 @@ export const MocapTaskTreeItem: React.FC = () => {
                         <div className="flex flex-col gap-1">
                             <div className="flex flex-row items-center gap-1">
                                 <span className="icon file-icon icon-size-20" />
-                                <p className="text sm text-gray" style={{fontWeight: 500}}>Calibration TOML</p>
+                                <p className="text sm text-gray">Calibration TOML</p>
                             </div>
                             <p className="text sm text-gray">
                                 {calibrationTomlPath
@@ -309,29 +311,26 @@ export const MocapTaskTreeItem: React.FC = () => {
                                         : "No calibration file found"}
                             </p>
                             {effectiveCalibrationTomlPath && (
-                                <p className="text sm block" style={{
-                                    fontFamily: 'var(--font-mono)',
-                                    color: 'var(--color-success)',
-                                    wordBreak: "break-all",
-                                }}>
+                                <p className="text sm block font-mono text-success break-all">
                                     {effectiveCalibrationTomlPath}
                                 </p>
                             )}
                             <div className="flex flex-row gap-1">
-                                <button
-                                    className={`button sm flex-1 ${calibrationTomlPath ? "secondary" : "primary"}`}
+                                <ButtonSm
+                                    text="Clear calibration"
+                                    buttonType={calibrationTomlPath ? "secondary" : ""}
+                                    className={`flex-1 ${calibrationTomlPath ? "" : "primary accent"}`}
                                     onClick={clearCalibrationTomlPath}
                                     disabled={!calibrationTomlPath}
-                                >
-                                    Clear calibration
-                                </button>
-                                <button
-                                    className={`button sm flex-1 ${calibrationTomlPath ? "primary" : "secondary"}`}
+                                />
+                                <ButtonSm
+                                    text="Select TOML"
+                                    iconClass="file-icon"
+                                    buttonType={calibrationTomlPath ? "" : "secondary"}
+                                    className={`flex-1 ${calibrationTomlPath ? "primary accent" : ""}`}
                                     onClick={handleSelectCalibrationToml}
                                     disabled={!isElectron}
-                                >
-                                    <span className="icon file-icon icon-size-20" /> Select TOML
-                                </button>
+                                />
                             </div>
                         </div>
                     </div>
@@ -345,7 +344,7 @@ export const MocapTaskTreeItem: React.FC = () => {
                             <div className="update-progress-track">
                                 <div
                                     className="update-progress-fill"
-                                    style={{width: `${recordingProgress}%`, transition: 'width 0.3s'}}
+                                    style={recordingProgressWidth}
                                 />
                             </div>
                         </div>
@@ -355,14 +354,14 @@ export const MocapTaskTreeItem: React.FC = () => {
                     <PosthocFilterConfigPanel />
 
                     {/* Process Recording Button */}
-                    <button
-                        className="button sm secondary w-full"
+                    <ButtonSm
+                        text="Process Selected Recording"
+                        buttonType="secondary"
+                        className="w-full"
                         onClick={() => dispatchProcessMocapRecording()}
                         disabled={!canProcessMocapRecording}
                         title={processBlockedReason ?? undefined}
-                    >
-                        Process Selected Recording
-                    </button>
+                    />
                     {processBlockedReason && (
                         <p className="text sm text-gray">{processBlockedReason}</p>
                     )}

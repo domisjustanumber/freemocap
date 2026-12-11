@@ -15,7 +15,6 @@ interface ResizableCameraViewProps {
 
 const MIN_WIDTH = 120;
 const MIN_HEIGHT = 90;
-const HANDLE_SIZE = 16;
 
 type DragMode = 'none' | 'move' | 'resize';
 
@@ -131,26 +130,14 @@ export const ResizableCameraView: React.FC<ResizableCameraViewProps> = ({
 
     return (
         <div
-            className="pos-abs overflow-hidden br-1"
-            style={{
-                left: x,
-                top: y,
-                width,
-                height,
-                zIndex,
-                border: `1px solid ${isActive ? 'var(--color-info)' : 'rgba(255,255,255,0.15)'}`,
-                boxShadow: isActive ? '0 4px 12px rgba(0,0,0,0.4)' : '0 1px 4px rgba(0,0,0,0.2)',
-                transition: isActive ? 'none' : 'border-color 0.15s ease, box-shadow 0.15s ease',
-            }}
+            className={`camera-float pos-abs overflow-hidden br-1${isActive ? ' active' : ''}`}
+            style={{left: x, top: y, width, height, zIndex}}
         >
             <div
                 onPointerDown={(e) => handlePointerDown(e, 'move')}
                 onPointerMove={handlePointerMove}
                 onPointerUp={handlePointerUp}
-                className="w-full h-full"
-                style={{
-                    cursor: dragMode === 'move' ? 'grabbing' : 'grab',
-                }}
+                className={`camera-float-body w-full h-full${dragMode === 'move' ? ' dragging' : ''}`}
             >
                 <CameraView cameraIndex={cameraIndex} cameraId={cameraId} />
             </div>
@@ -159,12 +146,7 @@ export const ResizableCameraView: React.FC<ResizableCameraViewProps> = ({
                 onPointerDown={(e) => handlePointerDown(e, 'resize')}
                 onPointerMove={handlePointerMove}
                 onPointerUp={handlePointerUp}
-                className="pos-abs bottom-0 right-0 z-2"
-                style={{
-                    width: HANDLE_SIZE,
-                    height: HANDLE_SIZE,
-                    cursor: 'nwse-resize',
-                }}
+                className="camera-float-resize pos-abs bottom-0 right-0 z-2"
             />
         </div>
     );

@@ -47,7 +47,7 @@ export const TourPointerFallback: React.FC = () => {
     return (
         <div className="tour-pointer-fallback bg-dark border-1 border-solid border-blue br-3 elevated-sharp p-2 flex flex-col gap-2">
             <h3 className="text-white text lg">{t(currentStep.titleKey)}</h3>
-            <p className="text-white text md" style={{whiteSpace: 'pre-line'}}>{t(currentStep.textKey)}</p>
+            <p className="tour-text text-white text md">{t(currentStep.textKey)}</p>
             <p className="tour-control-caption text sm text-gray">{t('tour.controls.targetHidden')}</p>
             <TourNav/>
         </div>

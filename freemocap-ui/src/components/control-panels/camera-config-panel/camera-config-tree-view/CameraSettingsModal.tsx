@@ -168,15 +168,13 @@ export const CameraSettingsModal: React.FC<CameraSettingsModalProps> = ({camera,
 
                 {/* Footer */}
                 <div className="flex flex-row gap-1 pt-1">
-                    <button
-                        className="button sm br-1 flex-1"
-                        style={{background: 'var(--color-text-primary)', color: 'var(--color-bg-primary)'}}
+                    <ButtonSm
+                        text="Update Settings"
+                        className="primary accent flex-1"
                         onClick={() => dispatch(camerasConnectOrUpdate())}
                         disabled={!connected}
                         title="Update camera settings"
-                    >
-                        <p className="text md" style={{color: 'var(--color-bg-primary)'}}>Update Settings</p>
-                    </button>
+                    />
                     <IconButton
                         icon="clear-icon"
                         className="icon-size-25 gap-1 sm fit-content flex-inline text-left items-center"

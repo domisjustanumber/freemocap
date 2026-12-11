@@ -136,7 +136,7 @@ const PresetResolutionControl: React.FC<ResolutionControlProps> = ({
 
     return (
         <div>
-            <div className="input-with-string" style={{marginBottom: selectedValue === 'custom' ? 4 : 0}}>
+            <div className={`input-with-string ${selectedValue === 'custom' ? 'mb-1' : 'mb-0'}`}>
                 <select
                     className="input-field text md"
                     value={selectedValue}

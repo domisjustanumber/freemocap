@@ -42,7 +42,7 @@ export const CameraConfigTreeView: React.FC = () => {
             <div className="camera-group-header flex flex-row flex-wrap items-center gap-1 p-1 pos-rel z-2">
                 <p className="flex flex-row text md text-gray">{cameras.length} {t('cameras')}</p>
                 {connectedCameras.length > 0 && (
-                    <span className="text md" style={{color: 'var(--color-success)'}}>
+                    <span className="text md text-success">
                         {connectedCameras.length} Streaming
                     </span>
                 )}

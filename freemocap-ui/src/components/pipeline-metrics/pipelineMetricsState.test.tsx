@@ -5,7 +5,7 @@
 //   "Timeline" is the default. It shows `PipelineNetworkTimeline`, which hides the bars under `TIMELINE_MIN_BAR_MS`,
 //   and the sentence about that rule. Tab 2 "All stages" shows the table of each stage and each capture step
 //   (`StageTable`) in a box that scrolls inside.
-// - The tab content fills the rest of the window. It keeps a minimum height (`TAB_MIN_HEIGHT_PX`, 240 px), so it
+// - The tab content fills the rest of the window. It keeps a minimum height (`.pipeline-metrics-tabs` in pipeline-metrics.css, 240 px), so it
 //   never has 0 height.
 // - The timing lines say that they are about the timing display: "timing of N frame(s) still arriving" and
 //   "<kind> timing reports <frames> frame(s) behind". Both have the tooltip "This is about the timing display only.
@@ -97,9 +97,9 @@ test('the timing lines say they are about the timing display, with a tooltip', (
     const tooltip = 'This is about the timing display only. No camera frame is dropped. The dropped-frame count is in the server log.';
     const html = renderToStaticMarkup(<RunSummary run={run({incompleteFrames: [7, 8],
         nodeLag: {aggregator: 2, skeleton_inference: 5}})}/>);
-    assert.match(html, new RegExp(`<span title="${tooltip}" style="color:var\\(--warning-400\\)"> · timing of 2 frame\\(s\\) still arriving</span>`));
-    assert.match(html, new RegExp(`<span title="${tooltip}" style="color:var\\(--warning-300\\)"> · aggregator timing reports 2 frame\\(s\\) behind</span>`));
-    assert.match(html, new RegExp(`<span title="${tooltip}" style="color:var\\(--red-300\\)"> · skeleton_inference timing reports 5 frame\\(s\\) behind</span>`));
+    assert.match(html, new RegExp(`<span title="${tooltip}" class="pipeline-metrics-warning-text"> · timing of 2 frame\\(s\\) still arriving</span>`));
+    assert.match(html, new RegExp(`<span title="${tooltip}" class="pipeline-metrics-warning-text"> · aggregator timing reports 2 frame\\(s\\) behind</span>`));
+    assert.match(html, new RegExp(`<span title="${tooltip}" class="text-error"> · skeleton_inference timing reports 5 frame\\(s\\) behind</span>`));
     assert.doesNotMatch(html, /incomplete frame|\+2/);
 });
 
@@ -121,6 +121,6 @@ test('the summary ends at the dropped timing events; the stage table is only in 
     assert.match(panels[0], new RegExp(`hides bars shorter than ${TIMELINE_MIN_BAR_MS} ms`));
     assert.doesNotMatch(panels[0], /<table/);
     assert.match(panels[1], /^[^>]*style="display:none"/);
-    assert.match(panels[1], /<div style="height:100%;overflow-y:auto"><div class="flex flex-col gap-1"><table/);
+    assert.match(panels[1], /<div class="pipeline-metrics-scroll"><div class="flex flex-col gap-1"><table/);
     assert.match(panels[1], /FPS is 1000/);
 });

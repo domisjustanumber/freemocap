@@ -55,37 +55,30 @@
     }
 }
 
+/* The editor on the Modal shell, with window controls (MODAL-CONTRACT.md). */
+.modal-panel.transform-editor-modal {
+    width: min(1000px, 94vw);
+    height: min(600px, 85vh);
+    max-height: none;
+}
+.transform-editor-body {
+    flex: 1;
+}
 .transform-footer {
-    border-top: 1px solid var(--color-border-primary);
-    padding-top: 10px;
-    margin-top: 4px;
-}
-.transform-footer .transform-action {
-    background: var(--color-bg-elevated);
-    border: 1px solid var(--color-border-primary);
-    padding: 6px 12px;
-}
-.transform-footer .transform-action:hover {
-    border-color: var(--color-text-muted);
+    flex: 1;
+    min-width: 0;
 }
 .transform-matrix .float-input:nth-child(4n) {
     border-color: var(--color-text-muted);
 }
 
-.normalization-chip {
-    align-self: flex-start;
-    width: 190px;
-    max-width: 100%;
-    margin: 6px;
-    padding: 2px 6px;
-    background: var(--color-bg-elevated);
-    border-radius: 8px;
-}
 .formalism-cards { display: flex; flex-direction: column; gap: 4px; }
-.formalism-card { padding: 3px 6px; border: 1px solid color-mix(in srgb, var(--color-text-muted, #aaa) 20%, transparent); }
+.formalism-card { padding: 3px 6px; border: 1px solid color-mix(in srgb, var(--color-text-muted) 20%, transparent); }
 .formalism-card h4 { margin: 0; }
 .formalism-fields { display: grid; gap: 4px; }
-.formalism-card .transform-matrix { gap: 4px; padding: 3px; border-color: color-mix(in srgb, var(--color-text-muted, #aaa) 35%, transparent); }
+.formalism-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.formalism-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.formalism-card .transform-matrix { gap: 4px; padding: 3px; border-color: color-mix(in srgb, var(--color-text-muted) 35%, transparent); }
 .formalism-info.prompt-tooltip-container { position: relative; inset: auto; width: auto; max-width: 100%; transform: none; margin-bottom: 6px; }
 .formalism-rejected { border-color: var(--color-danger); animation: formalism-reject 300ms ease-out; }
 @keyframes formalism-reject { from { background: var(--color-danger-surface); } to { background: transparent; } }
@@ -93,13 +86,11 @@
 .position-units .segmented-control-button { flex: none; padding: 0 6px; }
 .position-units .segmented-control-button p { padding: 1px; }
 .formalism-card .transform-field { gap: 1px; }
-/* The dialog receives programmatic focus; its interactive controls carry focus outlines. */
-.modal-window[aria-label="Custom reference frame"]:focus { outline: none; }
 .reference-axis-label {
     display: inline-block;
     padding: 1px 3px;
-    border-radius: 3px;
-    background: var(--color-bg-primary, #222);
+    border-radius: 4px;
+    background: var(--color-bg-primary);
     color: var(--color-text-primary);
     white-space: nowrap;
     pointer-events: none;
@@ -107,4 +98,7 @@
 .reference-axis-label-neutral { transform: translate(-16px, -13px); }
 .reference-axis-label-custom { transform: translate(16px, 13px); }
 .reference-preview-toggles { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px; }
-.reference-preview-toggles .normalization-chip { margin: 0; width: 180px; }
+/* A chip that holds a switch: as tall as the switch, and as wide as both labels need. */
+.reference-preview-toggles .chip.reference-preview-toggle { width: 180px; height: auto; padding: 2px 6px; }
+/* The axis labels follow the pointer through to the canvas. */
+.reference-axis-anchor { pointer-events: none; }

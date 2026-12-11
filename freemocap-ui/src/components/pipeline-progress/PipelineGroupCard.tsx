@@ -48,14 +48,10 @@ function SubProgressBar({
         ? "Running"
         : `${pipeline.progress ?? 0}%`;
 
-  const progressColor = isFailed
-    ? "var(--color-danger)"
-    : isComplete
-      ? "var(--color-success)"
-      : "var(--color-info)";
+  const progressTone = isFailed ? "danger" : isComplete ? "success" : "info";
 
   return (
-    <div className="mb-1 flex flex-col gap-1" style={{ opacity: isTerminal ? 1 : 1 }}>
+    <div className="mb-1 flex flex-col gap-1">
       <div className="flex flex-row justify-content-space-between items-center pipeline-group-card__label-row">
         <p className="text md  flex-1 mr-1 m-0 truncate">{label}</p>
         <p className="text md  flex-shrink-0 m-0 truncate pipeline-group-card__max-width">
@@ -65,26 +61,19 @@ function SubProgressBar({
       <div className="sub-progress-track">
         {!isIndeterminate && (
           <div
-            className="update-progress-fill h-full sub-progress-fill"
-            style={{
-              width: `${pipeline.progress ?? 0}%`,
-              backgroundColor: progressColor,
-            }}
+            className={`update-progress-fill h-full sub-progress-fill progress-fill-${progressTone}`}
+            style={{width: `${pipeline.progress ?? 0}%`}}
           />
         )}
         {isIndeterminate && (
-          <div
-            className="h-full sub-progress-indeterminate"
-            style={{ backgroundColor: progressColor }}
-          />
+          <div className={`h-full sub-progress-indeterminate progress-fill-${progressTone}`}/>
         )}
       </div>
       {pipeline.detail && (
         <p
           title={pipeline.detail}
           role="status"
-          className={`text md block m-0 ${isFailed ? "text-error" : ""}`}
-          style={{whiteSpace: "normal", overflowWrap: "anywhere"}}
+          className={`text md block m-0 operation-wrap ${isFailed ? "text-error" : ""}`}
         >
           {pipeline.detail}
         </p>
@@ -155,20 +144,13 @@ export default function PipelineGroupCard({
     >
       <div className="flex flex-row items-center mb-1">
         {typeConfig && (
-          <div
-            className="flex-shrink-0 br-1 pipeline-group-card__type-badge"
-            style={{
-              backgroundColor: typeConfig.color + "22",
-              border: `1px solid ${typeConfig.color}66`,
-            }}
+          // The type's colour comes from PIPELINE_TYPE_CONFIG at run time.
+          <span
+            className="chip outline pipeline-group-card__type-badge"
+            style={{color: typeConfig.color, borderColor: `color-mix(in srgb, ${typeConfig.color} 40%, transparent)`}}
           >
-            <p
-              className="flex flex-col gap-2 text md m-0 pipeline-group-card__type-badge-text"
-              style={{ color: typeConfig.color }}
-            >
-              {typeConfig.label}
-            </p>
-          </div>
+            {typeConfig.label}
+          </span>
         )}
         <p className="text md flex-1 flex min-w-0 m-0 truncate">
           <span className="">Pipeline: </span>
@@ -202,9 +184,8 @@ export default function PipelineGroupCard({
               <IconButton
                 title="Stop pipeline"
                 icon="stop-alert-icon"
-                className="icon-size-25 p-01"
+                className="icon-size-25 p-01 pipeline-stop-button"
                 onClick={() => dispatch(stopPipeline(group.basePipelineId))}
-                style={{ color: "var(--color-danger)" }}
                 tooltip={true}
                 tooltipText="Stop pipeline"
               />

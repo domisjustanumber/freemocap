@@ -10,6 +10,7 @@ import {autoApplyToggled, savedSettingsCleared} from "@/store/slices/cameras/cam
 import {selectAutoApply, selectFilterVirtualCameras} from "@/store/slices/cameras/cameras-selectors";
 import {useTranslation} from 'react-i18next';
 import IconButton from "@/components/ui-components/IconButton";
+import "../../control-panels.css";
 
 interface CameraConfigTreeViewHeaderProps {
     cameraCount: number;
@@ -75,11 +76,7 @@ export const CameraConfigTreeViewHeader: React.FC<CameraConfigTreeViewHeaderProp
     return (
         <div
             onClick={handleHeaderClick}
-            className="flex flex-row items-center p-1 pt-2 pb-2"
-            style={{
-                backgroundColor: 'var(--color-bg-elevated)',
-                color: '#fff',
-            }}
+            className="flex flex-row items-center p-1 pt-2 pb-2 bg-gray text-white"
         >
             <span className="icon videocam-icon icon-size-20 ml-2 mr-1" />
             <p className="text bg text-white flex-1">
@@ -91,22 +88,14 @@ export const CameraConfigTreeViewHeader: React.FC<CameraConfigTreeViewHeaderProp
                     icon={isAutoApply ? "sync-icon" : "sync-disabled-icon"}
                     onClick={() => dispatch(autoApplyToggled())}
                     title={isAutoApply ? 'Auto-apply on — changes send automatically' : 'Auto-apply off — use apply button to send'}
-                    style={{
-                        color: isAutoApply ? 'var(--color-info)' : 'inherit',
-                        opacity: isAutoApply ? 1 : 0.5,
-                    }}
+                    className={`icon-size-25 ${isAutoApply ? 'auto-apply-on' : 'auto-apply-off'}`}
                 />
 
                 <IconButton
                     icon="videocam-icon"
-                    className="icon-size-25 br-2 p-1"
+                    className="icon-size-25 br-2 p-1 camera-connect-button"
                     onClick={handleConnectOrApply}
                     title={t("connectCameras")}
-                    style={{
-                        color: 'var(--color-info)',
-                        border: '2px solid var(--color-info)',
-                    }}
-                    iconStyle={{color: 'var(--color-info)'}}
                 />
 
                 <IconButton

@@ -1,5 +1,6 @@
 import React from "react";
 import IconButton from "@/components/ui-components/IconButton";
+import "../control-panels.css";
 
 interface RecordingHeaderButtonProps {
     isRecording: boolean;
@@ -22,16 +23,10 @@ export const RecordingHeaderButton: React.FC<RecordingHeaderButtonProps> = ({
     return (
         <IconButton
             icon={isPending ? "loader-icon" : isRecording ? "stop-icon" : "record-icon"}
-            className="icon-size-25 p-1"
+            className={`icon-size-25 p-1 recording-header-button ${isRecording ? 'recording' : ''}`}
             onClick={handleClick}
             disabled={disabled || isPending}
             title={isRecording ? "Stop Recording" : "Start Recording"}
-            style={{
-                color: isRecording ? 'var(--color-danger)' : 'inherit',
-                opacity: disabled && !isRecording ? 0.4 : 1,
-                transition: "color 0.2s ease",
-                animation: isRecording ? 'pulse-record 2s infinite ease-in-out' : undefined,
-            }}
         />
     );
 };

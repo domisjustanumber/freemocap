@@ -1,0 +1,171 @@
+/* Shared rules for the control panels, language switcher and panel layout. */
+
+/* Camera config panel */
+.accent-info {
+  accent-color: var(--color-info);
+}
+
+.camera-config-panel {
+  margin-left: 20px;
+  border: 1px solid var(--color-border-secondary);
+  background-color: var(--color-surface-raised);
+}
+
+.camera-config-copy-button {
+  border: 1px solid var(--color-border-secondary);
+}
+
+.camera-config-section {
+  border-top: 1px solid var(--color-border-secondary);
+}
+
+/* Camera tree header (auto-apply state shown by icon colour, not opacity) */
+.auto-apply-on .icon {
+  background-color: var(--color-icon-active);
+}
+
+.auto-apply-off .icon {
+  background-color: var(--color-icon-dim);
+}
+
+.camera-connect-button {
+  color: var(--color-info);
+  border: 2px solid var(--color-info);
+}
+
+/* Camera tree item */
+.camera-warning-chip {
+  align-self: flex-start;
+}
+
+.camera-warning-text {
+  white-space: normal;
+}
+
+/* Import videos dialog */
+.import-threshold-input {
+  width: 6rem;
+}
+
+/* Blender section */
+.blender-section-divider {
+  height: 1px;
+  margin: 4px 0;
+  background-color: var(--color-border-secondary);
+}
+
+.blender-section-title {
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+/* Realtime pipeline tree */
+.stage-tree-indent {
+  border-left: 2px solid var(--color-border-secondary);
+}
+
+.stage-collapse-icon {
+  transform: rotate(-90deg);
+}
+
+.stage-collapse-icon.expanded {
+  transform: rotate(0deg);
+}
+
+.realtime-processing-button {
+  border: 1px solid var(--color-border-control);
+}
+
+/* Realtime pipeline connection badge */
+.pipeline-status-badge {
+  padding: 10px 10px 10px 32px;
+  border: 4px solid var(--color-info-medium);
+  background-color: var(--color-bg-elevated);
+}
+
+.pipeline-status-badge.connected {
+  background-color: var(--color-info-muted);
+}
+
+.pipeline-status-indicator {
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--color-danger);
+  background-color: var(--color-danger-surface);
+  box-shadow: var(--shadow-raised-low);
+  transition: background-color 0.3s, border-color 0.3s;
+}
+
+.pipeline-status-indicator.connected {
+  border-color: var(--color-info);
+  background-color: var(--color-info-surface);
+}
+
+.pipeline-status-mark {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-danger-text);
+}
+
+.pipeline-status-mark.connected {
+  color: var(--color-success);
+}
+
+/* Recording panel */
+.recording-header-button {
+  transition: color 0.2s ease;
+}
+
+.recording-header-button.recording,
+.recording-pulse {
+  animation: pulse-record 2s infinite ease-in-out;
+}
+
+.recording-header-button.recording {
+  color: var(--color-status-record);
+}
+
+/* Server connection status dot (overrides the icon size) */
+.icon.status-dot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+}
+
+/* Language flags (20 x 14, the country-flag-icons size) */
+.flag-icon {
+  width: 20px;
+  height: 14px;
+  border-radius: 4px;
+}
+
+/* Floating onboarding portal: top, left and z-index are set at run time. */
+.floating-onboarding-portal {
+  position: fixed;
+  box-sizing: border-box;
+  transition: top 0.01s linear, left 0.01s linear;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+
+/* Base panel layout */
+.app-viewport {
+  height: 100vh;
+}
+
+.dir-ltr {
+  direction: ltr;
+}
+
+.resize-handle-col {
+  width: 4px;
+  cursor: col-resize;
+}
+
+.resize-handle-row {
+  height: 4px;
+  cursor: row-resize;
+}

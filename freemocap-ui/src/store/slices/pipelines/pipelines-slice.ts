@@ -58,11 +58,12 @@ export interface PipelineTypeConfig {
     color: string;
 }
 
+// Series colours (CSS values): one chart token per pipeline type.
 export const PIPELINE_TYPE_CONFIG: Record<PipelineType, PipelineTypeConfig> = {
-    [PipelineType.CALIBRATION]: {label: 'Calibration', color: '#26C6DA'},
-    [PipelineType.MOCAP]:       {label: 'Mocap',        color: '#AB47BC'},
-    [PipelineType.SYNC]:        {label: 'Synchronize',  color: '#66BB6A'},
-    [PipelineType.EXPORT]:      {label: 'Export',       color: '#FFA726'},
+    [PipelineType.CALIBRATION]: {label: 'Calibration', color: 'var(--chart-camera-1)'},
+    [PipelineType.MOCAP]:       {label: 'Mocap',        color: 'var(--chart-camera-3)'},
+    [PipelineType.SYNC]:        {label: 'Synchronize',  color: 'var(--chart-camera-7)'},
+    [PipelineType.EXPORT]:      {label: 'Export',       color: 'var(--chart-camera-8)'},
 };
 
 export const PHASE_LABELS: Record<PipelinePhase, string> = {

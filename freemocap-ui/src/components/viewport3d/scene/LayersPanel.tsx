@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import clsx from "clsx";
+import ButtonSm from "@/components/ui-components/ButtonSm";
 import { useViewportState } from "./ViewportStateContext";
 import { LAYER_GROUPS, type LayerGroup, type LayerSpec, type LayerSwatch } from "./layer-catalog";
 import {
@@ -63,9 +64,7 @@ export function LayersPanel() {
                         <LayerGroupSection key={group.id} group={group} visibility={visibility} onToggle={toggle} />
                     ))}
                     <div className="vp-layers-footer">
-                        <button type="button" className="vp-link-button" disabled={isDefault} onClick={resetToDefaults}>
-                            Reset to defaults
-                        </button>
+                        <ButtonSm buttonType="quaternary" text="Reset to defaults" disabled={isDefault} onClick={resetToDefaults} />
                     </div>
                 </div>
             )}

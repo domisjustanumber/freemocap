@@ -1,5 +1,7 @@
 import React, {useEffect, useMemo, useState} from "react";
 import ButtonSm from "@/components/ui-components/ButtonSm";
+import Callout from "@/components/ui-components/Callout";
+import Modal from "@/components/ui-components/Modal";
 import {useMocap} from "@/hooks/useMocap";
 import {useBlender} from "@/hooks/useBlender";
 import {useAppSelector} from "@/store/hooks";
@@ -113,31 +115,28 @@ const MocapSetupModal: React.FC<MocapSetupModalProps> = ({onClose, mode = "playb
     const runStates = run && 'nodes' in graph ? Object.fromEntries(graph.nodes.map(node => [node.id, node.state])) as Partial<Record<SectionId, string>> : null;
     const notice = launching ? <p role="status" className="pg-notice">Starting the run…</p>
         : launchedTaskId && !launched ? <p role="status" className="pg-notice">Waiting for the server to report the run…</p>
-            : launchedTaskId && !run ? <p role="alert" className="pg-notice warn">The server reported the run without its processing plan.</p>
-                : planState.failure ? <p role="alert" className="pg-notice warn">Could not build the processing plan: {planState.failure}</p>
-                    : planState.preview?.errors.length ? <p role="alert" className="pg-notice warn">Process cannot run with these settings: {planState.preview.errors.join(' · ')}</p>
+            : launchedTaskId && !run ? <Callout tone="error" className="mp-graph-notice">The server reported the run without its processing plan.</Callout>
+                : planState.failure ? <Callout tone="error" className="mp-graph-notice">Could not build the processing plan: {planState.failure}</Callout>
+                    : planState.preview?.errors.length ? <Callout tone="error" className="mp-graph-notice">Process cannot run with these settings: {planState.preview.errors.join(' · ')}</Callout>
                         : null;
     const recordingName = mocapRecordingPath?.split(/[\\/]/).filter(Boolean).pop() ?? '';
     const done = 'nodes' in graph ? graph.nodes.filter(node => node.state === 'complete').length : 0;
     const steps = 'nodes' in graph ? graph.nodes.filter(node => !['not run', 'off', 'skipped', 'reused'].includes(node.state)).length : 0;
 
+    // Escape closes the window when the graph shows no focused stage; the graph handles Escape first. A dialog on top of
+    // this one stops its own Escape, so this one stays open.
     return <ProcessingInputsLocked.Provider value={locked}>
-        <div className="pos-fixed inset-0 bg-surface-overlay z-10" onClick={onClose}/>
-        <div role="dialog" aria-label="Mocap processing" aria-modal="true" className="mocap-processing pos-fixed flex flex-col"
-            onKeyDown={event => {if (event.key === 'Escape' && !focus) onClose?.();}}>
-            <header className="mp-title">
-                <h1>Mocap processing</h1>
-                {recordingName && <span className="mp-recording" title={mocapRecordingPath ?? ''}>{recordingName}</span>}
-                <button type="button" className="mp-close" aria-label="Close Mocap processing" onClick={onClose}>
-                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
-            </header>
+        <div className="dialog-events" onKeyDown={event => {if (event.key === 'Escape' && !focus) onClose?.();}}>
+        <Modal open label="Mocap processing" onClose={onClose} size="xl" closeOnEscape={false}
+            className="mocap-processing" bodyClassName="mocap-processing-body"
+            title={<>Mocap processing{recordingName && <span className="mp-recording" title={mocapRecordingPath ?? ''}>{recordingName}</span>}</>}>
             <div className="mp-head">
                 {playback && <div role="group" aria-label="View" className="mp-seg">
                     {(['list', 'graph'] as const).map(option => <button key={option} type="button" aria-pressed={view === option}
                         className={view === option ? 'on' : ''} onClick={() => {setView(option); setFocus(null);}}>{option === 'list' ? 'List' : 'Graph'}</button>)}
                 </div>}
-                {playback && <span className={`mp-status ${run ? run.status : 'draft'}`}><i/>{run ? `${RUN_STATUS[run.status]} · ${done} of ${steps} done` : 'Draft'}</span>}
-                {run && !active && <button type="button" className="mp-small-button" onClick={() => setLaunchedTaskId(null)}>New draft</button>}
+                {playback && <span className={`chip outline mp-status ${run ? run.status : 'draft'}`}><i/>{run ? `${RUN_STATUS[run.status]} · ${done} of ${steps} done` : 'Draft'}</span>}
+                {run && !active && <ButtonSm buttonType="secondary" text="New draft" onClick={() => setLaunchedTaskId(null)}/>}
                 {playback && <><StartFromSelect/><SaveResultsSelect/><ProcessingPipelineSelect/><StageInventoryStatus/></>}
                 {held && <span role="status" className="mp-inventory">{RECORDING_IN_USE_TEXT}</span>}
                 {playback
@@ -155,6 +154,7 @@ const MocapSetupModal: React.FC<MocapSetupModalProps> = ({onClose, mode = "playb
                         : list.view}
                 </main>
             </div>
+        </Modal>
         </div>
     </ProcessingInputsLocked.Provider>;
 };

@@ -1,6 +1,7 @@
 import React from 'react';
 import {ROTATION_DEGREE_LABELS, ROTATION_OPTIONS, RotationValue} from '@/store/slices/cameras/cameras-types';
 import {useTranslation} from 'react-i18next';
+import SegmentedControl from '@/components/ui-components/SegmentedControl';
 
 interface CameraConfigRotationProps {
     rotation?: RotationValue;
@@ -15,18 +16,17 @@ export const CameraConfigRotation: React.FC<CameraConfigRotationProps> = ({
 
     return (
         <div title={t("selectCameraRotation")}>
-            <div className="flex flex-row gap-1 flex-wrap">
-                {ROTATION_OPTIONS.map((option: RotationValue) => (
-                    <button
-                        key={option}
-                        className={`button sm${rotation === option ? ' primary' : ' secondary'}`}
-                        onClick={() => onChange(option)}
-                        aria-label={t("cameraRotation")}
-                        style={{padding: '2px 8px', fontSize: 11}}
-                    >
-                        {ROTATION_DEGREE_LABELS[option]}
-                    </button>
-                ))}
+            <div className="flex flex-row gap-1 flex-wrap" role="group" aria-label={t("cameraRotation")}>
+                <SegmentedControl
+                    options={ROTATION_OPTIONS.map((option: RotationValue) => ({
+                        label: ROTATION_DEGREE_LABELS[option],
+                        value: String(option),
+                    }))}
+                    value={String(rotation)}
+                    onChange={(value) => onChange(Number(value) as RotationValue)}
+                    size="sm"
+                    className="segmented-control-sm"
+                />
             </div>
         </div>
     );

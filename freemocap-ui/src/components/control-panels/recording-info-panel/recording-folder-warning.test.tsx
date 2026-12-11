@@ -31,6 +31,6 @@ test('the warning names the parent folder and offers the one-click change', () =
     const html = renderToStaticMarkup(<RecordingFolderWarning parent="/data/recordings" onUseParent={() => {}}/>);
     assert.match(html, /role="alert"/);
     assert.ok(html.includes('This folder is itself a recording, so new recordings go inside it. Use its parent folder: /data/recordings'), html);
-    assert.match(html, /<button[^>]*>Use the parent folder<\/button>/);
+    assert.match(html, /<button[^>]*>(?:<[^>]+>)*Use the parent folder(?:<\/[^>]+>)*<\/button>/);
     assert.ok(!html.includes('disabled'), 'it does not block');
 });

@@ -382,17 +382,10 @@ export function ThreeJsCanvas({calibration}: {calibration: LoadedCalibration | n
         ref={containerRef}
         tabIndex={0}
         className="3d-viewport-container vp-root pos-rel w-full h-full"
-        style={{ outline: "none" }}
       >
         <canvas
           ref={canvasRef}
-          className="3d-viewport br-2 w-full h-full block"
-          style={{
-            touchAction: "none",
-             
-            background: "var(--color-bg-primary)",
-          }}
-      
+          className="3d-viewport vp-canvas br-2 w-full h-full block"
         />
         <ViewportOverlay onFitCamera={handleFit} onResetCamera={handleReset} />
         <PinnedInspection />

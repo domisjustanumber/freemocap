@@ -1,33 +1,32 @@
 import React from 'react';
 import {type Block, parseInline, parseReportMarkdown, resultTone, warnedCameras} from '@/services/server/report-markdown';
+import './certification-sections.css';
 
 const line = (text: string) => parseInline(text).map((part, index) => part.kind === 'bold' ? <strong key={index}>{part.text}</strong>
-    : part.kind === 'code' ? <code key={index} style={{fontFamily: 'var(--font-mono)'}}>{part.text}</code> : part.text);
+    : part.kind === 'code' ? <code key={index} className="font-mono">{part.text}</code> : part.text);
 
-const cell = {padding: '2px 8px', border: '1px solid var(--color-border-control)', textAlign: 'left' as const};
 // Colour only: the text stays the file's text, as sent (owner, Q306, ADR-3BJ7).
-const TONE = {pass: 'var(--color-success)', warning: 'var(--color-warning-text)', fail: 'var(--color-danger-text)'} as const;
+const TONE = {pass: 'text-success', warning: 'report-tone-warning', fail: 'text-error'} as const;
 
 function BlockView({block, warned}: {block: Block; warned: ReadonlySet<string>}) {
     switch (block.kind) {
-        case 'heading': return block.level === 1 ? <h2 className="text-white" style={{fontSize: 18, margin: 0}}>{line(block.text)}</h2>
-            : <h3 className="text-white" style={{fontSize: 15, margin: 0}}>{line(block.text)}</h3>;
+        case 'heading': return block.level === 1 ? <h2 className="text-white report-heading-1">{line(block.text)}</h2>
+            : <h3 className="text-white report-heading-2">{line(block.text)}</h3>;
         case 'paragraph': return <p className="text sm text-white">{block.lines.map((text, index) =>
             <React.Fragment key={index}>{index > 0 && <br/>}{line(text)}</React.Fragment>)}</p>;
-        case 'list': return <ul className="text sm text-white" style={{paddingLeft: 20, listStyle: 'disc'}}>
+        case 'list': return <ul className="text sm text-white report-list">
             {block.items.map((item, index) => <li key={index}>{line(item)}</li>)}</ul>;
-        case 'quote': return <blockquote className="text sm text-gray" style={{borderLeft: '3px solid var(--color-border-control)', paddingLeft: 8, margin: 0}}>
+        case 'quote': return <blockquote className="text sm text-gray report-quote">
             {block.lines.map((text, index) => <React.Fragment key={index}>{index > 0 && <br/>}{line(text)}</React.Fragment>)}</blockquote>;
-        case 'table': return <table className="text sm text-white" style={{borderCollapse: 'collapse'}}>
-            <thead><tr>{block.header.map((text, index) => <th key={index} style={cell}>{line(text)}</th>)}</tr></thead>
+        case 'table': return <table className="data-table report-table text-white">
+            <thead><tr>{block.header.map((text, index) => <th key={index}>{line(text)}</th>)}</tr></thead>
             <tbody>{block.rows.map((row, rowIndex) => <tr key={rowIndex}>
                 {row.map((text, index) => {
                     const tone = resultTone(block, row, index, warned);
-                    return <td key={index} style={tone ? {...cell, color: TONE[tone]} : cell}>{line(text)}</td>;
+                    return <td key={index} className={tone ? TONE[tone] : undefined}>{line(text)}</td>;
                 })}</tr>)}</tbody>
         </table>;
-        case 'code': return <pre className="text sm text-white bg-dark p-1 br-1"
-                                 style={{maxHeight: '35vh', overflow: 'auto', whiteSpace: 'pre-wrap', fontFamily: 'var(--font-mono)'}}>{block.text}</pre>;
+        case 'code': return <pre className="text sm text-white bg-dark p-1 br-1 font-mono pre-wrap-anywhere report-code">{block.text}</pre>;
     }
 }
 

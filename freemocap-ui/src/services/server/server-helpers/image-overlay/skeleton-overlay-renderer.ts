@@ -66,76 +66,92 @@ function classifyFace(name: string): boolean {
     return /eye|ear|nose|jaw|mouth/.test(lc) || lc.startsWith('face');
 }
 
+/** The colours of the 2D overlay drawn on the camera images. Scene data: the overlay draws on a
+ *  canvas, also in a worker and in node tests, where CSS tokens cannot be read, so these stay literal. */
+const OVERLAY_PALETTE = {
+    center:     {point: '#00AA00', stroke: '#008800', line: 'rgba(20, 255, 20, 0.6)'},
+    right:      {point: '#FF4444', stroke: '#AA0000', line: 'rgba(255, 68, 68, 0.6)'},
+    left:       {point: '#4488FF', stroke: '#0044AA', line: 'rgba(68, 136, 255, 0.6)'},
+    rightHand:  {point: '#FF6400', stroke: '#AA4400', line: '#FF6400'},
+    leftHand:   {point: '#00AAFF', stroke: '#0066AA', line: '#00AAFF'},
+    face:       {point: '#FFD700', stroke: '#AA9900', line: '#FFD700'},
+    /** The tracker label of a tracked hand. */
+    handLabel:  '#FFFFFF',
+    /** A detection box: detector score >= 0.5, and below it. */
+    boxDetected: '#00FF00',
+    boxWeak:     '#FF8C00',
+} as const;
+
 export class SkeletonOverlayRenderer extends BaseOverlayRenderer {
     // --- Styles keyed by classification ---
 
     private readonly bodyStyleCenter: DrawStyle = {
-        pointColor: '#00AA00',
-        pointStroke: '#008800',
+        pointColor: OVERLAY_PALETTE.center.point,
+        pointStroke: OVERLAY_PALETTE.center.stroke,
         pointRadius: 4,
-        lineColor: 'rgba(20, 255, 20, 0.6)',
+        lineColor: OVERLAY_PALETTE.center.line,
         lineWidth: 2,
-        labelColor: '#00AA00',
+        labelColor: OVERLAY_PALETTE.center.point,
         labelStroke: this.TEXT_STROKE,
         labelFontSize: 8,
         showLabels: false,
     };
 
     private readonly bodyStyleRight: DrawStyle = {
-        pointColor: '#FF4444',
-        pointStroke: '#AA0000',
+        pointColor: OVERLAY_PALETTE.right.point,
+        pointStroke: OVERLAY_PALETTE.right.stroke,
         pointRadius: 4,
-        lineColor: 'rgba(255, 68, 68, 0.6)',
+        lineColor: OVERLAY_PALETTE.right.line,
         lineWidth: 2,
-        labelColor: '#FF4444',
+        labelColor: OVERLAY_PALETTE.right.point,
         labelStroke: this.TEXT_STROKE,
         labelFontSize: 8,
         showLabels: false,
     };
 
     private readonly bodyStyleLeft: DrawStyle = {
-        pointColor: '#4488FF',
-        pointStroke: '#0044AA',
+        pointColor: OVERLAY_PALETTE.left.point,
+        pointStroke: OVERLAY_PALETTE.left.stroke,
         pointRadius: 4,
-        lineColor: 'rgba(68, 136, 255, 0.6)',
+        lineColor: OVERLAY_PALETTE.left.line,
         lineWidth: 2,
-        labelColor: '#4488FF',
+        labelColor: OVERLAY_PALETTE.left.point,
         labelStroke: this.TEXT_STROKE,
         labelFontSize: 8,
         showLabels: false,
     };
 
     private readonly rightHandStyle: DrawStyle = {
-        pointColor: '#FF6400',
-        pointStroke: '#AA4400',
+        pointColor: OVERLAY_PALETTE.rightHand.point,
+        pointStroke: OVERLAY_PALETTE.rightHand.stroke,
         pointRadius: 2,
-        lineColor: '#FF6400',
+        lineColor: OVERLAY_PALETTE.rightHand.line,
         lineWidth: 1,
-        labelColor: '#FF6400',
+        labelColor: OVERLAY_PALETTE.rightHand.point,
         labelStroke: this.TEXT_STROKE,
         labelFontSize: 8,
         showLabels: false,
     };
 
     private readonly leftHandStyle: DrawStyle = {
-        pointColor: '#00AAFF',
-        pointStroke: '#0066AA',
+        pointColor: OVERLAY_PALETTE.leftHand.point,
+        pointStroke: OVERLAY_PALETTE.leftHand.stroke,
         pointRadius: 2,
-        lineColor: '#00AAFF',
+        lineColor: OVERLAY_PALETTE.leftHand.line,
         lineWidth: 1,
-        labelColor: '#00AAFF',
+        labelColor: OVERLAY_PALETTE.leftHand.point,
         labelStroke: this.TEXT_STROKE,
         labelFontSize: 8,
         showLabels: false,
     };
 
     private readonly faceStyle: DrawStyle = {
-        pointColor: '#FFD700',
-        pointStroke: '#AA9900',
+        pointColor: OVERLAY_PALETTE.face.point,
+        pointStroke: OVERLAY_PALETTE.face.stroke,
         pointRadius: 1,
-        lineColor: '#FFD700',
+        lineColor: OVERLAY_PALETTE.face.line,
         lineWidth: 1,
-        labelColor: '#FFD700',
+        labelColor: OVERLAY_PALETTE.face.point,
         labelStroke: this.TEXT_STROKE,
         labelFontSize: 6,
         showLabels: false,
@@ -228,7 +244,7 @@ export class SkeletonOverlayRenderer extends BaseOverlayRenderer {
             // A tracked hand of the hands-only pipeline is labelled at its wrist with its tracker id and side.
             if (values.handedness && values.trackerId && names[row].endsWith('/wrist')) {
                 this.drawText(`${values.trackerId} · ${values.handedness}`, x + 5, y - 5, 12,
-                    '#FFFFFF', this.TEXT_STROKE, 2);
+                    OVERLAY_PALETTE.handLabel, this.TEXT_STROKE, 2);
             }
             this.ctx.beginPath(); this.ctx.arc(x, y, style.pointRadius, 0, Math.PI * 2);
             if (landmarks) {this.ctx.strokeStyle = style.pointColor; this.ctx.lineWidth = 2; this.ctx.stroke();}
@@ -248,7 +264,7 @@ export class SkeletonOverlayRenderer extends BaseOverlayRenderer {
             const x1 = data[offset + left] * this.scaleX, y1 = data[offset + top] * this.scaleY;
             const x2 = data[offset + right] * this.scaleX, y2 = data[offset + bottom] * this.scaleY;
             if (!Number.isFinite(x1) || !Number.isFinite(y1) || !Number.isFinite(x2) || !Number.isFinite(y2) || x2 <= x1 || y2 <= y1) continue;
-            const color = data[offset + detectorOffset] >= 0.5 ? '#00FF00' : '#FF8C00';
+            const color = data[offset + detectorOffset] >= 0.5 ? OVERLAY_PALETTE.boxDetected : OVERLAY_PALETTE.boxWeak;
             const confidence = data[offset + confidenceOffset], name = values.names[row];
             const label = Number.isFinite(confidence) ? `${name} ${confidence.toFixed(2)}` : name;
             this.ctx.strokeStyle = color; this.ctx.lineWidth = 1.5; this.ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);

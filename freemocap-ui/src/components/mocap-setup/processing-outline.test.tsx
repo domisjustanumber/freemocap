@@ -31,7 +31,9 @@ const POSTHOC: ProcessingSection[] = [
     {id: 'triangulation', number: 2, title: 'Triangulation', stage: 'triangulation', summary: null, content: null},
 ];
 /** The outline's rows, in order. */
-const rows = (html: string): string[] => html.match(/<li .*?<\/li>/g) ?? [];
+const rows = (html: string): string[] => html.match(/<li [\s\S]*?<\/li>/g) ?? [];
+/** The posthoc stage switch: the style guide's checkbox, its box alone, named by the section title. */
+const stageSwitch = (title: string): string => `<label class="[^"]*\\bmp-checkbox\\b[^"]*"><input type="checkbox" aria-label="${title}"[^>]*/><p[^>]*></p></label>`;
 
 test('posthoc outline markup is unchanged', () => {
     const html = renderToStaticMarkup(<ProcessingOutline sections={POSTHOC} active="observations" playback={false} states={null} onPick={() => {}}/>);
@@ -53,7 +55,7 @@ test('own switches and states replace the posthoc ones', () => {
         + '<button type="button" class="mp-outline-link" aria-label="Triangulation"><span class="mp-outline-number">2</span>Triangulation</button>'
         + '<span class="mp-outline-state"><span data-state="on"></span></span></li>');
     // The stage beside it brings neither, so the same outline draws its posthoc switch and outcome from the store.
-    assert.match(posthoc, /^<li class="mp-outline-row"><input type="checkbox" class="mp-stage-toggle" aria-label="Gap filling and filtering"[^>]*\/><button /);
+    assert.match(posthoc, new RegExp(`^<li class="mp-outline-row">${stageSwitch('Gap filling and filtering')}<button `));
     assert.match(posthoc, /<\/button><span class="mp-outline-state">[^<]+<\/span><\/li>$/);
 });
 
@@ -61,12 +63,12 @@ test('a list section header draws the own switch too', () => {
     const posthoc: ProcessingSection = {id: 'triangulation', number: 2, title: 'Triangulation', stage: 'triangulation', summary: null, content: null};
     const header = (section: ProcessingSection): string => renderToStaticMarkup(<Provider store={store}>
         <StageSection section={section} playback expanded onExpandedChange={() => {}}>{null}</StageSection>
-    </Provider>).match(/<div class="settings-section-header mp-section-header">.*?<\/div>/)?.[0] ?? '';
+    </Provider>).match(/<div class="settings-section-header mp-section-header">[\s\S]*?<\/div>/)?.[0] ?? '';
     const own = header({...posthoc, toggle: <input aria-label="Triangulation"/>});
     assert.ok(own.startsWith('<div class="settings-section-header mp-section-header"><input aria-label="Triangulation"/><button type="button" class="mp-section-title"'), own);
     assert.equal(own.match(/<input/g)?.length, 1, own);
     // Without one, the header draws the posthoc stage switch from the store.
-    assert.match(header(posthoc), /^<div class="settings-section-header mp-section-header"><input type="checkbox" class="mp-stage-toggle" aria-label="Triangulation"[^>]*\/><button /);
+    assert.match(header(posthoc), new RegExp(`^<div class="settings-section-header mp-section-header">${stageSwitch('Triangulation')}<button `));
 });
 
 test('items and key rows render only with controls', () => {

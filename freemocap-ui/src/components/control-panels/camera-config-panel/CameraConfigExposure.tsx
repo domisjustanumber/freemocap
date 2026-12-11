@@ -1,6 +1,8 @@
 import React from 'react';
 import {ExposureMode} from "@/store/slices/cameras/cameras-types";
 import {useTranslation} from 'react-i18next';
+import SegmentedControl from '@/components/ui-components/SegmentedControl';
+import '../control-panels.css';
 
 interface CameraConfigExposureProps {
     exposureMode: ExposureMode;
@@ -36,20 +38,20 @@ export const CameraConfigExposure: React.FC<CameraConfigExposureProps> = ({
     return (
         <div>
             <div className="flex flex-row items-center gap-2 mb-1">
-                <span className="text sm text-gray text-nowrap" style={{fontSize: 12}}>
+                <span className="text md text-gray text-nowrap">
                     {t("exposure")}
                 </span>
                 <div className="flex flex-row gap-1" title={t("exposureControl")}>
-                    {EXPOSURE_MODES.map((mode) => (
-                        <button
-                            key={mode}
-                            className={`button sm${exposureMode === mode ? ' primary' : ' secondary'}`}
-                            onClick={() => onExposureModeChange(mode)}
-                            style={{padding: '2px 8px', fontSize: 11}}
-                        >
-                            {mode === 'MANUAL' ? t("manual") : mode === 'AUTO' ? t("auto") : t("recommend")}
-                        </button>
-                    ))}
+                    <SegmentedControl
+                        options={EXPOSURE_MODES.map((mode) => ({
+                            label: mode === 'MANUAL' ? t("manual") : mode === 'AUTO' ? t("auto") : t("recommend"),
+                            value: mode,
+                        }))}
+                        value={exposureMode}
+                        onChange={(mode) => onExposureModeChange(mode as ExposureMode)}
+                        size="sm"
+                        className="segmented-control-sm"
+                    />
                 </div>
             </div>
             <div className="pl-1 pr-1" title={isDisabled ? undefined : t("adjustExposure")}>
@@ -62,13 +64,12 @@ export const CameraConfigExposure: React.FC<CameraConfigExposureProps> = ({
                     step={1}
                     onChange={handleSliderChange}
                     title={exposureTooltip}
-                    className="w-full"
-                    style={{accentColor: 'var(--color-info)'}}
+                    className="w-full accent-info"
                 />
                 <div className="flex flex-row justify-content-space-between">
-                    <span className="text sm text-gray" style={{fontSize: 11}}>{EXPOSURE_CONSTRAINTS.min}</span>
-                    <span className="text sm text-gray" style={{fontSize: 11}}>{exposure}</span>
-                    <span className="text sm text-gray" style={{fontSize: 11}}>{EXPOSURE_CONSTRAINTS.max}</span>
+                    <span className="text sm text-gray">{EXPOSURE_CONSTRAINTS.min}</span>
+                    <span className="text sm text-gray">{exposure}</span>
+                    <span className="text sm text-gray">{EXPOSURE_CONSTRAINTS.max}</span>
                 </div>
             </div>
         </div>

@@ -10,6 +10,9 @@ import {
 } from '@/store/slices/processing-stages';
 import {exportAfterProcessingUpdated} from '@/store/slices/mocap';
 import {useBlender} from '@/hooks/useBlender';
+import ButtonSm from '@/components/ui-components/ButtonSm';
+import Callout from '@/components/ui-components/Callout';
+import Checkbox from '@/components/ui-components/Checkbox';
 import {PROCESSING_STAGES, type ResumeStage} from '@/services/recording/posthoc-processing';
 
 /** Whether the processing inputs are locked: the server reports that a run uses the take (ADR-M90X). */
@@ -69,8 +72,8 @@ export function StageToggle({stage, title}: {stage: ResumeStage; title: string})
     const index = stageRowIndex(stage);
     const row = rows[index];
     const locked = useContext(ProcessingInputsLocked);
-    return <input type="checkbox" className="mp-stage-toggle" aria-label={title} checked={row.runs} disabled={locked || !row.canSelect}
-        onChange={event => dispatch(stageToggled({index, checked: event.target.checked}))}/>;
+    return <Checkbox className="mp-checkbox" inputClassName="mp-stage-toggle" label="" ariaLabel={title} checked={row.runs}
+        disabled={locked || !row.canSelect} onChange={event => dispatch(stageToggled({index, checked: event.target.checked}))}/>;
 }
 
 /** Where a stage's result comes from this run: computed now, or reused from a saved run. */
@@ -99,8 +102,8 @@ export function ExportsToggle() {
 export function BlenderMissingNotice() {
     const {effectiveBlenderExePath, exportToBlenderEnabled, isDetecting, redetectBlender} = useBlender();
     if (effectiveBlenderExePath || !exportToBlenderEnabled) return null;
-    return <div role="alert" className="mp-blender-missing">
-        <span>Blender not found. Get it at <a href="https://www.blender.org/download/" target="_blank" rel="noreferrer">blender.org/download</a>.</span>
-        <button type="button" className="mp-small-button" disabled={isDetecting} onClick={redetectBlender}>{isDetecting ? 'Detecting…' : 'Detect again'}</button>
-    </div>;
+    return <Callout tone="warning" className="mp-blender-missing"
+        action={<ButtonSm buttonType="secondary" text={isDetecting ? 'Detecting…' : 'Detect again'} disabled={isDetecting} onClick={redetectBlender}/>}>
+        <p>Blender not found. Get it at <a href="https://www.blender.org/download/" target="_blank" rel="noreferrer">blender.org/download</a>.</p>
+    </Callout>;
 }

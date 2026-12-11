@@ -19,12 +19,12 @@ export default function PipelineProgressBar({pipeline}: PipelineProgressBarProps
     const isComplete = pipeline.phase === PipelinePhase.COMPLETE;
     const isTerminal = isComplete || isFailed;
 
-    const progressColor = isFailed ? 'var(--color-danger)' : isComplete ? 'var(--color-success)' : 'var(--color-info)';
+    const progressTone = isFailed ? 'danger' : isComplete ? 'success' : 'info';
 
     return (
-        <div style={{padding: '4px 8px', opacity: isTerminal ? 0.5 : 1}}>
-            <div className="flex flex-row justify-content-space-between items-center" style={{marginBottom: 2}}>
-                <p className="text sm text-white flex-1 mr-1 m-0" style={{fontWeight: 'bold', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}}>
+        <div className={`pipeline-progress-pad pipeline-progress-row${isTerminal ? ' terminal' : ''}`}>
+            <div className="flex flex-row justify-content-space-between items-center pipeline-group-card__label-row">
+                <p className="text sm text-white flex-1 mr-1 m-0 truncate pipeline-progress-title">
                     {pipeline.pipelineType} — {pipeline.pipelineId}
                 </p>
                 <p className="text sm text-gray m-0 flex-shrink-0">
@@ -35,10 +35,10 @@ export default function PipelineProgressBar({pipeline}: PipelineProgressBarProps
                 </p>
             </div>
             <div className="update-progress-track">
-                <div className="update-progress-fill" style={{width: `${pipeline.progress ?? 0}%`, backgroundColor: progressColor}}/>
+                <div className={`update-progress-fill progress-fill-${progressTone}`} style={{width: `${pipeline.progress ?? 0}%`}}/>
             </div>
             {pipeline.detail && (
-                <p className="text sm text-gray block m-0" style={{marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}}>
+                <p className="text sm text-gray block m-0 truncate pipeline-progress-detail">
                     {pipeline.detail}
                 </p>
             )}

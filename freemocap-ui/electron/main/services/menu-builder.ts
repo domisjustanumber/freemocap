@@ -9,7 +9,6 @@ export type MenuAction =
     | 'navigate-cameras'
     | 'navigate-playback'
     | 'navigate-settings'
-    | 'toggle-theme'
     | 'toggle-sidebar'
     | 'detect-cameras'
     | 'connect-cameras'
@@ -47,7 +46,6 @@ export interface MenuLabels {
     menuCloseAllCameras: string;
     menuOpenRecordingFolder: string;
     menuToggleSidebar: string;
-    menuToggleTheme: string;
     menuToggleFullScreen: string;
     menuConnectApplySettings: string;
     menuCloseAll: string;
@@ -83,7 +81,6 @@ const DEFAULT_LABELS: MenuLabels = {
     menuCloseAllCameras: 'Close All Cameras',
     menuOpenRecordingFolder: 'Open Recording Folder…',
     menuToggleSidebar: 'Toggle Sidebar',
-    menuToggleTheme: 'Toggle Theme',
     menuToggleFullScreen: 'Toggle Full Screen',
     menuConnectApplySettings: 'Connect / Apply Settings',
     menuCloseAll: 'Close All',
@@ -178,11 +175,6 @@ function buildViewMenu(t: MenuLabels): MenuItemConstructorOptions {
                 label: t.menuToggleSidebar,
                 accelerator: 'CmdOrCtrl+B',
                 click: () => sendMenuAction('toggle-sidebar'),
-            },
-            {
-                label: t.menuToggleTheme,
-                accelerator: 'CmdOrCtrl+Shift+T',
-                click: () => sendMenuAction('toggle-theme'),
             },
             { type: 'separator' },
             {

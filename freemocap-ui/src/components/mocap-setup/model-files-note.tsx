@@ -18,8 +18,6 @@ export interface ModelFilesSource {
     job: ModelDownload | null;
 }
 
-const cell = {padding: '4px 6px', verticalAlign: 'middle' as const};
-const table = {width: '100%', borderCollapse: 'collapse' as const};
 const action = (text: string, onClick: () => void) => <ButtonSm text={text} className="setting-action-button" onClick={onClick}/>;
 
 /** The state of the model files of the chosen pipeline, under the "Skeleton detection pipeline" row (ADR-4YW3, ADR-KFW1). Everything comes from the
@@ -49,19 +47,19 @@ export function ModelFilesRow({view, job, pipeline, onDownload, onCancel}: {
 export function ModelFilesConsent({plan, ticked, onToggle}: {plan: ModelFilesPlan; ticked: readonly string[]; onToggle: (name: string) => void}) {
     return <div className="flex flex-col gap-2 p-2">
         <p className="text sm text-white">{MODEL_FILES_TEXT.source(plan.hosts)}</p>
-        <table className="certify-table text sm" style={table}>
-            <thead><tr className="text-darkgray" style={{textAlign: 'left'}}>
-                <th style={cell}>File</th><th style={cell}>Licence</th><th style={cell}>Size</th>
+        <table className="data-table model-files-table">
+            <thead><tr>
+                <th>File</th><th>Licence</th><th className="num">Size</th>
             </tr></thead>
             <tbody>
-            {planRows(plan).map(row => <tr key={row.name} className="border-1">
-                <td style={cell}><Checkbox label={row.filename} checked={ticked.includes(row.name)} onChange={() => onToggle(row.name)}/>
+            {planRows(plan).map(row => <tr key={row.name}>
+                <td><Checkbox label={row.filename} checked={ticked.includes(row.name)} onChange={() => onToggle(row.name)}/>
                     <span className="text-gray">{row.serves}</span></td>
-                <td style={cell} className="text-gray">{row.licence}</td>
-                <td style={cell} className="text-gray">{row.size}</td>
+                <td className="text-gray">{row.licence}</td>
+                <td className="num text-gray">{row.size}</td>
             </tr>)}
-            <tr className="border-1"><td style={cell} className="text-white">{MODEL_FILES_TEXT.total}</td><td style={cell}/>
-                <td style={cell} className="text-white">{tickedTotal(plan, ticked)}</td></tr>
+            <tr><td className="text-white">{MODEL_FILES_TEXT.total}</td><td/>
+                <td className="num text-white">{tickedTotal(plan, ticked)}</td></tr>
             </tbody>
         </table>
         {tickedWarnings(plan, ticked).map(text => <p key={text} className="text sm settings-note-error">{text}</p>)}

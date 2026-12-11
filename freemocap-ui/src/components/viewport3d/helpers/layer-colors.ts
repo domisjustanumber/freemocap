@@ -7,12 +7,16 @@
  *
  * Layers colored by body side (bones, bone lines, landmarks) take their palette from
  * BONE_SIDE_HEX / SKELETON_KEYPOINT_COLORS; their swatches are derived from those.
+ *
+ * Scene data: WebGL reads these values, not CSS, so they stay literal colours (not UI tokens).
  */
 export const LAYER_HEX = {
     /** Raw triangulated detector output: neutral white, so it never reads as model output. */
     rawKeypoints: "#f2f2f2",
     /** Detector points renamed onto the model's landmark names: violet, used nowhere else. */
     mappedKeypoints: "#b388ff",
+    /** Skelly mesh: the colour of the authored artwork, for its legend swatch. */
+    skellyMesh: "#c9bca6",
     /** Calibrated camera bodies and frustums. */
     cameras: "#08855e",
     /** Center-of-mass marker, floor point and drop line. */
@@ -21,7 +25,10 @@ export const LAYER_HEX = {
     xcom: "#ffaa00",
 } as const;
 
-/** Segment-axis triad colors, x / y / z. */
+/** The base colour of an instanced material: white, so each instance colour shows unchanged. Scene data. */
+export const INSTANCE_BASE_HEX = "#ffffff";
+
+/** Segment-axis triad colors, x / y / z. Scene data. */
 export const AXIS_HEX: readonly [string, string, string] = ["#ff4d40", "#59ff4d", "#4d8cff"];
 
 /** "#rrggbb" → [r, g, b] in 0..1, written straight into vertex-color buffers (no color-space conversion). */

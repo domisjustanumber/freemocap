@@ -1,5 +1,7 @@
 import React from "react";
 import IconButton from "@/components/ui-components/IconButton";
+import ButtonSm from "@/components/ui-components/ButtonSm";
+import "./recording-panels.css";
 
 
 interface CalibrationTomlPickerProps {
@@ -17,7 +19,7 @@ export const CalibrationTomlPicker: React.FC<CalibrationTomlPickerProps> = ({
     disabled = false,
 }) => {
     return (
-        <div className="flex flex-row items-center gap-1 p-1 br-1 border-1 border-mid-black" style={{ minHeight: 36 }}>
+        <div className="calibration-toml-picker flex flex-row items-center gap-1 p-1 br-1 border-1 border-mid-black">
             <span className={`icon icon-size-20 ${tomlPath ? 'upToDate-icon' : 'warning-icon'}`} />
 
             <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
@@ -25,9 +27,8 @@ export const CalibrationTomlPicker: React.FC<CalibrationTomlPickerProps> = ({
                     <>
                         <span className="tag text sm">Selected calibration</span>
                         <span
-                            className="text sm"
+                            className="text sm font-mono text-success truncate"
                             title={tomlPath}
-                            style={{ fontFamily: 'var(--font-mono)', color: 'var(--color-success)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
                         >
                             {tomlPath}
                         </span>
@@ -46,14 +47,14 @@ export const CalibrationTomlPicker: React.FC<CalibrationTomlPickerProps> = ({
                 />
             )}
 
-            <button
-                className="button sm secondary br-1 flex flex-row items-center gap-1"
+            <ButtonSm
+                text="Browse"
+                iconClass="load-icon"
+                buttonType="secondary"
+                textColor="text-white"
                 onClick={onSelect}
                 disabled={disabled}
-            >
-                <span className="icon load-icon icon-size-20" />
-                <p className="text sm text-white">Browse</p>
-            </button>
+            />
         </div>
     );
 };

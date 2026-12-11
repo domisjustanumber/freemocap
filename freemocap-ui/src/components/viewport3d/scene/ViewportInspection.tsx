@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import ButtonSm from "@/components/ui-components/ButtonSm";
+import IconButton from "@/components/ui-components/IconButton";
 import { useKeypointsSource, useModelDefinitionsById } from "../KeypointsSourceContext";
 import { useViewportState } from "./ViewportStateContext";
 import type { InspectionKind, InspectionTarget } from "../helpers/viewport3d-types";
@@ -140,12 +142,8 @@ function PinnedDetails({ onUnpin }: { onUnpin: () => void }) {
                     <span className="vp-inspect-name">{pinned.name}</span>
                 </div>
                 <div className="vp-inspect-actions">
-                    <button type="button" className="vp-small-button" onClick={handleCopy}>
-                        {copied ? "Copied" : "Copy"}
-                    </button>
-                    <button type="button" className="vp-small-button is-icon" aria-label="Close (Esc)" title="Close (Esc)" onClick={onUnpin}>
-                        ×
-                    </button>
+                    <ButtonSm buttonType="secondary" text={copied ? "Copied" : "Copy"} onClick={handleCopy} />
+                    <IconButton icon="close-icon" ariaLabel="Close (Esc)" title="Close (Esc)" onClick={onUnpin} />
                 </div>
             </header>
             <dl className="vp-detail-list">

@@ -6,6 +6,7 @@ import SegmentedControl from "@/components/ui-components/SegmentedControl";
 import type { PlaybackSettings } from "./SyncedVideoPlayer";
 import { useTranslation } from "react-i18next";
 import IconButton from "@/components/ui-components/IconButton";
+import ButtonSm from "@/components/ui-components/ButtonSm";
 import PromptTooltip from "@/components/ui-components/PromptTooltip";
 import { useDismissibleTooltip } from "@/hooks/useDismissibleTooltip";
 import SubactionHeader from "@/components/ui-components/SubactionHeader";
@@ -112,7 +113,7 @@ export const PlaybackControls: React.FC<PlaybackControlsProps> = ({
                 position: "fixed",
                 bottom: window.innerHeight - rect.top + 4,
                 right: window.innerWidth - rect.right,
-                zIndex: 200,
+                zIndex: "var(--z-dropdown)",
             });
         }
         setSettingsOpen((prev) => !prev);
@@ -232,16 +233,15 @@ export const PlaybackControls: React.FC<PlaybackControlsProps> = ({
                             >
                                 <div className="bg-middark br-1 flex flex-col gap-1 p-1">
                                     {PLAYBACK_RATES.map((rate) => (
-                                        <button
+                                        <ButtonSm
                                             key={rate}
-                                            className={`gap-1 br-1 button sm fit-content flex-inline text-left items-center full-width ${playbackRate === rate ? "selected" : ""}`}
+                                            text={`${rate}×`}
+                                            className={clsx("full-width", playbackRate === rate && "selected")}
                                             onClick={() => {
                                                 onPlaybackRateChange(rate);
                                                 setSpeedDropdownOpen(false);
                                             }}
-                                        >
-                                            <p className="text-gray text md text-align-left text-nowrap">{rate}×</p>
-                                        </button>
+                                        />
                                     ))}
                                 </div>
                             </div>
@@ -305,14 +305,12 @@ export const PlaybackControls: React.FC<PlaybackControlsProps> = ({
                 {validSources.length >= 2 && selectedSource && onSourceChange && (
                     <div className="flex bg-middark br-2 flex-row p-1 gap-1">
                         {["annotated", "synchronized"].map((src) => (
-                            <button
+                            <ButtonSm
                                 key={src}
-                                className={`button sm br-1 ${selectedSource === src ? "selected" : ""}`}
+                                text={src === "synchronized" ? "Raw" : "Annotated"}
+                                className={clsx(selectedSource === src && "selected")}
                                 onClick={() => onSourceChange(src)}
-                                style={{textTransform: "capitalize", fontSize: "0.7rem"}}
-                            >
-                                {src === "synchronized" ? "Raw" : "Annotated"}
-                            </button>
+                            />
                         ))}
                     </div>
                 )}

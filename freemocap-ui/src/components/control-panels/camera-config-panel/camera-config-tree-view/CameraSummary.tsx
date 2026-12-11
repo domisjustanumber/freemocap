@@ -11,7 +11,7 @@ export const CameraSummary: React.FC<CameraSummaryProps> = ({
 }) => {
     if (cameraCount === 0) {
         return (
-            <span className="text sm text-gray text-nowrap" style={{fontWeight: 500}}>
+            <span className="text sm text-gray text-nowrap">
                 No cameras
             </span>
         );

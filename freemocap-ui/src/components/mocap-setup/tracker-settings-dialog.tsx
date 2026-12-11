@@ -1,8 +1,9 @@
 import {useEffect, useRef, type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
-import ModalWindowControls from '@/components/ui-components/ModalWindowControls';
+import Modal from '@/components/ui-components/Modal';
 import ButtonSm from '@/components/ui-components/ButtonSm';
 import '@/styles/mocap-settings.css';
+import './mocap-processing.css';
 import './tracker-settings-dialog.css';
 
 /** `footer` replaces the "Done" button. */
@@ -13,13 +14,9 @@ export default function TrackerSettingsDialog({title, onClose, children, footer}
         dialog.current?.focus();
         return () => previous?.focus();
     }, []);
-    return createPortal(<div className="tracker-dialog-overlay" onMouseDown={event => {
-            event.stopPropagation();
-            if (event.target === event.currentTarget) {
-                event.preventDefault();
-                onClose();
-            }
-        }}
+    // The dialog's events bubble through this wrapper in the React tree: Escape closes this dialog only, Tab stays
+    // inside it, and a press inside it does not reach the listeners of the window behind it.
+    return createPortal(<div className="dialog-events" onMouseDown={event => event.stopPropagation()}
         onKeyDown={event => {
             if (event.key === 'Escape') {event.stopPropagation(); onClose();}
             if (event.key === 'Tab') {
@@ -31,10 +28,10 @@ export default function TrackerSettingsDialog({title, onClose, children, footer}
                 else if (!event.shiftKey && document.activeElement === last) {event.preventDefault(); first.focus();}
             }
         }}>
-        <div ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className="tracker-settings-modal">
-            <ModalWindowControls title={title} onClose={onClose}/>
-            <div className="modal-window-body tracker-settings-body settings-layout">{children}</div>
-            <footer className="tracker-settings-footer">{footer ?? <ButtonSm text="Done" className="primary accent" textColor="text-white" onClick={onClose}/>}</footer>
-        </div>
+        <Modal open title={title} onClose={onClose} size="xl" windowControls closeOnEscape={false} panelRef={dialog}
+            className="tracker-settings-modal" bodyClassName="tracker-settings-body settings-layout"
+            footer={footer ?? <ButtonSm text="Done" className="primary accent" textColor="text-white" onClick={onClose}/>}>
+            {children}
+        </Modal>
     </div>, document.body);
 }

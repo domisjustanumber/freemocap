@@ -1,6 +1,7 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {ApiError, createHttpClient, type OperationData} from '@freemocap/client/http';
 import ButtonSm from '@/components/ui-components/ButtonSm';
+import Checkbox from '@/components/ui-components/Checkbox';
 import SubactionHeader from '@/components/ui-components/SubactionHeader';
 import IconButton from '@/components/ui-components/IconButton';
 import {useAppSelector} from '@/store/hooks';
@@ -163,8 +164,8 @@ export function StreamingOutputsPanel({onClose}: {onClose?: () => void} = {}) {
         const value = (drafts[protocol] ?? initialDraft(schema)).config[name];
         const update = (next: unknown) => updateDraft(protocol, schema, previous => ({...previous, config: {...previous.config, [name]: next}}));
         const fieldLabel = label(name);
-        if (field.type === 'boolean') return <label className="streaming-output-toggle text sm" key={name}><span>{fieldLabel}</span>
-            <input aria-label={fieldLabel} type="checkbox" checked={value === true} onChange={event => update(event.target.checked)}/></label>;
+        if (field.type === 'boolean') return <Checkbox className="streaming-output-toggle" key={name} label={fieldLabel}
+            ariaLabel={fieldLabel} checked={value === true} onChange={event => update(event.target.checked)}/>;
         if (field.const !== undefined) return <p key={name}>{fieldLabel}: {String(field.const).replaceAll('_', ' ')}</p>;
         if (field.enum) return <label className="text sm flex flex-col gap-1" key={name}>{fieldLabel}<select className="input-field text sm br-1" aria-label={fieldLabel}
             value={String(value ?? field.default ?? '')} onChange={event => update(event.target.value)}>

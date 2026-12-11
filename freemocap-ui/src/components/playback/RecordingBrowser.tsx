@@ -353,7 +353,7 @@ export const RecordingBrowser: React.FC<RecordingBrowserProps> = ({
               <IconButton
                 title={showFilter ? t("hideFilter") : t("filter")}
                 icon={showFilter ? "filter-active-icon" : "filter-icon"}
-                className="icon-size-25"
+                className={clsx("icon-size-25 recording-filter-button", showFilter && "is-active")}
                 tooltip={true}
                 tooltipText={showFilter ? t("hideFilter") : t("filter")}
                 tooltipPosition="pos-bottom"
@@ -364,11 +364,6 @@ export const RecordingBrowser: React.FC<RecordingBrowserProps> = ({
                   } else {
                     setShowFilter(true);
                   }
-                }}
-                style={{
-                  backgroundColor: showFilter
-                    ? "var(--color-info)"
-                    : "transparent",
                 }}
               />
 
@@ -383,10 +378,9 @@ export const RecordingBrowser: React.FC<RecordingBrowserProps> = ({
               />
 
               <select
-                className="sort-select input-field"
+                className="sort-select recording-sort-select input-field"
                 value={sortField}
                 onChange={(e) => setSortField(e.target.value as SortField)}
-                style={{ width: "63px", minWidth: "63px", maxWidth: "63px" }}
               >
                 {SORT_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -544,36 +538,24 @@ const RecordingRow: React.FC<RecordingRowProps> = React.memo(
         className={clsx(
           "br-1 button quaternary flex text-white flex-col flex-start",
           isAnyLoading && !isLoading && "recording-row-disabled",
+          isActive && "recording-row-active",
         )}
-        style={
-          isActive
-            ? {
-                backgroundColor: "var(--color-bg-primary)",
-              }
-            : undefined
-        }
       >
         <div className="flex flex-row items-center w-full justify-content-space-between pos-rel">
           <button
             className={clsx(
               "flex flex-row br-1 flex-1 gap-1 p-2 items-center gap-1 text-left",
+              isAnyLoading && !isLoading && "is-disabled",
             )}
             onClick={onClick}
             disabled={isAnyLoading}
-            style={{
-              opacity: isAnyLoading && !isLoading ? 0.8 : 1,
-            }}
           >
             <div className="flex flex-col flex-1">
               <div className="title-group flex flex-row mr-18 items-center gap-1 mb-1 justify-content-space-between flex-wrap">
                 <div className="title flex flex-row items-center">
 
                   <p
-                    className="text md text-white recording-name m-0 text-nowrap flex flex-row"
-                    style={{
-                      fontWeight: 600,
-                      color: isActive ? "var(--color-info)" : undefined,
-                    }}
+                    className={clsx("text md text-white recording-name m-0 text-nowrap flex flex-row", isActive && "is-active")}
                   >
                     {rec.name}
                   </p>
@@ -586,12 +568,7 @@ const RecordingRow: React.FC<RecordingRowProps> = React.memo(
                         ? "All pipeline stages complete — ready for Blender"
                         : `${stagesComplete}/${stagesTotal} pipeline stages complete`
                     }
-                    className="stage-group text-nowrap text md mr-2 text-gray"
-                    style={{
-                      color: ready
-                        ? "var(--color-success)"
-                        : "var(--log-trace)",
-                    }}
+                    className={clsx("stage-group text-nowrap text md mr-2", ready ? "text-success" : "text-white")}
                   >
                     {ready
                       ? "Blender ready"
@@ -615,14 +592,8 @@ const RecordingRow: React.FC<RecordingRowProps> = React.memo(
                 )} */}
                 {isLegacyLayout && (
                   <span
-                    className="tag text sm"
+                    className="chip warning"
                     title={`Legacy folder layout (legacy_v1)${legacyMarkers.length > 0 ? ": " + legacyMarkers.join(", ") : ""}`}
-                    style={{
-                      fontSize: "0.65rem",
-                      backgroundColor: "rgba(255,167,38,0.18)",
-                      color: "#ffb74d",
-                      border: "1px solid rgba(255,167,38,0.5)",
-                    }}
                   >
                     Legacy
                   </span>
@@ -672,17 +643,11 @@ const RecordingRow: React.FC<RecordingRowProps> = React.memo(
                   )}
                 </div>
                             </div>
-                            <div className="load-container pos-abs" style={{ minWidth: 36 }}>
+                            <div className="load-container pos-abs">
                 {isLoading ? (
-                  <span
-                    className="icon loader-icon icon-size-16"
-                    style={{ color: "var(--color-info)" }}
-                  />
+                  <span className="icon loader-icon icon-size-16 text-info" />
                 ) : (
-                  <span
-                    className="icon load-icon icon-size-16"
-                    style={{ color: "var(--color-info)" }}
-                  />
+                  <span className="icon load-icon icon-size-16 text-info" />
                 )}
                             </div>
               </div>
@@ -691,13 +656,8 @@ const RecordingRow: React.FC<RecordingRowProps> = React.memo(
           <IconButton
             title={expanded ? "Hide folder detail" : "Show folder detail"}
             icon="arrowdown-icon"
-            className="pos-abs top-2 right-2 icon-size-25 br-100"
+            className={clsx("pos-abs top-2 right-2 icon-size-25 br-100 recording-expand-button", expanded && "is-expanded")}
             onClick={toggleExpand}
-            style={{
-              transform: expanded ? "rotate(180deg)" : "rotate(0deg)",
-              transition: "transform 0.2s ease",
-              alignSelf: "center",
-            }}
           />
         </div>
 

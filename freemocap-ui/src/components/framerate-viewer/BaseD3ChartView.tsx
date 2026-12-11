@@ -181,23 +181,13 @@ export default memo(function BaseD3ChartView({
             onMouseLeave={() => setShowControls(false)}
         >
             {title && (
-                <p className="text sm text-gray pos-abs top-2 left-8 z-5 m-0" style={{
-                    
-                    opacity: 0.9,
-                    backgroundColor: "var(--color-bg-secondary)",
-                    padding: "0 4px",
-                    borderRadius: 2,
-                    lineHeight: 1.4,
-                }}>
+                <p className="text sm d3-chart-title">
                     {title}
                 </p>
             )}
 
             {showControls && (
-                <div className="flex flex-col bg-middark br-1 pos-abs top-50 z-10" style={{
-                    right: 5,
-                    boxShadow: "0 1px 4px rgba(0,0,0,0.4)",
-                }}>
+                <div className="d3-zoom-controls">
                     <IconButton icon="plus-icon" title={t("zoomIn")} onClick={handleZoomIn}/>
                     <IconButton icon="minus-icon" title={t("zoomOut")} onClick={handleZoomOut}/>
                     <IconButton icon="back-icon" title={t("resetZoom")} onClick={handleResetZoom}/>
@@ -208,7 +198,7 @@ export default memo(function BaseD3ChartView({
                 ref={svgRef}
                 width={containerSize.width}
                 height={containerSize.height}
-                className="block overflow-hidden"
+                className="d3-chart-svg"
             />
         </div>
     )

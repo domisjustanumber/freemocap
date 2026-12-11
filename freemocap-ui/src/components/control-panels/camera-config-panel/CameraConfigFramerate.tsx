@@ -1,5 +1,6 @@
 import React, {useState} from 'react';
 import {useTranslation} from 'react-i18next';
+import SegmentedControl from '@/components/ui-components/SegmentedControl';
 import {CameraConfig, CaptureMode} from '@/store/slices/cameras/cameras-types';
 import {framerateOptionsFor} from '@/store/slices/cameras/capture-modes';
 
@@ -100,17 +101,17 @@ const AutoManualFramerateControl: React.FC<FramerateControlProps> = ({
     return (
         <div>
             <p className="text sm text-gray mb-1">{t("framerate")}</p>
-            <div className="flex flex-row gap-1" style={{marginBottom: mode === 'MANUAL' ? 4 : 0}} title={t("framerateControl")}>
-                {(['AUTO', 'MANUAL'] as const).map((m) => (
-                    <button
-                        key={m}
-                        className={`button sm flex-1${mode === m ? ' primary' : ' secondary'}`}
-                        onClick={() => handleModeChange(m)}
-                        style={{padding: '2px 8px', fontSize: 11}}
-                    >
-                        {m === 'AUTO' ? t("auto") : t("manual")}
-                    </button>
-                ))}
+            <div className={`flex flex-row gap-1 ${mode === 'MANUAL' ? 'mb-1' : 'mb-0'}`} title={t("framerateControl")}>
+                <SegmentedControl
+                    options={(['AUTO', 'MANUAL'] as const).map((m) => ({
+                        label: m === 'AUTO' ? t("auto") : t("manual"),
+                        value: m,
+                    }))}
+                    value={mode}
+                    onChange={(m) => handleModeChange(m as 'AUTO' | 'MANUAL')}
+                    size="sm"
+                    className="segmented-control-sm"
+                />
             </div>
 
             {mode === 'MANUAL' && (

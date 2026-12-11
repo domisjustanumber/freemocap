@@ -1,0 +1,83 @@
+/* The certification dialog's sections: the start check table, the full benchmark tables and the report read as Markdown.
+   The tables use the shared .data-table; these rules keep their fixed columns and steady row heights. */
+
+/* Fixed columns: a long status or plan line wraps in its cell, the columns do not move. */
+.certify-fixed {
+  table-layout: fixed;
+}
+
+.data-table.certify-fixed td {
+  vertical-align: middle;
+}
+
+/* The start check rows keep their height whatever the state (the turning icon or a line of text), so the dialog does not jump. */
+.start-check-table td {
+  height: 36px;
+}
+
+.start-check-col-package {
+  width: 24%;
+}
+
+.start-check-col-time {
+  width: 38%;
+}
+
+.download-col-name {
+  width: 45%;
+}
+
+.download-col-size {
+  width: 20%;
+}
+
+.full-row-name {
+  width: 62%;
+}
+
+/* The one line beside the buttons: truncated, its full text in its title. */
+.certify-message-line {
+  flex: 1;
+  min-width: 0;
+  align-self: center;
+}
+
+/* Cancel is hidden while nothing runs; its space is kept. */
+.keep-space-hidden {
+  visibility: hidden;
+}
+
+/* The report read as Markdown. */
+.report-heading-1 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.report-heading-2 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.report-list {
+  padding-left: 20px;
+  list-style: disc;
+}
+
+.report-quote {
+  margin: 0;
+  padding-left: 8px;
+  border-left: 3px solid var(--color-border-control);
+}
+
+.data-table.report-table {
+  width: auto;
+}
+
+.report-tone-warning {
+  color: var(--color-warning-text);
+}
+
+.report-code {
+  max-height: 35vh;
+  overflow: auto;
+}

@@ -5,7 +5,8 @@
     max-width: calc(100vw - 24px);
     max-height: calc(100vh - 100px);
     overflow-y: auto;
-    z-index: 999;
+    /* Above dropdowns (200), below overlays (1000), as before. */
+    z-index: var(--z-drawer);
 }
 
 .streaming-outputs-flyout input:not([type="checkbox"]),
@@ -44,11 +45,4 @@
     justify-content: space-between;
     gap: 8px;
     min-height: 30px;
-}
-
-.streaming-output-toggle > input {
-    width: 16px;
-    height: 16px;
-    margin: 0;
-    accent-color: var(--color-info-strong);
 }

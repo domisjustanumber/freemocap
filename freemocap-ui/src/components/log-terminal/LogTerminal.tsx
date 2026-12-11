@@ -173,7 +173,7 @@ const LogCollapsedView = ({lastEntry}: {lastEntry: LogRecord | null}) => {
             <p className="text bg text-gray">{t("serverLogs")}</p>
             <span className={clsx("log-level-badge", level)}>{lastEntry.levelname}</span>
             <span className="log-timestamp">{lastEntry.asctime}</span>
-            <span className="log-message-text text-nowrap overflow-hidden" style={{ textOverflow: "ellipsis" }}>
+            <span className="log-message-text text-nowrap overflow-hidden">
                 {firstLine}
             </span>
         </div>
@@ -329,7 +329,7 @@ const LogTerminalFull = ({
         <div className="log-terminal">
             {/* Toolbar */}
             <div className="log-toolbar flex items-center gap-1">
-                {isCollapsed ? <div style={{flex: 1, minWidth: 0, overflow: 'hidden'}}>
+                {isCollapsed ? <div className="flex-1 min-w-0 overflow-hidden">
                     <LogCollapsedView lastEntry={filteredLogs.at(-1) ?? null}/>
                 </div> : <div className="ml-1 log-toolbar-inner flex items-center gap-1 flex-wrap">
                     <p className="text bg text-gray">{t('serverLogs')}</p>
@@ -342,20 +342,21 @@ const LogTerminalFull = ({
                             const count = snapshot.countsByLevel[level] || 0;
                             const isActive = selectedLevels.includes(level.toLowerCase());
                             return (
-                                <button
+                                <ButtonSm
                                     key={level}
-                                    className={clsx("button sm br-1 log-level-filter", level.toLowerCase(), isActive && "active")}
+                                    text={`${level}${count > 0 ? ` (${count})` : ''}`}
+                                    textColor={isActive ? "text-white" : "text-gray"}
+                                    textClass="sm"
+                                    className={clsx("log-level-filter", level.toLowerCase(), isActive && "active")}
                                     onClick={() => toggleLevel(level.toLowerCase())}
-                                >
-                                    <p className="text sm">{level}{count > 0 ? ` (${count})` : ''}</p>
-                                </button>
+                                />
                             );
                         })}
                     </div>
                 </div>}
 
                 {/* Action buttons */}
-                <div className="log-actions flex gap-1" style={{flexShrink: 0}}>
+                <div className="log-actions flex gap-1 flex-shrink-0">
                     <ButtonSm
                         text={copyFeedback ? "" : ""}
                         iconClass={copyFeedback ? "copied-icon" : "copy-icon"}

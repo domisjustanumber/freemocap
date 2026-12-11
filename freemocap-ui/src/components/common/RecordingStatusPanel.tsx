@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import { RecordingStatus } from "@/types/recording-status";
 import IconButton from "@/components/ui-components/IconButton";
+import Callout, { DangerCallout } from "@/components/ui-components/Callout";
+import "./recording-panels.css";
 
 interface RecordingStatusPanelProps {
     status: RecordingStatus | null;
@@ -46,7 +48,7 @@ const StageRow: React.FC<{ name: string; complete: boolean; present: number; tot
             >
                 <span className={`icon icon-size-20 ${complete ? 'upToDate-icon' : 'warning-icon'}`} />
                 <span className="text md text-white flex-1">{label}</span>
-                <span className="icon icon-size-20 arrowdown-icon" style={{ transform: open ? 'rotate(180deg)' : 'rotate(0deg)' }} />
+                <span className={`icon icon-size-20 arrowdown-icon status-panel-chevron${open ? ' is-open' : ''}`} />
             </div>
             {open && children && (
                 <div className="px-2 pb-2">{children}</div>
@@ -85,7 +87,7 @@ export const RecordingStatusPanel: React.FC<RecordingStatusPanelProps> = ({
             : error ? "Status unavailable"
             : "No status";
 
-    const summaryColor = !folderExists ? 'text-warning'
+    const summaryColor = !folderExists ? 'text-warning-text'
         : (allStagesComplete && hasBlend) ? 'text-white'
         : 'text-gray';
 
@@ -111,32 +113,32 @@ export const RecordingStatusPanel: React.FC<RecordingStatusPanelProps> = ({
                         
                     />
                 )}
-                <span className="icon icon-size-20 arrowdown-icon" style={{ transform: expanded ? 'rotate(180deg)' : 'rotate(0deg)' }} />
+                <span className={`icon icon-size-20 arrowdown-icon status-panel-chevron${expanded ? ' is-open' : ''}`} />
             </div>
 
             {expanded && (
                 <div className="flex flex-col gap-1 p-2">
                     {error && (
-                        <div className="toast-notification error">
+                        <DangerCallout>
                             <p className="text md">{error}</p>
-                        </div>
+                        </DangerCallout>
                     )}
 
                     {!folderExists && (
-                        <div className="toast-notification">
-                            <p className="text md text-warning">Recording folder does not exist yet. It will be created when you start recording.</p>
+                        <Callout tone="warning">
+                            <p className="text md text-warning-text">Recording folder does not exist yet. It will be created when you start recording.</p>
                             {recordingFolderPath && (
-                                <p className="text md text-gray mt-1" style={{ fontFamily: 'var(--font-mono)', wordBreak: 'break-all' }}>
+                                <p className="text md text-gray mt-1 font-mono break-all">
                                     {recordingFolderPath}
                                 </p>
                             )}
-                        </div>
+                        </Callout>
                     )}
 
                     {activeCalibrationTomlPath && (
                         <div>
                             <p className="text md text-gray">Active calibration TOML:</p>
-                            <p className="text md" style={{ fontFamily: 'var(--font-mono)', color: 'var(--color-success)', wordBreak: 'break-all' }}>
+                            <p className="text md font-mono text-success break-all">
                                 {activeCalibrationTomlPath}
                             </p>
                         </div>
@@ -163,12 +165,11 @@ export const RecordingStatusPanel: React.FC<RecordingStatusPanelProps> = ({
                                             {stage.files.map((f) => (
                                                 <div
                                                     key={f.path ?? f.name}
-                                                    className="flex flex-row flex-wrap items-center gap-1"
-                                                    style={{ fontFamily: 'var(--font-mono)' }}
+                                                    className="flex flex-row flex-wrap items-center gap-1 font-mono"
                                                 >
                                                    <div className="flex flex-row gap-1">
                                                         <span className={`icon icon-size-12 ${f.exists ? 'upToDate-icon' : 'close-icon'}`} />
-                                                        <span className={`text md flex-1 ${f.exists ? 'text-white' : 'text-gray'}`} style={{ wordBreak: 'break-all' }}>
+                                                        <span className={`text md flex-1 break-all ${f.exists ? 'text-white' : 'text-gray'}`}>
                                                             {f.name}
                                                         </span>
                                                     </div>

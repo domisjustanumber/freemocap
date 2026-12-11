@@ -1,66 +1,33 @@
 /* The Mocap processing window: title bar, run controls, outline, and the list or graph (design canvas boards 13-17). */
 
-.mocap-processing {
-  z-index: 1000;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
+/* The window on the Modal shell: the size of a working window, a body that the outline and the main area fill. */
+.modal-panel.mocap-processing {
   width: min(1760px, calc(100vw - 32px));
+  max-width: none;
   height: min(1000px, calc(100dvh - 32px));
-  box-sizing: border-box;
+  max-height: none;
+}
+
+.mocap-processing > .modal-inner {
+  flex: 1;
+}
+
+.mocap-processing-body {
+  flex: 1;
+  gap: 0;
   overflow: hidden;
-  border-radius: 10px;
-  border: 1px solid var(--color-border-hairline-strong);
-  background: var(--color-surface-ground);
-  box-shadow: var(--shadow-raised-high);
-  color: var(--color-text-primary);
-}
-
-.mp-title {
-  flex: 0 0 46px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 0 8px 0 16px;
-  border-bottom: 1px solid var(--color-border-hairline-strong);
-}
-
-.mp-title h1 {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 650;
 }
 
 .mp-recording {
-  font: 12px ui-monospace, Menlo, Consolas, monospace;
+  margin-left: 12px;
+  font-family: var(--font-mono);
+  font-size: 12px;
   color: var(--color-text-help);
 }
 
-.mp-close {
-  margin-left: auto;
-  width: 34px;
-  height: 34px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 6px;
-  border: 1px solid var(--color-bg-tertiary);
-  background: var(--color-surface-control);
-  color: var(--color-text-primary);
-  cursor: pointer;
-}
-
-.mp-close:hover {
-  background: var(--color-bg-tertiary);
-}
-
-.mp-close svg {
-  width: 16px;
-  height: 16px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
+/* A dialog's event wrapper: it takes no box, so the dialog's events bubble through it without changing the layout. */
+.dialog-events {
+  display: contents;
 }
 
 .mp-head {
@@ -91,8 +58,9 @@
   border-radius: 6px;
   background: transparent;
   color: var(--color-text-muted);
-  font: 600 12.5px inherit;
   font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -101,17 +69,9 @@
   color: var(--color-info-text);
 }
 
-.mp-status {
-  display: inline-flex;
-  align-items: center;
+/* The run state: a chip with a dot that takes the state's colour. */
+.chip.mp-status {
   gap: 8px;
-  height: 30px;
-  padding: 0 12px;
-  border-radius: 999px;
-  border: 1px solid var(--color-bg-tertiary);
-  background: var(--color-surface-control);
-  font-size: 12px;
-  font-weight: 600;
 }
 
 .mp-status i {
@@ -139,7 +99,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--color-text-muted);
   white-space: nowrap;
 }
@@ -160,23 +120,6 @@
 /* The settings of a section while a run uses the take: inert, dimmed as the locked graph node settings. */
 .mp-list .settings-section-body.locked {
   opacity: 0.7;
-}
-
-.mp-small-button {
-  height: 28px;
-  padding: 0 12px;
-  border-radius: 6px;
-  border: 1px solid var(--color-border-control);
-  background: var(--color-surface-control);
-  color: var(--color-text-primary);
-  font: 500 12px inherit;
-  font-family: inherit;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.mp-small-button:hover {
-  background: var(--color-bg-tertiary);
 }
 
 .mp-head .button-sm-group:has(.mp-process),
@@ -263,7 +206,9 @@
 .mp-outline-number {
   flex: none;
   width: 14px;
-  font: 600 11px ui-monospace, Menlo, Consolas, monospace;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
   color: var(--color-text-muted);
 }
 
@@ -368,22 +313,24 @@
   cursor: default;
 }
 
+/* The Blender notice of the Exports section: a warning callout. */
 .mp-blender-missing {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
   margin: 6px 0;
-  padding: 8px 12px;
-  border-radius: 6px;
-  border: 1px solid var(--warning-900);
-  background: var(--color-surface-control);
-  font-size: 12.5px;
-  color: var(--color-warning-text);
 }
 
 .mp-blender-missing a {
   color: var(--color-info-text);
+}
+
+/* A run-wide notice over the graph: the plan cannot be built, or the server rejects these settings. */
+.mp-graph-notice {
+  position: absolute;
+  left: 50%;
+  top: 16px;
+  z-index: var(--z-float);
+  transform: translateX(-50%);
+  max-width: 70%;
+  margin: 0;
 }
 
 .mp-section-title[aria-expanded="true"] .settings-section-chevron {

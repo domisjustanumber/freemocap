@@ -19,14 +19,13 @@ export default function PipelineProgressPanel() {
 
     return (
         <div className="flex flex-col h-full">
-            <div className="flex flex-col gap-1 flex-shrink-0" style={{padding: '4px 8px'}}>
+            <div className="flex flex-col gap-1 flex-shrink-0 pipeline-progress-pad">
                 <div className="input-with-string">
                     <input
-                        className="input-field text md"
+                        className="input-field text md pipeline-filter-input"
                         placeholder="Filter..."
                         value={filterText}
                         onChange={(e) => dispatch(filterTextChanged(e.target.value))}
-                        style={{height: 28, fontSize: '0.75rem'}}
                     />
                 </div>
                 {hasCompleted && (

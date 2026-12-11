@@ -5,8 +5,10 @@ export class PlaybackLabel {
         const context = canvas.getContext('2d');
         if (!context) throw new Error('Playback label rendering is unavailable');
         this.context = context;
-        context.font = '11px monospace';
-        context.fillStyle = '#00ff88';
+        // A canvas cannot use var(): read the tokens of the style system from the canvas element.
+        const style = getComputedStyle(canvas);
+        context.font = `11px ${style.getPropertyValue('--font-mono').trim() || 'monospace'}`;
+        context.fillStyle = style.getPropertyValue('--color-success').trim() || style.color;
         context.textAlign = 'right';
     }
     draw(text: string): void {

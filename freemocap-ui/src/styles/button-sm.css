@@ -233,3 +233,8 @@ button.rotate-button {
 .icon-button.activate {
   background-color: var(--color-info-medium);
 }
+
+.button-sm-caret {
+  margin-left: auto;
+  flex-shrink: 0;
+}

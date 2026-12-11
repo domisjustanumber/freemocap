@@ -56,6 +56,13 @@ export default function TooltipSurface({open, onDismiss, className = '', childre
             // Only write changed values: FloatingOnboarding observes style mutations.
             if (element.style.left !== `${left}px`) element.style.left = `${left}px`;
             if (element.style.top !== `${top}px`) element.style.top = `${top}px`;
+            // Point the arrow at the middle of the anchor, also after a clamp or a flip.
+            const arrow = side === 'left' || side === 'right'
+                ? Math.max(10, Math.min(a.top + a.height / 2 - top - dragY, height - 10))
+                : Math.max(10, Math.min(a.left + a.width / 2 - left - dragX, width - 10));
+            if (element.dataset.side !== side) element.dataset.side = side;
+            const arrowValue = `${Math.round(arrow)}px`;
+            if (element.style.getPropertyValue('--tooltip-arrow') !== arrowValue) element.style.setProperty('--tooltip-arrow', arrowValue);
             frame = requestAnimationFrame(position);
         };
         const hide = () => {

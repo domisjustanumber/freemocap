@@ -1,4 +1,4 @@
-import TooltipSurface from '@/components/ui-components/TooltipSurface';
+import Tooltip from '@/components/ui-components/Tooltip';
 import React, { useRef, useState } from "react";
 import clsx from "clsx";
 import { useTranslation } from "react-i18next";
@@ -108,17 +108,13 @@ export const CameraTreeItem: React.FC<CameraTreeItemProps> = ({ camera }) => {
                 camera.connectionStatus === "connected" ? "streaming" : ""
               }
             />
-            <TooltipSurface className="tooltip-container elevated-sharp pos-right p-01 br-2 bg-dark">
-              <div className="tooltip-inner br-1 pl-2 pr-2 pt-1 pb-1 border-1 border-mid-black border-solid">
-                <p className="text-white text md">
-                  {isVirtual ? t("usbLinkVirtualTooltip")
-                    : isRecording ? t("stopRecordingFirst")
-                    : camera.selected
-                    ? "Remove from capture group"
-                    : "Add to capture group"}
-                </p>
-              </div>
-            </TooltipSurface>
+            <Tooltip position="pos-right" text={
+              isVirtual ? t("usbLinkVirtualTooltip")
+                : isRecording ? t("stopRecordingFirst")
+                : camera.selected
+                ? "Remove from capture group"
+                : "Add to capture group"
+            } />
           </div>
         </div>
 
@@ -176,15 +172,11 @@ export const CameraTreeItem: React.FC<CameraTreeItemProps> = ({ camera }) => {
                 )}
                 onClick={camera.selected ? handleToggleRealtime : undefined}
               />
-              <TooltipSurface className="tooltip-container elevated-sharp pos-right p-01 br-2 bg-dark">
-                <div className="tooltip-inner br-1 pl-2 pr-2 pt-1 pb-1 border-1 border-mid-black border-solid">
-                  <p className="text-white text md">
-                    {included
-                      ? "Remove from realtime pipeline"
-                      : "Add to realtime pipeline"}
-                  </p>
-                </div>
-              </TooltipSurface>
+              <Tooltip position="pos-right" text={
+                included
+                  ? "Remove from realtime pipeline"
+                  : "Add to realtime pipeline"
+              } />
             </div>
 
             {configSummary.length > 0 && (

@@ -1,5 +1,5 @@
 import React from "react";
-import TooltipSurface from './TooltipSurface';
+import Tooltip from './Tooltip';
 import clsx from "clsx";
 import { TooltipPosition } from "./ui-component-types";
 
@@ -39,20 +39,14 @@ const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(({
   const iconEl = <span className={clsx("icon", icon, iconSize)} style={iconStyle} />;
 
   const tooltipEl = tooltip && tooltipText && (
-    <TooltipSurface className={clsx("tooltip-container elevated-sharp", tooltipPosition, "p-01 br-2 bg-dark")}>
-      <div className="tooltip-inner br-1 pl-2 pr-2 pt-1 pb-1 border-1 border-mid-black border-solid"
-        style={disabled ? {backgroundColor: "#20242a", borderColor: "#68717d"} : undefined}>
-        <p className="text-white text md" style={disabled ? {color: "#ffffff"} : undefined}>{tooltipText}</p>
-      </div>
-    </TooltipSurface>
+    <Tooltip text={tooltipText} position={tooltipPosition} />
   );
 
   if (disabled && tooltip && tooltipText) {
     return (
       <div
-        className="tooltip-wrapper icon-button pos-rel flex-inline"
+        className="tooltip-wrapper icon-button pos-rel flex-inline is-disabled"
         title={tooltipPortal ? undefined : title}
-        style={{cursor: "not-allowed"}}
         tabIndex={0}
       >
         <button
@@ -61,7 +55,7 @@ const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(({
           disabled
           onMouseDown={onMouseDown}
           className={clsx("button icon-button icon-size-25 pos-rel br-1", className)}
-          style={{ ...style, opacity: 0.5, pointerEvents: "none" }}
+          style={style}
         >
           {iconEl}
         </button>

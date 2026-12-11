@@ -1,6 +1,7 @@
 import {useLayoutEffect, useRef, useState} from 'react';
 import {PanelResizeHandles} from './PanelResizeHandles';
 import IconButton from './IconButton';
+import ButtonSm from './ButtonSm';
 import './modal-window.css';
 
 /** Opt-in movement, resizing and maximizing for working dialogs. */
@@ -72,8 +73,8 @@ export default function ModalWindowControls({title, onClose}: {title: string; on
             <span className="text md text-white">{title}</span>
             <div className="modal-window-actions">
                 {onClose ? <>
-                    <button type="button" className="modal-window-action" onClick={maximize}>{maximized ? 'Restore' : 'Maximize'}</button>
-                    <button type="button" className="modal-window-action" aria-label={`Close ${title}`} onClick={onClose}>Close <span aria-hidden="true">×</span></button>
+                    <ButtonSm buttonType="secondary" text={maximized ? 'Restore' : 'Maximize'} onClick={maximize}/>
+                    <ButtonSm buttonType="secondary" text="Close" ariaLabel={`Close ${title}`} onClick={onClose}/>
                 </> : <IconButton icon="expand-icon" title={maximized ? 'Restore window size' : 'Maximize window'} onClick={maximize}/>}
             </div>
         </div>

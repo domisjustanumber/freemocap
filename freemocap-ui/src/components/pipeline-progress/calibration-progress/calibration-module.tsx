@@ -1,4 +1,4 @@
-import TooltipSurface from '@/components/ui-components/TooltipSurface';
+import Tooltip from '@/components/ui-components/Tooltip';
 import AnchoredInfo from '@/components/ui-components/AnchoredInfo';
 import {RecordingCalibrationOptions} from '@/components/mocap-setup/RecordingCalibrationOptions';
 import SettingRow from '@/components/common/settings-layout/setting-row';
@@ -449,23 +449,7 @@ const CalibrationModule = ({
                   <span style={{overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0}}>{calibrationPathFilename.slice(0, Math.ceil(calibrationPathFilename.length / 2))}</span><span style={{flexShrink: 0}}>{calibrationPathFilename.slice(Math.ceil(calibrationPathFilename.length / 2))}</span>
                 </p>
                 {loadedCalibration?.path && (
-                  <TooltipSurface
-                    className="tooltip-container elevated-sharp pos-bottom p-01 br-2 bg-dark"
-                    style={{ minWidth: "auto", width: 270, maxWidth: "90vw" }}
-                  >
-                    <div className="tooltip-inner br-1 pl-2 pr-2 pt-1 pb-1 border-1 border-mid-black border-solid">
-                      <p
-                        className="text-white text md"
-                        style={{
-                          fontFamily: 'var(--font-mono)',
-                          whiteSpace: "normal",
-                          wordBreak: "break-all",
-                        }}
-                      >
-                        {loadedCalibration.path}
-                      </p>
-                    </div>
-                  </TooltipSurface>
+                  <Tooltip text={loadedCalibration.path} mono wide />
                 )}
               </div>
             </div>

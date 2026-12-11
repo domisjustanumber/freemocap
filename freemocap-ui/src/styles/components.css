@@ -606,17 +606,29 @@
   width: 255px;
 }
 
-.disabled>* {
-  opacity: 0.6;
-
-  transition: opacity var(--speed-2) ease-in-out;
-}
-
+/* Disabled: dim by colour, not by opacity (decision Q11, ADR-TCW5). Icons are
+   background images with a baked grey, so only the icon itself is faded. */
 .disabled,
-.disabled>* {
+.is-disabled {
+  cursor: not-allowed;
+  color: var(--color-text-disabled);
+  --color-text-primary: var(--color-text-disabled);
+  transition: color var(--speed-2) ease-in-out;
+}
+.disabled,
+.disabled>*,
+.is-disabled > button {
   pointer-events: none;
-  opacity: 0.6;
-  /* prevents clicking */
+}
+.disabled :is(p, span, .text-white, .text-gray, .text-muted),
+.is-disabled :is(p, span, .text-white, .text-gray, .text-muted),
+.button:disabled :is(p, .text-white, .text-gray, .text-muted) {
+  color: var(--color-text-disabled);
+}
+.disabled .icon,
+.is-disabled .icon,
+.button:disabled .icon {
+  opacity: 0.5;
 }
 
 .splash-screen-logo {
@@ -1009,3 +1021,211 @@ a.server-api-link {
   outline: 1px solid var(--color-info);
   outline-offset: -1px;
 }
+
+/* =========================================
+   MODAL SHELL (Modal.tsx)
+   One backdrop, one panel, a header, a body that scrolls and a footer that
+   stays in sight. The layer centres the panel with flex, so the text never
+   sits on half pixels.
+========================================= */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: var(--color-surface-overlay);
+  z-index: var(--z-overlay);
+}
+.modal-layer {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: var(--z-modal);
+}
+.modal-layer-top {
+  align-items: flex-start;
+  padding-top: 10vh;
+}
+.modal-layer-blocking {
+  pointer-events: auto;
+  background-color: var(--overlay-50);
+}
+.modal-backdrop.modal-stack-1 { z-index: calc(var(--z-modal) + 1); }
+.modal-layer.modal-stack-1 { z-index: calc(var(--z-modal) + 2); }
+.modal-panel {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: calc(100vw - 32px);
+  max-height: 80vh;
+  padding: 4px;
+  border: 1.5px solid var(--color-border-primary);
+  border-radius: 8px;
+  background-color: var(--color-bg-primary);
+  box-shadow: var(--shadow-elevated-sharp);
+  outline: none;
+  overflow: hidden;
+}
+.modal-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  padding: 8px;
+  border-radius: 4px;
+  background-color: var(--color-bg-secondary);
+}
+.modal-sm { width: 460px; }
+.modal-md { width: 560px; }
+.modal-lg { width: 800px; max-height: 90vh; }
+.modal-xl { width: 1100px; max-height: 90vh; }
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  overflow-y: auto;
+}
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  padding-top: 4px;
+}
+.modal-footer.modal-footer-split { justify-content: space-between; }
+/* A grouped block inside a dialog body. */
+.modal-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 4px;
+  background-color: var(--color-bg-secondary);
+}
+
+/* =========================================
+   CALLOUT (Callout.tsx)
+   A message on a surface. Error red, warning orange, info light teal.
+========================================= */
+.callout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border-hairline);
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  color: var(--color-text-secondary);
+}
+.callout-error {
+  border-color: var(--color-danger);
+  background-color: var(--color-danger-surface);
+}
+.callout-warning {
+  border-color: var(--color-warning);
+  background-color: var(--color-warning-surface);
+}
+.callout-info {
+  border-color: var(--color-info);
+  background-color: var(--color-info-surface);
+}
+.callout-title {
+  font-weight: 600;
+}
+.callout-error .callout-title { color: var(--color-danger-text); }
+.callout-warning .callout-title { color: var(--color-warning-text); }
+.callout-info .callout-title { color: var(--color-info-text); }
+.callout-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.callout-text p { margin: 0; }
+.callout-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+/* =========================================
+   DATA TABLE (.data-table)
+   Tables of values. Numbers in --font-mono with tabular figures.
+========================================= */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+.data-table th {
+  padding: 4px 8px;
+  text-align: left;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  border-bottom: 1px solid var(--color-border-hairline-strong);
+  white-space: nowrap;
+}
+.data-table td {
+  padding: 4px 8px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--color-border-hairline);
+}
+.data-table tr:last-child td { border-bottom: none; }
+.data-table .num,
+.data-table .mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.data-table .num { text-align: right; }
+.data-table.compact th,
+.data-table.compact td { padding: 2px 4px; }
+.data-table.wrap td { overflow-wrap: anywhere; }
+
+/* =========================================
+   CHIP (.chip)
+   A short label: a state, a kind, a count. One shape for each chip and badge.
+========================================= */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  max-width: 100%;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background-color: var(--color-bg-elevated);
+  color: var(--color-text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+.chip.quiet { background-color: transparent; color: var(--color-text-muted); padding: 0; }
+.chip.outline { background-color: transparent; border: 1px solid var(--color-border-hairline-strong); }
+.chip.info { background-color: var(--color-info-surface); color: var(--color-info-text); }
+.chip.ok { background-color: var(--color-success-surface); color: var(--color-success); }
+.chip.warning { background-color: var(--color-warning-surface); color: var(--color-warning-text); }
+.chip.error { background-color: var(--color-danger-surface); color: var(--color-danger-text); }
+.chip.record { background-color: var(--red-500-alpha-20); color: var(--color-status-record); }
+.chip.mono { font-family: var(--font-mono); font-weight: 500; }

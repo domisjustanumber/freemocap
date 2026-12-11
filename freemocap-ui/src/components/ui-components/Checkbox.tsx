@@ -11,6 +11,8 @@ interface CheckboxProps {
   ariaLabel?: string;
   /** Some, not all, of what the box switches is on: drawn as a bar, announced as mixed. */
   indeterminate?: boolean;
+  /** More attributes for the input, for example title or aria-describedby. */
+  inputProps?: React.InputHTMLAttributes<HTMLInputElement>;
 }
 
 const Checkbox: React.FC<CheckboxProps> = ({
@@ -22,6 +24,7 @@ const Checkbox: React.FC<CheckboxProps> = ({
   disabled = false,
   ariaLabel,
   indeterminate = false,
+  inputProps,
 }) => {
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -57,6 +60,7 @@ const Checkbox: React.FC<CheckboxProps> = ({
       `}
     >
       <input
+        {...inputProps}
         ref={inputRef}
         type="checkbox"
         aria-label={ariaLabel}

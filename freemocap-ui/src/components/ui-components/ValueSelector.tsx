@@ -170,6 +170,8 @@ interface ValueSelectorProps {
     max?: number;
     step?: number;
     onChange?: (value: number) => void;
+    /** The end of an edit: a click of minus or plus, Enter, or the blur of the field. */
+    onCommit?: (value: number) => void;
     disabled?: boolean;
     /** Names the number field; the steppers become "Decrease …" and "Increase …". */
     ariaLabel?: string;
@@ -188,10 +190,15 @@ const ValueSelector: React.FC<ValueSelectorProps> = ({
     max = 999,
     step = 1,
     onChange,
+    onCommit,
     disabled = false,
     ariaLabel,
     empty = false,
 }) => {
+    const change = (next: number) => {
+        onChange?.(next);
+        onCommit?.(next);
+    };
     const currentValue = value ?? min;
     /* An empty field has no value to step from. */
     const steppersDisabled = disabled || empty;
@@ -207,7 +214,7 @@ const ValueSelector: React.FC<ValueSelectorProps> = ({
                 icon="minus-icon"
                 onClick={() => {
                     if (currentValue > min) {
-                        onChange?.(
+                        change(
                             roundToStep(
                                 currentValue - step,
                                 step,
@@ -231,7 +238,7 @@ const ValueSelector: React.FC<ValueSelectorProps> = ({
 
             <InputWithUnit
                 value={currentValue}
-                onChange={onChange ?? (() => {})}
+                onChange={change}
                 unit={unit}
                 min={min}
                 max={max}
@@ -245,7 +252,7 @@ const ValueSelector: React.FC<ValueSelectorProps> = ({
                 icon="plus-icon"
                 onClick={() => {
                     if (currentValue < max) {
-                        onChange?.(
+                        change(
                             roundToStep(
                                 currentValue + step,
                                 step,

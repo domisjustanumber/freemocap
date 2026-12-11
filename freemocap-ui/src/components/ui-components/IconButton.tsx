@@ -9,7 +9,10 @@ interface IconButtonProps {
   onMouseDown?: (e: React.MouseEvent) => void;
   disabled?: boolean;
   title?: string;
+  /** The accessible name. Without it, the title names the button, else the tooltip text. */
   ariaLabel?: string;
+  /** For a button that opens a menu or a panel. */
+  ariaExpanded?: boolean;
   className?: string;
   iconSize?: string;
   style?: React.CSSProperties;
@@ -27,6 +30,7 @@ const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(({
   disabled = false,
   title,
   ariaLabel,
+  ariaExpanded,
   className = "icon-size-25",
   iconSize = "icon-size-20",
   style,
@@ -36,6 +40,8 @@ const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(({
   tooltipPosition = "pos-bottom",
   tooltipPortal = false,
 }, ref) => {
+  // The name: ariaLabel; else the title names it; else the tooltip text.
+  const name = ariaLabel ?? (title && !tooltipPortal ? undefined : tooltipText || title || undefined);
   const iconEl = <span className={clsx("icon", icon, iconSize)} style={iconStyle} />;
 
   const tooltipEl = tooltip && tooltipText && (
@@ -50,8 +56,8 @@ const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(({
         tabIndex={0}
       >
         <button
-          aria-label={ariaLabel}
-      ref={ref}
+          aria-label={name}
+          ref={ref}
           disabled
           onMouseDown={onMouseDown}
           className={clsx("button icon-button icon-size-25 pos-rel br-1", className)}
@@ -66,7 +72,8 @@ const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(({
 
   return (
     <button
-      aria-label={ariaLabel}
+      aria-label={name}
+      aria-expanded={ariaExpanded}
       ref={ref}
       onClick={onClick}
       onMouseDown={onMouseDown}

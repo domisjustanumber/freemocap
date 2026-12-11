@@ -1243,3 +1243,14 @@ a.server-api-link {
   min-height: 3em;
 }
 .break-all { word-break: break-all; }
+
+/* =========================================
+   NAME DROPDOWN SELECTOR
+   ========================================= */
+/* fitWidest: one grid cell holds each option; only the first shows. */
+.name-dropdown-fit { display: inline-grid; }
+.name-dropdown-fit > p { grid-area: 1 / 1; }
+.name-dropdown-fit > p + p { visibility: hidden; }
+.dropdown-container.fit-widest { min-width: max-content; }
+/* dropUp: the list opens above the button. */
+.dropdown-container.drop-up { top: auto; bottom: 100%; }

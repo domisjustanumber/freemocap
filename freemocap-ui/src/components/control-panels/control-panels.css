@@ -139,18 +139,6 @@
   border-radius: 4px;
 }
 
-/* Floating onboarding portal: top, left and z-index are set at run time. */
-.floating-onboarding-portal {
-  position: fixed;
-  box-sizing: border-box;
-  transition: top 0.01s linear, left 0.01s linear;
-  pointer-events: none;
-  user-select: none;
-  -webkit-user-select: none;
-  touch-action: none;
-  -webkit-touch-callout: none;
-}
-
 /* Base panel layout */
 .app-viewport {
   height: 100vh;

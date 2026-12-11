@@ -35,6 +35,8 @@ test('recording ownership unmounts playback and release restores the session', a
     page.on('pageerror', error => errors.push(error.message));
     await page.setContent('<div id="root" style="height:720px"></div>');
     await page.addStyleTag({path: path.resolve('src/styles/App.css')});
+    // An injected App.css can't follow its @imports, and the utility classes now live in utilities.css.
+    await page.addStyleTag({path: path.resolve('src/styles/utilities.css')});
     await page.addStyleTag({path: path.resolve('src/styles/color.css')});
     await page.addStyleTag({path: path.resolve('src/styles/reset.css')});
     const bundle = await build({

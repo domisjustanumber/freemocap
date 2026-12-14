@@ -1,4 +1,8 @@
-"""Export choices, jobs and durable inventory share one recording identity."""
+"""Export choices, jobs and durable inventory share one recording identity.
+
+A Blender export needs 3D landmarks in its run, or the files of the legacy NPY route (`has_3d_data`). Without them the
+server refuses it before it makes a task, with HTTP 409 and plain words (ADR-8WAZ).
+"""
 from concurrent.futures import CancelledError
 from pathlib import Path
 from threading import Event, Thread
@@ -9,6 +13,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from freemocap.api.http.recordings.exports_router import recording_exports_router
+from freemocap.api.http.recordings import exports_router
 from freemocap.api.http.posthoc import export_jobs, tasks_router
 from freemocap.core.pipeline.posthoc.task_snapshot import TaskRegistry
 from freemocap.core.recording.exports.recording_export_request import ChannelExportRequest
@@ -155,6 +160,22 @@ def test_processing_reservation_cancels_export_and_waits_for_reader(api, recordi
     assert access.ready(task_id='processing')
 
 
+def test_a_blender_export_without_3d_data_is_refused_at_once(api, recording_processing, monkeypatch):  # noqa: F811
+    structure, _ = recording_processing  # its run has no 3D landmarks
+    def blender_must_not_start(**_):
+        raise AssertionError('Blender must not start')
+    monkeypatch.setattr(export_jobs, 'export_to_blender', blender_must_not_start)
+    params = {'recording_parent_directory': str(structure.base_directory)}
+    with TestClient(api) as client:
+        def refusal():
+            response = client.post('/recordings/recording/exports', params=params, json={'kind': 'blender'})
+            assert response.status_code == 409, response.text
+            return response.json()['detail']
+        assert refusal() == 'Needs 3D data: process the recording with a calibration first'
+        structure.data_parquet_path.unlink()  # a recording that no run processed
+        assert refusal() == 'Needs 3D data: process the recording with a calibration first'
+
+
 def test_blender_job_preserves_all_options_and_reports_artifact(api, recording_processing, monkeypatch):  # noqa: F811
     structure, _ = recording_processing
     calls = []
@@ -164,6 +185,7 @@ def test_blender_job_preserves_all_options_and_reports_artifact(api, recording_p
         output.write_bytes(b'validated by Blender executor')
         return str(output)
     monkeypatch.setattr(export_jobs, 'export_to_blender', exporting)
+    monkeypatch.setattr(exports_router, 'has_3d_data', lambda structure, run_id: run_id == 3)
     with TestClient(api) as client:
         params = {'recording_parent_directory': str(structure.base_directory)}
         response = client.post('/recordings/recording/exports', params=params, json={

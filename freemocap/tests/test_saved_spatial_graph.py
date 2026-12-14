@@ -62,6 +62,7 @@ class SavedSpatialGraphTests(unittest.TestCase):
                     saved = inspect_saved_stages(str(self.root))['runs'][0]['groups'][0]['stages']
                     for stage in stages:
                         self.assertEqual(saved[stage], stages.index(stage) <= stages.index(stop))
+                    self.assertEqual(inspect_saved_stages(str(self.root))['has_3d_data'], stop == 'reconstruction')
                     from freemocap.core.recording.parquet_storage.parquet_reader import read_metadata
                     metadata = read_metadata(path=source.structure.data_parquet_path)
                     self.assertEqual(metadata.runs[source.run_id].reference_frames[reference.name],

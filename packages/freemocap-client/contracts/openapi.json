@@ -9848,12 +9848,18 @@
           "selected_run_id": {
             "type": "integer",
             "title": "Selected Run Id"
+          },
+          "has_3d_data": {
+            "type": "boolean",
+            "title": "Has 3D Data",
+            "description": "Whether a Blender export of the selected run has 3D landmarks to read."
           }
         },
         "type": "object",
         "required": [
           "runs",
-          "selected_run_id"
+          "selected_run_id",
+          "has_3d_data"
         ],
         "title": "StageInventory"
       },

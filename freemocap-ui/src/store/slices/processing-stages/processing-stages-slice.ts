@@ -5,7 +5,9 @@ import {getDetailedErrorMessage} from '@/store/slices/thunk-helpers';
 import {PROCESSING_STAGES, type ResumeStage, type StageSelection} from '@/services/recording/posthoc-processing';
 
 export interface SavedGroup {sensor_group: string; stages: Record<ResumeStage, boolean>}
-export interface SavedStageInventory {selected_run_id: number; runs: {run_id: number; groups: SavedGroup[]}[]}
+export interface SavedStageInventory {selected_run_id: number; runs: {run_id: number; groups: SavedGroup[]}[];
+    /** Whether a Blender export of the selected run has 3D landmarks to read. */
+    has_3d_data: boolean}
 export interface SavedChoice extends SavedGroup {run_id: number}
 export type RunSaveMode = 'overwrite' | 'new_run';
 export type StageOutcome = 'Run' | 'Rerun' | 'In original run only' | 'Removed after save'
@@ -145,6 +147,10 @@ export const selectStageChoice = createSelector(
 );
 
 export const selectSourceRunId = (state: RootState): number => selectStageChoice(state)?.run_id ?? 0;
+
+/** The server says that a Blender export of this recording has no 3D data. False while the inventory is not read. */
+export const selectNeeds3dData = (path: string | null) => (state: RootState): boolean =>
+    state.processingStages.recordingPath === path && state.processingStages.inventory?.has_3d_data === false;
 
 /** The request fields chosen under Processing stages, or null while no stage is selected. */
 export const selectStageSelection = createSelector(

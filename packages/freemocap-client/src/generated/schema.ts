@@ -4331,6 +4331,11 @@ export interface components {
             runs: components["schemas"]["RunStages"][];
             /** Selected Run Id */
             selected_run_id: number;
+            /**
+             * Has 3D Data
+             * @description Whether a Blender export of the selected run has 3D landmarks to read.
+             */
+            has_3d_data: boolean;
         };
         /** StageReadiness */
         StageReadiness: {

@@ -62,7 +62,7 @@ def test_recording_processing_binds_path_and_task(control, kind):
 def test_stage_prerequisites_and_busy_recording(control):
     client, service, folder, app = control
     params = {'recording_parent_directory': str(folder.parent)}
-    assert client.get('/recordings/clip/stages', params=params).json() == {'runs': [], 'selected_run_id': 0}
+    assert client.get('/recordings/clip/stages', params=params).json() == {'runs': [], 'selected_run_id': 0, 'has_3d_data': False}
     assert client.get('/recordings/clip/runs/99/stages', params=params).status_code == 404
     response = client.post('/recordings/clip/processing', params=params,
                            json={'kind': 'mocap', 'config': {'startStage': 'filtering'}})

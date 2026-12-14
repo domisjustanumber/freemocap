@@ -74,6 +74,7 @@ class RunStages(BaseModel):
 class StageInventory(BaseModel):
     runs: list[RunStages]
     selected_run_id: int
+    has_3d_data: bool = Field(description='Whether a Blender export of the selected run has 3D landmarks to read.')
 
 
 @stage_reads.get('/{recording_id}/stages', tags=['Recording results'])

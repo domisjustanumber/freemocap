@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useId, useState} from 'react';
 import {BlenderPackageSettings} from '@/components/common/BlenderPackageSettings';
 import ButtonSm from '@/components/ui-components/ButtonSm';
 import SettingRow from '@/components/common/settings-layout/setting-row';
@@ -9,6 +9,11 @@ import DependentRowGroup from '@/components/common/settings-layout/dependent-row
 import {useMocap} from '@/hooks/useMocap';
 import {useBlender} from '@/hooks/useBlender';
 import {useElectronIPC} from '@/services';
+import {useAppSelector} from '@/store/hooks';
+import {selectNeeds3dData} from '@/store/slices/processing-stages';
+
+/** The words of the server for the same refusal (`NEEDS_3D_DATA` of saved_stage_processing.py). */
+const NEEDS_3D_DATA = 'Needs 3D data: process the recording with a calibration first';
 
 const EXECUTABLE_GROUP_INFO = {
     title: 'Blender',
@@ -88,7 +93,9 @@ export default function MocapBlenderSettings() {
         }
     };
 
-    const canExport = !!mocapRecordingPath && !!effectiveBlenderExePath && !isExporting;
+    const needs3dData = useAppSelector(selectNeeds3dData(mocapRecordingPath));
+    const reasonId = useId();
+    const canExport = !needs3dData && !!mocapRecordingPath && !!effectiveBlenderExePath && !isExporting;
     const canOpen = !!mocapRecordingPath && !!effectiveBlenderExePath && !isOpening;
 
     return <>
@@ -126,9 +133,11 @@ export default function MocapBlenderSettings() {
 
         <SettingsGroupHeading text="Run now" info={RUN_GROUP_INFO}/>
         <SettingRow label="Export to Blender" info={EXPORT_NOW_INFO} inactive={!canExport && !isExporting}
-            control={<ButtonSm text={isExporting ? 'Exporting…' : 'Export recording'} className="setting-action-button"
-                textColor="text-white" disabled={!canExport}
-                onClick={() => {if (mocapRecordingPath) void triggerBlenderExport(mocapRecordingPath);}}/>}/>
+            control={<div role="group" className="setting-action-group" aria-label="Export to Blender" aria-describedby={needs3dData ? reasonId : undefined}>
+                <ButtonSm text={isExporting ? 'Exporting…' : 'Export recording'} className="setting-action-button"
+                    textColor="text-white" disabled={!canExport} tooltip={needs3dData} tooltipText={NEEDS_3D_DATA}
+                    onClick={() => {if (mocapRecordingPath) void triggerBlenderExport(mocapRecordingPath);}}/></div>}/>
+        {needs3dData && <p id={reasonId} className="settings-note">{NEEDS_3D_DATA}</p>}
         <SettingRow label="Open in Blender" info={OPEN_NOW_INFO} inactive={!canOpen && !isOpening}
             control={<ButtonSm text={isOpening ? 'Opening…' : 'Open .blend'} className="setting-action-button"
                 textColor="text-white" disabled={!canOpen}

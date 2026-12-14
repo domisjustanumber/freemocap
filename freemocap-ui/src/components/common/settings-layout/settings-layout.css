@@ -409,6 +409,15 @@
   cursor: pointer;
 }
 
+/* An action button with a reason for its disabled state: the group and the wrapper of its tooltip fill the column. */
+.setting-action-group,
+.setting-action-group .button-sm-group {
+  display: flex;
+  flex: 1 1 0;
+  max-width: none;
+  min-width: 0;
+}
+
 .button.sm.setting-action-button:not(:disabled):hover {
   background: var(--color-bg-elevated);
   border-color: var(--color-text-disabled);

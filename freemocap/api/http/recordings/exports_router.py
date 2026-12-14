@@ -6,6 +6,7 @@ from freemocap.api.http.certify.quick_check_router import admitted
 from freemocap.api.http.posthoc import export_jobs
 from freemocap.api.http.recordings.recording_access import RecordingReadRoute
 from freemocap.api.http.recordings.recording_location import recording_location
+from freemocap.core.pipeline.posthoc.saved_stage_processing import NEEDS_3D_DATA, has_3d_data
 from freemocap.core.recording.exports.arrays import resolve_selection
 from freemocap.core.recording.exports.catalog import (
     RecordingExportOptions, ExportInventory, export_options, export_inventory,
@@ -62,6 +63,8 @@ def create_export(recording_id: str, options: RecordingExportRequest, background
                     if options.kind == 'channels':
                         resolve_selection(view, options)
                     options = options.model_copy(update={'run_id': run_id, 'expected_revision': view.revision})
+            if options.kind == 'blender' and not has_3d_data(structure, options.run_id):
+                raise ValueError(NEEDS_3D_DATA)  # before Blender starts
         key = export_jobs.create_job(structure=structure, request=options)
     except RecordingBusyError as error:
         raise HTTPException(409, {'code': 'recording_busy', 'owner': error.owner.model_dump(mode='json')}) from error

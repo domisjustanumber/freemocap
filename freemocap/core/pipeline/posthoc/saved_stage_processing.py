@@ -7,9 +7,12 @@ from freemocap.core.pipeline.posthoc.processing_request import ProcessingStage
 from freemocap.core.recording.data_descriptors.recording_descriptor import RunDescriptor
 from freemocap.core.recording.parquet_storage.parquet_reader import read_metadata
 from freemocap.core.types.channel_kind import ChannelKind
+from freemocap.system.recording_status.recording_status import missing_blender_input_files
 from freemocap.system.recording_structure.recording_structure import RecordingStructure
 
 
+# The words of the UI for the same case (mocap-blender-settings.tsx, ADR-8WAZ).
+NEEDS_3D_DATA = 'Needs 3D data: process the recording with a calibration first'
 RESUME_STAGES = ('observations', 'triangulation', 'filtering', 'scale_fit', 'reconstruction')
 
 
@@ -30,11 +33,21 @@ def select_group(run: RunDescriptor, requested: str | None) -> str:
     return next(iter(groups))
 
 
+def has_3d_data(structure: RecordingStructure, run_id: int | None = None) -> bool:
+    """Whether a Blender export of `run_id` (the selected run when None) has 3D landmarks to read."""
+    if structure.data_parquet_path.is_file():
+        metadata = read_metadata(path=structure.data_parquet_path)
+        run = metadata.runs.get(metadata.selected_run_id if run_id is None else run_id)
+        if run is not None and any(c.kind == ChannelKind.LANDMARKS_3D for c in run.channels):
+            return True
+    return not missing_blender_input_files(structure.full_path, 'mediapipe')  # the files of the legacy NPY route
+
+
 def inspect_saved_stages(path: str) -> dict:
     """Descriptor inventory; readers validate full component grids before reuse."""
     structure = recording_structure(path)
     if not structure.data_parquet_path.exists():
-        return dict(runs=[], selected_run_id=0)
+        return dict(runs=[], selected_run_id=0, has_3d_data=has_3d_data(structure))
     metadata = read_metadata(path=structure.data_parquet_path)
     runs = []
     for run_id, run in metadata.runs.items():
@@ -53,4 +66,4 @@ def inspect_saved_stages(path: str) -> dict:
             )
             groups.append(dict(sensor_group=group, stages=stages))
         runs.append(dict(run_id=run_id, groups=groups))
-    return dict(runs=runs, selected_run_id=metadata.selected_run_id)
+    return dict(runs=runs, selected_run_id=metadata.selected_run_id, has_3d_data=has_3d_data(structure))

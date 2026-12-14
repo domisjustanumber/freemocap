@@ -21,6 +21,9 @@
 // finished, with no line "in use". While a finished run is shown, the tooltip of "Process Mocap" reads "This window
 // shows a finished run. Click "New draft" to change the settings and process again." "New draft" returns to the draft,
 // and the ticks of the draft change again. The window does not lock while it waits for the first report of its run.
+// "Export recording" of the Blender section (owner, Q338) (ADR-8WAZ): it is disabled while the stage inventory of the server has
+// `has_3d_data` false, with the visible reason "Needs 3D data: process the recording with a calibration first". The
+// server refuses such an export at once with the same words.
 import {test, expect, type Page} from './fixtures/network-guard';
 import {build} from 'esbuild';
 import path from 'node:path';
@@ -34,7 +37,7 @@ const RESTARTED = '10000000-0000-4000-8000-000000000002';
 
 const REFUSED = {status: 409, json: {detail: {code: 'recording_busy', owner: {task_id: 'mocap:old', recording: TAKE}}}};
 
-async function mountWindow(page: Page, processAnswer: {status?: number; json: unknown} = REFUSED): Promise<string[]> {
+async function mountWindow(page: Page, processAnswer: {status?: number; json: unknown} = REFUSED, has3dData = false): Promise<string[]> {
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.setViewportSize({width: 1280, height: 720});
@@ -44,8 +47,9 @@ async function mountWindow(page: Page, processAnswer: {status?: number; json: un
         if (url.pathname.endsWith('/onnx/execution_providers')) return route.fulfill({json: {providers: [{key: 'cpu', label: 'CPU',
             description: 'Runs on the processor.', usable: true, install_hint: null, uses_gpu: false, devices: []}],
         detector_takes_execution_provider: {rtmpose: true, mediapipe: false}}});
-        if (url.pathname.endsWith('/stages')) return route.fulfill({json: {selected_run_id: 0, runs: [{run_id: 0, groups: [{sensor_group: 'cameras',
+        if (url.pathname.endsWith('/stages')) return route.fulfill({json: {selected_run_id: 0, has_3d_data: has3dData, runs: [{run_id: 0, groups: [{sensor_group: 'cameras',
             stages: {observations: true, triangulation: false, filtering: false, scale_fit: false, reconstruction: false}}]}]}});
+        if (url.pathname.endsWith('/blender/detect')) return route.fulfill({json: {found: true, blender_exe_path: 'C:/Blender/blender.exe'}});
         if (url.pathname.endsWith('/processing/plan')) return route.fulfill({json: {plan: null, errors: []}});
         if (url.pathname.endsWith('/processing')) return route.fulfill(processAnswer);
         return route.fulfill({status: 204});
@@ -182,6 +186,24 @@ test('a refused process request shows once, with no unhandled error, and does no
     await page.screenshot({path: 'test-results/q334-refused-process.png'});
     await refusal.getByRole('button', {name: 'Dismiss'}).click();
     await expect(refusal).toHaveCount(0);
+    expect(errors).toEqual([]);
+});
+
+for (const has3dData of [false, true]) test(`"Export recording" is ${has3dData ? 'free when' : 'disabled with its reason while'} the server reports ${has3dData ? '' : 'no '}3D data for the run (Q338)`, async ({page}) => {
+    const errors = await mountWindow(page, REFUSED, has3dData);
+    await owners(page, FIRST, 1, false);
+    await page.getByRole('group', {name: 'View', exact: true}).getByRole('button', {name: 'List', exact: true}).click();
+    const group = page.getByRole('dialog', {name: 'Mocap processing'}).getByRole('group', {name: 'Export to Blender'});
+    const button = group.getByRole('button', {name: 'Export recording'});
+    const reason = page.locator('p.settings-note', {hasText: 'Needs 3D data: process the recording with a calibration first'});
+    if (has3dData) {
+        await expect(button).toBeEnabled();
+        await expect(reason).toHaveCount(0);
+    } else {
+        await expect(button).toBeDisabled();
+        await expect(reason).toBeVisible();
+        await expect(group).toHaveAccessibleDescription('Needs 3D data: process the recording with a calibration first');
+    }
     expect(errors).toEqual([]);
 });
 

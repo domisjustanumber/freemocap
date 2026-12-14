@@ -179,7 +179,7 @@ test('a refused process request shows once, with no unhandled error, and does no
     await dialog.getByRole('button', {name: 'Process Mocap'}).click();
     const refusal = dialog.getByRole('alert').filter({hasText: 'The recording is in use by a run.'});
     await expect(refusal).toHaveCount(1);
-    await expect(refusal).not.toContainText('recording_busy');
+    await expect(refusal).toHaveText('The recording is in use by a run.'); // no HTTP status before the words
     await expectLocked(page, false);
     await page.getByRole('group', {name: 'View', exact: true}).getByRole('button', {name: 'List', exact: true}).click();
     await expect(refusal).toBeVisible();

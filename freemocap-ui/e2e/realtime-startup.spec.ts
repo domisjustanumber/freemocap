@@ -110,7 +110,7 @@ test('validation failures show field paths and messages in the actual error bann
     ]}}));
     await page.evaluate(() => (window as any).applyConfig('mediapipe'));
     const banner = page.locator('.operation-error-banner');
-    await expect(banner).toContainText('HTTP 422');
+    await expect(banner).not.toContainText('HTTP');
     await expect(banner).toContainText('center_keypoint_names: Field required');
     await expect(banner).toContainText('bbox_smoothing.alpha: Extra inputs are not permitted');
     await expect(banner).not.toContainText('[object Object]');
@@ -118,17 +118,18 @@ test('validation failures show field paths and messages in the actual error bann
     await expect(calibrationError).toContainText('center_keypoint_names: Field required');
     await expect(calibrationError).not.toContainText('[object Object]');
     await expect(calibrationError).toHaveCSS('white-space', 'pre-wrap');
-    const textError = await page.evaluate(() => (window as any).formatError('Server unavailable', 503, 'Service Unavailable'));
-    expect(textError).toContain('Server unavailable');
     for (const [body, expected] of [
+        // The server gave a readable text: only its words. Without one, the status stays.
         ['{"detail":"Calibration file is missing"}', 'Calibration file is missing'],
+        ['{"detail":{"code":"recording_busy","owner":{}}}', 'The recording is in use by a run.'],
         ['{"error":{"message":"Camera connection failed"}}', 'Camera connection failed'],
-        ['{"reason":"Unexpected server failure"}', 'Unexpected server failure'],
+        ['{"detail":{"reason":"Unexpected"}}', 'HTTP 500: Internal Server Error\n{"reason":"Unexpected"}'],
+        ['{"detail":"Internal Server Error"}', 'HTTP 500: Internal Server Error'],
+        ['Server unavailable', 'HTTP 500: Internal Server Error\nServer unavailable'],
         ['', 'HTTP 500: Internal Server Error'],
     ]) {
         const message = await page.evaluate(body =>
             (window as any).formatError(body, 500, 'Internal Server Error'), body);
-        expect(message).toContain(expected);
-        expect(message).not.toContain('[object Object]');
+        expect(message).toBe(expected);
     }
 });

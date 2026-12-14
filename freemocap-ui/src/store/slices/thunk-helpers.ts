@@ -24,7 +24,12 @@ export function describeError(details: unknown): string {
     return details == null ? '' : String(details);
 }
 
-/** Read once: a failed response.json() also consumes a plain-text response body. */
+/**
+ * The server's own words when it answered with a readable detail text, with no HTTP status. The status stays when the
+ * answer has no such text: an empty body, a plain-text body of a proxy or a crash, JSON without a text field, or a text
+ * that only repeats the status.
+ * Read once: a failed response.json() also consumes a plain-text response body.
+ */
 export async function getDetailedErrorMessage(response: Response): Promise<string> {
     const baseError = `HTTP ${response.status}${response.statusText ? `: ${response.statusText}` : ''}`;
     let body: string;
@@ -33,12 +38,15 @@ export async function getDetailedErrorMessage(response: Response): Promise<strin
     } catch {
         return baseError;
     }
-    let details: unknown = body;
+    let details: unknown;
     try {
         details = JSON.parse(body);
     } catch {
         // A proxy or server failure can return plain text instead of JSON.
+        return body ? `${baseError}\n${body}` : baseError;
     }
     const description = describeError(details);
-    return description ? `${baseError}\n${description}` : baseError;
+    if (!description || description === response.statusText) return baseError;
+    // describeError gives the JSON itself for an object without a text field.
+    return description.startsWith('{') ? `${baseError}\n${description}` : description;
 }

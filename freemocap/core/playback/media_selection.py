@@ -1,6 +1,8 @@
 """Recording video discovery shared by inventory and streaming consumers."""
 
+import math
 from enum import StrEnum
+from itertools import takewhile
 from pathlib import Path
 
 from freemocap.core.recording.run_output_path import run_output_path
@@ -27,6 +29,20 @@ def annotated_video_folder(*, recording: Path, run_id: int) -> Path:
     return run_output_path(recording / ANNOTATED_VIDEOS_FOLDER_NAME / "video", run_id).parent
 
 
+def _group_position(video: Path) -> float:
+    """The place of a take file in its camera group, from its timing sidecar; a file with no such line comes last."""
+    try:
+        with open(video.with_suffix(".csv"), "rb") as handle:
+            header = takewhile(lambda line: line.startswith(b"#"), handle)
+            position = next((line.partition(b"=")[2].strip() for line in header if line.startswith(b"# group_position=")), b"")
+    except FileNotFoundError:
+        return math.inf
+    return float(position) if position.isdigit() else math.inf
+
+
 def discover_video_paths(*, folder: Path) -> tuple[Path, ...]:
-    return tuple(sorted(path for path in folder.iterdir()
-                        if path.is_file() and not path.name.startswith(".") and path.suffix.lower() in VIDEO_EXTENSIONS))
+    """The videos of a folder in the order of the take player: by camera group position, then by name. The raw and the
+    annotated files of a take carry the same position, so a camera keeps its place in both."""
+    return tuple(sorted((path for path in folder.iterdir()
+                         if path.is_file() and not path.name.startswith(".") and path.suffix.lower() in VIDEO_EXTENSIONS),
+                        key=lambda path: (_group_position(path), path)))

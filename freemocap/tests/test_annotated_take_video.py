@@ -253,6 +253,21 @@ def test_a_take_camera_gets_only_the_mkv_and_playback_and_status_list_it_once(tm
         "video_source": PlaybackVideoSource.ANNOTATED, "video_filename": f"{name}.mkv"}),)
 
 
+def test_raw_and_annotated_videos_list_the_cameras_in_the_order_of_the_camera_group(tmp_path):
+    """The file names hold camera labels, so the order by name is not the order of the take player."""
+    def names(suffix: str) -> list[str]:
+        return [f"{REC}.{label}{suffix}" for label in ("c0ffee", "a1b2c3", "52e1b7")]
+    for suffix in (".mkv", ".annotated.mkv", ".annotated.run-2.mkv"):
+        folder = tmp_path / suffix
+        folder.mkdir()
+        for position, name in enumerate(names(suffix)):
+            (folder / name).write_bytes(b"")
+            (folder / name).with_suffix(".csv").write_bytes(
+                b"# skellyspecs=video_timing\n" + sidecar.header_line("group_position", position) + sidecar.COLUMN_LINE)
+        (folder / "another video.mp4").write_bytes(b"")
+        assert [path.name for path in discover_video_paths(folder=folder)] == [*names(suffix), "another video.mp4"]
+
+
 def test_a_source_that_is_not_a_take_camera_still_gets_the_mp4(tmp_path):
     video = tmp_path / "synchronized_videos" / "camera.mp4"
     video.parent.mkdir()

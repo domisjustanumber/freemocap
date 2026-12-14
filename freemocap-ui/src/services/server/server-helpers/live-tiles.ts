@@ -52,18 +52,18 @@ export class LiveTiles {
     }
 
     /** Give each attached camera tile its image of `payload` and the overlay of that frame (`overlaysByFrame`:
-     *  frame number, then camera id). Throws on a malformed payload. `onDrawn` gets the frame number for each image
+     *  frame number, then camera id), and return the frame number. Throws on a malformed payload. `onDrawn` gets the frame number for each image
      *  that a tile draws. */
     present(
         payload: ArrayBuffer,
         overlaysByFrame: ReadonlyMap<number, ReadonlyMap<string, SkeletonObservation>>,
         onDrawn: (frameNumber: number) => void,
-    ): {frameNumber: number; cameraIds: string[]} {
+    ): number {
         const {frameNumber, images} = readImagePayload(payload);
         const overlays = overlaysByFrame.get(frameNumber);
         for (const image of images) {
             const entry = this.tiles.get(image.cameraId);
-            if (!entry) continue; // its camera view is not mounted yet
+            if (!entry) continue; // its camera view is not mounted: not yet, or its camera closed
             void entry.tile.update({
                 jpeg: image.jpeg,
                 // The server sends an upright JPEG (encode_group_payload of frame_rings.py turns it), and the
@@ -77,7 +77,7 @@ export class LiveTiles {
                 onDrawn(frameNumber);
             });
         }
-        return {frameNumber, cameraIds: images.map(image => image.cameraId)};
+        return frameNumber;
     }
 
     /** Show or hide the overlays of all tiles; each tile draws again with its current image. */

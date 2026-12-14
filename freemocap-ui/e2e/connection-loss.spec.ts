@@ -2,31 +2,42 @@
 // - When the socket closes, the connection goes to RECONNECTING. The provider clears the camera list (the tiles unmount)
 //   and the connected flag at once, with no wait for the reconnect delay.
 // - An open socket that gets no message for SILENCE_LIMIT_MS (15 s; the server sends `progress` every 0.5 s, but nothing
-//   for up to 10 s while it loads its models) counts as a lost server: the provider drops the socket, which clears the same state, and connects again.
+//   for up to 10 s while it loads its models) counts as a lost server: the provider drops the socket, which clears the
+//   same state, and connects again.
 // - After a reconnect, the next messages restore the camera list with no page refresh.
-// The page uses a fake transport and a fake clock. It opens no socket and makes no request.
-import {test, expect} from './fixtures/network-guard';
+// The camera list is the open cameras of the newest `app_state`. An image frame changes nothing in it, so a late frame
+// cannot bring back the tile of a closed camera.
+// The page uses the real store, a fake transport and a fake clock. It opens no socket, and the spec answers each request.
+import {test, expect, type Page} from './fixtures/network-guard';
 import {build} from 'esbuild';
 import path from 'node:path';
 
 test.use({channel: process.env.PLAYWRIGHT_CHANNEL});
 
-test('the tiles and the status clear at once on a lost connection and come back after a reconnect', async ({page}) => {
+async function openPage(page: Page): Promise<string[]> {
     const errors: string[] = [];
     page.on('pageerror', error => {errors.push(error.message);});
     await page.clock.install({time: 0});
-    await page.setContent('<div id="root"></div>');
+    await page.route('http://app.test/', route => route.fulfill({contentType: 'text/html', body: '<div id="root"></div>'}));
+    // The real store reads the recording list when the connection opens.
+    await page.route(/\/freemocap\//, route => route.fulfill({json: []}));
+    await page.goto('http://app.test/');
     const bundle = await build({
         stdin: {resolveDir: path.resolve('.'), loader: 'tsx', contents: `
+            import {store} from '@/store';  // first, as in the app: the slices import each other
             import React, {useEffect} from 'react';
             import {createRoot} from 'react-dom/client';
             import {ServerContextProvider, useServer} from './src/services/server/ServerContextProvider';
             import {transports} from '@/services/server/transport/TransportService';
-            import {store} from '@/store';
+            import {createDefaultCameraConfig} from '@/store/slices/cameras/cameras-types';
+            const cameras = (ids: string[], states: Record<string, string> = {}, alive = true) => ({camera_groups: {group: {
+                id: 'group', alive, recording_in_progress: false,
+                configs: Object.fromEntries(ids.map((id, index) => [id, {...createDefaultCameraConfig(id, index, id), camera_id: id}])),
+                cameras: Object.fromEntries(ids.map(id => [id, {status: {state: states[id] ?? 'ready'}}]))}}, realtime_pipelines: []});
             function Probe(): React.ReactElement {
                 const {isConnected, connectedCameraIds, connect} = useServer();
                 useEffect(() => {connect();}, [connect]);
-                return <output id="status">{(isConnected ? 'Connected' : 'Not connected') + ' (' + connectedCameraIds.length + ')'}</output>;
+                return <output id="status">{(isConnected ? 'Connected' : 'Not connected') + ' (' + connectedCameraIds.join(', ') + ')'}</output>;
             }
             createRoot(document.getElementById('root')!).render(<ServerContextProvider><Probe /></ServerContextProvider>);
             const transport = () => transports[0];
@@ -36,29 +47,14 @@ test('the tiles and the status clear at once on a lost connection and come back 
                 frame: () => transport().fire('subscribeToImages', new ArrayBuffer(8), 1),
                 message: () => transport().fire('subscribeToMessages', {kind: 'progress'}),
                 calls: () => transport().calls.join(','),
-                disconnects: () => store.actions.filter((a) => a.type === 'disconnected').length,
+                cameras: (...state: Parameters<typeof cameras>) => transport().fire('subscribeToAppState', {server_pid: 1, state: cameras(...state)}),
+                noCameras: () => transport().fire('subscribeToAppState', {server_pid: 1, state: {camera_groups: {}, realtime_pipelines: []}}),
+                serverPid: () => store.getState().connection.serverPid,
             }});
         `},
-        bundle: true, write: false, format: 'esm', alias: {'@': path.resolve('src')},
+        bundle: true, write: false, format: 'esm', alias: {'@': path.resolve('src')}, loader: {'.yaml': 'text'},
+        define: {'import.meta.env': '{}'},
         plugins: [{name: 'provider-boundaries', setup(builder) {
-            builder.onResolve({filter: /^@\/store(?:\/.*)?$/}, args => ({path: args.path, namespace: 'store-stub'}));
-            builder.onLoad({filter: /.*/, namespace: 'store-stub'}, () => ({loader: 'ts', contents: `
-                const state = {connection: {serverPid: null}, pipelines: {recordingOwners: [], serverInstanceId: null, registryRevision: -1, activePipelines: {}}};
-                export const store = {actions: [] as {type?: string}[], getState: () => state, dispatch(action): void {store.actions.push(action);}};
-                export const PipelineType = {CALIBRATION: 'calibration', MOCAP: 'mocap'};
-                export const PipelinePhase = {COMPLETE: 'complete', FAILED: 'failed', COLLECTING: 'collecting', SETTING_UP: 'setting_up'};
-                export const recordingPlaybackInvalidated = (payload: object) => ({type: 'invalidate-playback', payload}), taskSnapshotReceived = (payload: object) => ({type: 'snapshot', payload});
-                export const serverStateReceived = (payload: object) => ({type: 'state', payload});
-                export const wsConnectionChanged = (payload: object) => ({type: 'connection', payload});
-                export const serverDisconnected = () => ({type: 'disconnected'});
-                export const streamErrorReceived = (payload: string) => ({type: 'stream-error', payload}), streamErrorCleared = () => ({type: 'stream-error-cleared'});
-                export const modelsReceived = () => ({}), conventionReceived = () => ({}), camerasReceived = () => ({});
-                export const loadCalibrationForRecording = () => ({type: 'load-calibration'}), fetchPlaybackBundle = () => ({type: 'load-playback'});
-            `}));
-            builder.onResolve({filter: /^@\/services$/}, () => ({path: 'services', namespace: 'services-stub'}));
-            builder.onLoad({filter: /.*/, namespace: 'services-stub'}, () => ({loader: 'ts', contents: `
-                export const serverUrls = {getWebSocketUrl: () => 'ws://test', setHost(): void {}, setPort(): void {}};
-            `}));
             builder.onResolve({filter: /server-helpers\/websocket-connection$/}, () => ({path: 'socket', namespace: 'connection-stub'}));
             builder.onLoad({filter: /.*/, namespace: 'connection-stub'}, () => ({loader: 'ts', contents: `
                 export const ConnectionState = {DISCONNECTED: 'DISCONNECTED', CONNECTING: 'CONNECTING', CONNECTED: 'CONNECTED', RECONNECTING: 'RECONNECTING', FAILED: 'FAILED'};
@@ -90,12 +86,9 @@ test('the tiles and the status clear at once on a lost connection and come back 
                 }
                 export {FakeTransport as TransportService};
             `}));
+            // The frames of this page hold no JPEG: an image payload reaches the provider and draws nothing.
             builder.onLoad({filter: /server-helpers[\\/]live-tiles\.ts$/}, () => ({loader: 'ts', contents: `
-                export class LiveTiles {
-                    present() {return {frameNumber: 1, cameraIds: ['camera-0', 'camera-1', 'camera-2']};}
-                    getDisplaySizes() {return {};} attach() {return () => {};} getFps() {return null;}
-                    getStatsText() {return null;} getCharucoText() {return null;} setSkeletonVisible(): void {}
-                }
+                export class LiveTiles {present() {return 1;} getDisplaySizes() {return {};}}
             `}));
             builder.onLoad({filter: /(?:framerate-store|log-store)\.ts$/}, () => ({loader: 'ts', contents: `
                 class Service {start(): void {} dispose(): void {} clear(): void {} persistNow(): void {} add(): void {} updateBackend(): void {} recordFrontendFrame(): void {}}
@@ -105,19 +98,23 @@ test('the tiles and the status clear at once on a lost connection and come back 
     });
     await page.addScriptTag({content: bundle.outputFiles[0].text, type: 'module'});
     await page.clock.runFor(100);
+    return errors;
+}
+
+test('the tiles and the status clear at once on a lost connection and come back after a reconnect', async ({page}) => {
+    const errors = await openPage(page);
     const status = page.locator('#status');
     const showFrames = async (): Promise<void> => {
-        await page.evaluate(() => {const h = (window as any).harness; h.open(); h.message(); h.frame();});
+        await page.evaluate(() => {const h = (window as any).harness; h.open(); h.message(); h.cameras(['a', 'b', 'c']); h.frame();});
         await page.clock.runFor(100);
-        await expect(status).toHaveText('Connected (3)');
+        await expect(status).toHaveText('Connected (a, b, c)');
     };
 
     // A closed socket: the clock does not move, so the clear cannot wait for a timer.
     await showFrames();
-    const before = await page.evaluate(() => (window as any).harness.disconnects());
     await page.evaluate(() => (window as any).harness.state('RECONNECTING'));
-    await expect(status).toHaveText('Not connected (0)');
-    expect(await page.evaluate(() => (window as any).harness.disconnects())).toBeGreaterThan(before);
+    await expect(status).toHaveText('Not connected ()');
+    expect(await page.evaluate(() => (window as any).harness.serverPid())).toBeNull();
 
     // Reconnect: fresh messages restore the tiles.
     await showFrames();
@@ -127,19 +124,59 @@ test('the tiles and the status clear at once on a lost connection and come back 
         await page.evaluate(() => (window as any).harness.message());
         await page.clock.runFor(500);
     }
-    await expect(status).toHaveText('Connected (3)');
+    await expect(status).toHaveText('Connected (a, b, c)');
 
     // 10 s with no message, as while the server loads its models: the connection and the tiles stay.
     await page.clock.runFor(10_000);
-    await expect(status).toHaveText('Connected (3)');
+    await expect(status).toHaveText('Connected (a, b, c)');
 
     // An open socket with no message: within the limit (15 s) plus one check (1 s) the tiles and the status clear,
     // and the provider connects again.
     await page.clock.runFor(6100);
-    await expect(status).toHaveText('Not connected (0)');
+    await expect(status).toHaveText('Not connected ()');
     expect(await page.evaluate(() => (window as any).harness.calls())).toBe('connect,disconnect,connect');
 
     // The next messages restore everything with no page refresh.
     await showFrames();
+    expect(errors).toEqual([]);
+});
+
+test('the tiles and the count follow the cameras that the server states, and a late image brings no tile back', async ({page}) => {
+    const errors = await openPage(page);
+    const status = page.locator('#status');
+    const state = async (...args: unknown[]): Promise<void> => {
+        await page.evaluate(values => (window as any).harness.cameras(...values), args);
+    };
+    const frame = async (): Promise<void> => {
+        await page.evaluate(() => (window as any).harness.frame());
+        await page.clock.runFor(100);
+    };
+    await page.evaluate(() => (window as any).harness.open());
+    await state(['a', 'b', 'c']);
+    await frame();
+    await expect(status).toHaveText('Connected (a, b, c)');
+
+    // One camera closes while the others stream.
+    await state(['a', 'c']);
+    await expect(status).toHaveText('Connected (a, c)');
+    await frame();
+    await expect(status).toHaveText('Connected (a, c)');
+
+    // A failed or dead camera stays in the group of the server, but it is not open.
+    for (const broken of ['failed', 'dead']) {
+        await state(['a', 'c'], {a: broken});
+        await expect(status).toHaveText('Connected (c)');
+    }
+
+    // The cameras close: first the group is not alive, then it is gone. Then an old image comes.
+    await state(['a', 'c'], {}, false);
+    await expect(status).toHaveText('Connected ()');
+    await page.evaluate(() => (window as any).harness.noCameras());
+    await frame();
+    await expect(status).toHaveText('Connected ()');
+
+    // The cameras open again.
+    await state(['a', 'b', 'c']);
+    await expect(status).toHaveText('Connected (a, b, c)');
     expect(errors).toEqual([]);
 });

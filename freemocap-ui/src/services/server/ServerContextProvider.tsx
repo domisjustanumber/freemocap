@@ -33,6 +33,7 @@ import {serverStateReceived, wsConnectionChanged, serverDisconnected, streamErro
 import {modelsReceived} from "@/store/slices/model";
 import {conventionReceived} from "@/store/slices/convention";
 import {camerasReceived} from "@/store/slices/camera-layout";
+import {selectConnectedCameras} from "@/store/slices/cameras/cameras-selectors";
 
 import {TransportService} from "@/services/server/transport/TransportService";
 import {
@@ -87,8 +88,6 @@ export const ServerContextProvider: React.FC<{ children: ReactNode }> = ({childr
     const pendingAckFrameNumberRef = useRef<number | null>(null);
     const frameLoopRef = useRef<number | null>(null);
     const pendingOverlaysRef = useRef<Map<number, Map<string, SkeletonObservation>>>(new Map());
-
-    const lastCameraIdsRef = useRef<string[]>([]);
 
     // Initialize services once
     useEffect(() => {
@@ -165,6 +164,10 @@ export const ServerContextProvider: React.FC<{ children: ReactNode }> = ({childr
                 store.dispatch(wsConnectionChanged(true));
             }
             store.dispatch(serverStateReceived(message));
+            // The server states which cameras are open. An image frame never adds or keeps a tile: a late one can come
+            // after the cameras closed. The view of a closed, failed or dead camera unmounts and closes its tile.
+            const openIds = selectConnectedCameras(store.getState()).map(camera => camera.id).sort();
+            setConnectedCameraIds(prevIds => sortedArraysEqual(prevIds, openIds) ? prevIds : openIds);
         }));
         subs.push(transport.subscribeToProgress((message) => handleProgress(message)));
 
@@ -195,7 +198,6 @@ export const ServerContextProvider: React.FC<{ children: ReactNode }> = ({childr
                 pendingPayloadRef.current = null;
                 pendingAckFrameNumberRef.current = null;
                 pendingOverlaysRef.current.clear();
-                lastCameraIdsRef.current = [];
                 framerateStoreRef.current.clear();
                 keypointsRef.current = null;
                 modelFramesRef.current = null;
@@ -214,29 +216,9 @@ export const ServerContextProvider: React.FC<{ children: ReactNode }> = ({childr
         // Each camera's tile gets the JPEG view of its image and the overlay of the SAME frame. The tile keeps
         // only the newest update whose decode has not started (newest wins), so no in-flight flag is needed here.
         const presentPayload = (payload: ArrayBuffer): void => {
-            const {frameNumber, cameraIds: payloadIds} = liveTiles.present(payload, pendingOverlaysRef.current, recordDrawn);
+            const frameNumber = liveTiles.present(payload, pendingOverlaysRef.current, recordDrawn);
             for (const key of pendingOverlaysRef.current.keys()) {
                 if (key < frameNumber - 5) pendingOverlaysRef.current.delete(key);
-            }
-            const cameraIds = new Set(payloadIds);
-
-            const lastIds = lastCameraIdsRef.current;
-            let cameraListChanged = lastIds.length !== cameraIds.size;
-            if (!cameraListChanged) {
-                for (const id of lastIds) {
-                    if (!cameraIds.has(id)) {
-                        cameraListChanged = true;
-                        break;
-                    }
-                }
-            }
-
-            if (cameraListChanged) {
-                const newIds = Array.from(cameraIds).sort();
-                lastCameraIdsRef.current = newIds;
-
-                // A removed camera's view unmounts and closes its tile.
-                setConnectedCameraIds(prevIds => sortedArraysEqual(prevIds, newIds) ? prevIds : newIds);
             }
         };
 

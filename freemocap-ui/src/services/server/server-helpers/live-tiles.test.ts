@@ -89,7 +89,7 @@ test('one image payload gives each camera tile its JPEG view and the overlay of 
 
     const result = tiles.present(payload, overlays, () => {});
 
-    assert.deepEqual(result, {frameNumber: 7, cameraIds: ['a', 'b', 'c']}, 'a camera with no view yet is still listed');
+    assert.equal(result, 7, 'an image of a camera with no view is left out');
     assert.deepEqual([...updates.keys()], ['a', 'b']);
     for (const [id, u] of updates) {
         assert.equal(u.jpeg!.buffer, payload, 'the JPEG is a view of the payload, not a copy');

@@ -9242,13 +9242,26 @@
             "title": "Path"
           },
           "video_count": {
-            "type": "integer",
-            "title": "Video Count"
+            "title": "Video Count",
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "total_size_bytes": {
-            "type": "integer",
             "title": "Total Size Bytes",
-            "default": 0
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "created_timestamp": {
             "anyOf": [
@@ -9295,15 +9308,14 @@
             "title": "Fps"
           },
           "status_summary": {
-            "$ref": "#/components/schemas/RecordingStatusSummary",
-            "default": {
-              "blender_export_ready": false,
-              "has_blend_file": false,
-              "has_annotated_videos": false,
-              "has_calibration_toml": false,
-              "stages_complete": 0,
-              "stages_total": 0
-            }
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RecordingStatusSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "status": {
             "anyOf": [
@@ -9329,10 +9341,10 @@
         "type": "object",
         "required": [
           "name",
-          "path",
-          "video_count"
+          "path"
         ],
-        "title": "RecordingListEntry"
+        "title": "RecordingListEntry",
+        "description": "None means \"not known\": the server reads no file of a recording that a processing task owns."
       },
       "RecordingOwner": {
         "properties": {

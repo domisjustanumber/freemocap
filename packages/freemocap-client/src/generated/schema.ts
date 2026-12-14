@@ -4038,19 +4038,19 @@ export interface components {
             camera_calibration_toml: components["schemas"]["FilePresence"];
             legacy_parquet_in_output_data: components["schemas"]["FilePresence"];
         };
-        /** RecordingListEntry */
+        /**
+         * RecordingListEntry
+         * @description None means "not known": the server reads no file of a recording that a processing task owns.
+         */
         RecordingListEntry: {
             /** Name */
             name: string;
             /** Path */
             path: string;
             /** Video Count */
-            video_count: number;
-            /**
-             * Total Size Bytes
-             * @default 0
-             */
-            total_size_bytes?: number;
+            video_count?: number | null;
+            /** Total Size Bytes */
+            total_size_bytes?: number | null;
             /** Created Timestamp */
             created_timestamp?: string | null;
             /** Total Frames */
@@ -4059,17 +4059,7 @@ export interface components {
             duration_seconds?: number | null;
             /** Fps */
             fps?: number | null;
-            /**
-             * @default {
-             *       "blender_export_ready": false,
-             *       "has_blend_file": false,
-             *       "has_annotated_videos": false,
-             *       "has_calibration_toml": false,
-             *       "stages_complete": 0,
-             *       "stages_total": 0
-             *     }
-             */
-            status_summary?: components["schemas"]["RecordingStatusSummary"];
+            status_summary?: components["schemas"]["RecordingStatusSummary"] | null;
             status?: components["schemas"]["RecordingStatus"] | null;
             layout_validation?: components["schemas"]["RecordingLayoutValidation"] | null;
         };

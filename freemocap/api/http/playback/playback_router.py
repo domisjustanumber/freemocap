@@ -359,7 +359,7 @@ def list_recordings(
                         layout_validation=layout_validation,
                     ))
         except RecordingBusyError:
-            entries.append(RecordingListEntry(name=child.name, path=str(child), video_count=0))
+            entries.append(RecordingListEntry(name=child.name, path=str(child)))
         except (FileNotFoundError, PermissionError):
             continue
 

@@ -130,7 +130,7 @@ function getSortValue(rec: RecordingEntry, field: SortField): number | string {
     case "size":
       return rec.total_size_bytes ?? 0;
     case "cameras":
-      return rec.video_count;
+      return rec.video_count ?? 0;
     case "frames":
       return rec.total_frames ?? 0;
     case "duration":
@@ -562,6 +562,14 @@ const RecordingRow: React.FC<RecordingRowProps> = React.memo(
                   </p>
                 </div>
                               <div className="title-info-group flex flex-row items-center gap-1">
+                {!summary && (
+                  <span
+                    title="A processing task uses this recording. Its stages show when the task ends."
+                    className="stage-group text-nowrap text md mr-2 text-gray"
+                  >
+                    Processing
+                  </span>
+                )}
                 {summary && (
                   <span
                     title={
@@ -602,9 +610,11 @@ const RecordingRow: React.FC<RecordingRowProps> = React.memo(
               </div>
               <div className="flex flex-row items-center gap-1 data-group-container flex-wrap">
                 <div className="flex flex-row items-center gap-1 data-group-1">
-                  <span className="text flex flex-row text-nowrap md text-gray tag" title="Camera streams">
-                    {`${rec.video_count} cam${rec.video_count !== 1 ? "s" : ""}`}
-                  </span>
+                  {rec.video_count != null && (
+                    <span className="text flex flex-row text-nowrap md text-gray tag" title="Camera streams">
+                      {`${rec.video_count} cam${rec.video_count !== 1 ? "s" : ""}`}
+                    </span>
+                  )}
                   {rec.total_size_bytes != null && rec.total_size_bytes > 0 && (
                     <span
                       className="text md text-gray text-nowrap tag"

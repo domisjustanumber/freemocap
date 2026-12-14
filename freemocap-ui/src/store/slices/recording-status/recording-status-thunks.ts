@@ -6,16 +6,17 @@ import {getDetailedErrorMessage} from '@/store/slices/thunk-helpers';
 import {RecordingStatus, RecordingStatusSummary} from '@/types/recording-status';
 import {RecordingLayoutValidation} from '@/store/slices/active-recording/recording-structure';
 
+/** null means "not known": the server reads no file of a recording that a processing task owns. */
 export interface RecordingListEntry {
     name: string;
     path: string;
-    video_count: number;
-    total_size_bytes: number;
+    video_count: number | null;
+    total_size_bytes: number | null;
     created_timestamp: string | null;
     total_frames: number | null;
     duration_seconds: number | null;
     fps: number | null;
-    status_summary: RecordingStatusSummary;
+    status_summary: RecordingStatusSummary | null;
     status: RecordingStatus | null;
     layout_validation: RecordingLayoutValidation | null;
 }

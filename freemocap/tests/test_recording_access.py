@@ -54,6 +54,27 @@ def test_reservation_waits_for_actual_release_and_isolates_recordings(
     assert access.snapshot() == ()
 
 
+def test_the_recording_list_gives_no_facts_of_a_busy_recording_and_all_after_its_release(tmp_path: Path) -> None:
+    access = RecordingAccess()
+    recording = RecordingStructure(base_directory=tmp_path, recording_name="recording")
+    videos = recording.full_path / "synchronized_videos"
+    videos.mkdir(parents=True)
+    (videos / "camera.mp4").write_bytes(b"video")
+    app = FastAPI()
+    app.state.recording_access = access
+    app.include_router(playback_router)
+    with TestClient(app) as client:
+        def read() -> dict:
+            return client.get("/playback/recordings", params={"recording_parent_directory": str(tmp_path)}).json()[0]
+
+        access.reserve(recording=recording, task_id="owner")
+        busy = read()
+        assert (busy["name"], busy["video_count"], busy["total_size_bytes"], busy["status_summary"]) == ("recording", None, None, None)
+        access.release(task_id="owner")
+        free = read()
+        assert (free["video_count"], free["total_size_bytes"]) == (1, 5) and free["status_summary"]["stages_total"] > 0
+
+
 def test_busy_recording_blocks_content_and_absolute_file_route(tmp_path: Path) -> None:
     access = RecordingAccess()
     recording = RecordingStructure(base_directory=tmp_path, recording_name="recording")

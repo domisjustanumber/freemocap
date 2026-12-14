@@ -35,14 +35,15 @@ class RecordingStatusSummary(BaseModel):
 
 
 class RecordingListEntry(BaseModel):
+    """None means "not known": the server reads no file of a recording that a processing task owns."""
     name: str
     path: str
-    video_count: int
-    total_size_bytes: int = 0
+    video_count: Optional[int] = None
+    total_size_bytes: Optional[int] = None
     created_timestamp: Optional[str] = None
     total_frames: Optional[int] = None
     duration_seconds: Optional[float] = None
     fps: Optional[float] = None
-    status_summary: RecordingStatusSummary = RecordingStatusSummary()
+    status_summary: Optional[RecordingStatusSummary] = None
     status: Optional[RecordingStatus] = None
     layout_validation: Optional[RecordingLayoutValidation] = None

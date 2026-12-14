@@ -5,7 +5,7 @@
 //   server: the provider drops the socket, which clears the same state, and connects again.
 // - After a reconnect, the next messages restore the camera list with no page refresh.
 // The page uses a fake transport and a fake clock. It opens no socket and makes no request.
-import {test, expect} from '@playwright/test';
+import {test, expect} from './fixtures/network-guard';
 import {build} from 'esbuild';
 import path from 'node:path';
 

@@ -1,4 +1,4 @@
-import {test, expect} from '@playwright/test';
+import {test, expect} from './fixtures/network-guard';
 import {build} from 'esbuild';
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';

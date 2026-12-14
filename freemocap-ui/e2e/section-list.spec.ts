@@ -1,7 +1,7 @@
 // The shared list of the processing settings (ADR-KFW1), in the real-time processing settings: a click in the outline
 // folds the section out and scrolls it to the top of the list, and the marked link follows the scroll position.
 // No server and no camera.
-import {test, expect} from '@playwright/test';
+import {test, expect} from './fixtures/network-guard';
 import {build} from 'esbuild';
 import {resolve} from 'node:path';
 

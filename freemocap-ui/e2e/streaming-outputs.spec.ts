@@ -1,4 +1,4 @@
-import {test, expect, type Page} from '@playwright/test';
+import {test, expect, type Page} from './fixtures/network-guard';
 import {build} from 'esbuild';
 import path from 'node:path';
 const capabilities = [{protocol:'vmc',available:true,overflow_policy:'latest',config_schema:{properties:{host:{type:'string',default:'127.0.0.1'},port:{type:'integer',default:39539},model_id:{type:'string',default:'standard_human'}}}}, {protocol:'lsl',available:false,unavailable_reason:'LSL runtime missing',config_schema:{}}];

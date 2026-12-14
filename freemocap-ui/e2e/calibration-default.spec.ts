@@ -1,4 +1,4 @@
-import {test, expect} from '@playwright/test';
+import {test, expect} from './fixtures/network-guard';
 import {build} from 'esbuild';
 import path from 'node:path';
 import {calibrationFixture} from './fixtures/calibration';
@@ -13,6 +13,7 @@ test(`startup restores ${runningPath} without writing and explicit selection upd
     const livePaths: string[] = [];
     const usesDefault = runningPath === undefined || runningPath === null;
     const startupPath = usesDefault ? 'C:/latest.toml' : runningPath;
+    await page.route('http://localhost:53117/**', route => route.abort()); // no server for the other requests
     await page.route('**/realtime/config', route => route.fulfill({json: runningPath === undefined ? null : {
         camera_node_config: {charuco_tracking_enabled: false, skeleton_tracking_enabled: true},
         aggregator_config: {calibration_toml_path: runningPath, triangulation_enabled: true, filter_enabled: true},

@@ -1,4 +1,4 @@
-import {test, expect, type Page} from '@playwright/test';
+import {test, expect, allowPort, type Page} from './fixtures/network-guard';
 import {build} from 'esbuild';
 import path from 'node:path';
 
@@ -120,6 +120,7 @@ test('pending shutdown disables both buttons and never falls back to killing a p
 if (process.env.FREEMOCAP_SHUTDOWN_TEST_PORT) {
     test('real external backend exits after the panel requests shutdown', async ({page, request}) => {
         const port = Number(process.env.FREEMOCAP_SHUTDOWN_TEST_PORT);
+        allowPort(port);
         const baseUrl = `http://127.0.0.1:${port}`;
         expect((await request.get(`${baseUrl}/health`)).ok()).toBe(true);
         await page.goto(`${baseUrl}/docs`);

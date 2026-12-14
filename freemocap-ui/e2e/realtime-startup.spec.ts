@@ -1,4 +1,4 @@
-import {test, expect, type Page} from '@playwright/test';
+import {test, expect, type Page} from './fixtures/network-guard';
 import {build} from 'esbuild';
 import {resolve} from 'node:path';
 import {execFileSync} from 'node:child_process';

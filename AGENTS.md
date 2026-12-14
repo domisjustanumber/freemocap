@@ -74,7 +74,7 @@ After a change of skellycam or skellytracker, they must pass before a certify ru
 ([ADR-D2VX](decisions/entries/D2VX-skellytracker-from-the-working-checkout.md)).
 Run `uv run pytest tools/tests` to run only the doc checks.
 The doc checks test the decision log, the relative links, the private-data rule, the other-systems rule, the camera-media
-rule, the line ends, the citations and the kit text.
+rule, the line ends, the citations, the kit text and the network guard of the Playwright tests.
 A run that exports to Blender opens the scene in a Blender window by default.
 Set `autoOpenBlendFile` to `false` in a test run that does not need the window.
 At the end of a run, close each Blender window that the run opened. Leave all other Blender windows open.

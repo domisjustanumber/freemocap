@@ -1,6 +1,6 @@
 // The Certification dialog and its "View reports" pop-up: long content scrolls in the body between the header and the
 // footer, and no content (the JSON data block, the summary, the list of reports) shows under or below the footer.
-import {test, expect, type Locator, type Page} from '@playwright/test';
+import {test, expect, type Locator, type Page} from './fixtures/network-guard';
 import {resolve} from 'node:path';
 
 const CORS = {'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': '*', 'Access-Control-Allow-Headers': '*'};

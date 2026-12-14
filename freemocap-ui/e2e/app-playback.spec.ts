@@ -1,4 +1,4 @@
-import {test, expect, _electron as electron} from '@playwright/test';
+import {test, expect, _electron as electron} from './fixtures/network-guard';
 import {createServer} from 'vite';
 import {build} from 'esbuild';
 import {mkdtemp, readFile, mkdir, copyFile} from 'node:fs/promises';

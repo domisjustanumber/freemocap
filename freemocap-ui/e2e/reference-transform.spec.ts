@@ -1,4 +1,4 @@
-import {test, expect} from '@playwright/test';
+import {test, expect} from './fixtures/network-guard';
 import {Euler, Matrix4, Quaternion, Vector3} from 'three';
 import {transformFields, transformFromFields, TransformRepresentation, validateRigidTransform} from '../src/components/mocap-setup/reference-transform';
 

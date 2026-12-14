@@ -1,4 +1,4 @@
-import {test, expect, _electron as electron} from '@playwright/test';
+import {test, expect, _electron as electron, allowPort} from './fixtures/network-guard';
 import {build} from 'esbuild';
 import {mkdtemp, readFile, readdir} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -27,6 +27,7 @@ test('PyAV fragments play and restart in Electron without converted files', asyn
             return readFile(portFile, 'utf8').catch(() => '');
         }, {timeout: 20_000}).not.toBe('');
         const port = Number(await readFile(portFile, 'utf8'));
+        allowPort(port);
         const entry = join(temporary, 'electron-main.cjs');
         await build({stdin: {contents: `import {app, BrowserWindow} from 'electron';
             app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');

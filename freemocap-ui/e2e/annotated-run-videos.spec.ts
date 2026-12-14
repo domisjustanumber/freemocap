@@ -7,7 +7,7 @@
 // - On "Annotated", the tiles show only the set of the chosen run. A run with no annotated videos shows the line
 //   "Run N has no annotated videos." and no tile; it never shows the files of another run.
 // - The switch offers "Annotated" when one run has a valid set.
-import {test, expect, type Page} from '@playwright/test';
+import {test, expect, type Page} from './fixtures/network-guard';
 import {build} from 'esbuild';
 import path from 'node:path';
 

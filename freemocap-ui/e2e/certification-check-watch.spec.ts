@@ -4,7 +4,7 @@
 // run, also when hung, and reads "Run quick checks" again, teal and enabled, once the state has no run and no start
 // result (ADR-2CC2). A double click sends one start; a refusal because a quick-level check already runs does not show,
 // and the refusal of a running full benchmark shows (ADR-2CC2).
-import {test, expect, type Page} from '@playwright/test';
+import {test, expect, type Page} from './fixtures/network-guard';
 import {resolve} from 'node:path';
 
 const CORS = {'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': '*', 'Access-Control-Allow-Headers': '*'};

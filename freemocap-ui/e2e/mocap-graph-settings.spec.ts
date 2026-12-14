@@ -1,4 +1,4 @@
-import {test, expect} from '@playwright/test';
+import {test, expect} from './fixtures/network-guard';
 import {build} from 'esbuild';
 import path from 'node:path';
 
@@ -7,6 +7,7 @@ test.use({channel: process.env.PLAYWRIGHT_CHANNEL});
 test('list view settings use settings styling and board dialog escapes the scrolling modal', async ({page}) => {
     page.on('pageerror', error => {throw error;});
     await page.setViewportSize({width:1280,height:720});
+    await page.route('http://localhost:53117/**', route => route.abort()); // no server for the other requests
     await page.route('**/freemocap/onnx/execution_providers', route => route.fulfill({json:{providers:[{key:'cpu',label:'CPU',description:'Runs on the processor.',usable:true,install_hint:null,uses_gpu:false,devices:[]}],detector_takes_execution_provider:{rtmpose:true,mediapipe:false}}}));
     await page.route('http://localhost:53117/', route => route.fulfill({contentType:'text/html',body:'<main id="root"></main>'}));
     await page.goto('http://localhost:53117/');

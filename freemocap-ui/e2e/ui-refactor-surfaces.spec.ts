@@ -1,13 +1,15 @@
-import {test,expect,_electron as electron} from '@playwright/test';
+import {test,expect,_electron as electron,allowPort} from './fixtures/network-guard';
 import AxeBuilder from '@axe-core/playwright';
 import path from 'node:path';
 const url=process.env.UI_HARNESS_URL || 'http://127.0.0.1:7777';
+allowPort(Number(new URL(url).port));
 for (const route of ['streaming','playback','active-recording']) {
   test(`main surface ${route}`,async({page},info)=>{
     const errors:string[]=[];
     page.on('pageerror',e=>errors.push(e.message));
     await page.clock.setFixedTime(new Date('2026-11-02T17:00:00-05:00'));
     await page.routeWebSocket(/.*/,socket=>socket.close());
+    await page.route(/:53117\//,route=>route.abort());
     await page.addInitScript(()=>sessionStorage.setItem('freemocap.welcomeShown','true'));
     await page.goto(`${url}/#/${route}`);
     await expect(page.locator('#root')).not.toBeEmpty();
@@ -22,9 +24,13 @@ for (const route of ['streaming','playback','active-recording']) {
 }
 test('Electron starts and renders the application',async({},info)=>{
   const start=performance.now();
-  const app=await electron.launch({args:[path.resolve('dist-electron/main/index.js'),`--user-data-dir=${info.outputPath('electron-profile')}`],env:{...process.env,NODE_ENV:'development',VITE_DEV_SERVER_URL:url}});
+  // The window starts blank, so the routes are there before the application sends its first request.
+  const app=await electron.launch({args:[path.resolve('dist-electron/main/index.js'),`--user-data-dir=${info.outputPath('electron-profile')}`],env:{...process.env,NODE_ENV:'development',VITE_DEV_SERVER_URL:'about:blank'}});
   try {
     const page=await app.firstWindow();
+    await page.routeWebSocket(/:53117\//,socket=>socket.close());
+    await page.route(/:53117\//,route=>route.abort());
+    await page.goto(url);
     await expect(page.locator('#root')).not.toBeEmpty();
     await page.evaluate(()=>document.fonts.ready);
     await info.attach('startup',{body:JSON.stringify({milliseconds:performance.now()-start,definition:'Electron launch to nonempty React root and fonts ready; backend not included'}),contentType:'application/json'});

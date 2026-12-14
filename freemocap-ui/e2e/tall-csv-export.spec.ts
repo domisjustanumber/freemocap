@@ -1,4 +1,4 @@
-import {test, expect} from '@playwright/test';
+import {test, expect} from './fixtures/network-guard';
 import {build} from 'esbuild';
 import {resolve} from 'node:path';
 
@@ -25,6 +25,7 @@ test('tall CSV controls use the selected saved run, save, and surface failures',
         define: {'process.env.NODE_ENV': '"test"', 'import.meta.env': '{}'}});
     let fail = false;
     const requests: unknown[] = [];
+    await page.route('http://127.0.0.1:53218/**', route => route.abort()); // no server for the other requests
     await page.route('**/freemocap/recordings/walk/**', async route => {
         expect(new URL(route.request().url()).searchParams.get('recording_parent_directory')).toBe('C:/recordings');
         if (route.request().method() === 'GET') {

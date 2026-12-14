@@ -30,6 +30,16 @@ Run the type check with `npx tsc --noEmit`.
 Run the tests of the player copy with `npm run test:player`.
 Do each manual UI check yourself: drive the UI with Playwright, then report what you saw.
 Ask the user only for the part that Playwright cannot do, for example a check that needs a person in view of a camera.
+A Playwright test must send no request outside its own servers.
+Each file in `e2e/` must import `test`, `expect` and `_electron` from `e2e/fixtures/network-guard.ts`, not from
+`@playwright/test`.
+The guard refuses each other HTTP and WebSocket request, and the test fails with the list of the refused requests.
+Answer such a request with `page.route` or `page.routeWebSocket` before the page sends it.
+The guard allows each server that the spec starts in its own process.
+For a server in another process, the spec must call `allowPort`.
+No test can allow port 53117, because it is the real FreeMoCap server of the person.
+The guard does not see a request of Node code, for example `fetch` in a spec or in an Electron main process
+([ADR-G9NA](../decisions/entries/G9NA-network-guard-of-the-playwright-tests.md)).
 Do not edit a file in `src/player/`. It is a copy of the skellycam player. A change goes to skellycam first
 ([root `AGENTS.md`](../AGENTS.md#5-decision-log)).
 The copy is not an npm package and not an npm workspace.

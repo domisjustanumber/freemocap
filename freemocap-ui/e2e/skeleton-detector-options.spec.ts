@@ -1,6 +1,6 @@
 // The "Skeleton detection pipeline" drop-down of the real-time processing settings (ADR-KFW1): each option sends the
 // pair of `detector_type` and `rtmpose_pipeline` to the real realtime store. No server and no camera.
-import {test, expect} from '@playwright/test';
+import {test, expect} from './fixtures/network-guard';
 import {build} from 'esbuild';
 import {resolve} from 'node:path';
 

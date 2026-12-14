@@ -1,4 +1,4 @@
-import {expect, test} from '@playwright/test';
+import {expect, test} from './fixtures/network-guard';
 import {Group, PerspectiveCamera, Scene} from 'three';
 import {createRoutedTransformControl} from '../src/components/mocap-setup/reference-gizmo';
 

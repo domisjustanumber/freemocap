@@ -19,7 +19,7 @@
 // finished, with no line "in use". While a finished run is shown, the tooltip of "Process Mocap" reads "This window
 // shows a finished run. Click "New draft" to change the settings and process again." "New draft" returns to the draft,
 // and the ticks of the draft change again. The window does not lock while it waits for the first report of its run.
-import {test, expect, type Page} from '@playwright/test';
+import {test, expect, type Page} from './fixtures/network-guard';
 import {build} from 'esbuild';
 import path from 'node:path';
 

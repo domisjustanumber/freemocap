@@ -33,7 +33,8 @@ for (const compatibility of [false, true]) test(`app playback plays, seeks, swit
             timeline: {sensor_group: 'cameras', source: `camera${index}`, frame_numbers: Array.from({length: 48}, (_, n) => n),
                 timestamps_s: Array.from({length: 48}, (_, n) => n / 30)},
         })));
-        const server = await createServer({configFile: false, root: resolve('prototypes/app-playback'),
+        // Its own cache: two servers that write one cache at the same time fail on Windows.
+        const server = await createServer({configFile: false, root: resolve('prototypes/app-playback'), cacheDir: test.info().outputPath('vite'),
             resolve: {alias: {'@': resolve('src')}}, server: {host: '127.0.0.1', port: 0, hmr: false, watch: null,
                 fs: {allow: [process.cwd()]}, proxy: {'/test-media': {target: `http://127.0.0.1:${port}`, rewrite: path => {
                     const url = new URL(path, 'http://test');
@@ -62,7 +63,7 @@ for (const compatibility of [false, true]) test(`app playback plays, seeks, swit
                 args: [...(process.env.FREEMOCAP_TEST_DISABLE_GPU === '1' ? ['--disable-gpu'] : []), entry, server.resolvedUrls!.local[0]], env: {...process.env, MEDIA_TEST: '1'}});
             try {
                 const page = await app.firstWindow();
-                await expect(page.locator('#bundle-ready')).toHaveText('true');
+                await expect(page.locator('#bundle-ready')).toHaveText('true', {timeout: 30_000});
                 await expect(page.locator('#ready')).toHaveText('false');
                 await expect(page.locator('#error')).toBeEmpty();
                 await page.locator('#mount-videos').click();

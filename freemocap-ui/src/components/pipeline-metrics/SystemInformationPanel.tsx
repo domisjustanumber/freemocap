@@ -113,8 +113,15 @@ function ExecutionProviderGroup({eps, gpus}: {eps: SystemInformation['execution_
     </Group>;
 }
 
-const modelsOfRun = (info: SystemInformation, run: RunTimingSnapshot) =>
+export const modelsOfRun = (info: SystemInformation, run: RunTimingSnapshot) =>
     info.runs.find(entry => entry.mode === run.mode && entry.pipeline_id === run.pipelineId);
+
+/** What ran a stage: the execution provider of its model node, for the inference span only (`<node>.inference`). The
+ *  server names no engine for another stage. */
+export function stageEngine(stage: string, models: SystemInformation['runs'][number]['models']): string {
+    const model = models.find(({node}) => stage === `${node}.inference`);
+    return shown(model?.execution_provider ?? model?.engine);
+}
 
 /** The run whose models the shown answer does not list yet: they load after the run starts, so ask again. */
 export function runAwaitingModels(state: SystemInformationState, run: RunTimingSnapshot | null): string | null {

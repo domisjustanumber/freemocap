@@ -17,6 +17,8 @@ import {encode} from 'cbor-x';
 import {decodeMessage} from '@/services/server/transport/cbor-codec';
 import type {PipelineTimingMessage} from '@/services/server/transport/message-contract';
 import {PipelineTimingStore} from '@/services/server/server-helpers/pipeline-timing-store';
+import type {SystemInformation} from '@/services/server/system-information';
+import {MISSING} from './SystemInformationPanel';
 import {RunSummary, RunTabs, StageTable, StateNotice} from './PipelineMetricsWindowPage';
 import {buildTimelineViewModel, TIMELINE_MIN_BAR_MS} from './pipelineTimelineModel';
 import {requestedRunKey, runLabel} from './pipelineMetricsState';
@@ -79,7 +81,7 @@ test('each capture step that the server sends shows as one row, with no list of 
             cam1: {camera_sample_copy: step(30, 0.041), new_skellycam_step: step(0, null, 'event')}}};
     const store = new PipelineTimingStore();
     store.ingest(decodeMessage(encode(wire)) as PipelineTimingMessage, 0);
-    const html = renderToStaticMarkup(<StageTable run={store.runs(0)[0]}/>);
+    const html = renderToStaticMarkup(<StageTable run={store.runs(0)[0]} info={null}/>);
     const rows = [...html.matchAll(/<tr><td[^>]*>([^<]+)<\/td><td>skellycam<\/td>(.*?)<\/tr>/g)]
         .map(([, label, cells]) => [label, ...[...cells.matchAll(/>([^<]*)<\/td>/g)].map(([, cell]) => cell)]);
     assert.deepEqual(rows, [
@@ -103,13 +105,25 @@ test('the timing lines say they are about the timing display, with a tooltip', (
     assert.doesNotMatch(html, /incomplete frame|\+2/);
 });
 
+test('the Engine column shows the execution provider that the server gives for an inference stage, else a dash', () => {
+    const stage = (name: string) => ({sourceKey: `skeleton_inference:${name}`, stage: name, nodeKind: 'skeleton_inference', cameraId: null,
+        meanMs: 2, minMs: 1, maxMs: 3, fps: 500, frames: 9});
+    const timed = run({stages: ['frame_read', 'person.preprocess', 'person.inference', 'body.inference'].map(stage)});
+    const info = {runs: [{mode: 'realtime', pipeline_id: 'p1', requested_provider: null,
+        models: [{node: 'person', key: 'yolox', execution_provider: 'cuda'}]}]} as unknown as SystemInformation;
+    const engines = (shownInfo: SystemInformation | null) => Object.fromEntries(
+        [...renderToStaticMarkup(<StageTable run={timed} info={shownInfo}/>).matchAll(/<tr><td>([^<]+)<\/td><td>([^<]*)<\/td>/g)].map(([, label, engine]) => [label, engine]));
+    assert.deepEqual(engines(info), {'Frame read': MISSING, 'person.preprocess': MISSING, 'person.inference': 'cuda', 'body.inference': MISSING});
+    assert.deepEqual(new Set(Object.values(engines(null))), new Set([MISSING]));
+});
+
 test('the summary ends at the dropped timing events; the stage table is only in the All stages tab', () => {
     const ready = run({stages: [{sourceKey: 'node:aggregator', stage: 'aggregator', nodeKind: 'aggregator', cameraId: null, meanMs: 2, minMs: 1,
         maxMs: 3, fps: 500, frames: 9}]});
     const summary = renderToStaticMarkup(<RunSummary run={ready}/>);
     assert.doesNotMatch(summary, /<table|FPS is 1000/);
     const model = buildTimelineViewModel({events: [], configuredCameraFpsHz: 30});
-    const tabs = renderToStaticMarkup(<RunTabs run={ready} model={model} selectedTaskId={null} onSelectTask={() => {}}/>);
+    const tabs = renderToStaticMarkup(<RunTabs run={ready} info={null} model={model} selectedTaskId={null} onSelectTask={() => {}}/>);
     // The tab bar: Timeline first and selected, All stages second.
     assert.match(tabs, /<div class="main-tab-bar" role="tablist">/);
     const tabRoles = [...tabs.matchAll(/<button type="button" role="tab"[^>]* aria-selected="(true|false)"[^>]*><p[^>]*>([^<]+)<\/p>/g)]

@@ -12,8 +12,8 @@ import {loadFromStorage, STORAGE_KEYS} from '@/components/control-panels/server-
 import IconButton from '@/components/ui-components/IconButton';
 import {TabbedContent} from '@/components/ui-components/TabbedContent';
 import SettingSelectInput from '@/components/common/settings-layout/setting-select-input';
-import {runAwaitingModels, SystemInformationPanel} from '@/components/pipeline-metrics/SystemInformationPanel';
-import {requestSystemInformation, type SystemInformationState, watchSystemInformation} from '@/services/server/system-information';
+import {modelsOfRun, runAwaitingModels, stageEngine, SystemInformationPanel} from '@/components/pipeline-metrics/SystemInformationPanel';
+import {requestSystemInformation, type SystemInformation, type SystemInformationState, watchSystemInformation} from '@/services/server/system-information';
 import Callout from '@/components/ui-components/Callout';
 import '@/components/pipeline-metrics/pipeline-metrics.css';
 
@@ -161,7 +161,7 @@ export default function PipelineMetricsWindowPage(): React.ReactElement {
 
             {state === 'ready' && run && (
                 <div className="pipeline-metrics-tabs">
-                    <RunTabs run={run} model={model} selectedTaskId={selectedTaskId} onSelectTask={setSelectedTaskId}/>
+                    <RunTabs run={run} info={systemInformation.info} model={model} selectedTaskId={selectedTaskId} onSelectTask={setSelectedTaskId}/>
                 </div>
             )}
         </div>
@@ -200,8 +200,8 @@ export function RunSummary({run}: {run: RunTimingSnapshot}): React.ReactElement 
 }
 
 /** The tabs under the summary: the timeline of the slower tasks first, then the full list of stages. */
-export function RunTabs({run, model, selectedTaskId, onSelectTask}: {
-    run: RunTimingSnapshot; model: ReturnType<typeof buildTimelineViewModel>;
+export function RunTabs({run, info, model, selectedTaskId, onSelectTask}: {
+    run: RunTimingSnapshot; info: SystemInformation | null; model: ReturnType<typeof buildTimelineViewModel>;
     selectedTaskId: string | null; onSelectTask: (taskId: string | null) => void;
 }): React.ReactElement {
     return <TabbedContent tabs={[
@@ -214,12 +214,13 @@ export function RunTabs({run, model, selectedTaskId, onSelectTask}: {
                 <PipelineNetworkTimeline model={model} selectedTaskId={selectedTaskId} onSelectTask={onSelectTask}/>
             </div>
         </div>},
-        {label: 'All stages', content: <div className="pipeline-metrics-scroll"><StageTable run={run}/></div>},
+        {label: 'All stages', content: <div className="pipeline-metrics-scroll"><StageTable run={run} info={info}/></div>},
     ]}/>;
 }
 
 /** Each stage and each capture step of the run, as one table. */
-export function StageTable({run}: {run: RunTimingSnapshot}): React.ReactElement {
+export function StageTable({run, info}: {run: RunTimingSnapshot; info: SystemInformation | null}): React.ReactElement {
+    const models = (info && modelsOfRun(info, run)?.models) ?? [];
     return (
         <div className="flex flex-col gap-1">
             {(run.stages.length > 0 || Object.keys(run.captureSteps).length > 0) && <table className="data-table compact pipeline-metrics-stage-table">
@@ -233,7 +234,7 @@ export function StageTable({run}: {run: RunTimingSnapshot}): React.ReactElement 
                     {sortStages(run.stages).map(stage => (
                         <tr key={stage.sourceKey}>
                             <td>{stageLabel(stage.sourceKey, stage.stage, stage.cameraId)}</td>
-                            <td>{timingEngine(stage) ?? 'freemocap'}</td>
+                            <td>{timingEngine(stage) === 'legacy' ? 'legacy' /* Deleted at skellytracker stage 2.4 (legacy tracker benchmark). */ : stageEngine(stage.stage, models)}</td>
                             <td className="num">{ms(stage.meanMs)}</td>
                             <td className="num">{stage.fps.toFixed(1)}</td>
                             <td className="num">{ms(stage.minMs)}–{ms(stage.maxMs)}</td>
@@ -255,6 +256,7 @@ export function StageTable({run}: {run: RunTimingSnapshot}): React.ReactElement 
             </table>}
             <p className="text sm pipeline-metrics-help">
                 FPS is 1000 ÷ the stage's mean ms/frame: the rate that stage alone would allow, not the pipeline's frame rate.
+                Engine is the execution provider of a model's inference stage; "—" means that the server names none.
                 A skellycam row is a capture step of one camera over its last second: ms/frame is its p50, range is its p95 and max,
                 frames is its sample count, and FPS is shown only for a step that runs once per frame.
             </p>

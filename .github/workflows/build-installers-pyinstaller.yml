@@ -560,6 +560,8 @@ jobs:
               continue
             fi
             asset="freemocap_server_${VERSION}_${label}.zip"
+            # ADR-4NB7: the server reports install_kind "server-zip" when this file is next to its executable.
+            printf 'server-zip\n' > "$dir/freemocap_install_kind.txt"
             ( cd "$dir" && zip -qr "$OLDPWD/release-assets/${asset}" . )
             echo "GitHub: ${asset}"
           done

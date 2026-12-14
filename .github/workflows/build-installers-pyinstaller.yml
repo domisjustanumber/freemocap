@@ -89,9 +89,10 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      # Signing runs only in freemocap/freemocap: a fork has none of the secrets and builds unsigned (ADR-WH3F).
       # ── Windows code-signing prereqs ──
       - name: Validate code signing prerequisites
-        if: matrix.platform == 'windows'
+        if: matrix.platform == 'windows' && github.repository == 'freemocap/freemocap'
         run: |
           $missingSecrets = @()
 
@@ -111,7 +112,7 @@ jobs:
 
       # ── macOS code-signing prereqs ──
       - name: Validate macOS code signing prerequisites
-        if: matrix.platform == 'macos'
+        if: matrix.platform == 'macos' && github.repository == 'freemocap/freemocap'
         shell: bash
         # Setup and secret meanings: .github/APPLE_SIGNING.md
         env:
@@ -136,7 +137,7 @@ jobs:
 
       # ── macOS certificate installation ──
       - name: Install macOS signing certificate
-        if: matrix.platform == 'macos'
+        if: matrix.platform == 'macos' && github.repository == 'freemocap/freemocap'
         shell: bash
         env:
           MAC_CERTIFICATE_P12: ${{ secrets.MAC_CERTIFICATE_P12 }}
@@ -318,7 +319,7 @@ jobs:
 
       # ── Windows code signing (server binary) ──
       - name: Sign freemocap_server.exe with Trusted Signing
-        if: matrix.platform == 'windows'
+        if: matrix.platform == 'windows' && github.repository == 'freemocap/freemocap'
         uses: azure/trusted-signing-action@b443cf8ea4124818d2ea9f043cba29fc3ec47b16
         with:
           azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
@@ -338,7 +339,7 @@ jobs:
       # They must be signed inside-out — nested libraries first, then the launcher —
       # or notarization (and Gatekeeper on the standalone artifact) rejects it.
       - name: Sign freemocap_server with codesign
-        if: matrix.platform == 'macos'
+        if: matrix.platform == 'macos' && github.repository == 'freemocap/freemocap'
         run: |
           SERVER_DIR="./freemocap-ui/freemocap_server"
           echo "Signing nested Mach-O libraries (inside-out)..."
@@ -407,7 +408,8 @@ jobs:
       - name: Build UI (macOS)
         if: matrix.platform == 'macos'
         env:
-          CSC_IDENTITY_AUTO_DISCOVERY: "true"
+          # "false" in a fork: electron-builder then does not sign or notarize the app
+          CSC_IDENTITY_AUTO_DISCOVERY: ${{ github.repository == 'freemocap/freemocap' }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_FREEMOCAP_APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
@@ -481,7 +483,7 @@ jobs:
 
       # ── Windows installer signing ──
       - name: Sign Electron installer with Trusted Signing
-        if: matrix.platform == 'windows'
+        if: matrix.platform == 'windows' && github.repository == 'freemocap/freemocap'
         uses: azure/trusted-signing-action@b443cf8ea4124818d2ea9f043cba29fc3ec47b16
         with:
           azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}

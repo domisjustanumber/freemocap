@@ -23,6 +23,7 @@ These entries are `accepted`.
 | [PY97](entries/PY97-repair-of-the-minimal-installer-build.md) | Repair of the minimal installer build, with a start test of the frozen server | accepted |
 | [22S3](entries/22S3-snap-and-flatpak-of-the-linux-installers.md) | A snap and a Flatpak of the Linux installers, built from the unpacked app | accepted |
 | [VM15](entries/VM15-blender-hand-off-of-the-snap-and-the-flatpak.md) | Blender hand-off, update notice and camera notice of the snap and the Flatpak | accepted |
+| [WH3F](entries/WH3F-installer-signing-only-in-the-freemocap-repository.md) | Installer signing only in the FreeMoCap repository | accepted |
 
 ### Proposed
 

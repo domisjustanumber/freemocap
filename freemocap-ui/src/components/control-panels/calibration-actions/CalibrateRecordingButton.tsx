@@ -3,6 +3,7 @@ import {useState} from 'react';
 import {useAppDispatch, useAppSelector} from '@/store';
 import {PipelineType, selectGroupedPipelinesAll} from '@/store/slices/pipelines';
 import {calibrateRecording} from '@/store/slices/calibration';
+import {pathForDisplay} from '@/services/recording/recording-location';
 
 export function CalibrateRecordingButton({recordingPath}: {recordingPath: string | null | undefined}): React.ReactElement {
     const dispatch = useAppDispatch();
@@ -21,7 +22,7 @@ export function CalibrateRecordingButton({recordingPath}: {recordingPath: string
     return <div className="flex flex-col gap-1">
         <ButtonSm iconClass="calibrate-icon" buttonType="accent" className="full-width"
             text={busy ? 'Calibration in progress' : 'Calibrate from active recording'}
-            disabled={!recordingPath || busy} title={recordingPath ?? 'Select a recording in Playback'}
+            disabled={!recordingPath || busy} title={recordingPath ? pathForDisplay(recordingPath) : 'Select a recording in Playback'}
             onClick={() => void startCalibration()}/>
 
         {error && <p role="alert" className="text-error text sm">{error}</p>}

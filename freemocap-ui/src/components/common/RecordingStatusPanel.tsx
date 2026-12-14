@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { RecordingStatus } from "@/types/recording-status";
 import IconButton from "@/components/ui-components/IconButton";
 import Callout, { DangerCallout } from "@/components/ui-components/Callout";
+import { pathForDisplay } from "@/services/recording/recording-location";
 import "./recording-panels.css";
 
 interface RecordingStatusPanelProps {
@@ -43,7 +44,7 @@ const StageRow: React.FC<{ name: string; complete: boolean; present: number; tot
         <div className="border-1 border-mid-black br-1 mb-1">
             <div
                 className="flex flex-row items-center gap-1 p-1"
-                
+
                 onClick={() => setOpen(v => !v)}
             >
                 <span className={`icon icon-size-20 ${complete ? 'upToDate-icon' : 'warning-icon'}`} />
@@ -95,7 +96,7 @@ export const RecordingStatusPanel: React.FC<RecordingStatusPanelProps> = ({
         <div className="br-1 border-1 border-mid-black overflow-hidden">
             <div
                 className="flex flex-row items-center gap-1 pl-2 p-2"
-               
+
                 onClick={() => setExpanded(v => !v)}
             >
                 <span className="icon explainer-icon icon-size-20"/>
@@ -106,11 +107,11 @@ export const RecordingStatusPanel: React.FC<RecordingStatusPanelProps> = ({
                         icon={isLoading ? "loader-icon" : "rotate-icon"}
                         onClick={(e) => { e.stopPropagation(); onRefresh(); }}
                         disabled={isLoading}
-                        
+
                         tooltip={true}
                         tooltipPosition="pos-bottom-right"
                         tooltipText="Re-check folder"
-                        
+
                     />
                 )}
                 <span className={`icon icon-size-20 arrowdown-icon status-panel-chevron${expanded ? ' is-open' : ''}`} />
@@ -129,7 +130,7 @@ export const RecordingStatusPanel: React.FC<RecordingStatusPanelProps> = ({
                             <p className="text md text-warning-text">Recording folder does not exist yet. It will be created when you start recording.</p>
                             {recordingFolderPath && (
                                 <p className="text md text-gray mt-1 font-mono break-all">
-                                    {recordingFolderPath}
+                                    {pathForDisplay(recordingFolderPath)}
                                 </p>
                             )}
                         </Callout>

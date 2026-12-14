@@ -20,6 +20,7 @@ import {GridSettingsOverlay} from "@/components/ui-components/GridSettingsOverla
 import IconButton from "@/components/ui-components/IconButton";
 import {ThreeJsCanvas} from "@/components/viewport3d/ThreeJsCanvas";
 import type {PlaybackManifest} from '@/services/recording/playback-data';
+import {pathForDisplay} from '@/services/recording/recording-location';
 import {useAppDispatch, useAppSelector} from "@/store";
 import {
     selectActiveRecordingBaseDirectory,
@@ -45,6 +46,7 @@ const RecordingPlaybackSession: React.FC = () => {
     const isHorizontal = settings.layoutDirection === 'horizontal';
 
     const recordingPath = activeRecordingPath;
+    const shownPath = recordingPath && pathForDisplay(recordingPath);
     const recordingFps = ctx?.recordingFps;
     const onFrameChange = ctx?.onFrameChange;
     const availableSources = ctx?.availableSources ?? null;
@@ -177,14 +179,14 @@ const RecordingPlaybackSession: React.FC = () => {
                     <div className="flex flex-col pos-rel flex-1 min-h-0">
                         <div className="playback-mode-top-mid-bar flex flex-row items-center gap-1 flex-wrap  p-2">
                             <div className="flex flex-col min-w-0 flex-1 overflow-hidden">
-                                <p className="text md m-0 truncate" title={recordingPath ?? undefined}>{recordingName}</p>
-                                {recordingPath && <span className="recording-path-preview recording-path-tail text sm" title={recordingPath}>
-                                    <bdi dir="ltr">{recordingPath}</bdi>
+                                <p className="text md m-0 truncate" title={shownPath ?? undefined}>{recordingName}</p>
+                                {shownPath && <span className="recording-path-preview recording-path-tail text sm" title={shownPath}>
+                                    <bdi dir="ltr">{shownPath}</bdi>
                                 </span>}
                             </div>
                             <ButtonSm iconClass="subfolder-icon" buttonType="secondary"
                                 text="Open recording folder" disabled={!recordingPath || !api}
-                                title={recordingPath ?? 'Select a recording'}
+                                title={shownPath ?? 'Select a recording'}
                                 onClick={() => void handleOpenFolder()}/>
                             <OpenInVSCode recordingPath={recordingPath ?? null}/>
 

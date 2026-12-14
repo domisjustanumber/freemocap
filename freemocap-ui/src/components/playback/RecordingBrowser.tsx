@@ -28,6 +28,7 @@ import {
   selectRecordingsIsLoading,
 } from "@/store/slices/recording-status/recording-status-slice";
 import { serverUrls } from "@/constants/server-urls";
+import { pathForDisplay } from "@/services/recording/recording-location";
 import ButtonSm from "@/components/ui-components/ButtonSm";
 import SubactionHeader from "@/components/ui-components/SubactionHeader";
 import IconButton from "@/components/ui-components/IconButton";
@@ -406,7 +407,7 @@ export const RecordingBrowser: React.FC<RecordingBrowserProps> = ({
           <div className="folder-path-selection-group flex gap-1 flex-row flex-nowrap items-center flex-row justify-content-space-between w-full">
             <ButtonSm
               iconClass="subfolder-icon"
-              text={manualPath || "Select recording folder"}
+              text={manualPath ? pathForDisplay(manualPath) : "Select recording folder"}
               onClick={handleBrowseDirectory}
               title="Click to select recording folder"
               disabled={!isElectron}
@@ -622,9 +623,9 @@ const RecordingRow: React.FC<RecordingRowProps> = React.memo(
                   )}
                 </div>
                 <div className="flex flex-row items-center gap-1 data-group-2">
-                
-                
-                
+
+
+
                   {rec.total_frames != null && rec.total_frames > 0 && (
                     <span
                       title={t("frameCountPerCamera")}

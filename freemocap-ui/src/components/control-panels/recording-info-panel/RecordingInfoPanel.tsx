@@ -29,6 +29,7 @@ import { getTimestampString } from "@/store/slices/recording/getTimestampString"
 import { StartStopRecordingButton } from "./recording-subcomponents/StartStopRecordingButton";
 import { RecordingPathModal } from "./RecordingPathModal";
 import TextSelector from "@/components/ui-components/TextSelector";
+import { pathForDisplay } from "@/services/recording/recording-location";
 import { useTranslation } from "react-i18next";
 import ToggleComponent from "@/components/ui-components/ToggleComponent";
 import MocapSetupModal from "@/components/mocap-setup/mocap-setup-modal";
@@ -163,10 +164,11 @@ export const RecordingInfoPanel: React.FC = () => {
   if (recordingTag) previewNameParts.push(recordingTag);
   if (useIncrement) previewNameParts.push(String(currentIncrement));
   const previewName = previewNameParts.join("_");
-  const displayPath =
+  const displayPath = pathForDisplay(
     createSubfolder && customSubfolderName
       ? `${recordingInfo.recordingDirectory}/${customSubfolderName}/${previewName}`
-      : `${recordingInfo.recordingDirectory}/${previewName}`;
+      : `${recordingInfo.recordingDirectory}/${previewName}`,
+  );
 
   const recordingStartTime = recordingInfo.startedAt
     ? new Date(recordingInfo.startedAt).getTime()

@@ -14,6 +14,12 @@ export function recordingPathKey(path: string): string {
     return /^[a-z]:/i.test(normalized) ? normalized.toLowerCase() : normalized;
 }
 
+/** A server path as the person reads it: a Windows path (a drive or a share) has only `\`, each other path stays. The
+ * UI joins folder names with `/`, which Windows accepts in a request, so use this only for the shown text. */
+export function pathForDisplay(path: string): string {
+    return /^([a-z]:|[\\/]{2})/i.test(path) ? path.replaceAll('/', '\\') : path;
+}
+
 /** Split a server filesystem path without assuming the browser's operating system. */
 export function recordingLocationFromPath(path: string): RecordingLocation {
     const trimmed = path.replace(/[\\/]+$/, '');

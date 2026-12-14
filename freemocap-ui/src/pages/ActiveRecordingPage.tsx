@@ -19,6 +19,7 @@ import {RecordingPathPanel} from '@/components/control-panels/recording-info-pan
 import {RecordingControlPanel} from '@/components/control-panels/recording-info-panel/RecordingControlPanel';
 import {MocapPanel} from '@/components/control-panels/mocap-control-panel/MocapPanel';
 import ButtonSm from '@/components/ui-components/ButtonSm';
+import {pathForDisplay} from '@/services/recording/recording-location';
 import '@/components/common/recording-panels.css';
 
 const ORIGIN_LABEL: Record<string, string> = {
@@ -96,10 +97,10 @@ const ActiveRecordingPage: React.FC = () => {
                                     )}
                                 </div>
                                 <p
-                                    title={fullPath ?? ''}
+                                    title={fullPath ? pathForDisplay(fullPath) : ''}
                                     className="text sm text-gray m-0 font-mono truncate"
                                 >
-                                    {fullPath}
+                                    {fullPath && pathForDisplay(fullPath)}
                                 </p>
                                 <div className="flex flex-row gap-1 mt-2 flex-wrap">
                                     <ButtonSm text={t('openFolder')} iconClass="load-icon" buttonType="secondary"

@@ -13,6 +13,7 @@ import { useAppDispatch, useAppSelector } from "@/store";
 import { getTimestampString } from "@/store/slices/recording/getTimestampString";
 import { RecordingPathModal } from "./RecordingPathModal";
 import TextSelector from "@/components/ui-components/TextSelector";
+import { pathForDisplay } from "@/services/recording/recording-location";
 import IconButton from "@/components/ui-components/IconButton";
 import { useTranslation } from "react-i18next";
 import { useElectronIPC } from "@/services/electron-ipc/electron-ipc";
@@ -58,10 +59,11 @@ export const RecordingPathPanel: React.FC = () => {
   if (recordingTag) previewNameParts.push(recordingTag);
   if (useIncrement) previewNameParts.push(String(currentIncrement));
   const previewName = previewNameParts.join("_");
-  const displayPath =
+  const displayPath = pathForDisplay(
     createSubfolder && customSubfolderName
       ? `${recordingInfo.recordingDirectory}/${customSubfolderName}/${previewName}`
-      : `${recordingInfo.recordingDirectory}/${previewName}`;
+      : `${recordingInfo.recordingDirectory}/${previewName}`,
+  );
 
   const modalProps = {
     recordingDirectory: recordingInfo.recordingDirectory,
@@ -95,7 +97,7 @@ export const RecordingPathPanel: React.FC = () => {
         <p className="text-nowrap text-left bg-md text-darkgray p-1">
           Set folder directory
         </p>
-        
+
         <IconButton
           icon={tagInputVisible ? "tag-active-icon" : "tag-icon"}
           tooltip={true}
@@ -131,7 +133,7 @@ export const RecordingPathPanel: React.FC = () => {
           </div>
           <span className="icon icon-size-20 settings-icon"></span>
         </button>
-        
+
       </div>
 
       {/* Tag input */}

@@ -1,12 +1,21 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {recordingLocationFromPath, recordingLocationKey, recordingQuery} from './recording-location';
+import {pathForDisplay, recordingLocationFromPath, recordingLocationKey, recordingQuery} from './recording-location';
 import {serverUrls} from '../../constants/server-urls';
 
 test('same folder name in different roots has distinct cache identity', () => {
     assert.notEqual(recordingLocationKey('walking', 'C:\\one'), recordingLocationKey('walking', 'C:\\two'));
     assert.equal(recordingLocationKey('walking', ''), recordingLocationKey('walking', null));
     assert.equal(recordingLocationKey('walking'), recordingLocationKey('walking', null));
+});
+
+test('a shown Windows path has one separator, and each other path stays as it is', () => {
+    for (const [path, shown] of [
+        ['C:\\data\\recordings/session_1', 'C:\\data\\recordings\\session_1'],
+        ['C:/data/recordings', 'C:\\data\\recordings'],
+        ['\\\\server\\share/walk', '\\\\server\\share\\walk'],
+        ['/data/recordings/a\\b', '/data/recordings/a\\b'], ['', ''],
+    ]) assert.equal(pathForDisplay(path), shown);
 });
 
 test('server paths and query parameters survive Windows, POSIX, roots and special characters', () => {

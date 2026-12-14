@@ -11,6 +11,7 @@ import {BlenderSection} from "@/components/control-panels/mocap-control-panel/Bl
 import {RecordingStatusPanel} from "@/components/common/RecordingStatusPanel";
 import {useRecordingStatus} from "@/hooks/useRecordingStatus";
 import {selectEffectiveRecordingPath} from "@/store/slices/active-recording/active-recording-slice";
+import {pathForDisplay} from '@/services/recording/recording-location';
 import {useAppSelector, useAppDispatch} from "@/store";
 import IconButton from "@/components/ui-components/IconButton";
 import ButtonSm from "@/components/ui-components/ButtonSm";
@@ -227,7 +228,7 @@ export const MocapPanel: React.FC = () => {
                         <div className="input-with-string pos-rel">
                             <input
                                 className="input-field text md"
-                                value={effectiveMocapPath || ''}
+                                value={pathForDisplay(effectiveMocapPath || '')}
                                 onChange={handlePathInputChange}
                                 placeholder="Mocap Recording Path"
                             />
@@ -285,7 +286,7 @@ export const MocapPanel: React.FC = () => {
                     {/* Calibration TOML — redesigned compact picker */}
                     <CalibrationTomlPicker
                         tomlPath={effectiveCalibrationTomlPath}
-                        
+
                         onSelect={handleSelectCalibrationToml}
                         onClear={clearCalibrationTomlPath}
                         disabled={!isElectron}

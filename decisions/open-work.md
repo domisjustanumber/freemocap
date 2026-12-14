@@ -145,8 +145,8 @@ records.
   skellytracker has an interface. The disagreement warning with the CPU re-run waits for it too.
 - **The skipped pairs line.** A line of the report that names the pairs that the quick level skipped because they
   hold a reviewed pass. It needs skellytracker to write them.
-- **Installer for isolated systems** (model files inside it). The owner runs a separate session for it, before the
-  release.
+- **Installers.** The state, the tested repairs and the order of work are in
+  [installer builds](../current-work-plans/installer-builds.md), also for isolated systems (model files inside).
 - **Frozen build.** The start mode `--certify-realtime`, `sys.executable`, the stdin pipe and `PeekNamedPipe` are not
   tested in a frozen build. A frozen build from editable sibling installs does not start (skellycam and skellylogs
   are not visible to PyInstaller); this blocks release builds

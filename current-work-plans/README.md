@@ -1,5 +1,8 @@
 # Current Work Plans
 
+2026-12-14: [installer builds](installer-builds.md) gives the state of the installers, the faults with their tested
+repairs, the open decisions and the order of work. Start there for work on an installer or on the frozen server.
+
 2026-12-09: the [certification spec](02-pipeline/certification.md) is a normative document. It states the
 certification rules of freemocap that are in force.
 

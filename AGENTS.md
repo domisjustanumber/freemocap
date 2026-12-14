@@ -75,6 +75,9 @@ After a change of skellycam or skellytracker, they must pass before a certify ru
 Run `uv run pytest tools/tests` to run only the doc checks.
 The doc checks test the decision log, the relative links, the private-data rule, the other-systems rule, the camera-media
 rule, the line ends, the citations and the kit text.
+A run that exports to Blender opens the scene in a Blender window by default.
+Set `autoOpenBlendFile` to `false` in a test run that does not need the window.
+At the end of a run, close each Blender window that the run opened. Leave all other Blender windows open.
 Report each new test failure to the user.
 Fix the failures of one root cause in one PR.
 
@@ -96,6 +99,9 @@ the 3D viewport or the validation tools
 [ADR-2X7F](decisions/entries/2X7F-one-camera-backend-in-the-validation-tools.md)).
 The pause of a recording in playback, of the log and metrics views and of the realtime calibration stays.
 A freeze of the display only needs a new decision of the owner.
+
+Start each design or review of code that moves camera frames with its copy count: the number of payload copies of
+one frame for each camera, before and after the change. The target is zero ([open work](decisions/open-work.md)).
 
 Do not change code that your task does not need.
 

@@ -28,6 +28,8 @@ Run `npm install` before the first build or test.
 Run the tests with `npm run test`.
 Run the type check with `npx tsc --noEmit`.
 Run the tests of the player copy with `npm run test:player`.
+Do each manual UI check yourself: drive the UI with Playwright, then report what you saw.
+Ask the user only for the part that Playwright cannot do, for example a check that needs a person in view of a camera.
 Do not edit a file in `src/player/`. It is a copy of the skellycam player. A change goes to skellycam first
 ([root `AGENTS.md`](../AGENTS.md#5-decision-log)).
 The copy is not an npm package and not an npm workspace.

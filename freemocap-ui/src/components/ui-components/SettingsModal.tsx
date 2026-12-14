@@ -11,6 +11,8 @@ import Checkbox from '@/components/ui-components/Checkbox';
 import SubactionHeader from '@/components/ui-components/SubactionHeader';
 import {useTutorial} from '@/components/tutorial';
 
+const ENVIRONMENT_FOLDER_STATUS = 'Saved, but not in use: the environment variable FREEMOCAP_BASE_FOLDER sets the data folder while it is set.';
+
 interface SettingsModalProps {
     open: boolean;
     onClose: () => void;
@@ -77,7 +79,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({open, onClose}) => 
         setBusy(true);
         setStatus('Applying data folder…');
         try {
-            const {baseFolder: newBase, serverRestarted} = await api.fileSystem.setBaseDataFolder.mutate({path: selected});
+            const {baseFolder: newBase, serverRestarted, fromEnvironment} = await api.fileSystem.setBaseDataFolder.mutate({path: selected});
+            if (fromEnvironment) {
+                setStatus(ENVIRONMENT_FOLDER_STATUS);
+                return;
+            }
             applyNewBaseFolder(newBase);
             setStatus(serverRestarted
                 ? 'Data folder updated and server restarted. Existing recordings were not moved.'
@@ -95,7 +101,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({open, onClose}) => 
         setBusy(true);
         setStatus('Resetting data folder…');
         try {
-            const {baseFolder: newBase, serverRestarted} = await api.fileSystem.resetBaseDataFolder.mutate();
+            const {baseFolder: newBase, serverRestarted, fromEnvironment} = await api.fileSystem.resetBaseDataFolder.mutate();
+            if (fromEnvironment) {
+                setStatus(ENVIRONMENT_FOLDER_STATUS);
+                return;
+            }
             applyNewBaseFolder(newBase);
             setStatus(serverRestarted
                 ? 'Reset to the default data folder and restarted the server.'

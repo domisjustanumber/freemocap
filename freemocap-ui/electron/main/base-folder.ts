@@ -17,6 +17,8 @@ import {app} from 'electron';
  *   - Linux:   ~/.config/freemocap
  * This is the only piece of FreeMoCap state that lives outside the base data folder.
  *
+ * The environment variable FREEMOCAP_BASE_FOLDER wins over both while it is set. It is never written to the config.
+ *
  * The resolved path is distributed to the two other processes that need it:
  *   - the Python server, via the FREEMOCAP_BASE_FOLDER env var (see python-server.ts)
  *   - the renderer, via the `fileSystem.getBaseDataFolder` tRPC query (see api.ts)
@@ -25,7 +27,7 @@ import {app} from 'electron';
 /** The one definition of the default data-folder name on the TypeScript side. */
 export const FREEMOCAP_DATA_DEFAULT_DIRNAME = 'freemocap_data';
 
-/** Env var the Python server reads to discover the base folder. Matches default_paths.py. */
+/** Env var that sets the base folder, here and in the Python server. Matches default_paths.py. */
 export const FREEMOCAP_BASE_FOLDER_ENV_VAR = 'FREEMOCAP_BASE_FOLDER';
 
 const CONFIG_FILE_NAME = 'freemocap-config.json';
@@ -39,11 +41,19 @@ function getDefaultBaseDataFolder(): string {
     return path.join(os.homedir(), FREEMOCAP_DATA_DEFAULT_DIRNAME);
 }
 
+/** The folder that the environment variable sets, or null when it is not set. */
+export function getEnvironmentBaseDataFolder(): string | null {
+    const folder = process.env[FREEMOCAP_BASE_FOLDER_ENV_VAR]?.trim();
+    return folder ? path.resolve(folder) : null;
+}
+
 /**
- * The current base data folder: the user's persisted choice, or the default if none is set.
+ * The current base data folder: the environment variable, else the user's persisted choice, else the default.
  * Absent/unreadable config is the expected first-run state — we return the default and log.
  */
 export function getBaseDataFolder(): string {
+    const fromEnvironment = getEnvironmentBaseDataFolder();
+    if (fromEnvironment) return fromEnvironment;
     const configPath = getConfigFilePath();
     try {
         if (fs.existsSync(configPath)) {

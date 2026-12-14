@@ -10,7 +10,7 @@ import pkg from 'electron-updater';
 import path from 'node:path';
 import fs from 'node:fs';
 import {APP_PATHS} from './app-paths';
-import {getBaseDataFolder, setBaseDataFolder, resetBaseDataFolder} from './base-folder';
+import {getBaseDataFolder, getEnvironmentBaseDataFolder, setBaseDataFolder, resetBaseDataFolder} from './base-folder';
 import {openPipelineMetricsWindow} from './services/pipeline-metrics-window';
 import type {TakeHandler} from '../../src/player/main/take-scheme.ts';
 
@@ -132,6 +132,14 @@ async function restartServerIfOwned(): Promise<boolean> {
     return true;
 }
 
+/** After a change of the saved folder. While the environment variable sets the folder, the folder in force stays, so
+ *  the server does not restart. */
+async function applyBaseDataFolder() {
+    const fromEnvironment = getEnvironmentBaseDataFolder() !== null;
+    const serverRestarted = !fromEnvironment && await restartServerIfOwned();
+    return { baseFolder: getBaseDataFolder(), serverRestarted, fromEnvironment };
+}
+
 // Create the main API router
 export const api = t.router({
     vscode: t.router({
@@ -233,15 +241,13 @@ export const api = t.router({
             .input(z.object({ path: z.string() }))
             .mutation(async ({ input }) => {
                 setBaseDataFolder(input.path);
-                const serverRestarted = await restartServerIfOwned();
-                return { baseFolder: getBaseDataFolder(), serverRestarted };
+                return applyBaseDataFolder();
             }),
 
         resetBaseDataFolder: t.procedure
             .mutation(async () => {
                 resetBaseDataFolder();
-                const serverRestarted = await restartServerIfOwned();
-                return { baseFolder: getBaseDataFolder(), serverRestarted };
+                return applyBaseDataFolder();
             }),
 
         getFolderContents: t.procedure

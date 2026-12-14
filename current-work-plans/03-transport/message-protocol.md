@@ -37,12 +37,14 @@ reconnect, and late completion from the old connection. A passing serializer or
 camera replay alone does not establish client recovery.
 
 The live tiles and the connection status follow the connection state at once
-([ADR-4N4H](../../decisions/entries/4N4H-tiles-and-status-follow-the-connection-state-at-once.md)).
+([ADR-TPG7](../../decisions/entries/TPG7-fifteen-seconds-of-silence-is-a-lost-server.md)).
 When the socket closes, the client clears the camera list and the connected flag at once.
 It does not wait for the reconnect delay.
 The tiles then show no frame, and the status shows no camera count.
 The server sends `progress` to each connection every 0.5 s.
-An open socket that gets no message for 3 s is a lost server.
+A server that loads its models can send nothing for almost 10 s.
+An open socket that gets no message for 15 s is a lost server.
+A server that hangs shows as lost after 15 to 16 s.
 The client then closes that socket, clears the same state and connects again.
 A page that was frozen or throttled does not count its own freeze as silence.
 After a reconnect, the next messages restore the state with no page refresh.

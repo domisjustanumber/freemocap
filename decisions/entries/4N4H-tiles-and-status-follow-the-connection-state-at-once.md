@@ -1,10 +1,7 @@
 # 4N4H — The live tiles and the connection status follow the connection state at once
 
-**Status:** absorbed into
-[current-work-plans/03-transport/message-protocol.md#client-recovery-and-stable-controls](../../current-work-plans/03-transport/message-protocol.md#client-recovery-and-stable-controls),
-[freemocap-ui/src/services/server/server-helpers/silence-watchdog.test.ts](../../freemocap-ui/src/services/server/server-helpers/silence-watchdog.test.ts),
-[freemocap-ui/e2e/connection-loss.spec.ts](../../freemocap-ui/e2e/connection-loss.spec.ts),
-2026-12-10 (PR: pending). It was accepted on 2026-12-10 (owner, Q335).
+**Status:** superseded by [TPG7](TPG7-fifteen-seconds-of-silence-is-a-lost-server.md), 2026-12-14 (PR: pending). It was
+absorbed on 2026-12-10 into the documents that TPG7 names. It was accepted on 2026-12-10 (owner, Q335).
 
 ## Decision
 

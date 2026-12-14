@@ -73,7 +73,7 @@ test('the dialog shows a hung check and a stopped server, and clears each when p
         await expect(alert).toHaveCount(0);
         await expect(icon).toHaveCSS('animation-play-state', 'running');
 
-        // The server stops during the check: the connection drops, the state clears at once (ADR-4N4H), and then no
+        // The server stops during the check: the connection drops, the state clears at once (ADR-TPG7), and then no
         // row turns.
         serverUp = false;
         await socket!.close();

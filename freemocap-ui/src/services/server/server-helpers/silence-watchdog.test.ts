@@ -1,5 +1,5 @@
-// The live tiles and the connection status follow the connection state at once (ADR-4N4H): an open socket that gets
-// no message for SILENCE_LIMIT_MS counts as a lost server. The provider (`ServerContextProvider.tsx`) then drops the
+// The live tiles and the connection status follow the connection state at once (ADR-TPG7): an open socket that gets
+// no message for SILENCE_LIMIT_MS (15 s) counts as a lost server. The provider (`ServerContextProvider.tsx`) then drops the
 // socket, which clears the tiles and the status, and connects again. A page that was frozen or throttled does not
 // count its own freeze as silence. `e2e/connection-loss.spec.ts` tests the provider.
 import assert from 'node:assert/strict';
@@ -29,6 +29,14 @@ test('an open connection with no message for the limit is silent once', () => {
     assert.equal(silent(), 1);
     run(10 * SILENCE_LIMIT_MS);
     assert.equal(silent(), 1, 'one report until the next connection');
+});
+
+test('a server that says nothing for 9.5 s while it loads its models keeps its connection, and 15 s is the limit', () => {
+    const {watchdog, run, silent} = setup();
+    watchdog.connected();
+    run(9500);
+    assert.equal(silent(), 0);
+    assert.equal(SILENCE_LIMIT_MS, 15000);
 });
 
 test('regular messages keep the connection, and a new connection arms the watchdog again', () => {

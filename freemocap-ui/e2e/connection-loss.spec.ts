@@ -1,8 +1,8 @@
-// The live tiles and the connection status follow the connection state at once (ADR-4N4H):
+// The live tiles and the connection status follow the connection state at once (ADR-TPG7):
 // - When the socket closes, the connection goes to RECONNECTING. The provider clears the camera list (the tiles unmount)
 //   and the connected flag at once, with no wait for the reconnect delay.
-// - An open socket that gets no message for SILENCE_LIMIT_MS (the server sends `progress` every 0.5 s) counts as a lost
-//   server: the provider drops the socket, which clears the same state, and connects again.
+// - An open socket that gets no message for SILENCE_LIMIT_MS (15 s; the server sends `progress` every 0.5 s, but nothing
+//   for up to 10 s while it loads its models) counts as a lost server: the provider drops the socket, which clears the same state, and connects again.
 // - After a reconnect, the next messages restore the camera list with no page refresh.
 // The page uses a fake transport and a fake clock. It opens no socket and makes no request.
 import {test, expect} from './fixtures/network-guard';
@@ -129,9 +129,13 @@ test('the tiles and the status clear at once on a lost connection and come back 
     }
     await expect(status).toHaveText('Connected (3)');
 
-    // An open socket with no message: within the limit (3 s) plus one check (1 s) the tiles and the status clear,
+    // 10 s with no message, as while the server loads its models: the connection and the tiles stay.
+    await page.clock.runFor(10_000);
+    await expect(status).toHaveText('Connected (3)');
+
+    // An open socket with no message: within the limit (15 s) plus one check (1 s) the tiles and the status clear,
     // and the provider connects again.
-    await page.clock.runFor(4100);
+    await page.clock.runFor(6100);
     await expect(status).toHaveText('Not connected (0)');
     expect(await page.evaluate(() => (window as any).harness.calls())).toBe('connect,disconnect,connect');
 

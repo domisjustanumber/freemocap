@@ -45,7 +45,7 @@ const link = (url: string, text: string) => <a href={url} target="_blank" rel="n
  *   signal every 30 s while the check's process is alive). A line says so, and the icon stops turning;
  * - failed: the row's result from the server;
  * - server stopped: the connection is lost, and the last state before the loss had a running check. A line says so,
- *   and no row turns, because the state clears at once (ADR-4N4H).
+ *   and no row turns, because the state clears at once (ADR-TPG7).
  * Each line tells the way out: restart the app and try again. Progress, a heartbeat or a new connection clears it;
  * no line gates a request.
  */

@@ -19,7 +19,6 @@ export interface ServerContextValue {
     attachTile: (cameraId: string, tile: Tile, canvas: HTMLCanvasElement) => () => void;
     /** Drawn camera images per second of `cameraId`. */
     getFps: (cameraId: string) => number | null;
-    getServerFps: () => number | null;
     /** The statistics line of the overlay that the tile of `cameraId` drew last; null with no overlay (ADR-PKC9). */
     getOverlayStats: (cameraId: string) => string | null;
     /** The charuco line of `cameraId`, with the board of the applied real-time config; null while the tile draws no

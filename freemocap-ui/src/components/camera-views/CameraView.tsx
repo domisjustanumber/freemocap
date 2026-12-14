@@ -27,11 +27,10 @@ const FPS_UPDATE_INTERVAL_MS = 1000;
 export const CameraView: React.FC<CameraViewProps> = memo(({cameraIndex, cameraId, scale, maxWidth }) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const displayFpsRef = useRef<HTMLSpanElement>(null);
-    const serverFpsRef = useRef<HTMLSpanElement>(null);
     const statsRef = useRef<HTMLDivElement>(null);
     const charucoRef = useRef<HTMLDivElement>(null);
     const containerRef = useRef<HTMLDivElement>(null);
-    const { attachTile, getFps, getServerFps, getOverlayStats, getCharucoStats } = useServer();
+    const { attachTile, getFps, getOverlayStats, getCharucoStats } = useServer();
 
     const { zoomWrapperStyle, cursor, containerHandlers } = useZoomTransform(containerRef);
 
@@ -52,12 +51,6 @@ export const CameraView: React.FC<CameraViewProps> = memo(({cameraIndex, cameraI
                     ? `${displayFps.toFixed(1)}`
                     : '--';
             }
-            const srvFps = getServerFps();
-            if (serverFpsRef.current) {
-                serverFpsRef.current.textContent = srvFps !== null
-                    ? `${srvFps.toFixed(1)}`
-                    : '--';
-            }
             // the statistics of the overlay, in view pixels: a zoom or a letterbox does not move them (ADR-PKC9)
             const stats = getOverlayStats(cameraId);
             if (statsRef.current) {
@@ -74,7 +67,7 @@ export const CameraView: React.FC<CameraViewProps> = memo(({cameraIndex, cameraI
 
         const intervalId = setInterval(updateFps, FPS_UPDATE_INTERVAL_MS);
         return () => clearInterval(intervalId);
-    }, [cameraId, getFps, getServerFps, getOverlayStats, getCharucoStats]);
+    }, [cameraId, getFps, getOverlayStats, getCharucoStats]);
 
     // The tile sizes the canvas buffer to this CSS size and fits the image in it (contain).
     const canvasStyle = useMemo((): React.CSSProperties => {
@@ -104,9 +97,6 @@ export const CameraView: React.FC<CameraViewProps> = memo(({cameraIndex, cameraI
                     <span className="camera-view-stats-dim">{`${cameraLabel(cameraIndex)} - ${cameraId}`}</span>
                     <span title="Decoded camera images per second; not the camera capture rate" className="camera-view-stats-frontend">
                         D:<span ref={displayFpsRef} className="camera-view-stats-num">--</span>
-                    </span>
-                    <span title="Camera-group frames delivered by the server per second; not the camera capture rate" className="camera-view-stats-backend">
-                        S:<span ref={serverFpsRef} className="camera-view-stats-num">--</span>
                     </span>
                     <span className="camera-view-stats-dim">fps</span>
                 </div>

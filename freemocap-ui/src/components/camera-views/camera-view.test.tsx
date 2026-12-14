@@ -7,6 +7,8 @@
 //   block of the charuco detector, and it updates with the statistics (ADR-6GRW).
 // - `cameraLabel` (`src/store/slices/cameras/cameras-types.ts`) gives "Cam <index>". The camera line of the live view
 //   ("Cam <index> - <camera id>") and the camera list use it.
+// - The camera line shows only a rate of its own camera: "D:", the images that its tile drew per second. The rate of the
+//   camera group is in the camera performance panel, and no tile shows it as a rate of its camera.
 // - The tile of a take shows the label that the player copy makes ("Camera <index> · <name>"). The change to "Cam" goes
 //   to skellycam first. The playback of a take shows no statistics.
 import assert from 'node:assert/strict';
@@ -19,10 +21,11 @@ import {CameraView} from './CameraView';
 
 test('the camera line of the live view names the camera "Cam <index>"; the statistics line waits for an overlay (ADR-PKC9)', () => {
     assert.equal(cameraLabel(1), 'Cam 1');
-    const server = {attachTile: () => () => {}, getFps: () => null, getServerFps: () => null, getOverlayStats: () => null, getCharucoStats: () => null} as unknown as ServerContextValue;
+    const server = {attachTile: () => () => {}, getFps: () => null, getOverlayStats: () => null, getCharucoStats: () => null} as unknown as ServerContextValue;
     const html = renderToStaticMarkup(<ServerContext.Provider value={server}><CameraView cameraIndex={2} cameraId="cam-a"/></ServerContext.Provider>);
     assert.ok(html.includes('>Cam 2 - cam-a</span>'), html);
     assert.ok(!html.includes('Camera 2') && !html.includes('#2'));
+    assert.ok(html.includes('D:<span') && !html.includes('S:<span') && !/camera-group/i.test(html), 'no rate of the camera group on a tile');
     assert.match(html, /<div hidden="" class="camera-view-stats-line"><\/div><div hidden="" class="camera-view-stats-line"><\/div><div class="camera-stats camera-view-stats-line /,
         'the charuco line, then the statistics line, have the size of the camera line, above it, in the box of the view (ADR-6GRW)');
 });

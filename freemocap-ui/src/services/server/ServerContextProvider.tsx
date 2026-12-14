@@ -68,7 +68,6 @@ export const ServerContextProvider: React.FC<{ children: ReactNode }> = ({childr
     const [logStore] = useState(() => new LogStore());
     const logStoreRef = useRef<LogStore>(logStore);
 
-    const serverFpsRef = useRef<number | null>(null);
 
 
     // Held model/cameras (for overlay image sizes + connections).
@@ -157,7 +156,6 @@ export const ServerContextProvider: React.FC<{ children: ReactNode }> = ({childr
             logStoreRef.current.add(record);
         }));
         subs.push(transport.subscribeToFramerate((message) => {
-            serverFpsRef.current = message.backend_framerate.mean_frames_per_second;
             framerateStoreRef.current.updateBackend(message.backend_framerate);
         }));
         subs.push(transport.subscribeToAppState((message) => {
@@ -194,7 +192,6 @@ export const ServerContextProvider: React.FC<{ children: ReactNode }> = ({childr
             // A lost socket goes to RECONNECTING first: clear at once there too, no frames and no camera count.
             if (newState === ConnectionState.DISCONNECTED || newState === ConnectionState.FAILED
                 || newState === ConnectionState.RECONNECTING) {
-                serverFpsRef.current = null;
                 pendingPayloadRef.current = null;
                 pendingAckFrameNumberRef.current = null;
                 pendingOverlaysRef.current.clear();
@@ -320,10 +317,6 @@ export const ServerContextProvider: React.FC<{ children: ReactNode }> = ({childr
     const getCharucoStats = useCallback((cameraId: string): string | null =>
         liveTiles.getCharucoText(cameraId, store.getState().realtime.pipelineConfig.camera_node_config.charuco_board), [liveTiles]);
 
-    const getServerFps = useCallback((): number | null => {
-        return serverFpsRef.current;
-    }, []);
-
     const getFramerateStore = useCallback((): FramerateStore => {
         return framerateStoreRef.current;
     }, []);
@@ -401,7 +394,6 @@ export const ServerContextProvider: React.FC<{ children: ReactNode }> = ({childr
         sendWebsocketMessage,
         attachTile,
         getFps,
-        getServerFps,
         getOverlayStats,
         getCharucoStats,
         getFramerateStore,
@@ -416,7 +408,7 @@ export const ServerContextProvider: React.FC<{ children: ReactNode }> = ({childr
         subscribeToModelFrames,
         getLatestModelFrames, subscribeToDiagnostics, getLatestDiagnostics,
     }), [isConnected, isFailed, connectedCameraIds, connect, disconnect, sendWebsocketMessage,
-        attachTile, getFps, getServerFps, getOverlayStats, getCharucoStats, getFramerateStore, getLogStore,
+        attachTile, getFps, getOverlayStats, getCharucoStats, getFramerateStore, getLogStore,
         updateServerConnection, subscribeToKeypoints, getLatestKeypoints, setOverlayVisibility,
         subscribeToModels, getModels, subscribeToModelFrames, getLatestModelFrames, subscribeToDiagnostics, getLatestDiagnostics]);
 

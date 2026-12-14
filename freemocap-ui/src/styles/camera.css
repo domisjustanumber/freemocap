@@ -720,10 +720,6 @@
   color: var(--chart-frontend);
 }
 
-.camera-view-stats-backend {
-  color: var(--chart-backend);
-}
-
 .camera-view-stats-num {
   display: inline-block;
   min-width: 5ch;

@@ -80,5 +80,4 @@ result.
   skellycam always sends.
 - **Check the lock of the processing inputs in the real app**
   ([ADR-M90X](entries/M90X-lock-processing-inputs-while-the-take-is-in-use.md)). Not verified `[NV]`: the lock and
-  the unlock with a real run of a take. The Process click that the server refuses gives an unhandled rejection in the
-  page (`launchProcessing` of `mocap-setup-modal.tsx` rethrows it). Not repaired.
+  the unlock with a real run of a take.

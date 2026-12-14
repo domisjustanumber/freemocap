@@ -7,6 +7,8 @@ export function describeError(details: unknown): string {
     if (Array.isArray(details)) return details.map(describeError).filter(Boolean).join('\n');
     if (details !== null && typeof details === 'object') {
         const entry = details as Record<string, unknown>;
+        // This refusal has no message of the server, only its code and the run that holds the recording.
+        if (entry.code === 'recording_busy') return 'The recording is in use by a run.';
         if (typeof entry.msg === 'string') {
             const path = Array.isArray(entry.loc) ? entry.loc.join('.') : '';
             return path ? `${path}: ${entry.msg}` : entry.msg;

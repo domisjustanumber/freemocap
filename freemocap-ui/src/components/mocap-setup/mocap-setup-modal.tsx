@@ -6,6 +6,7 @@ import {useMocap} from "@/hooks/useMocap";
 import {useBlender} from "@/hooks/useBlender";
 import {useAppSelector} from "@/store/hooks";
 import {selectStageChoice, selectStageRows, selectStageSelection} from '@/store/slices/processing-stages';
+import {processMocapRecording} from '@/store/slices/mocap/mocap-thunks';
 import {selectRecordingHeld} from '@/store/slices/pipelines';
 import {PROCESSING_STAGES, type ResumeStage} from '@/services/recording/posthoc-processing';
 import {useSavedStageInventory} from '@/hooks/useSavedStageInventory';
@@ -37,7 +38,8 @@ const RUN_STATUS: Record<LaunchedRun['status'], string> = {queued: 'Queued', run
 const MocapSetupModal: React.FC<MocapSetupModalProps> = ({onClose, mode = "playback"}) => {
     useRecordingCalibrationDefault(mode === 'playback');
     const playback = mode === 'playback';
-    const {canProcessMocapRecording, isLoading, isRecording, mocapRecordingPath, dispatchProcessMocapRecording, validateDirectory} = useMocap();
+    const {canProcessMocapRecording, isLoading, isRecording, mocapRecordingPath, dispatchProcessMocapRecording, validateDirectory,
+        error: processError, clearError} = useMocap();
     const {exportToBlenderEnabled, effectiveBlenderExePath} = useBlender();
     const config = useAppSelector(state => state.mocap.config);
     const stageSelection = useAppSelector(selectStageSelection);
@@ -84,13 +86,10 @@ const MocapSetupModal: React.FC<MocapSetupModalProps> = ({onClose, mode = "playb
     const launchProcessing = async (selection: NonNullable<typeof processSelection>): Promise<void> => {
         setLaunching(true);
         setFocus(null);
-        try {
-            const accepted = await dispatchProcessMocapRecording(selection).unwrap();
-            if (!accepted.pipeline_id) throw new Error('The server accepted processing without a task id');
-            setLaunchedTaskId(accepted.pipeline_id);
-        } finally {
-            setLaunching(false);
-        }
+        // A refusal is in the error of the mocap slice, which the window shows below its head.
+        const answer = await dispatchProcessMocapRecording(selection);
+        if (processMocapRecording.fulfilled.match(answer)) setLaunchedTaskId(answer.payload.pipeline_id);
+        setLaunching(false);
     };
 
     useEffect(() => {
@@ -146,6 +145,7 @@ const MocapSetupModal: React.FC<MocapSetupModalProps> = ({onClose, mode = "playb
                         tooltip tooltipPosition="pos-bottom" tooltipText={processBlockedReason ?? 'Start mocap processing'}/>
                     : <ButtonSm text="Done" textColor="text-white" buttonType="" className="primary accent mp-process" onClick={onClose}/>}
             </div>
+            {playback && processError && <Callout tone="error" className="pre-wrap-anywhere" onDismiss={clearError}>{processError}</Callout>}
             <div className="mp-body">
                 <ProcessingOutline sections={sections} active={graphView ? focus?.id ?? null : list.active} playback={playback} states={runStates} onPick={pick}/>
                 <main className="mp-main">

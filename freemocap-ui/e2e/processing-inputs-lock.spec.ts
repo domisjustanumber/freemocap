@@ -13,7 +13,8 @@
 //   stay usable. The context `ProcessingInputsLocked` of `processing-run-controls.tsx` carries the lock.
 // - The inputs unlock at once when a snapshot no longer lists the take, also when the first snapshot of a restarted
 //   server does not list it. A refused request of the client (for example a 409 `recording_busy` answer to Process)
-//   never locks them.
+//   never locks them. The window shows the refusal once, below its head, with a dismiss (owner, Q334). No page error
+//   stays unhandled.
 // - The realtime settings (`mode="recording"`) do not lock.
 // The owner agreed (Q179): "ticks of the shown run are read-only until "New draft"" (ADR-6FB5). The window shows the run
 // that it started from the first snapshot that reports it. The inputs stay locked while that run is shown, also when it is
@@ -166,16 +167,22 @@ test('a server restart unlocks the inputs through its first snapshot, and the ne
     expect(errors).toEqual([]);
 });
 
-test('a refused process request does not lock the inputs', async ({page}) => {
+test('a refused process request shows once, with no unhandled error, and does not lock the inputs', async ({page}) => {
     const errors = await mountWindow(page);
     await owners(page, FIRST, 1, false);
     await expectLocked(page, false);
-    const refused = page.waitForResponse(response => new URL(response.url()).pathname.endsWith('/processing') && response.status() === 409);
-    await page.getByRole('dialog', {name: 'Mocap processing'}).getByRole('button', {name: 'Process Mocap'}).click();
-    await refused;
+    const dialog = page.getByRole('dialog', {name: 'Mocap processing'});
+    await dialog.getByRole('button', {name: 'Process Mocap'}).click();
+    const refusal = dialog.getByRole('alert').filter({hasText: 'The recording is in use by a run.'});
+    await expect(refusal).toHaveCount(1);
+    await expect(refusal).not.toContainText('recording_busy');
     await expectLocked(page, false);
-    // The window rethrows the refusal of its Process click; no other page error is allowed.
-    expect(errors.filter(error => !error.includes('recording_busy'))).toEqual([]);
+    await page.getByRole('group', {name: 'View', exact: true}).getByRole('button', {name: 'List', exact: true}).click();
+    await expect(refusal).toBeVisible();
+    await page.screenshot({path: 'test-results/q334-refused-process.png'});
+    await refusal.getByRole('button', {name: 'Dismiss'}).click();
+    await expect(refusal).toHaveCount(0);
+    expect(errors).toEqual([]);
 });
 
 test('the ticks of a shown run stay read-only until "New draft", and the ticks of the draft change (Q179)', async ({page}) => {

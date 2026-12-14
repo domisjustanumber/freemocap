@@ -304,7 +304,7 @@ export function mocapProcessingConfig(state: RootState, selection: StageSelectio
 }
 
 export const processMocapRecording = createAsyncThunk<
-    { success: boolean; message?: string; results?: unknown; pipeline_id?: string },
+    { success: boolean; message?: string; results?: unknown; pipeline_id: string },
     StageSelection | void,
     { state: RootState; rejectValue: string }
 >(
@@ -333,11 +333,10 @@ export const processMocapRecording = createAsyncThunk<
             }
 
             const accepted = await response.json();
+            if (!accepted.task_id) return rejectWithValue('The server accepted processing without a task id');
             const result = {...accepted, success: true, pipeline_id: accepted.task_id, recording_name: accepted.recording_id};
             console.log('✅ Mocap completed:', result);
-            if (result.pipeline_id) {
-                void dispatch(fetchTaskSnapshot());
-            }
+            void dispatch(fetchTaskSnapshot());
             return result;
         } catch (error) {
             const errorMessage = error instanceof Error ? error.message : 'Unknown error';

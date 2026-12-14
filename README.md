@@ -28,7 +28,7 @@ Put all repositories in one folder, next to each other. On Windows, use a folder
 git clone -b dom/sidecars-pipelines-jpegs https://github.com/domisjustanumber/freemocap
 git clone -b dom/native-jpeg https://github.com/domisjustanumber/skellycam
 git clone -b dom/sidecars-pipelines-jpegs https://github.com/domisjustanumber/skellytracker
-git clone -b dom/deps-bump https://github.com/domisjustanumber/skellyforge
+git clone -b dom/deps_bump_and_certify https://github.com/domisjustanumber/skellyforge
 git clone -b dom/deps-bump https://github.com/domisjustanumber/skellysync
 git clone -b dom/mkv-videos https://github.com/domisjustanumber/freemocap_blender_addon
 git clone https://github.com/freemocap/skellylogs utils/skellylogs

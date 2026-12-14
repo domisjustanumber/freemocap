@@ -1,6 +1,6 @@
 # Installer builds: state and next steps
 
-Status: work plan, 2026-12-14. No step of this plan is in the code yet.
+Status: work plan, 2026-12-14. Only the skellyforge branch repair of fault 1 is in the code.
 
 This document is for a session that starts from a fresh clone. It gives the state of the installers, the faults, the
 tested repairs, the design, the open decisions and the order of work. It is not normative.
@@ -59,11 +59,12 @@ document, so that a session on another device can work on the installers.
 
 ### 1. The dependency checkout stops: wrong skellyforge branch
 
-`[tool.freemocap.workspace.sources]` of [`pyproject.toml`](../pyproject.toml) names the branch `dom/deps-bump` of
+`[tool.freemocap.workspace.sources]` of [`pyproject.toml`](../pyproject.toml) named the branch `dom/deps-bump` of
 skellyforge. That branch is not on the fork. The branch is `dom/deps_bump_and_certify`.
-`tools/checkout_ci_dependencies.py` stops with exit code 128. **[RUN]** Windows 11
+`tools/checkout_ci_dependencies.py` stopped with exit code 128. **[RUN]** Windows 11
 
-Repair: correct the branch name. With this change, the tool clones all the siblings. **[RUN]** Windows 11
+Repaired: `pyproject.toml` and the clone command in `README.md` name the correct branch. With this change, the tool
+clones all the siblings. **[RUN]** Windows 11
 
 The same table has no branch for skellylogs, so the tool clones `main` of `freemocap/skellylogs`. The branch
 `dom/deps_bump_and_certify` of `domisjustanumber/skellylogs` has a repair of the exit (commit `ec7944c`) and the certify
@@ -153,8 +154,7 @@ Use an empty folder only for the build. The tool clones the siblings next to the
 development checkout, because its siblings are editable.
 
 1. Clone the branch that holds this document into `freemocap/` in the empty folder.
-2. Correct the skellyforge branch in `pyproject.toml` (fault 1).
-3. In `freemocap/`, run:
+2. In `freemocap/`, run:
 
 ```bash
 python tools/checkout_ci_dependencies.py

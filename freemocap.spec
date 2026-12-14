@@ -84,6 +84,10 @@ datas.append((os.path.join(sf_path, 'definitions'), 'skellyforge/definitions'))
 # freemocap owns the tracker→standard-human mapping YAML files.
 datas.extend(collect_data_files('freemocap', includes=['core/mapping/yaml/*.yaml']))
 
+# ── skellycam: the camera catalog of its certify run, its reason codes and its build identity ──
+datas.extend(collect_data_files('skellycam', includes=['REASON_CODES.md', 'build_info.json',
+                                                       'core/camera/known_cameras.json']))
+
 # ── setuptools (_vendor only — jaraco, packaging, etc. needed by vendored deps) ──
 hiddenimports.extend(collect_submodules('setuptools._vendor'))
 jaraco_text_path = os.path.join(

@@ -63,7 +63,7 @@ skellytracker = { git = "https://github.com/domisjustanumber/skellytracker", bra
 skellyforge = { git = "https://github.com/domisjustanumber/skellyforge", branch = "dom/deps_bump_and_certify" }
 skelly_synchronize = { git = "https://github.com/domisjustanumber/skellysync", branch = "dom/deps-bump" }
 freemocap_blender_addon = { git = "https://github.com/domisjustanumber/freemocap_blender_addon", branch = "dom/mkv-videos" }
-skellylogs = { git = "https://github.com/freemocap/skellylogs" }
+skellylogs = { git = "https://github.com/domisjustanumber/skellylogs", branch = "dom/deps_bump_and_certify" }
 skellypings = { git = "https://github.com/freemocap/skellypings" }
 
 [project.scripts]

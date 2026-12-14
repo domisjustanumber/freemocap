@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - development
+      # The build branch of the Linux installers: a push here builds only Linux, not signed.
+      - agent/installer-build
     tags:
       - 'v*'
   workflow_dispatch:
@@ -36,45 +38,52 @@ jobs:
           echo "Apple accepted the FreeMoCap notarization credentials."
 
   # ═══════════════════════════════════════════════════════
-  # BUILD — runs on every platform/arch combo
+  # PLAN — the systems to build
+  # A push to agent/installer-build builds only Linux. Each other run builds each system.
+  # ═══════════════════════════════════════════════════════
+  plan:
+    if: github.event_name != 'workflow_dispatch' || !inputs.check_apple_credentials
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    outputs:
+      matrix: ${{ steps.matrix.outputs.matrix }}
+    steps:
+      - name: Select the systems
+        id: matrix
+        env:
+          LINUX_ONLY: ${{ github.event_name == 'push' && github.ref_name == 'agent/installer-build' }}
+        run: |
+          # Linux ARM64 is intentionally NOT built. mediapipe==0.10.33 (a hard dependency of
+          # skellytracker) publishes no aarch64-linux wheel, so the resolve is unsatisfiable there.
+          # Adding an aarch64 environment to pyproject's [tool.uv].environments breaks `uv sync` on
+          # ALL platforms. Don't re-add this target until mediapipe ships aarch64-linux wheels.
+          ALL='[
+            {"os": "windows-latest", "platform": "windows", "arch": "x64", "label": "windows-x64",
+             "server-binary": "freemocap_server.exe", "electron-arch": "x64"},
+            {"os": "macos-latest", "platform": "macos", "arch": "arm64", "label": "macos-arm64",
+             "server-binary": "freemocap_server", "electron-arch": "arm64"},
+            {"os": "ubuntu-22.04", "platform": "linux", "arch": "x64", "label": "linux-x64",
+             "server-binary": "freemocap_server", "electron-arch": "x64"}
+          ]'
+          if [ "$LINUX_ONLY" = "true" ]; then
+            MATRIX=$(echo "$ALL" | jq -c '[.[] | select(.platform == "linux")]')
+          else
+            MATRIX=$(echo "$ALL" | jq -c '.')
+          fi
+          echo "Systems: $(echo "$MATRIX" | jq -r '[.[].label] | join(", ")')"
+          echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
+
+  # ═══════════════════════════════════════════════════════
+  # BUILD — runs on every platform/arch combo of the plan
   # ═══════════════════════════════════════════════════════
   build:
-    if: github.event_name != 'workflow_dispatch' || !inputs.check_apple_credentials
+    needs: plan
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          # ── Windows ──
-          - os: windows-latest
-            platform: windows
-            arch: x64
-            label: windows-x64
-            server-binary: freemocap_server.exe
-            electron-arch: x64
-
-          # ── macOS Apple Silicon ──
-          - os: macos-latest
-            platform: macos
-            arch: arm64
-            label: macos-arm64
-            server-binary: freemocap_server
-            electron-arch: arm64
-
-          # ── Linux x64 ──
-          - os: ubuntu-22.04
-            platform: linux
-            arch: x64
-            label: linux-x64
-            server-binary: freemocap_server
-            electron-arch: x64
-
-          # NOTE: Linux ARM64 is intentionally NOT built. mediapipe==0.10.33 (a hard
-          # dependency of skellytracker) publishes no aarch64-linux wheel, so the
-          # resolve is unsatisfiable there. Adding an aarch64 environment to
-          # pyproject's [tool.uv].environments breaks `uv sync` on ALL platforms
-          # (the universal lock must satisfy every declared environment). Don't
-          # re-add this target until mediapipe ships aarch64-linux wheels.
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
 
     steps:
       - name: Checkout code
@@ -204,11 +213,18 @@ jobs:
       - name: Create venv
         run: uv venv
 
+      # The build file of skellytracker goes into its package before the install, so the
+      # frozen app holds its commit. skellycam writes its own build file when uv builds it.
+      - name: Write the build file of skellytracker
+        run: python ../skellytracker/tools/write_build_info.py ../skellytracker
+
       # ── Dependency install ──
       # One build for every user: skellytracker 2.0 depends on the CPU onnxruntime, and GPU
       # execution providers come from its EP packs at runtime, so no NVIDIA stack is bundled.
+      # --no-editable: PyInstaller does not follow the import hook of an editable install, so
+      # the bundle would lack skellycam and skellylogs. After this step use `uv run --no-sync`.
       - name: Install dependencies
-        run: uv sync --locked --no-default-groups
+        run: uv sync --locked --no-default-groups --no-editable
 
       - name: Verify installation 1/3
         run: uv pip show freemocap
@@ -247,6 +263,41 @@ jobs:
           uv pip install pyinstaller
           uv run --no-sync skellytracker-eps status
           uv run --no-sync pyinstaller ./freemocap.spec --clean
+
+      # ── Start test of the frozen server ──
+      # Start the server with no camera and telemetry off, read /health, then stop it with
+      # POST /shutdown. A build that does not start fails here, before the installer step.
+      - name: Start test of the frozen server
+        shell: bash
+        run: |
+          DATA_DIR="$RUNNER_TEMP/freemocap_start_test"
+          mkdir -p "$DATA_DIR"
+          echo '{"telemetry_enabled": false}' > "$DATA_DIR/telemetry_config.json"
+          PORT=53199
+          FREEMOCAP_BASE_FOLDER="$DATA_DIR" "./dist/freemocap_server/${{ matrix.server-binary }}" --port "$PORT" > "$RUNNER_TEMP/start_test.log" 2>&1 &
+          SERVER_PID=$!
+          ALIVE=""
+          for attempt in $(seq 1 60); do
+            if curl -sf "http://127.0.0.1:$PORT/health" | grep -q '"alive":true'; then ALIVE=yes; break; fi
+            if ! kill -0 "$SERVER_PID" 2>/dev/null; then break; fi
+            sleep 2
+          done
+          if [ -z "$ALIVE" ]; then
+            echo "::error::The frozen server did not answer /health"
+            tail -n 80 "$RUNNER_TEMP/start_test.log"
+            kill "$SERVER_PID" 2>/dev/null || true
+            exit 1
+          fi
+          curl -sf -X POST "http://127.0.0.1:$PORT/shutdown"
+          echo
+          EXIT_CODE=0
+          wait "$SERVER_PID" || EXIT_CODE=$?
+          if [ "$EXIT_CODE" -ne 0 ]; then
+            echo "::error::The frozen server stopped with exit code $EXIT_CODE"
+            tail -n 80 "$RUNNER_TEMP/start_test.log"
+            exit 1
+          fi
+          echo "The frozen server started, answered /health and stopped with exit code 0"
 
       # ── Move server BUNDLE into freemocap-ui/ ──
       # PyInstaller runs in onedir mode (freemocap.spec ends in COLLECT), so the

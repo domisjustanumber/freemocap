@@ -1,8 +1,10 @@
 import {app, BrowserWindow, ipcMain} from 'electron';
-import * as electronUpdater from 'electron-updater';
+import electronUpdater from 'electron-updater';
 
-// Access autoUpdater from the namespace import (ESM/CJS interop)
-const autoUpdater = electronUpdater.autoUpdater;
+// electron-updater is CommonJS. Its `autoUpdater` is a lazy getter that Node's
+// ESM named-export detection does not see, so a namespace import gives
+// undefined in the packed app. Read it from the default export (as api.ts does).
+const {autoUpdater} = electronUpdater;
 
 export class UpdateHandler {
     private mainWindow: BrowserWindow;

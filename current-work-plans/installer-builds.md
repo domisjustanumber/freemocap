@@ -1,6 +1,8 @@
 # Installer builds: state and next steps
 
-Status: work plan, 2026-12-14. Only the skellyforge branch repair of fault 1 is in the code.
+Status: work plan, 2026-12-14. Faults 1 to 5 are repaired in the code
+([ADR-PY97](../decisions/entries/PY97-repair-of-the-minimal-installer-build.md)). The Linux work is under
+[Linux installers](#linux-installers).
 
 This document is for a session that starts from a fresh clone. It gives the state of the installers, the faults, the
 tested repairs, the design, the open decisions and the order of work. It is not normative.
@@ -41,19 +43,39 @@ The skellytracker entries are in `decisions/entries/` of the skellytracker branc
 ### Shelved questions
 
 On 2026-12-08 the owner shelved the installer questions, to consult the freemocap team first. The owner gave answers to
-some of them before that. Ask the owner for the result before you build a part that depends on them:
+some of them before that. The owner answered them on 2026-12-14:
 
 | Question | Last answer |
 |---|---|
-| Does the download prompt show before the required start check, in the same dialog? | Yes, then shelved |
-| Do two environment variables give the bundled folders to each process? | Yes, then shelved |
-| Does an EP install start the quick check by itself? | Yes, only when the pair has no valid pass. Then shelved |
-| Do the offline kinds ship only the installer, with no portable zip and no server zip? | No clear answer |
+| Does the download prompt show before the required start check, in the same dialog? | Yes (2026-12-14) |
+| Do two environment variables give the bundled folders to each process? | Yes (2026-12-14) |
+| Does an EP install start the quick check by itself? | Yes, only when the pair has no valid pass (2026-12-14) |
+| Do the offline kinds ship only the installer, with no portable zip and no server zip? | Yes (2026-12-14). A later item reduces the list of builds. |
 
 The repair of the minimal installer does not depend on these questions.
 
 On 2026-12-04 the owner put the installer repair after the v2.0.0 prerelease. On 2026-12-14 the owner asked for this
 document, so that a session on another device can work on the installers.
+
+## Linux installers
+
+The owner decided these on 2026-12-14 for Ubuntu and Fedora:
+
+| Decision | Detail |
+|---|---|
+| Files | AppImage and `.deb` (online and offline kinds), and a snap and a Flatpak (online only). |
+| Snap | Name `freemocap`, strict confinement, base `core24`. Plugs `camera`, `network`, `network-bind`, `opengl`, `home`. A `snapcraft.yaml` of freemocap wraps the unpacked app of electron-builder. The Snap Store comes after the snap builds and runs. |
+| Flatpak | ID `org.freemocap.FreeMoCap` (freemocap.org). A manifest of freemocap wraps the unpacked app. First a single `.flatpak` file, then a FreeMoCap-hosted repo. Flathub is later work. |
+| App ID | `appId` `freemocap.app` does not change. It is also the macOS bundle ID. |
+| Folders in a sandbox | The launcher sets the skellytracker store and cache variables to folders inside the sandbox. Recordings stay in `~/freemocap_data`. |
+| Updates in a sandbox | A notice only. The store updates the app. |
+| Blender in a sandbox | A hand-off to the Blender of the user: a dialog that opens the recording folder, the blender.org download page and the add-on ZIP, with the steps and the values of Load Data. FreeMoCap builds the add-on ZIP for the Blender version that the user picks. AppImage and `.deb` keep the export of today. |
+| CI | The Linux job runs on the fork, not signed. A push to `agent/installer-build` runs only the Linux job. |
+| skellylogs | From `domisjustanumber/skellylogs`, branch `dom/deps_bump_and_certify`. |
+| Pings | Not in this work. A separate task reviews the pings. |
+
+Order: step 1 (done on Linux), the build branch, the snap and the Flatpak, the changes for a sandbox, the EP packs for
+Linux and Windows, the first-start prompt.
 
 ## Faults and repairs
 

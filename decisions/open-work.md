@@ -151,9 +151,11 @@ records.
 - **Installers.** The state, the tested repairs and the order of work are in
   [installer builds](../current-work-plans/installer-builds.md), also for isolated systems (model files inside).
 - **Frozen build.** The start mode `--certify-realtime`, `sys.executable`, the stdin pipe and `PeekNamedPipe` are not
-  tested in a frozen build. A frozen build from editable sibling installs does not start (skellycam and skellylogs
-  are not visible to PyInstaller); this blocks release builds
-  ([ADR-NAN5](entries/NAN5-build-identity-by-the-shared-tree-rule.md)).
+  tested in a frozen build ([ADR-NAN5](entries/NAN5-build-identity-by-the-shared-tree-rule.md)). The frozen server of
+  skellytracker gives `skellytracker_commit: null`: `_probe()` of skellytracker reads only the PEP 610 record, not
+  `_build_info` ([ADR-PY97](entries/PY97-repair-of-the-minimal-installer-build.md)).
+- **Blender hand-off.** The snap and the Flatpak give a hand-off dialog to the Blender of the user. Review it for each
+  OS (maybe the same hand-off on each OS), with a Load Data setting in the add-on that reads a file.
 - **The tree check of an installed build** ([ADR-TV0V](entries/TV0V-modified-code-standard-of-format-1-11-0-in-freemocap.md)).
   Part 4 of skellycertify ADR-BDJ3 is not built: `tree_check` `record` (the files of a wheel against its `RECORD`) and
   `manifest` (the files of a frozen bundle against a hash manifest of the build), for freemocap and its siblings. Until

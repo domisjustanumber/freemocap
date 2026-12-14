@@ -518,6 +518,27 @@ jobs:
             freemocap-ui/release/*/*.zip
           include-hidden-files: true
 
+      # ── Input of the snap and the Flatpak (Linux) ──
+      # The unpacked app, its version and a square icon. A tar keeps the file modes.
+      - name: Stage the input of the snap and the Flatpak (Linux)
+        if: matrix.platform == 'linux'
+        run: |
+          STAGE=packaging/linux
+          UNPACKED=$(ls -d freemocap-ui/release/*/linux-unpacked)
+          cp -a "$UNPACKED" "$STAGE/app"
+          node -p "require('./freemocap-ui/package.json').version" > "$STAGE/app/VERSION"
+          convert shared/freemocap-logo/freemocap-logo.png -resize 512x512 -background none \
+            -gravity center -extent 512x512 "$STAGE/icon.png"
+          tar -C "$STAGE" -czf linux-packaging-input.tar.gz app icon.png
+
+      - name: Upload the input of the snap and the Flatpak (Linux)
+        if: matrix.platform == 'linux'
+        uses: actions/upload-artifact@v7
+        with:
+          name: linux-packaging-input
+          path: linux-packaging-input.tar.gz
+          retention-days: 7
+
       - name: Upload installer artifacts (Linux)
         if: matrix.platform == 'linux'
         uses: actions/upload-artifact@v7
@@ -566,6 +587,77 @@ jobs:
           if [ -f "$KEYCHAIN_PATH" ]; then
             security delete-keychain "$KEYCHAIN_PATH"
           fi
+
+  # ═══════════════════════════════════════════════════════
+  # SNAP and FLATPAK — Linux only, from the unpacked app of the build
+  # Not signed. Not in a release yet: the files are workflow artifacts.
+  # ═══════════════════════════════════════════════════════
+  snap:
+    needs: [plan, build]
+    if: contains(needs.plan.outputs.matrix, '"platform":"linux"')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Download the input of the snap
+        uses: actions/download-artifact@v8
+        with:
+          name: linux-packaging-input
+
+      - name: Unpack the input of the snap
+        run: tar -C packaging/linux -xzf linux-packaging-input.tar.gz
+
+      - name: Build the snap
+        id: snap
+        uses: snapcore/action-build@v1
+        with:
+          path: packaging/linux
+
+      - name: Upload the snap
+        uses: actions/upload-artifact@v7
+        with:
+          name: installer-linux-x64-snap
+          path: ${{ steps.snap.outputs.snap }}
+
+  flatpak:
+    needs: [plan, build]
+    if: contains(needs.plan.outputs.matrix, '"platform":"linux"')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-24.08
+      options: --privileged
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Download the input of the Flatpak
+        uses: actions/download-artifact@v8
+        with:
+          name: linux-packaging-input
+
+      - name: Unpack the input of the Flatpak
+        run: tar -C packaging/linux -xzf linux-packaging-input.tar.gz
+
+      - name: Build the Flatpak
+        uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          manifest-path: packaging/linux/flatpak/org.freemocap.FreeMoCap.yml
+          bundle: FreeMoCap_linux-x64.flatpak
+          upload-artifact: false
+          cache: false
+
+      - name: Upload the Flatpak
+        uses: actions/upload-artifact@v7
+        with:
+          name: installer-linux-x64-flatpak
+          path: FreeMoCap_linux-x64.flatpak
 
   # ═══════════════════════════════════════════════════════
   # RELEASE — only runs on tag pushes (e.g. v2.0.0)

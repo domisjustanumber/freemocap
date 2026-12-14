@@ -1,0 +1,48 @@
+# The FreeMoCap Flatpak (ADR-22S3 and the Linux installers of current-work-plans/installer-builds.md).
+# The Flatpak wraps the unpacked Electron app of electron-builder. CI puts that folder in `app/`
+# and the square icon in `icon.png` of `packaging/linux` before it runs flatpak-builder.
+# Flathub is later work: Flathub bars manifests that an AI wrote.
+app-id: org.freemocap.FreeMoCap
+runtime: org.freedesktop.Platform
+runtime-version: '24.08'
+sdk: org.freedesktop.Sdk
+base: org.electronjs.Electron2.BaseApp
+base-version: '24.08'
+command: freemocap-launch
+separate-locales: false
+finish-args:
+  - --share=ipc
+  - --share=network
+  - --socket=x11
+  - --socket=wayland
+  - --socket=pulseaudio
+  # The cameras (/dev/video*) and the GPUs (/dev/dri, /dev/nvidia*).
+  - --device=all
+  # The recordings stay in ~/freemocap_data of the home folder. The EP packs and the model files
+  # go to ~/.var/app/org.freemocap.FreeMoCap through the XDG folders of the sandbox.
+  - --filesystem=~/freemocap_data:create
+  - --env=FREEMOCAP_INSTALL_KIND=flatpak
+  - --talk-name=org.freedesktop.Notifications
+modules:
+  - name: freemocap
+    buildsystem: simple
+    build-commands:
+      - mkdir -p /app/freemocap
+      - cp -a app/. /app/freemocap/
+      - rm -f /app/freemocap/VERSION
+      - install -Dm755 freemocap-launch /app/bin/freemocap-launch
+      - install -Dm644 org.freemocap.FreeMoCap.desktop /app/share/applications/org.freemocap.FreeMoCap.desktop
+      - install -Dm644 org.freemocap.FreeMoCap.metainfo.xml /app/share/metainfo/org.freemocap.FreeMoCap.metainfo.xml
+      - install -Dm644 icon.png /app/share/icons/hicolor/512x512/apps/org.freemocap.FreeMoCap.png
+    sources:
+      - type: dir
+        path: ../app
+        dest: app
+      - type: file
+        path: ../icon.png
+      - type: file
+        path: freemocap-launch
+      - type: file
+        path: org.freemocap.FreeMoCap.desktop
+      - type: file
+        path: org.freemocap.FreeMoCap.metainfo.xml

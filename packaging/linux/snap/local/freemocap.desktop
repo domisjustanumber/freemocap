@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=FreeMoCap
+Comment=Free motion capture for everyone
+Exec=freemocap %U
+Icon=${SNAP}/meta/gui/icon.png
+Categories=AudioVideo;Video;
+StartupWMClass=FreeMoCap
+Terminal=false

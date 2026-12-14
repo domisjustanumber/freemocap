@@ -1,0 +1,4 @@
+# Staged by CI before snapcraft and flatpak-builder run.
+/app/
+/icon.png
+/linux-packaging-input.tar.gz

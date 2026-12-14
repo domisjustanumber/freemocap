@@ -1,0 +1,3 @@
+#!/bin/sh
+# Launcher of the FreeMoCap Flatpak. zypak gives Chromium its sandbox inside the Flatpak sandbox.
+exec zypak-wrapper /app/freemocap/freemocap "$@"

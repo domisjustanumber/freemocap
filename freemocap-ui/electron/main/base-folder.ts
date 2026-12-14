@@ -36,7 +36,10 @@ function getConfigFilePath(): string {
 }
 
 function getDefaultBaseDataFolder(): string {
-    return path.join(os.homedir(), FREEMOCAP_DATA_DEFAULT_DIRNAME);
+    // In a snap, HOME is a folder of the snap. SNAP_REAL_HOME is the home folder of the user, so the
+    // recordings stay in ~/freemocap_data, as in each other install (ADR-22S3).
+    const home = process.env.SNAP_REAL_HOME || os.homedir();
+    return path.join(home, FREEMOCAP_DATA_DEFAULT_DIRNAME);
 }
 
 /**

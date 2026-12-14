@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=FreeMoCap
+Comment=Free motion capture for everyone
+Exec=freemocap-launch %U
+Icon=org.freemocap.FreeMoCap
+Categories=AudioVideo;Video;
+StartupWMClass=FreeMoCap
+Terminal=false

@@ -1,0 +1,53 @@
+# The FreeMoCap snap (ADR-22S3 and the Linux installers of current-work-plans/installer-builds.md).
+# The snap wraps the unpacked Electron app of electron-builder. CI puts that folder in `app/` and the
+# version in `app/VERSION` before it runs snapcraft in this folder (`packaging/linux`).
+name: freemocap
+title: FreeMoCap
+summary: Free motion capture for everyone
+description: |
+  FreeMoCap records people with one or more cameras and calculates their 3D motion.
+  It runs the trackers on this computer. It downloads model files and GPU execution
+  providers when you ask for them.
+license: AGPL-3.0-or-later
+website: https://freemocap.org
+source-code: https://github.com/freemocap/freemocap
+icon: icon.png
+adopt-info: freemocap
+base: core24
+grade: devel
+confinement: strict
+platforms:
+  amd64:
+
+apps:
+  freemocap:
+    command: bin/freemocap-launch
+    desktop: freemocap.desktop
+    extensions: [gnome]
+    plugs:
+      - browser-support
+      - camera
+      - home
+      - network
+      - network-bind
+      - opengl
+
+parts:
+  freemocap:
+    plugin: dump
+    source: app
+    organize:
+      '*': freemocap/
+    override-pull: |
+      craftctl default
+      craftctl set version="$(cat VERSION)"
+    prime:
+      - -freemocap/VERSION
+  launcher:
+    plugin: dump
+    source: snap/local
+    organize:
+      freemocap-launch: bin/freemocap-launch
+      freemocap.desktop: freemocap.desktop
+    stage-packages:
+      - libv4l-0t64

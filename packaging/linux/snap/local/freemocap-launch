@@ -1,0 +1,14 @@
+#!/bin/sh
+# Launcher of the FreeMoCap snap.
+# The EP packs and the model files go in $SNAP_USER_COMMON. $SNAP_USER_DATA is copied at each
+# refresh of the snap, and these files are large. The recordings stay in ~/freemocap_data of the
+# real home folder (base-folder.ts reads $SNAP_REAL_HOME).
+SKELLYTRACKER_DATA="$SNAP_USER_COMMON/skellytracker"
+SKELLYTRACKER_CACHE="$SNAP_USER_COMMON/cache/skellytracker"
+export SKELLYTRACKER_EP_STORE="$SKELLYTRACKER_DATA/eps"
+export SKELLYTRACKER_USER_ROOT="$SKELLYTRACKER_DATA/models"
+export SKELLYTRACKER_EP_CACHE="$SKELLYTRACKER_CACHE/ep-cache"
+export SKELLYTRACKER_MODEL_CACHE="$SKELLYTRACKER_CACHE"
+export FREEMOCAP_INSTALL_KIND=snap
+# A strict snap cannot use the setuid sandbox of Chromium.
+exec "$SNAP/freemocap/freemocap" --no-sandbox "$@"

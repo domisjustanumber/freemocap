@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.freemocap.FreeMoCap</id>
+  <name>FreeMoCap</name>
+  <summary>Free motion capture for everyone</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>AGPL-3.0-or-later</project_license>
+  <developer id="org.freemocap">
+    <name>FreeMoCap</name>
+  </developer>
+  <description>
+    <p>FreeMoCap records people with one or more cameras and calculates their 3D motion.
+    It runs the trackers on this computer. It downloads model files and GPU execution
+    providers when you ask for them.</p>
+  </description>
+  <launchable type="desktop-id">org.freemocap.FreeMoCap.desktop</launchable>
+  <url type="homepage">https://freemocap.org</url>
+  <url type="vcs-browser">https://github.com/freemocap/freemocap</url>
+  <content_rating type="oars-1.1"/>
+  <requires>
+    <display_length compare="ge">768</display_length>
+  </requires>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+</component>

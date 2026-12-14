@@ -1,5 +1,5 @@
 """Install and remove of an EP pack (F15 step 5, F16, ADR-47T3): skellytracker's `eps.install` and `eps.remove`, one at a
-time, for an EP of the Windows ML catalog and for a wheel pack of skellytracker's EP store (`cuda`, `trt-rtx`, `migraphx`).
+time, for an EP of the Windows ML catalog and for a wheel pack of skellytracker's EP store (CUDA, TensorRT RTX, MIGraphX).
 
 The work runs in a thread of the backend: `install()` takes a progress callback and a cancel with `is_set()`. Windows'
 own installer installs a Windows ML EP; skellytracker downloads a wheel pack into its EP store and verifies it in its own

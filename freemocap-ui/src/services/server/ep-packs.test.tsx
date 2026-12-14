@@ -36,14 +36,14 @@ test('a wheel pack (ADR-47T3): install a missing or stale pack, remove one from 
     assert.equal(packSourceText(row('pypi', 'stale', {download_bytes: 480_000_000})), ' (download 480 MB)');
     assert.equal(packSourceText(row('pypi', 'ready', {download_bytes: 480_000_000})), '');
     assert.equal(packStateText('stale'), 'an older version is installed');
-    const run = (phase: string, bytes?: [number, number]) => packProgressText({action: 'install', execution_provider: 'cuda', phase,
+    const run = (phase: string, bytes?: [number, number]) => packProgressText({action: 'install', execution_provider: 'gpu-ep', phase,
         ...(bytes ? {bytes_done: bytes[0], bytes_total: bytes[1]} : {})}, 'CUDA');
     assert.equal(run('download', [120_000_000, 450_000_000]), 'Installing CUDA: 120 MB of 450 MB downloaded');
     assert.equal(run('verify'), 'Installing CUDA: testing');
-    assert.equal(packResultText({action: 'install', execution_provider: 'cuda', result: 'done', reason: 'component-failed',
+    assert.equal(packResultText({action: 'install', execution_provider: 'gpu-ep', result: 'done', reason: 'component-failed',
         message: 'The GPU JPEG decoder did not download'}, 'CUDA'),
         'CUDA installed, but a part of it did not install: The GPU JPEG decoder did not download. CUDA works without it.');
-    assert.equal(packResultText({action: 'remove', execution_provider: 'cuda', result: 'failed', reason: 'in-use'}, 'CUDA'),
+    assert.equal(packResultText({action: 'remove', execution_provider: 'gpu-ep', result: 'failed', reason: 'in-use'}, 'CUDA'),
         'CUDA is still in use. Restart FreeMoCap, then remove it again');
     assert.equal(EP_PACK_TEXT.confirmRemovePack('CUDA'), 'Remove CUDA? FreeMoCap deletes its downloaded files. You can install '
         + 'it again later.');

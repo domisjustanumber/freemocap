@@ -12,7 +12,7 @@ export type EpPackAction = 'install' | 'remove';
 export const formatBytes = (bytes: number) => bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(bytes / 1e6))} MB`;
 
 export const WINDOWS_ML = 'windows-ml';
-/** skellytracker's `PackStatus.source` of a wheel pack of its EP store (`cuda`, `trt-rtx`, `migraphx`). */
+/** skellytracker's `PackStatus.source` of a wheel pack of its EP store (CUDA, TensorRT RTX, MIGraphX). */
 const PACK_SOURCES = ['pypi', 'azure', 'amd'];
 
 /**

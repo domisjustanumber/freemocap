@@ -48,10 +48,13 @@ def test_provider_route_gives_each_ep_as_skellytracker_does_in_its_order_without
     check = SimpleNamespace(device_key='gpu:0', name='Some GPU', certified=True, local_result='failed', usable=False,
                             local_cause='unclean-exits')
     rows = (SimpleNamespace(key='gpu-ep', label='GPU EP', description='Runs on a GPU.', usable=True, install_hint=None,
-                            uses_gpu=True, devices=(device,), checks=(check,), source='pypi', state='ready'),
+                            uses_gpu=True, devices=(device,), checks=(check,), source='pypi', state='ready',
+                            download_bytes=200, disk_bytes=500, licences=(('EP licence', 'https://example.org/ep'),),
+                            installed=True, place='store'),
             SimpleNamespace(key='other-ep', label='Other EP', description='Needs a pack.', usable=False,
                             install_hint='Run `install other-ep`.', uses_gpu=True, devices=(), checks=(),
-                            source='windows-ml', state='not_installed'))
+                            source='windows-ml', state='not_installed', download_bytes=0, disk_bytes=0, licences=(),
+                            installed=None, place=None))
     offer = SimpleNamespace(kind='add-pack', ep_key='other-ep', pack_id='other-pack', download_bytes=100, disk_bytes=300,
                             licence_url='https://example.org/licence', note='Run `install other-ep`.')
     status = SimpleNamespace(eps=rows, performance=SimpleNamespace(offers=(offer,)))
@@ -64,10 +67,13 @@ def test_provider_route_gives_each_ep_as_skellytracker_does_in_its_order_without
             {'key': 'gpu-ep', 'label': 'GPU EP', 'description': 'Runs on a GPU.', 'usable': True, 'install_hint': None,
              'uses_gpu': True, 'devices': [{'key': 'gpu:0', 'name': 'Some GPU', 'vram_total_bytes': 8 * 2**30}],
              'checks': [{'device_key': 'gpu:0', 'certified': True, 'local_result': 'failed', 'usable': False,
-                         'local_cause': 'unclean-exits'}], 'source': 'pypi', 'state': 'ready'},
+                         'local_cause': 'unclean-exits'}], 'source': 'pypi', 'state': 'ready', 'download_bytes': 200,
+             'disk_bytes': 500, 'licences': [{'name': 'EP licence', 'url': 'https://example.org/ep'}], 'installed': True,
+             'place': 'store'},
             {'key': 'other-ep', 'label': 'Other EP', 'description': 'Needs a pack.', 'usable': False,
              'install_hint': 'Run `install other-ep`.', 'uses_gpu': True, 'devices': [], 'checks': [],
-             'source': 'windows-ml', 'state': 'not_installed'}],
+             'source': 'windows-ml', 'state': 'not_installed', 'download_bytes': 0, 'disk_bytes': 0, 'licences': [],
+             'installed': None, 'place': None}],
         'detector_takes_execution_provider': {'rtmpose': True, 'mediapipe': False, 'mediapipe_hands': False},
         'auto_offers': [{'kind': 'add-pack', 'ep_key': 'other-ep', 'download_bytes': 100, 'disk_bytes': 300,
                          'licence_url': 'https://example.org/licence', 'note': 'Run `install other-ep`.'}]}

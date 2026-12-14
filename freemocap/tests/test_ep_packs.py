@@ -247,8 +247,8 @@ def route_client(monkeypatch):
     from skellytracker.core.errors import EpUnavailableError
     from freemocap.api.http.certify import ep_pack_router as module
     rows = [_row(), _row("other-ep", "azure", "ready", True, "store"), _row("migraphx", state="ready"),
-            _row("cpu", "builtin", "builtin"), _row("cuda", "pypi", "stale", True, "store"),
-            _row("trt-rtx", "pypi", "ready", True, "bundled"), _row("gone", "pypi", "unsupported")]
+            _row("cpu", "builtin", "builtin"), _row("pack-ep", "pypi", "stale", True, "store"),
+            _row("bundled-ep", "pypi", "ready", True, "bundled"), _row("gone", "pypi", "unsupported")]
     monkeypatch.setattr("freemocap.core.tracking.execution_providers.execution_provider_rows", lambda: rows)
     refused = set()
 
@@ -273,7 +273,7 @@ def route_client(monkeypatch):
 def test_routes_install_remove_cancel_and_refuse(route_client):
     client, application, rows, refused, gate = route_client
     assert client.delete("/certify/ep_pack").json() == {"run": None}
-    for key in ("cpu", "trt-rtx", "gone", "unknown"):  # built in, bundled by an offline installer, no GPU here, unknown
+    for key in ("cpu", "bundled-ep", "gone", "unknown"):  # built in, bundled by an offline installer, no GPU here, unknown
         refusal = client.post("/certify/ep_pack/remove", json={"execution_provider": key})
         assert refusal.status_code == 400 and refusal.json()["detail"]["code"] == "no-pack", key
     ready_pack = client.post("/certify/ep_pack/install", json={"execution_provider": "other-ep"})
@@ -309,8 +309,8 @@ def test_a_stale_wheel_pack_installs_again_but_a_present_windows_ml_package_does
     rows[2].state = "stale"
     windows_ml = client.post("/certify/ep_pack/install", json={"execution_provider": "migraphx"})
     assert windows_ml.status_code == 409 and windows_ml.json()["detail"]["code"] == "cannot-install"
-    accepted = client.post("/certify/ep_pack/install", json={"execution_provider": "cuda"})
-    assert accepted.status_code == 202 and accepted.json()["execution_provider"] == "cuda"
+    accepted = client.post("/certify/ep_pack/install", json={"execution_provider": "pack-ep"})
+    assert accepted.status_code == 202 and accepted.json()["execution_provider"] == "pack-ep"
     assert accepted.json()["bytes_done"] is None and accepted.json()["bytes_total"] is None
 
 
@@ -324,9 +324,9 @@ def test_a_wheel_pack_reports_its_bytes_and_windows_ml_its_fraction():
         assert (manager.run.fraction, manager.run.bytes_done, manager.run.bytes_total) == (0.4, None, None)
         return EpPackResult("install", key, "done")
     manager = _manager(install=download)
-    manager.start("install", "cuda", _holds(manager))
+    manager.start("install", "pack-ep", _holds(manager))
     _until_ended(manager)
-    assert manager.last_result == EpPackResult("install", "cuda", "done")
+    assert manager.last_result == EpPackResult("install", "pack-ep", "done")
 
 
 def test_a_component_failure_is_a_done_install_with_its_text(monkeypatch):
@@ -334,18 +334,18 @@ def test_a_component_failure_is_a_done_install_with_its_text(monkeypatch):
     from skellytracker.core.eps.records import InstallPlan, InstallResult
     monkeypatch.setattr(eps, "plan_install", lambda keys: InstallPlan())
     monkeypatch.setattr(eps, "install", lambda plan, *, progress, cancel: InstallResult(
-        ok=("cuda",), warnings=(("nvjpeg", "http-error", "The GPU JPEG decoder did not download"),)))
-    assert ep_packs._install("cuda", None, None) == EpPackResult(
-        "install", "cuda", "done", "component-failed", "The GPU JPEG decoder did not download")
+        ok=("pack-ep",), warnings=(("nvjpeg", "http-error", "The GPU JPEG decoder did not download"),)))
+    assert ep_packs._install("pack-ep", None, None) == EpPackResult(
+        "install", "pack-ep", "done", "component-failed", "The GPU JPEG decoder did not download")
 
 
 def test_a_wheel_pack_that_stays_in_the_store_after_a_remove_is_in_use(monkeypatch):
     """skellytracker moves a pack folder that a process holds only later; the status still shows it in the store."""
     from skellytracker.core import eps
     from skellytracker.core.eps.records import RemoveResult
-    rows = [_row("cuda", "pypi", "ready", True, "store")]
+    rows = [_row("pack-ep", "pypi", "ready", True, "store")]
     monkeypatch.setattr("freemocap.core.tracking.execution_providers.execution_provider_rows", lambda: rows)
     monkeypatch.setattr(eps, "remove", lambda *, execution_provider: RemoveResult(removed=("cuda-pack",)))
-    assert ep_packs._remove("cuda", None, None) == EpPackResult("remove", "cuda", "failed", "in-use")
-    rows[0] = _row("cuda", "pypi", "not_installed", False, None)
-    assert ep_packs._remove("cuda", None, None) == EpPackResult("remove", "cuda", "done")
+    assert ep_packs._remove("pack-ep", None, None) == EpPackResult("remove", "pack-ep", "failed", "in-use")
+    rows[0] = _row("pack-ep", "pypi", "not_installed", False, None)
+    assert ep_packs._remove("pack-ep", None, None) == EpPackResult("remove", "pack-ep", "done")

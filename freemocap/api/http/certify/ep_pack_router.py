@@ -1,7 +1,7 @@
 """Install and remove of an EP pack (F15 step 5, F16, ADR-47T3): start one, and cancel a running install.
 
 An EP pack is the Windows ML package of an EP of the Windows ML catalog, or a wheel pack of skellytracker's EP store
-(`cuda`, `trt-rtx`, `migraphx`).
+(CUDA, TensorRT RTX, MIGraphX).
 
 The running job and how it ended ride `certification.pack_run` and `certification.last_pack_result` of `app_state`;
 the EP's new state comes from skellytracker's status, read again when the job ends. A refusal answers this request

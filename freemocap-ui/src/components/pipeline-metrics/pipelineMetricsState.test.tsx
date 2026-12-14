@@ -54,7 +54,8 @@ test('the window reads the run to preselect from its hash', () => {
 test('timing off says how to turn it on, and that real-time processing must restart', () => {
     const realtime = renderToStaticMarkup(<StateNotice state="timing-disabled" run={run({timingEnabled: false})}/>);
     assert.match(realtime, /off for this real-time pipeline/);
-    assert.match(realtime, /gear next to the Real-time processing button/);
+    assert.match(realtime, /sliders icon (&quot;|")Pipeline actions(&quot;|") next to the Real-time processing button/);
+    assert.doesNotMatch(realtime, /gear/, 'the button shows sliders, not a gear');
     assert.match(realtime, /Log pipeline times/);
     assert.match(realtime, /stop and start Real-time processing/);
     const posthoc = renderToStaticMarkup(<StateNotice state="timing-disabled" run={run({mode: 'posthoc', timingEnabled: false})}/>);

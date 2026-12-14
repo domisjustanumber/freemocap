@@ -20,7 +20,7 @@ export default function RTPPipelineActionsFlyout({open, onClose}: {open: boolean
         const handleKeyDown = (e: KeyboardEvent) => {
             if (e.key === "Escape") onClose();
         };
-        // The gear sits outside the flyout and toggles it itself.
+        // The "Pipeline actions" button sits outside the flyout and toggles it itself.
         const handleClickOutside = (e: MouseEvent) => {
             if (modalRef.current && !modalRef.current.parentElement?.contains(e.target as Node)) onClose();
         };

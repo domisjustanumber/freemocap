@@ -1,7 +1,7 @@
 import {createHttpClient} from '@freemocap/client/http';
 import type {Certification, components} from '@freemocap/client';
 import {describeError} from '@/store/slices/thunk-helpers';
-import {type CertificationRun, QUICK_CHECK_TEXT, quickCheckResultText, reasonText} from '@/services/server/execution-providers';
+import {type CertificationRun, QUICK_CHECK_TEXT, quickCheckResultText, reasonText, withReason} from '@/services/server/execution-providers';
 
 export type PackagePlan = components['schemas']['PackagePlan'];
 export type StartCheckResult = NonNullable<Certification['start_results']>[number];
@@ -169,9 +169,9 @@ export function startCheckRowStatus(packages: readonly string[], run: Certificat
         const cameras = cameraStatus(ended);
         if (cameras) return cameras;
         if (result === 'pass' || result === 'record-only') return {kind: 'passed', text: STATUS_TEXT.pass};
-        if (result === 'fail') return {kind: 'failed', text: `${STATUS_TEXT.fail}: ${reasonText(reason ?? result)}`};
+        if (result === 'fail') return {kind: 'failed', text: withReason(`${STATUS_TEXT.fail}: `, reasonText(reason ?? result))};
         if (result === 'not-run') return reason === 'cancelled' ? {kind: 'cancelled', text: 'Cancelled'}
-            : {kind: 'not-run', text: reason === 'no-check' ? 'Nothing to check' : `Not run: ${reasonText(reason ?? result)}`};
+            : {kind: 'not-run', text: reason === 'no-check' ? 'Nothing to check' : withReason('Not run: ', reasonText(reason ?? result))};
         return {kind: 'failed', text: quickCheckResultText({result, reason})};
     });
 }

@@ -141,7 +141,7 @@ test('freemocap\'s check names and the reason codes of its benchmark read as wor
         'dml@1-2-0:video'].map(code => checkText(code)), [
         'the sample recording is not the expected file, so it was not used', 'the sample recording was not ready, so it did not run',
         'its execution provider did not pass its checks on this system in this run', 'it is not installed on this system',
-        'it was cancelled before it ended', 'the run was interrupted before it ended',
+        'The run was cancelled before this check ended.', 'The run stopped before it ended.',
         'it ended before the run was interrupted, and its reason was not kept', 'dml@1-2-0:video']);
     assert.deepEqual([{name: 'recording', package: 'freemocap', state: 'done'}, {name: 'blender', package: 'freemocap', state: 'waiting'},
         ...rows].map(row => fullRowName(row, items)), ['Sample recording download and preparation', 'Blender export', 'DirectML on GPU A']);
@@ -149,6 +149,8 @@ test('freemocap\'s check names and the reason codes of its benchmark read as wor
         {package: 'freemocap', result: 'fail', reason: 'recording'}], items, rows).map(line => line.text), [
         'freemocap: finished with failed checks: post-hoc processing on DirectML on GPU A',
         'freemocap: finished with failed checks: sample recording download and preparation']);
+    assert.deepEqual(fullResultLines([{package: 'freemocap', result: 'fail', reason: 'bad-output'}, {package: 'freemocap', result: 'not-run', reason: 'not-built'}])
+        .map(line => line.text), ['freemocap: finished with failed checks: The check gave a result that cannot be read.', 'freemocap: not run']);
 });
 
 test('freemocap\'s sample recording joins the downloads, the total and the invitation\'s minutes', () => {

@@ -1,7 +1,7 @@
 import {createHttpClient} from '@freemocap/client/http';
 import type {Certification} from '@freemocap/client';
 import {describeError} from '@/store/slices/thunk-helpers';
-import {type CertificationItem, type CertificationRun, pairLabel, reasonText} from '@/services/server/execution-providers';
+import {type CertificationItem, type CertificationRun, pairLabel, reasonText, withReason} from '@/services/server/execution-providers';
 import {cameraStatus, type PackagePlan, STATUS_TEXT, type StartCheckResult} from '@/services/server/start-check';
 
 export type FullRunRow = NonNullable<CertificationRun['rows']>[number];
@@ -67,7 +67,7 @@ const CHECK_TEXT: Readonly<Record<string, string>> = {
 const POSTHOC = 'posthoc:';
 
 /** A check's name, or a reason code, in words: a freemocap pair by its progress row when the server still has it. */
-export function checkText(name: string, items: readonly CertificationItem[] = [], rows: readonly FullRunRow[] = []): string {
+export function checkText(name: string, items: readonly CertificationItem[] = [], rows: readonly FullRunRow[] = []): string | null {
     if (!name.startsWith(POSTHOC)) return CHECK_TEXT[name] ?? reasonText(name);
     const row = rows.find(row => row.package === 'freemocap' && row.name === name && row.execution_provider);
     const label = name.slice(POSTHOC.length);
@@ -125,8 +125,8 @@ export function fullResultLines(results: readonly StartCheckResult[], items: rea
         const why = checkText(reason ?? result, items, rows);
         const ended = result === 'crashed' || reason === 'crashed' ? 'stopped unexpectedly'
             : result === 'pass' || result === 'record-only' ? 'finished'
-                : result === 'fail' ? `finished with failed checks: ${why}`
-                    : result === 'not-run' ? (reason === 'cancelled' ? 'cancelled' : `not run: ${why}`) : `could not run: ${why}`;
+                : result === 'fail' ? withReason('finished with failed checks: ', why)
+                    : result === 'not-run' ? (reason === 'cancelled' ? 'cancelled' : withReason('not run: ', why)) : withReason('could not run: ', why);
         return [{text: `${name ?? FULL_BENCHMARK_TEXT.crashed}: ${ended}`, failed: result !== 'pass' && result !== 'record-only' && result !== 'not-run'},
             ...(reported?.length ? [{text: reportedOnlyText(reported, items, rows), failed: false}] : [])];
     });

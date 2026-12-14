@@ -705,14 +705,18 @@ Origin: [ADR-NG3E](../../decisions/entries/NG3E-user-facing-wording-of-certifica
    The send button is grey and disabled while it reads "Sending..." or "Sent!" ([ADR-D2XS](../../decisions/entries/D2XS-certification-dialog-footer-view-reports-under-the-list-and-the-owner-texts.md)).
    A refusal or a failed start check changes neither button.
 3. **Reason sentences.** The UI shows a plain sentence for each reason code that it knows (`REASON_TEXT` in
-   `freemocap-ui/src/services/server/execution-providers.ts`), not the raw code. The JSON block of a report file
-   keeps the codes and the check names. Its Markdown shows the texts of the owners of the codes
+   `freemocap-ui/src/services/server/execution-providers.ts`), not the raw code. A common code of the report format
+   (5.3) has the sentence of the report format, word for word (`COMMON_REASON_TEXT` in the same file; a test compares it
+   with `COMMON_TEXTS` of `freemocap/system/certify/report_file.py`). freemocap has its own wording only for the other
+   codes. A note for the team (`not-built`) is not shown as a reason: the text then ends before its colon, for example
+   "Not run" ([ADR-R8ZH](../../decisions/entries/R8ZH-the-dialog-shows-the-report-texts-of-the-common-reason-codes.md)). The camera reason texts of item 15 do not change. The JSON
+   block of a report file keeps the codes and the check names. Its Markdown shows the texts of the owners of the codes
    ([Report file and privacy](#report-file-and-privacy) item 5). A failed skellycam row shows the raw check name, except for a camera warning (item 15).
 4. **Confirmed sentences.** These sentences are confirmed by the owner. Change them only with the owner:
    - the five pair states and the six quick-check result texts of [Unchecked EP pairs](#unchecked-ep-pairs);
    - the texts of the EP pack panel in `freemocap-ui/src/services/server/ep-packs.ts` and the refusal sentences of the
      provider pack ([EP packs](#ep-packs));
-   - `REASON_TEXT.crashed`: "it stopped unexpectedly and will not run again automatically";
+   - the sentences of the common codes: they are the sentences of the report format (item 3);
    - the row words "Partly done", "Failed" for a crashed check and "Skipped" for a Blender that is not installed;
    - the texts of the Certification dialog that the owner wrote (item 7);
    - the words "Pass", "Warning" and "Fail" and the camera reason texts (item 15).

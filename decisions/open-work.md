@@ -43,9 +43,9 @@ records.
 ### Questions for the owner
 
 - **Reason sentences.** The owner has not reviewed the wording of these `REASON_TEXT` sentences in
-  `freemocap-ui/src/services/server/execution-providers.ts`: `models-missing`, `test-media-missing`, `over-budget`,
+  `freemocap-ui/src/services/server/execution-providers.ts`: `models-missing`, `test-media-missing`,
   `video-not-passed`, `cpu-reference-missing`, `bad-hash`, `recording-missing`, `ep-not-passed`, `not-installed`,
-  `cancelled`, `interrupted`, `reason-lost`, `realtime-session`, `package-not-removed`, `package-name-mismatch`,
+  `reason-lost`, `realtime-session`, `package-not-removed`, `package-name-mismatch`,
   `package-unknown`, `record-refused`, `thread-not-started` and `package-in-use`
   ([ADR-NG3E](entries/NG3E-user-facing-wording-of-certification.md)).
 - **Q80, `error`.** A start check whose freemocap `certify()` raises (`error`) writes the crash marker like a `fail`,
@@ -55,8 +55,8 @@ records.
   `REALTIME_TRACKED` 3 enough "run"? Can the aggregator read the latest calibration file of the person in the
   check? Is the wording of its reason sentence right?
 - **Setups.** Since format 1.8.0 the app must ask a setup question for each setup of a plan (spec 2.6). The app
-  asks none, and no package plan lists a setup today. `REASON_TEXT` has no sentence for `not-selected`. The owner
-  writes the texts when a package gets a setup ([ADR-8BP8](entries/8BP8-report-file-and-format-1-10-0.md)).
+  asks none, and no package plan lists a setup today. The owner writes the texts when a package gets a setup
+  ([ADR-8BP8](entries/8BP8-report-file-and-format-1-10-0.md)).
 - **Test media in a crash record.** A crash record lists no frames for a cancelled `posthoc-session`, because its
   progress cannot tell if the session had started. A cancel while the session ran lists them.
 - **Blender at level quick.** Since format 1.6.0 a missing Blender is `not-run` with `not-installed` at level quick.
@@ -141,8 +141,7 @@ records.
   - the owner decides the kill of the server after `CAMERA_CANCEL_GRACE_SECONDS`;
   - `hung_camera_ids` of skellycam is a candidate for its host API list; the owner decides
     ([ADR-D5NG](entries/D5NG-camera-safety-around-a-check.md));
-  - the certify child forks on Linux; only its children use `spawn` [NV];
-  - the texts of the reasons `not-built` and `cameras-busy`.
+  - the certify child forks on Linux; only its children use `spawn` [NV].
 - **Passive record** (evidence from normal use). The owner wants it in the pre-release. freemocap's part (the opt-in
   question, the run at idle after a recording, the idle notice) waits until skellycertify defines the record and
   skellytracker has an interface. The disagreement warning with the CPU re-run waits for it too.

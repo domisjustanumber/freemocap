@@ -1,8 +1,9 @@
 // Bundle with esbuild --bundle --platform=node --format=cjs, then node --test.
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {
-    checkIntentOutcome, detectorShowsExecutionProvider, executionProviderOptions, menuPairs, offeredDevices, PAIR_MARKERS, pairState, pairToCheck,
+    checkIntentOutcome, COMMON_REASON_TEXT, detectorShowsExecutionProvider, executionProviderOptions, menuPairs, offeredDevices, PAIR_MARKERS, pairState, pairToCheck,
     quickCheckProgressText, type QuickCheckLines, quickCheckResultShows, quickCheckResultText, requestExecutionProviders, settleQuickCheckLines, requestExecutionProviderSuggestion, requestQuickCheck, requestQuickCheckCancel,
 } from './execution-providers';
 import {executionProviderInfo} from '@/components/mocap-setup/execution-provider-info';
@@ -175,9 +176,18 @@ test('the six result lines, a cancel included, from last_result', () => {
     assert.equal(quickCheckResultText({result: 'not-run', reason: 'models-missing'}), 'Quick check did not run: a model file it needs is not on this system');
     assert.equal(quickCheckResultText({result: 'crashed', reason: 'exit-code-3'}), 'Quick check stopped unexpectedly');
     assert.equal(quickCheckResultText({result: 'fail', reason: 'crashed'}),
-        'Quick check failed: it stopped unexpectedly and will not run again automatically');
+        'Quick check failed: The check stopped with an error.');
     assert.equal(quickCheckResultText({result: 'error', reason: 'ValueError'}), 'Quick check could not start: ValueError');
     assert.equal(quickCheckResultText({result: 'not-run', reason: 'cancelled'}), 'Quick check cancelled');
+});
+
+test('the common reason codes have the texts of the report file, as whole sentences; a note for the team is no reason', () => {
+    const writer = readFileSync('../freemocap/system/certify/report_file.py', 'utf8').match(/^COMMON_TEXTS = \{([^}]*)\}/m)![1];
+    const texts = Object.fromEntries([...writer.matchAll(/"([a-z-]+)": (?:"([^"]+)"|None)/g)].map(([, code, text]) => [code, text ?? null]));
+    assert.equal(Object.keys(texts).length, 11);
+    assert.deepEqual(COMMON_REASON_TEXT, texts);
+    assert.equal(quickCheckResultText({result: 'not-run', reason: 'gpu-busy'}), 'Quick check did not run: Another task used the GPU.');
+    assert.equal(quickCheckResultText({result: 'not-run', reason: 'not-built'}), 'Quick check did not run');
 });
 
 test('a started check ends from the server state only: a pass selects its choice; anything else, a restart included, does not (F6)', () => {

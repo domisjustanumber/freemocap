@@ -52,7 +52,7 @@ export function packResultText({action, result, reason, message}: EpPackResult, 
         return `Nothing to remove: no install of ${label} by this app is recorded`;
     }
     // A remove can fail with several codes, joined by ", ".
-    const why = (reason ?? result).split(', ').map(reasonText).join('; ');
+    const why = (reason ?? result).split(', ').map(reasonText).filter(Boolean).join('; ');
     if (result === 'failed') return `${verb} of ${label} failed: ${message ?? why}`;
     return `${verb} of ${label} could not run: ${why}`;
 }

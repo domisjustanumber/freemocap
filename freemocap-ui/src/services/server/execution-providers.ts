@@ -164,23 +164,36 @@ export const QUICK_CHECK_TEXT = {
     cancelled: 'Quick check cancelled',
 } as const;
 
-/** Plain sentences for skellytracker's reason codes (its REASON_CODES.md) that a person sees, and for freemocap's checks
- * (a failed freemocap module names its failed check); any other code shows as sent. */
-const REASON_TEXT: Readonly<Record<string, string>> = {
+/** The texts for the person of the common reason codes, word for word as `COMMON_TEXTS` of
+ * `freemocap/system/certify/report_file.py` (report format 5.3; a test compares the two). `null`: a note for the team,
+ * never shown as a reason. */
+export const COMMON_REASON_TEXT: Readonly<Record<string, string | null>> = {
+    'timed-out': 'The check took longer than its time limit.',
+    'crashed': 'The check stopped with an error.',
+    'bad-output': 'The check gave a result that cannot be read.',
+    'hung-at-exit': 'The check did not close after it finished.',
+    'cancelled': 'The run was cancelled before this check ended.',
+    'gpu-busy': 'Another task used the GPU.',
+    'cameras-busy': 'Another app used the cameras.',
+    'interrupted': 'The run stopped before it ended.',
+    'not-selected': 'This check was not selected for the run.',
+    'not-built': null,
+    'over-budget': 'The time limit of the run ended before this check.',
+};
+/** The common codes, then plain sentences for skellytracker's reason codes (its REASON_CODES.md) that a person sees, and
+ * for freemocap's checks (a failed freemocap module names its failed check); any other code shows as sent. */
+const REASON_TEXT: Readonly<Record<string, string | null>> = {
+    ...COMMON_REASON_TEXT,
     'models-missing': 'a model file it needs is not on this system',
     'test-media-missing': 'its test images are missing or damaged',
-    'over-budget': 'it did not fit in the time the quick check allows',
     'video-not-passed': 'the video check did not pass',
     'cpu-reference-missing': 'the CPU reference check did not pass',
     'posthoc-session': 'a post-hoc processing session did not start and run on this system',
     'realtime-session': 'a real-time processing session did not start and run on this system',
-    'crashed': 'it stopped unexpectedly and will not run again automatically',
     'bad-hash': 'the sample recording is not the expected file, so it was not used',
     'recording-missing': 'the sample recording was not ready, so it did not run',
     'ep-not-passed': 'its execution provider did not pass its checks on this system in this run',
     'not-installed': 'it is not installed on this system',
-    'cancelled': 'it was cancelled before it ended',
-    'interrupted': 'the run was interrupted before it ended',
     'reason-lost': 'it ended before the run was interrupted, and its reason was not kept',
     // An EP install or remove (skellytracker's Windows ML remove codes, and freemocap's own).
     'package-not-removed': 'Windows did not remove its package',
@@ -191,7 +204,10 @@ const REASON_TEXT: Readonly<Record<string, string>> = {
     'record-refused': 'its install record is not of a Windows ML EP, so nothing was removed',
     'thread-not-started': 'the system could not start the work',
 };
-export const reasonText = (reason: string): string => REASON_TEXT[reason] ?? reason;
+export const reasonText = (reason: string): string | null => REASON_TEXT[reason] === undefined ? reason : REASON_TEXT[reason];
+
+/** A text that ends in ": " with its reason, or without the ": " when the reason is a note for the team. */
+export const withReason = (text: string, why: string | null): string => why === null ? text.replace(/: $/, '') : text + why;
 
 /**
  * How the last check ended, from `certification.last_result`. A cancel is skellytracker's `not-run` with the reason
@@ -199,10 +215,10 @@ export const reasonText = (reason: string): string => REASON_TEXT[reason] ?? rea
  */
 export function quickCheckResultText({result, reason}: {result: string; reason?: string}): string {
     if (result === 'pass') return QUICK_CHECK_TEXT.passed;
-    if (result === 'fail') return QUICK_CHECK_TEXT.failed + reasonText(reason ?? result);
-    if (result === 'not-run') return reason === 'cancelled' ? QUICK_CHECK_TEXT.cancelled : QUICK_CHECK_TEXT.notRun + reasonText(reason ?? result);
+    if (result === 'fail') return withReason(QUICK_CHECK_TEXT.failed, reasonText(reason ?? result));
+    if (result === 'not-run') return reason === 'cancelled' ? QUICK_CHECK_TEXT.cancelled : withReason(QUICK_CHECK_TEXT.notRun, reasonText(reason ?? result));
     if (result === 'crashed') return QUICK_CHECK_TEXT.crashed;
-    return QUICK_CHECK_TEXT.couldNotStart + reasonText(reason ?? result);
+    return withReason(QUICK_CHECK_TEXT.couldNotStart, reasonText(reason ?? result));
 }
 
 /** A check this window started for a choice, and the choice that a pass makes the selection (F6). */

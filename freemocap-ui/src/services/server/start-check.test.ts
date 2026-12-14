@@ -73,7 +73,9 @@ test("each package's status cell follows the current run, else how its part of t
         {package: 'skellytracker', result: 'not-run', reason: 'cancelled'}]).map(row => row.text), ['Nothing to check', 'Cancelled']);
     assert.deepEqual(startCheckRowStatus(packages, undefined, [{package: 'freemocap', result: 'not-run', reason: 'over-budget'},
         {package: 'skellytracker', result: 'not-run', reason: 'models-missing'}]).map(row => row.text),
-    ['Not run: it did not fit in the time the quick check allows', 'Not run: a model file it needs is not on this system']);
+    ['Not run: The time limit of the run ended before this check.', 'Not run: a model file it needs is not on this system']);
+    assert.deepEqual(startCheckRowStatus(packages, undefined, [{package: 'freemocap', result: 'fail', reason: 'timed-out'},
+        {package: 'skellytracker', result: 'not-run', reason: 'not-built'}]).map(row => row.text), ['Fail: The check took longer than its time limit.', 'Not run']);
     assert.deepEqual(startCheckRowStatus(packages, undefined, [{package: 'freemocap', result: 'fail', reason: 'posthoc-session'}])
         .map(row => row.text), ['Fail: a post-hoc processing session did not start and run on this system', 'Waiting']);
     assert.deepEqual(startCheckRowStatus(packages, undefined, [{package: 'freemocap', result: 'pass'}, {result: 'crashed', reason: 'exit-code-3'}])

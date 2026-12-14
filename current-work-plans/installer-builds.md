@@ -80,7 +80,8 @@ build branch (done), the snap and the Flatpak (files done, [ADR-22S3](../decisio
 CI build not run), the changes for a sandbox (done,
 [ADR-VM15](../decisions/entries/VM15-blender-hand-off-of-the-snap-and-the-flatpak.md)), the EP packs for Linux and
 Windows (done, [ADR-47T3](../decisions/entries/47T3-wheel-ep-pack-install-and-remove.md)), the first-start prompt (done,
-[ADR-4RXT](../decisions/entries/4RXT-download-prompt-of-the-first-start.md)).
+[ADR-4RXT](../decisions/entries/4RXT-download-prompt-of-the-first-start.md)). A fork builds each system without a
+signature ([ADR-WH3F](../decisions/entries/WH3F-installer-signing-only-in-the-freemocap-repository.md)).
 
 ## Faults and repairs
 

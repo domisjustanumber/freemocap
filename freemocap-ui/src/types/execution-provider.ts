@@ -34,6 +34,13 @@ export interface ExecutionProviderOption {
      *  always sends both, optional so other uses of this type need not name them. */
     source?: string;
     state?: string;
+    /** ADR-47T3: what an install of the pack downloads and takes on disk, its licences, whether it is installed (null
+     *  for an EP with no pack) and where (`store`, or `bundled` in an offline installer). Optional like `source`. */
+    download_bytes?: number;
+    disk_bytes?: number;
+    licences?: {name: string; url: string}[];
+    installed?: boolean | null;
+    place?: string | null;
 }
 
 /** An offer of skellytracker's Auto recommendation for the server's host (install a pack, update a driver), as it gives it. */

@@ -1259,7 +1259,8 @@ export interface paths {
         put?: never;
         /**
          * Install Ep Pack
-         * @description Install the Windows ML package of one EP that is not installed; Windows may download it.
+         * @description Install the pack of one EP: the Windows ML package of a missing Windows ML EP (Windows may download it), or the
+         *     wheel pack of a missing or stale EP (skellytracker downloads it, then verifies it).
          *
          *     Refused while any work runs, a quick check runs, or another install or remove runs; while it runs every other start
          *     is refused. Follow it in `app_state.certification.pack_run`; cancel it with `DELETE /certify/ep_pack`.
@@ -1282,7 +1283,8 @@ export interface paths {
         put?: never;
         /**
          * Remove Ep Pack
-         * @description Remove the Windows ML package of one EP that this app installed; a package that was on the machine before stays.
+         * @description Remove the pack of one EP: the Windows ML package that this app installed (a package that was on the machine
+         *     before stays), or the wheel pack from the EP store (never a pack of the bundled folder of an offline installer).
          *
          *     Refused like an install. How it ended shows in `app_state.certification.last_pack_result`.
          */
@@ -1305,7 +1307,8 @@ export interface paths {
         post?: never;
         /**
          * Cancel Ep Pack
-         * @description Ask a running install to stop; Windows ML stops it when it can, and a remove runs to its end.
+         * @description Ask a running install to stop; Windows ML stops it when it can, a download stops at its next block, and a remove
+         *     runs to its end.
          */
         delete: operations["cancel_ep_pack_freemocap_certify_ep_pack_delete"];
         options?: never;
@@ -2790,6 +2793,25 @@ export interface components {
             source: string;
             /** State */
             state: string;
+            /**
+             * Download Bytes
+             * @default 0
+             */
+            download_bytes?: number;
+            /**
+             * Disk Bytes
+             * @default 0
+             */
+            disk_bytes?: number;
+            /**
+             * Licences
+             * @default []
+             */
+            licences?: components["schemas"]["ExecutionProviderLicence"][];
+            /** Installed */
+            installed?: boolean | null;
+            /** Place */
+            place?: string | null;
         };
         /** ExecutionProviderSuggestion */
         ExecutionProviderSuggestion: {
@@ -5366,7 +5388,7 @@ export interface components {
         EpPackRequest: {
             /**
              * Execution Provider
-             * @description skellytracker's key of a Windows ML EP of this host.
+             * @description skellytracker's key of an EP of this host with a pack: a Windows ML EP or a wheel pack of the EP store.
              */
             execution_provider: string;
         };
@@ -5383,6 +5405,10 @@ export interface components {
             phase: string | null;
             /** Fraction */
             fraction: number | null;
+            /** Bytes Done */
+            bytes_done?: number | null;
+            /** Bytes Total */
+            bytes_total?: number | null;
         };
         /** EpPackCancel */
         EpPackCancel: {
@@ -5640,6 +5666,13 @@ export interface components {
             versions: string[];
             /** Default Version */
             default_version: string;
+        };
+        /** ExecutionProviderLicence */
+        ExecutionProviderLicence: {
+            /** Name */
+            name: string;
+            /** Url */
+            url: string;
         };
     };
     responses: never;
@@ -8083,14 +8116,14 @@ export interface operations {
                     "application/json": components["schemas"]["EpPackRunState"];
                 };
             };
-            /** @description `not-windows-ml` */
+            /** @description `no-pack` */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description `cannot-install` (the EP is not missing, or skellytracker refuses it, for example a field-test EP with no opt-in), `pipelines-running` (with `gpu_held_by`: any work), `quick-check-running`, or `ep-pack-running` */
+            /** @description `cannot-install` (the EP is not missing or stale, or skellytracker refuses it, for example a field-test EP with no opt-in), `pipelines-running` (with `gpu_held_by`: any work), `quick-check-running`, or `ep-pack-running` */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -8130,7 +8163,7 @@ export interface operations {
                     "application/json": components["schemas"]["EpPackRunState"];
                 };
             };
-            /** @description `not-windows-ml` */
+            /** @description `no-pack` */
             400: {
                 headers: {
                     [name: string]: unknown;

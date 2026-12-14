@@ -23,6 +23,11 @@ class ExecutionProviderCheck(BaseModel):
     local_cause: str | None  # "unclean-exits": the failure is two unclean exits in a row, not a quick check; else None
 
 
+class ExecutionProviderLicence(BaseModel):
+    name: str
+    url: str
+
+
 class ExecutionProviderOption(BaseModel):
     key: str
     label: str
@@ -34,6 +39,13 @@ class ExecutionProviderOption(BaseModel):
     checks: list[ExecutionProviderCheck]
     source: str  # skellytracker's `PackStatus.source`: `windows-ml` for an EP of the Windows ML catalog
     state: str  # skellytracker's `PackStatus.state`, e.g. `not_installed`
+    # ADR-47T3: what an install of the pack downloads and takes on disk, its licences as (name, URL), whether the EP
+    # store or the record of a Windows ML install holds it (None for an EP with no pack), and where (`store`, `bundled`)
+    download_bytes: int = 0
+    disk_bytes: int = 0
+    licences: list[ExecutionProviderLicence] = []
+    installed: bool | None = None
+    place: str | None = None
 
 
 class ExecutionProviderOffer(BaseModel):
@@ -71,7 +83,10 @@ def get_available_execution_providers() -> AvailableExecutionProvidersResponse:
                 checks=[ExecutionProviderCheck(device_key=check.device_key, certified=check.certified,
                                                local_result=check.local_result, usable=check.usable,
                                                local_cause=check.local_cause)
-                        for check in row.checks], source=row.source, state=row.state) for row in status.eps],
+                        for check in row.checks], source=row.source, state=row.state,
+                download_bytes=row.download_bytes, disk_bytes=row.disk_bytes,
+                licences=[ExecutionProviderLicence(name=name, url=url) for name, url in row.licences],
+                installed=row.installed, place=row.place) for row in status.eps],
             detector_takes_execution_provider={detector: detector_takes_execution_provider(detector) for detector in PIPELINE_KEYS},
             auto_offers=[ExecutionProviderOffer(kind=offer.kind, ep_key=offer.ep_key, download_bytes=offer.download_bytes,
                 disk_bytes=offer.disk_bytes, licence_url=offer.licence_url, note=offer.note)

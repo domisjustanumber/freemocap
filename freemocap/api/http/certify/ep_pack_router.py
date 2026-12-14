@@ -1,4 +1,7 @@
-"""Install and remove of a Windows ML EP (F15 step 5, F16): start one, and cancel a running install.
+"""Install and remove of an EP pack (F15 step 5, F16, ADR-47T3): start one, and cancel a running install.
+
+An EP pack is the Windows ML package of an EP of the Windows ML catalog, or a wheel pack of skellytracker's EP store
+(`cuda`, `trt-rtx`, `migraphx`).
 
 The running job and how it ended ride `certification.pack_run` and `certification.last_pack_result` of `app_state`;
 the EP's new state comes from skellytracker's status, read again when the job ends. A refusal answers this request
@@ -14,7 +17,8 @@ ep_pack_router = APIRouter(prefix="/certify", tags=["Certification"])
 
 
 class EpPackRequest(BaseModel):
-    execution_provider: str = Field(description="skellytracker's key of a Windows ML EP of this host.")
+    execution_provider: str = Field(description="skellytracker's key of an EP of this host with a pack: a Windows ML EP or "
+                                                "a wheel pack of the EP store.")
 
 
 class EpPackRunState(BaseModel):
@@ -23,10 +27,13 @@ class EpPackRunState(BaseModel):
     execution_provider: str
     phase: str | None
     fraction: float | None
+    bytes_done: int | None = None
+    bytes_total: int | None = None
 
     @classmethod
     def of(cls, run: EpPackRun) -> "EpPackRunState":
-        return cls(action=run.action, execution_provider=run.execution_provider, phase=run.phase, fraction=run.fraction)
+        return cls(action=run.action, execution_provider=run.execution_provider, phase=run.phase, fraction=run.fraction,
+                   bytes_done=run.bytes_done, bytes_total=run.bytes_total)
 
 
 class EpPackCancel(BaseModel):
@@ -46,33 +53,40 @@ def _start(action: str, key: str) -> EpPackRunState:
         raise HTTPException(status_code=error.status, detail=error.detail) from None
 
 
-def _windows_ml_row(key: str):
-    from freemocap.system.certify.ep_packs import windows_ml_row
-    row = windows_ml_row(key)
+def _pack_row(key: str):
+    from freemocap.system.certify.ep_packs import pack_row
+    row = pack_row(key)
     if row is None:
-        raise _refused(400, "not-windows-ml", f"{key} is not an EP of the Windows ML catalog on this system.")
+        raise _refused(400, "no-pack", f"{key} has no pack to install or remove on this system.")
     return row
 
 
+def _installable(row) -> bool:
+    """A Windows ML EP: only a missing package. An install over a present one would record it as `was_present`, and
+    Remove would then never take away what this app added. A wheel pack: also a `stale` pack of an older catalog, which
+    the install replaces."""
+    from freemocap.system.certify.ep_packs import WINDOWS_ML
+    return row.state == "not_installed" or (row.source != WINDOWS_ML and row.state == "stale")
+
+
 @ep_pack_router.post("/ep_pack/install", status_code=202, responses={
-    400: {"description": "`not-windows-ml`"},
-    409: {"description": "`cannot-install` (the EP is not missing, or skellytracker refuses it, for example a field-test "
+    400: {"description": "`no-pack`"},
+    409: {"description": "`cannot-install` (the EP is not missing or stale, or skellytracker refuses it, for example a field-test "
                          "EP with no opt-in), `pipelines-running` (with `gpu_held_by`: any work), `quick-check-running`, "
                          "or `ep-pack-running`"}})
 def install_ep_pack(request: EpPackRequest) -> EpPackRunState:
-    """Install the Windows ML package of one EP that is not installed; Windows may download it.
+    """Install the pack of one EP: the Windows ML package of a missing Windows ML EP (Windows may download it), or the
+    wheel pack of a missing or stale EP (skellytracker downloads it, then verifies it).
 
     Refused while any work runs, a quick check runs, or another install or remove runs; while it runs every other start
     is refused. Follow it in `app_state.certification.pack_run`; cancel it with `DELETE /certify/ep_pack`."""
     from skellytracker.core import eps
     from skellytracker.core.errors import EpRequestError, EpUnavailableError
     key = request.execution_provider
-    row = _windows_ml_row(key)
-    # Only a missing package: an install over a present one would record it as `was_present`, and Remove would then
-    # never take away what this app added.
-    if row.state != "not_installed":
+    row = _pack_row(key)
+    if not _installable(row):
         raise _refused(409, "cannot-install", f"{row.label} is {row.state.replace('_', ' ')} here; install only adds a "
-                                              "missing package.")
+                                              "missing package or replaces an old one.")
     try:
         eps.plan_install([key])  # the same refusals the install would give, before anything starts
     except (EpRequestError, EpUnavailableError) as error:
@@ -81,19 +95,21 @@ def install_ep_pack(request: EpPackRequest) -> EpPackRunState:
 
 
 @ep_pack_router.post("/ep_pack/remove", status_code=202, responses={
-    400: {"description": "`not-windows-ml`"},
+    400: {"description": "`no-pack`"},
     409: {"description": "`pipelines-running` (with `gpu_held_by`: any work), `quick-check-running`, or `ep-pack-running`"}})
 def remove_ep_pack(request: EpPackRequest) -> EpPackRunState:
-    """Remove the Windows ML package of one EP that this app installed; a package that was on the machine before stays.
+    """Remove the pack of one EP: the Windows ML package that this app installed (a package that was on the machine
+    before stays), or the wheel pack from the EP store (never a pack of the bundled folder of an offline installer).
 
     Refused like an install. How it ended shows in `app_state.certification.last_pack_result`."""
-    _windows_ml_row(request.execution_provider)
+    _pack_row(request.execution_provider)
     return _start("remove", request.execution_provider)
 
 
 @ep_pack_router.delete("/ep_pack")
 def cancel_ep_pack() -> EpPackCancel:
-    """Ask a running install to stop; Windows ML stops it when it can, and a remove runs to its end."""
+    """Ask a running install to stop; Windows ML stops it when it can, a download stops at its next block, and a remove
+    runs to its end."""
     from freemocap.app.freemocap_application import get_freemocap_app
     run = get_freemocap_app().ep_packs.cancel()
     return EpPackCancel(run=None if run is None else EpPackRunState.of(run))

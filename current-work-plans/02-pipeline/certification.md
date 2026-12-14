@@ -660,23 +660,34 @@ Origin: [ADR-NAN5](../../decisions/entries/NAN5-build-identity-by-the-shared-tre
 
 ## EP packs
 
-Origin: [ADR-BMA1](../../decisions/entries/BMA1-windows-ml-ep-pack-install-and-remove.md).
+Origin: [ADR-BMA1](../../decisions/entries/BMA1-windows-ml-ep-pack-install-and-remove.md),
+[ADR-47T3](../../decisions/entries/47T3-wheel-ep-pack-install-and-remove.md).
 
-1. **Which EPs.** The app offers the controls only for an EP whose `PackStatus.source` is `windows-ml` (today `amdgpu`
-   and `migraphx`). The state must not be `unsupported`, and not `field_test` (a field-test EP with no opt-in). The
-   wheel packs (`cuda`, `trt-rtx`) get no install or remove control.
-2. **Controls.** Install shows only for `not_installed`. Remove always shows for a shown EP. Remove asks first, with
-   "Remove" and "Keep". The app has no Repair button: the user removes, then installs.
+1. **Which EPs.** The app offers the controls for an EP of the Windows ML catalog (`PackStatus.source` `windows-ml`)
+   and for a wheel pack of the EP store of skellytracker (`source` `pypi`, `azure` or `amd`: today `cuda`, `trt-rtx`
+   and `migraphx`). The state must not be `unsupported`, and not `field_test` (a field-test EP with no opt-in). A pack
+   in the bundled folder of an offline installer (`place` `bundled`) gets no controls (ADR-47T3).
+2. **Controls.** A Windows ML EP: Install shows only for `not_installed`, and Remove always shows. A wheel pack:
+   Install shows for `not_installed`, Update for `stale`, and Remove only when the EP store holds the pack
+   (`installed` and `place` `store`) (ADR-47T3). Remove asks first, with "Remove" and "Keep". The app has no Repair
+   button: the user removes, then installs.
 3. **Busy rule.** An install or a remove is refused while a pipeline or a check runs. While it runs, it refuses each
    other start ([Busy rule and locks](#busy-rule-and-locks)).
 4. **Job.** One install or remove runs at a time, in a thread of the backend (`freemocap/system/certify/ep_packs.py`).
    The routes are `POST /freemocap/certify/ep_pack/install`, `POST /freemocap/certify/ep_pack/remove` and
    `DELETE /freemocap/certify/ep_pack`. The progress and the last result ride `app_state.state.certification`
-   (`pack_run`, `last_pack_result`).
+   (`pack_run`, `last_pack_result`). A key with no pack to install or remove gets `no-pack` (ADR-47T3).
 5. **Place.** The panel stays beside the EP setting (`freemocap-ui/src/components/mocap-setup/ep-pack-panel.tsx`). It
    moves into the Certification dialog when the dialog gets its EP list.
 6. **Texts.** The texts of `freemocap-ui/src/services/server/ep-packs.ts` are confirmed as written. A refusal names the
-   EP by its label and the action as "provider pack install" or "provider pack remove".
+   EP by its label and the action as "provider pack install" or "provider pack remove". The row of a wheel pack to
+   install shows its download size and its licence links, with no accept step. The confirmation of the remove of a
+   wheel pack says that FreeMoCap deletes the downloaded files (ADR-47T3).
+7. **Progress.** A Windows ML install gives a `fraction`. A wheel pack gives `bytes_done` and `bytes_total` in the
+   download phase, and the name of each other phase (ADR-47T3).
+8. **Results.** An install whose component failed is `done` with the reason `component-failed` and the text of
+   skellytracker: the EP works without the component. A remove after which the EP store still holds the pack is
+   `failed` with the reason `in-use`: the user restarts FreeMoCap and removes it again (ADR-47T3).
 
 ## User-facing wording and the dialog
 

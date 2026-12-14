@@ -1,7 +1,9 @@
-"""Install and remove of a Windows ML EP (F15 step 5, F16): skellytracker's `eps.install` and `eps.remove`, one at a time.
+"""Install and remove of an EP pack (F15 step 5, F16, ADR-47T3): skellytracker's `eps.install` and `eps.remove`, one at a
+time, for an EP of the Windows ML catalog and for a wheel pack of skellytracker's EP store (`cuda`, `trt-rtx`, `migraphx`).
 
-The work runs in a thread of the backend: `install()` takes a progress callback and a cancel with `is_set()`, and both
-calls run Windows' own installer, so no child process of freemocap is needed. Its progress and its end ride
+The work runs in a thread of the backend: `install()` takes a progress callback and a cancel with `is_set()`. Windows'
+own installer installs a Windows ML EP; skellytracker downloads a wheel pack into its EP store and verifies it in its own
+child process, so no child process of freemocap is needed. Its progress and its end ride
 `certification.pack_run` and `certification.last_pack_result` of `app_state`, as the quick check's do.
 
 Busy rule (F16, H1): a start is admitted under the quick check's admission lock only while nothing runs, and the job
@@ -20,12 +22,17 @@ logger = logging.getLogger(__name__)
 
 EP_PACK_KIND = "ep-pack"
 SHUTDOWN_GRACE_SECONDS = 5.0
+WINDOWS_ML = "windows-ml"
+PACK_SOURCES = ("pypi", "azure", "amd")  # skellytracker's `PackStatus.source` of a wheel pack of its EP store
+HIDDEN_STATES = ("unsupported", "field_test")  # never offered: no GPU here can run it, or a field test with no opt-in
 
 
 def _install(key: str, progress, cancel) -> EpPackResult:
     from skellytracker.core import eps
     result = eps.install(eps.plan_install([key]), progress=progress, cancel=cancel)
     if key in result.ok:
+        if result.warnings:  # a component (the GPU JPEG decoder) failed; the EP works without it (skellytracker ADR-88ZB)
+            return EpPackResult("install", key, "done", "component-failed", "; ".join(row[2] for row in result.warnings))
         return EpPackResult("install", key, "done")
     if key in result.cancelled:
         return EpPackResult("install", key, "cancelled")
@@ -38,13 +45,24 @@ def _remove(key: str, progress, cancel) -> EpPackResult:
     result = eps.remove(execution_provider=key)  # skellytracker's remove takes no cancel
     if result.failed:
         return EpPackResult("remove", key, "failed", ", ".join(dict.fromkeys(code for _, code in result.failed)))
-    return EpPackResult("remove", key, "done", "was-present" if result.was_present else None)
+    if result.was_present:
+        return EpPackResult("remove", key, "done", "was-present")
+    row = pack_row(key)
+    if row is not None and row.source in PACK_SOURCES and row.place == "store" and row.installed:
+        # skellytracker moves a pack that a process still holds (a loaded EP library on Windows) to `.trash/` only later
+        return EpPackResult("remove", key, "failed", "in-use")
+    return EpPackResult("remove", key, "done")
 
 
-def windows_ml_row(key: str):
-    """skellytracker's status row of a Windows ML EP of this host, or None for any other key."""
+def pack_row(key: str):
+    """skellytracker's status row of an EP of this host that has a pack to install or remove, or None.
+
+    That is an EP of the Windows ML catalog or a wheel pack of the EP store, that a GPU here can run, and that is not a
+    field-test EP with no opt-in. A pack in the bundled folder of an offline installer is never removed (ADR-S4T7)."""
     from freemocap.core.tracking.execution_providers import execution_provider_rows
-    return next((row for row in execution_provider_rows() if row.key == key and row.source == "windows-ml"), None)
+    return next((row for row in execution_provider_rows() if row.key == key
+                 and (row.source == WINDOWS_ML or row.source in PACK_SOURCES) and row.state not in HIDDEN_STATES
+                 and getattr(row, "place", None) != "bundled"), None)
 
 
 @dataclass
@@ -88,7 +106,9 @@ class EpPackManager:
     def _work(self, action: str, key: str, cancel: threading.Event) -> None:
         def progress(event) -> None:
             if self.run is not None:
-                self.run = replace(self.run, phase=event.phase, fraction=event.fraction)
+                total = getattr(event, "bytes_total", 0) or None  # a wheel pack gives bytes; Windows ML a fraction
+                self.run = replace(self.run, phase=event.phase, fraction=event.fraction, bytes_total=total,
+                                   bytes_done=getattr(event, "bytes_done", 0) if total else None)
         try:
             ended = self.work[action](key, progress, cancel)
         except Exception as error:  # noqa: BLE001 - the class name only: an error text can hold a path
@@ -97,7 +117,8 @@ class EpPackManager:
         self._ended = ended
 
     def cancel(self) -> EpPackRun | None:
-        """Ask a running install to stop (Windows ML stops when it can); a remove runs to its end."""
+        """Ask a running install to stop (Windows ML stops when it can, a download at its next block); a remove runs to
+        its end."""
         self._cancel.set()
         return self.run
 

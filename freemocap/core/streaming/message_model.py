@@ -811,13 +811,16 @@ class PendingReport:
 
 @dataclass(frozen=True, slots=True)
 class EpPackRun:
-    """The running install or remove of a Windows ML EP: skellytracker's latest `InstallProgress` phase and its
-    `fraction` (0 to 1 from Windows ML; None before its first value, and for a remove)."""
+    """The running install or remove of an EP pack (ADR-47T3): skellytracker's latest `InstallProgress` phase, its
+    `fraction` (0 to 1 from Windows ML; None before its first value, for a wheel pack and for a remove), and the bytes
+    of a wheel pack (`bytes_done` of `bytes_total`; None for Windows ML, for a remove and before the first download)."""
     action: str = "install"
     """install or remove."""
     execution_provider: str = ""
     phase: str | None = None
     fraction: float | None = None
+    bytes_done: int | None = None
+    bytes_total: int | None = None
 
 
 @dataclass(frozen=True, slots=True)

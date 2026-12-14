@@ -3420,7 +3420,7 @@
           "Certification"
         ],
         "summary": "Install Ep Pack",
-        "description": "Install the Windows ML package of one EP that is not installed; Windows may download it.\n\nRefused while any work runs, a quick check runs, or another install or remove runs; while it runs every other start\nis refused. Follow it in `app_state.certification.pack_run`; cancel it with `DELETE /certify/ep_pack`.",
+        "description": "Install the pack of one EP: the Windows ML package of a missing Windows ML EP (Windows may download it), or the\nwheel pack of a missing or stale EP (skellytracker downloads it, then verifies it).\n\nRefused while any work runs, a quick check runs, or another install or remove runs; while it runs every other start\nis refused. Follow it in `app_state.certification.pack_run`; cancel it with `DELETE /certify/ep_pack`.",
         "operationId": "install_ep_pack_freemocap_certify_ep_pack_install_post",
         "requestBody": {
           "content": {
@@ -3444,10 +3444,10 @@
             }
           },
           "400": {
-            "description": "`not-windows-ml`"
+            "description": "`no-pack`"
           },
           "409": {
-            "description": "`cannot-install` (the EP is not missing, or skellytracker refuses it, for example a field-test EP with no opt-in), `pipelines-running` (with `gpu_held_by`: any work), `quick-check-running`, or `ep-pack-running`"
+            "description": "`cannot-install` (the EP is not missing or stale, or skellytracker refuses it, for example a field-test EP with no opt-in), `pipelines-running` (with `gpu_held_by`: any work), `quick-check-running`, or `ep-pack-running`"
           },
           "422": {
             "description": "Validation Error",
@@ -3468,7 +3468,7 @@
           "Certification"
         ],
         "summary": "Remove Ep Pack",
-        "description": "Remove the Windows ML package of one EP that this app installed; a package that was on the machine before stays.\n\nRefused like an install. How it ended shows in `app_state.certification.last_pack_result`.",
+        "description": "Remove the pack of one EP: the Windows ML package that this app installed (a package that was on the machine\nbefore stays), or the wheel pack from the EP store (never a pack of the bundled folder of an offline installer).\n\nRefused like an install. How it ended shows in `app_state.certification.last_pack_result`.",
         "operationId": "remove_ep_pack_freemocap_certify_ep_pack_remove_post",
         "requestBody": {
           "content": {
@@ -3492,7 +3492,7 @@
             }
           },
           "400": {
-            "description": "`not-windows-ml`"
+            "description": "`no-pack`"
           },
           "409": {
             "description": "`pipelines-running` (with `gpu_held_by`: any work), `quick-check-running`, or `ep-pack-running`"
@@ -3516,7 +3516,7 @@
           "Certification"
         ],
         "summary": "Cancel Ep Pack",
-        "description": "Ask a running install to stop; Windows ML stops it when it can, and a remove runs to its end.",
+        "description": "Ask a running install to stop; Windows ML stops it when it can, a download stops at its next block, and a remove\nruns to its end.",
         "operationId": "cancel_ep_pack_freemocap_certify_ep_pack_delete",
         "responses": {
           "200": {
@@ -6647,6 +6647,46 @@
           "state": {
             "type": "string",
             "title": "State"
+          },
+          "download_bytes": {
+            "type": "integer",
+            "title": "Download Bytes",
+            "default": 0
+          },
+          "disk_bytes": {
+            "type": "integer",
+            "title": "Disk Bytes",
+            "default": 0
+          },
+          "licences": {
+            "items": {
+              "$ref": "#/components/schemas/ExecutionProviderLicence"
+            },
+            "type": "array",
+            "title": "Licences",
+            "default": []
+          },
+          "installed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Installed"
+          },
+          "place": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place"
           }
         },
         "required": [
@@ -12670,7 +12710,7 @@
           "execution_provider": {
             "type": "string",
             "title": "Execution Provider",
-            "description": "skellytracker's key of a Windows ML EP of this host."
+            "description": "skellytracker's key of an EP of this host with a pack: a Windows ML EP or a wheel pack of the EP store."
           }
         },
         "required": [
@@ -12711,6 +12751,28 @@
               }
             ],
             "title": "Fraction"
+          },
+          "bytes_done": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bytes Done"
+          },
+          "bytes_total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bytes Total"
           }
         },
         "required": [
@@ -13345,6 +13407,24 @@
           "default_version"
         ],
         "title": "HandOffTargetsResponse"
+      },
+      "ExecutionProviderLicence": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "url"
+        ],
+        "title": "ExecutionProviderLicence"
       }
     }
   },

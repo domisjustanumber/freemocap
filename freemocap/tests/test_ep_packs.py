@@ -1,4 +1,4 @@
-"""Install and remove of a Windows ML EP (F15 step 5): the job with stand-ins for skellytracker's install and remove,
+"""Install and remove of an EP pack (F15 step 5, ADR-47T3): a Windows ML EP and a wheel pack of skellytracker's EP store. The job with stand-ins for skellytracker's install and remove,
 the busy rule both ways, the `certification` fields, the routes, and skellytracker's real `install()` with a stand-in
 for Windows ML. Nothing here installs, downloads or removes a real package."""
 import multiprocessing
@@ -237,8 +237,8 @@ def test_the_pack_fields_ride_certification_and_decode_on_their_own():
 
 # - Routes -
 
-def _row(key=KEY, source="windows-ml", state="not_installed"):
-    return SimpleNamespace(key=key, label=key.upper(), source=source, state=state)
+def _row(key=KEY, source="windows-ml", state="not_installed", installed=None, place=None):
+    return SimpleNamespace(key=key, label=key.upper(), source=source, state=state, installed=installed, place=place)
 
 
 @pytest.fixture
@@ -246,7 +246,9 @@ def route_client(monkeypatch):
     from skellytracker.core import eps
     from skellytracker.core.errors import EpUnavailableError
     from freemocap.api.http.certify import ep_pack_router as module
-    rows = [_row(), _row("other-ep", "azure", "ready"), _row("migraphx", state="ready")]
+    rows = [_row(), _row("other-ep", "azure", "ready", True, "store"), _row("migraphx", state="ready"),
+            _row("cpu", "builtin", "builtin"), _row("cuda", "pypi", "stale", True, "store"),
+            _row("trt-rtx", "pypi", "ready", True, "bundled"), _row("gone", "pypi", "unsupported")]
     monkeypatch.setattr("freemocap.core.tracking.execution_providers.execution_provider_rows", lambda: rows)
     refused = set()
 
@@ -271,8 +273,11 @@ def route_client(monkeypatch):
 def test_routes_install_remove_cancel_and_refuse(route_client):
     client, application, rows, refused, gate = route_client
     assert client.delete("/certify/ep_pack").json() == {"run": None}
-    assert client.post("/certify/ep_pack/install", json={"execution_provider": "other-ep"}).json()["detail"]["code"] \
-        == "not-windows-ml"
+    for key in ("cpu", "trt-rtx", "gone", "unknown"):  # built in, bundled by an offline installer, no GPU here, unknown
+        refusal = client.post("/certify/ep_pack/remove", json={"execution_provider": key})
+        assert refusal.status_code == 400 and refusal.json()["detail"]["code"] == "no-pack", key
+    ready_pack = client.post("/certify/ep_pack/install", json={"execution_provider": "other-ep"})
+    assert ready_pack.status_code == 409 and ready_pack.json()["detail"]["code"] == "cannot-install"
     installed = client.post("/certify/ep_pack/install", json={"execution_provider": "migraphx"})
     assert installed.status_code == 409 and installed.json()["detail"]["code"] == "cannot-install"
     refused.add(KEY)
@@ -286,7 +291,8 @@ def test_routes_install_remove_cancel_and_refuse(route_client):
 
     accepted = client.post("/certify/ep_pack/install", json={"execution_provider": KEY})
     assert accepted.status_code == 202, accepted.text
-    assert accepted.json() == {"action": "install", "execution_provider": KEY, "phase": None, "fraction": None}
+    assert accepted.json() == {"action": "install", "execution_provider": KEY, "phase": None, "fraction": None,
+                               "bytes_done": None, "bytes_total": None}
     again = client.post("/certify/ep_pack/remove", json={"execution_provider": "migraphx"})
     assert again.status_code == 409 and again.json()["detail"]["code"] == "ep-pack-running"
     assert client.delete("/certify/ep_pack").json()["run"]["execution_provider"] == KEY
@@ -294,3 +300,52 @@ def test_routes_install_remove_cancel_and_refuse(route_client):
 
     removed = client.post("/certify/ep_pack/remove", json={"execution_provider": "migraphx"})
     assert removed.status_code == 202 and removed.json()["action"] == "remove"
+
+
+def test_a_stale_wheel_pack_installs_again_but_a_present_windows_ml_package_does_not(route_client):
+    """ADR-47T3: the install of a wheel pack replaces a `stale` pack of an older catalog; a Windows ML EP installs only a
+    missing package (BMA1)."""
+    client, application, rows, refused, gate = route_client
+    rows[2].state = "stale"
+    windows_ml = client.post("/certify/ep_pack/install", json={"execution_provider": "migraphx"})
+    assert windows_ml.status_code == 409 and windows_ml.json()["detail"]["code"] == "cannot-install"
+    accepted = client.post("/certify/ep_pack/install", json={"execution_provider": "cuda"})
+    assert accepted.status_code == 202 and accepted.json()["execution_provider"] == "cuda"
+    assert accepted.json()["bytes_done"] is None and accepted.json()["bytes_total"] is None
+
+
+def test_a_wheel_pack_reports_its_bytes_and_windows_ml_its_fraction():
+    def download(key, progress, cancel):
+        progress(SimpleNamespace(phase="download", fraction=None, bytes_done=0, bytes_total=0))
+        assert (manager.run.bytes_done, manager.run.bytes_total) == (None, None)  # no size yet
+        progress(SimpleNamespace(phase="download", fraction=None, bytes_done=300, bytes_total=1200))
+        assert (manager.run.phase, manager.run.bytes_done, manager.run.bytes_total) == ("download", 300, 1200)
+        progress(SimpleNamespace(phase="download", fraction=0.4))  # Windows ML gives no bytes
+        assert (manager.run.fraction, manager.run.bytes_done, manager.run.bytes_total) == (0.4, None, None)
+        return EpPackResult("install", key, "done")
+    manager = _manager(install=download)
+    manager.start("install", "cuda", _holds(manager))
+    _until_ended(manager)
+    assert manager.last_result == EpPackResult("install", "cuda", "done")
+
+
+def test_a_component_failure_is_a_done_install_with_its_text(monkeypatch):
+    from skellytracker.core import eps
+    from skellytracker.core.eps.records import InstallPlan, InstallResult
+    monkeypatch.setattr(eps, "plan_install", lambda keys: InstallPlan())
+    monkeypatch.setattr(eps, "install", lambda plan, *, progress, cancel: InstallResult(
+        ok=("cuda",), warnings=(("nvjpeg", "http-error", "The GPU JPEG decoder did not download"),)))
+    assert ep_packs._install("cuda", None, None) == EpPackResult(
+        "install", "cuda", "done", "component-failed", "The GPU JPEG decoder did not download")
+
+
+def test_a_wheel_pack_that_stays_in_the_store_after_a_remove_is_in_use(monkeypatch):
+    """skellytracker moves a pack folder that a process holds only later; the status still shows it in the store."""
+    from skellytracker.core import eps
+    from skellytracker.core.eps.records import RemoveResult
+    rows = [_row("cuda", "pypi", "ready", True, "store")]
+    monkeypatch.setattr("freemocap.core.tracking.execution_providers.execution_provider_rows", lambda: rows)
+    monkeypatch.setattr(eps, "remove", lambda *, execution_provider: RemoveResult(removed=("cuda-pack",)))
+    assert ep_packs._remove("cuda", None, None) == EpPackResult("remove", "cuda", "failed", "in-use")
+    rows[0] = _row("cuda", "pypi", "not_installed", False, None)
+    assert ep_packs._remove("cuda", None, None) == EpPackResult("remove", "cuda", "done")

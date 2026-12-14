@@ -13,11 +13,17 @@ const isCheck = (check: Record<string, unknown> | null) => typeof check?.device_
     && typeof check.certified === 'boolean' && typeof check.usable === 'boolean'
     && (check.local_result === null || check.local_result === 'passed' || check.local_result === 'failed')
     && (check.local_cause === null || check.local_cause === 'unclean-exits');
+const isLicence = (licence: Record<string, unknown> | null) => typeof licence?.name === 'string' && typeof licence.url === 'string';
 const isProvider = (row: Record<string, unknown> | null) => typeof row?.key === 'string' && typeof row.label === 'string'
     && typeof row.description === 'string' && typeof row.usable === 'boolean' && typeof row.uses_gpu === 'boolean'
     && (row.install_hint === null || typeof row.install_hint === 'string')
     && Array.isArray(row.devices) && row.devices.every(isDevice) && Array.isArray(row.checks) && row.checks.every(isCheck)
-    && (row.source === undefined || typeof row.source === 'string') && (row.state === undefined || typeof row.state === 'string');
+    && (row.source === undefined || typeof row.source === 'string') && (row.state === undefined || typeof row.state === 'string')
+    && (row.download_bytes === undefined || typeof row.download_bytes === 'number')
+    && (row.disk_bytes === undefined || typeof row.disk_bytes === 'number')
+    && (row.licences === undefined || (Array.isArray(row.licences) && row.licences.every(isLicence)))
+    && (row.installed === undefined || row.installed === null || typeof row.installed === 'boolean')
+    && (row.place === undefined || row.place === null || typeof row.place === 'string');
 const isNumberOrNull = (value: unknown) => value === null || typeof value === 'number';
 const isStringOrNull = (value: unknown) => value === null || typeof value === 'string';
 const isOffer = (offer: Record<string, unknown> | null) => typeof offer?.kind === 'string' && isStringOrNull(offer.ep_key)

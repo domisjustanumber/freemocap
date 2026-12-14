@@ -79,7 +79,7 @@ Order: step 1 (done on Linux, [ADR-PY97](../decisions/entries/PY97-repair-of-the
 build branch (done), the snap and the Flatpak (files done, [ADR-22S3](../decisions/entries/22S3-snap-and-flatpak-of-the-linux-installers.md),
 CI build not run), the changes for a sandbox (done,
 [ADR-VM15](../decisions/entries/VM15-blender-hand-off-of-the-snap-and-the-flatpak.md)), the EP packs for Linux and
-Windows, the first-start prompt.
+Windows (done, [ADR-47T3](../decisions/entries/47T3-wheel-ep-pack-install-and-remove.md)), the first-start prompt.
 
 ## Faults and repairs
 
@@ -239,7 +239,7 @@ own runs, not only a link to this document.
    check, and uninstall it. Tell the owner before a camera opens.
 3. **Run CI** for the three systems, when the owner chose the place. The owner arranges the Apple agreement.
 4. **Add the EP packs to the app.** Without this step, a user of the minimal installer has no CUDA and no TensorRT for
-   RTX. Change [EP packs](02-pipeline/certification.md#ep-packs) item 1 with a new entry first.
+   RTX. Done on the Linux branch with [ADR-47T3](../decisions/entries/47T3-wheel-ep-pack-install-and-remove.md).
 5. **Add the first-start prompt** for EP packs and model files. The Pipeline row already downloads model files
    ([ADR-4YW3](../decisions/entries/4YW3-model-file-download-from-the-pipeline-row.md)).
 6. **Build the offline kinds**, after the answers to the shelved questions.
@@ -303,14 +303,9 @@ installer workflow has no such upload.
   A real download passed. **[RUN]** Windows, from source
 - The task files of MediaPipe are in no plan. They download at the first use (skellytracker ADR-T0C1).
 
-freemocap must change these parts for the packs `cuda` and `trt-rtx`:
-
-- `windows_ml_row()` of `freemocap/system/certify/ep_packs.py`, and the refusal `not-windows-ml` of
-  `freemocap/api/http/certify/ep_pack_router.py`. Both refuse each pack that is not from Windows ML.
-- The gate `source !== 'windows-ml'` of `freemocap-ui/src/services/server/ep-packs.ts`.
-- The progress. A wheel pack gives `bytes_done` and `bytes_total`, and its `fraction` is `None`.
-- The state `stale`. `recommend()` also offers such a pack, but the route installs only from `not_installed`.
-- `result.warnings` of an install, which `_install` ignores.
+The app installs, updates and removes the packs `cuda`, `trt-rtx` and `migraphx`
+([ADR-47T3](../decisions/entries/47T3-wheel-ep-pack-install-and-remove.md)). A real install on a GPU is not tested.
+**[NV]**
 
 ### PyInstaller hooks
 

@@ -6,8 +6,8 @@ import {serverUrls} from '@/services';
 import {useAppSelector} from '@/store/hooks';
 import {describeError} from '@/store/slices/thunk-helpers';
 import {
-    EP_PACK_TEXT, type EpPackAction, packControls, packProgressText, packResultText, packStateText, requestEpPack,
-    requestEpPackCancel,
+    EP_PACK_TEXT, type EpPackAction, packControls, packProgressText, packResultText, packSourceText, packStateText,
+    requestEpPack, requestEpPackCancel, WINDOWS_ML,
 } from '@/services/server/ep-packs';
 
 interface Local {
@@ -19,9 +19,10 @@ interface Local {
 const NONE: Local = {confirm: null, refusal: null};
 
 /**
- * Install and Remove of each Windows ML EP of the server's host (F15 step 5), beside the EP setting: its state, the running
- * install's progress with "Cancel install", the confirmation before a remove, the server's refusal, and how the last
- * install or remove ended. Everything shown comes from the server; the buttons never change label or disable.
+ * Install and Remove of each EP pack of the server's host (F15 step 5, ADR-47T3), beside the EP setting: a Windows ML EP
+ * or a wheel pack, its state, the download and the licences of a pack to install, the running install's progress with
+ * "Cancel install", the confirmation before a remove, the server's refusal, and how the last install or remove ended.
+ * Everything shown comes from the server; the buttons never change label or disable.
  */
 export function EpPackPanel({providers}: {providers: ExecutionProviderChoices}) {
     const rows = providers.providers.flatMap(provider => {
@@ -32,7 +33,7 @@ export function EpPackPanel({providers}: {providers: ExecutionProviderChoices}) 
 }
 
 function EpPackRows({providers, rows}: {
-    providers: ExecutionProviderChoices; rows: {provider: ExecutionProviderOption; controls: {install: boolean}}[];
+    providers: ExecutionProviderChoices; rows: {provider: ExecutionProviderOption; controls: {install: boolean; remove: boolean}}[];
 }) {
     const {isConnected, serverPid} = useAppSelector(state => state.connection);
     const endpoint = serverUrls.getHttpUrl();
@@ -59,17 +60,24 @@ function EpPackRows({providers, rows}: {
 
     const run = providers.certification?.pack_run;
     const result = providers.certification?.last_pack_result;
-    const labelOf = (key: string) => providers.providers.find(provider => provider.key === key)?.label ?? key;
+    const providerOf = (key: string) => providers.providers.find(provider => provider.key === key);
+    const labelOf = (key: string) => providerOf(key)?.label ?? key;
+    const confirmText = (key: string) => providerOf(key)?.source === WINDOWS_ML
+        ? EP_PACK_TEXT.confirmRemove(labelOf(key)) : EP_PACK_TEXT.confirmRemovePack(labelOf(key));
     const action = (text: string, onClick: () => void) => <ButtonSm text={text} className="setting-action-button" onClick={onClick}/>;
 
     return <>
         {rows.map(({provider, controls}) => <div key={provider.key} className="settings-note settings-note-dismissable" role="status">
-            <span><strong>{provider.label}</strong> (Windows ML): {packStateText(provider.state ?? '')}</span>
-            {controls.install && action(EP_PACK_TEXT.install, () => void start('install', provider.key))}
-            {action(EP_PACK_TEXT.remove, () => update({confirm: provider.key, refusal: null}))}
+            <span><strong>{provider.label}</strong>{packSourceText(provider)}: {packStateText(provider.state ?? '')}
+                {controls.install && provider.licences?.length ? <>{EP_PACK_TEXT.licence}{provider.licences.map((licence, index) =>
+                    <span key={licence.url}>{index > 0 && ', '}<a href={licence.url} target="_blank" rel="noreferrer">{licence.name}</a></span>)}</> : null}
+            </span>
+            {controls.install && action(provider.state === 'stale' ? EP_PACK_TEXT.update : EP_PACK_TEXT.install,
+                () => void start('install', provider.key))}
+            {controls.remove && action(EP_PACK_TEXT.remove, () => update({confirm: provider.key, refusal: null}))}
         </div>)}
         {local.confirm && <div className="settings-note settings-note-dismissable" role="alert">
-            <span>{EP_PACK_TEXT.confirmRemove(labelOf(local.confirm))}</span>
+            <span>{confirmText(local.confirm)}</span>
             {action(EP_PACK_TEXT.remove, () => void start('remove', local.confirm as string))}
             {action(EP_PACK_TEXT.keep, () => update({confirm: null}))}
         </div>}

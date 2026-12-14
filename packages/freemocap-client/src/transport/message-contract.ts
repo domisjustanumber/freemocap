@@ -353,12 +353,15 @@ export const CertificationSchema = z.object({
   full_rows: z.array(CertificationRunRowSchema).optional(),
   gpu_held_by: z.array(z.object({ kind: z.string(), id: z.string() })),
   pending_reports: z.array(z.object({ report_id: z.string(), has_failure: z.boolean() })),
-  // A Windows ML EP install or remove (F15 step 5): `fraction` is Windows ML's 0 to 1, absent before its first value.
+  // An EP pack install or remove (F15 step 5, ADR-47T3): `fraction` is Windows ML's 0 to 1, absent before its first
+  // value; a wheel pack gives `bytes_done` of `bytes_total` instead.
   pack_run: z.object({
     action: z.string(),
     execution_provider: z.string(),
     phase: z.string().optional(),
     fraction: z.number().optional(),
+    bytes_done: z.number().optional(),
+    bytes_total: z.number().optional(),
   }).optional(),
   last_pack_result: z.object({
     action: z.string(),

@@ -2,21 +2,51 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {renderToStaticMarkup} from 'react-dom/server';
-import {EP_PACK_TEXT, packControls, packProgressText, packResultText, requestEpPack, requestEpPackCancel} from './ep-packs';
+import {
+    EP_PACK_TEXT, packControls, packProgressText, packResultText, packSourceText, packStateText, requestEpPack, requestEpPackCancel,
+} from './ep-packs';
 
-const row = (source: string, state: string) => ({key: 'amdgpu', label: 'AMD GPU', description: 'Runs on an AMD GPU.', usable: false,
-    install_hint: null, uses_gpu: true, devices: [], checks: [], source, state});
+const row = (source: string, state: string, more: {installed?: boolean | null; place?: string | null; download_bytes?: number} = {}) =>
+    ({key: 'amdgpu', label: 'AMD GPU', description: 'Runs on an AMD GPU.', usable: false,
+        install_hint: null, uses_gpu: true, devices: [], checks: [], source, state, ...more});
 
 test('the controls are only for a Windows ML EP that a GPU here runs and that is offered; install only adds a missing one', () => {
-    assert.deepEqual(packControls(row('windows-ml', 'not_installed')), {install: true});
-    assert.deepEqual(packControls(row('windows-ml', 'ready')), {install: false});
-    assert.deepEqual(packControls(row('windows-ml', 'not_ready')), {install: false});
+    assert.deepEqual(packControls(row('windows-ml', 'not_installed')), {install: true, remove: true});
+    assert.deepEqual(packControls(row('windows-ml', 'ready')), {install: false, remove: true});
+    assert.deepEqual(packControls(row('windows-ml', 'not_ready')), {install: false, remove: true});
+    assert.deepEqual(packControls(row('windows-ml', 'stale')), {install: false, remove: true});
     assert.equal(packControls(row('windows-ml', 'unsupported')), null);
     assert.equal(packControls(row('windows-ml', 'field_test')), null);
-    assert.equal(packControls(row('azure', 'not_installed')), null);
     assert.equal(packControls(row('builtin', 'builtin')), null);
     const {source: _source, state: _state, ...older} = row('windows-ml', 'not_installed');
     assert.equal(packControls(older), null);
+});
+
+test('a wheel pack (ADR-47T3): install a missing or stale pack, remove one from the EP store, nothing for a bundled pack', () => {
+    assert.deepEqual(packControls(row('pypi', 'not_installed', {installed: false})), {install: true, remove: false});
+    assert.deepEqual(packControls(row('azure', 'stale', {installed: true, place: 'store'})), {install: true, remove: true});
+    assert.deepEqual(packControls(row('amd', 'ready', {installed: true, place: 'store'})), {install: false, remove: true});
+    assert.deepEqual(packControls(row('pypi', 'not_ready', {installed: true, place: 'store'})), {install: false, remove: true});
+    assert.equal(packControls(row('pypi', 'ready', {installed: true, place: 'bundled'})), null);
+    assert.equal(packControls(row('pypi', 'unsupported', {installed: false})), null);
+    assert.equal(packControls(row('pypi', 'field_test', {installed: false})), null);
+    assert.equal(packControls(row('pypi', 'ready')), null);  // nothing to install, and no pack in the store to remove
+    assert.equal(packSourceText(row('windows-ml', 'not_installed')), ' (Windows ML)');
+    assert.equal(packSourceText(row('pypi', 'not_installed', {download_bytes: 1_234_000_000})), ' (download 1.2 GB)');
+    assert.equal(packSourceText(row('pypi', 'stale', {download_bytes: 480_000_000})), ' (download 480 MB)');
+    assert.equal(packSourceText(row('pypi', 'ready', {download_bytes: 480_000_000})), '');
+    assert.equal(packStateText('stale'), 'an older version is installed');
+    const run = (phase: string, bytes?: [number, number]) => packProgressText({action: 'install', execution_provider: 'cuda', phase,
+        ...(bytes ? {bytes_done: bytes[0], bytes_total: bytes[1]} : {})}, 'CUDA');
+    assert.equal(run('download', [120_000_000, 450_000_000]), 'Installing CUDA: 120 MB of 450 MB downloaded');
+    assert.equal(run('verify'), 'Installing CUDA: testing');
+    assert.equal(packResultText({action: 'install', execution_provider: 'cuda', result: 'done', reason: 'component-failed',
+        message: 'The GPU JPEG decoder did not download'}, 'CUDA'),
+        'CUDA installed, but a part of it did not install: The GPU JPEG decoder did not download. CUDA works without it.');
+    assert.equal(packResultText({action: 'remove', execution_provider: 'cuda', result: 'failed', reason: 'in-use'}, 'CUDA'),
+        'CUDA is still in use. Restart FreeMoCap, then remove it again');
+    assert.equal(EP_PACK_TEXT.confirmRemovePack('CUDA'), 'Remove CUDA? FreeMoCap deletes its downloaded files. You can install '
+        + 'it again later.');
 });
 
 test('progress and results say what the server says, with "machine" for the computer', () => {

@@ -120,8 +120,8 @@ test('a section with folded starts folded, and its settings mount only when it i
     function List() { return useSectionList(sections, false).view; }
     const html = renderToStaticMarkup(<List/>);
     assert.ok(html.startsWith('<div class="mp-list settings-layout">'), html);
-    assert.match(html, /aria-expanded="true"[^>]*>.*?2D tracking.*?<div id="[^"]+" class="settings-section-body"><p data-content="tracking"><\/p><\/div>/);
-    assert.match(html, /aria-expanded="false"[^>]*>.*?Streaming outputs.*?<div id="[^"]+" class="settings-section-body" hidden=""><\/div>/);
+    assert.match(html, /aria-expanded="true"[^>]*>.*?2D tracking.*?<fieldset id="[^"]+" class="settings-section-body"><p data-content="tracking"><\/p><\/fieldset>/);
+    assert.match(html, /aria-expanded="false"[^>]*>.*?Streaming outputs.*?<fieldset id="[^"]+" class="settings-section-body" hidden=""><\/fieldset>/);
     // Folded out, it mounts; a section without folded keeps its settings mounted while it is folded.
     const body = (section: ProcessingSection<'tracking' | 'outputs'>, expanded: boolean) => renderToStaticMarkup(
         <StageSection section={section} playback={false} expanded={expanded} onExpandedChange={() => {}}>{section.content}</StageSection>);
@@ -129,7 +129,7 @@ test('a section with folded starts folded, and its settings mount only when it i
     assert.match(body(sections[0], false), /hidden=""><p data-content="tracking">/);
 });
 
-test('the lock of the processing inputs disables each switch and makes the section settings inert (ADR-M90X)', () => {
+test('the lock of the processing inputs disables each switch and the section settings (ADR-M90X, ADR-0V1T)', () => {
     const sections: ProcessingSection[] = [...POSTHOC,
         {id: 'blender', number: null, title: 'Blender', stage: null, summary: null, content: null},
         {id: 'exports', number: null, title: 'Exports', stage: null, summary: null, content: null}];
@@ -143,7 +143,7 @@ test('the lock of the processing inputs disables each switch and makes the secti
     const locked = render(true);
     assert.equal(switches(locked).length, 5, locked);
     assert.ok(switches(locked).every(item => /disabled=""/.test(item)), locked);
-    assert.match(locked, /class="settings-section-body locked" inert=""><p data-content="triangulation">/);
+    assert.match(locked, /class="settings-section-body is-disabled" disabled="" inert=""><p data-content="triangulation">/);
     // Free, the stage switches follow the store alone and the settings take input.
     const free = render(false);
     assert.ok(switches(free).some(item => !/disabled=""/.test(item)), free);

@@ -101,7 +101,8 @@ function Node<Id extends string>({node, section, box, focused, explaining, locke
                 {node.outputs.map(data => <Port key={`out:${data}`} data={data} direction="out"/>)}
                 {node.inputs.map(data => <Port key={`in:${data}`} data={data} direction="in"/>)}
             </div>
-            {section.content !== null && <div className={`pg-node-settings settings-layout${locked ? ' locked' : ''}`} inert={locked}>{section.content}</div>}
+            {section.content !== null && <fieldset className={`pg-node-settings settings-layout${locked ? ' is-disabled' : ''}`} disabled={locked} inert={locked}>
+                {section.content}</fieldset>}
             {node.bars.length > 0 && <Bars bars={node.bars}/>}
             <Disk node={node} section={section}/>
         </Scope>

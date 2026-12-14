@@ -24,8 +24,8 @@ export default function StageSection<Id extends string>({section, playback, expa
             {section.id === 'blender' && <BlenderToggle/>}
             {section.id === 'exports' && <ExportsToggle/>}
         </div>
-        {section.content !== null && <div id={bodyId} className={`settings-section-body${locked ? ' locked' : ''}`} hidden={!expanded} inert={locked}>
+        {section.content !== null && <fieldset id={bodyId} className={`settings-section-body${locked ? ' is-disabled' : ''}`} hidden={!expanded} disabled={locked} inert={locked}>
             {(expanded || !section.folded) && children}
-        </div>}
+        </fieldset>}
     </section>;
 }

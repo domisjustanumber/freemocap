@@ -6,8 +6,9 @@
 // - The processing inputs are the inputs of the Mocap processing window (`mode="playback"`) that the Process request
 //   reads: "Start from", "Save results", each stage switch, the Blender and Exports switches (in the outline, the list
 //   and the graph), and the settings of each section in the list and in the graph.
-// - Locked: each switch and drop-down is disabled; the settings of each section are `inert` and dimmed (class
-//   `locked`); "Process Mocap" is disabled; the line "The recording is in use by a run. Its processing settings unlock
+// - Locked: each switch and drop-down is disabled; the settings of each section are a disabled `fieldset`, `inert`, and
+//   dimmed by colour and not by opacity (class `is-disabled`, ADR-TCW5), so each control in it has its own disabled
+//   look (owner, Q333) (ADR-0V1T); "Process Mocap" is disabled and has no teal ring; the line "The recording is in use by a run. Its processing settings unlock
 //   when the run ends." shows in the head of the window. The window, its view switch, its outline links and its fold-outs
 //   stay usable. The context `ProcessingInputsLocked` of `processing-run-controls.tsx` carries the lock.
 // - The inputs unlock at once when a snapshot no longer lists the take, also when the first snapshot of a restarted
@@ -126,9 +127,14 @@ async function expectLocked(page: Page, locked: boolean, inUse = locked): Promis
     if (locked) await expect(stageSwitch).toBeDisabled(); else await expect(stageSwitch).toBeEnabled();
     const process = dialog.getByRole('button', {name: /Process Mocap|Processing…/});
     if (locked) await expect(process).toBeDisabled(); else await expect(process).toBeEnabled();
+    const ring = await process.evaluate(node => getComputedStyle(node).boxShadow);
+    if (locked) expect(ring).toBe('none'); else expect(ring).not.toBe('none');
     const settings = dialog.locator('.pg-node-settings, .mp-list .settings-section-body');
     await expect(settings.first()).toBeAttached();
-    expect(await settings.evaluateAll((nodes, locked) => nodes.every(node => node.hasAttribute('inert') === locked), locked)).toBe(true);
+    expect(await settings.evaluateAll((nodes, locked) => nodes.every(node => node.hasAttribute('inert') === locked
+        && node.matches(':disabled') === locked && node.classList.contains('is-disabled') === locked
+        && getComputedStyle(node).opacity === '1'
+        && (!locked || [...node.querySelectorAll('button, input, select')].every(control => control.matches(':disabled')))), locked)).toBe(true);
 }
 
 test('the processing inputs lock while the server lists the take as in use, and unlock at once when it does not', async ({page}) => {

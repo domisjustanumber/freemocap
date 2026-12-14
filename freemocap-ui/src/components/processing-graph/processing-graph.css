@@ -267,8 +267,15 @@
   padding-left: 10px;
 }
 
-.pg-node-settings.locked {
-  opacity: 0.7;
+/* A fieldset, so that the lock of a run in use disables each control in it. `is-disabled` dims its texts. */
+fieldset.pg-node-settings {
+  min-width: 0;
+  margin: 0;
+  border-width: 1px 0 0;
+}
+
+fieldset.pg-node-settings:disabled :is(input, summary, .settings-group-heading) {
+  color: var(--color-text-disabled);
 }
 
 /* ---------- progress ---------- */

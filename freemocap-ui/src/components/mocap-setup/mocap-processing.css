@@ -117,9 +117,19 @@
   color: var(--color-danger-text);
 }
 
-/* The settings of a section while a run uses the take: inert, dimmed as the locked graph node settings. */
-.mp-list .settings-section-body.locked {
-  opacity: 0.7;
+/* A fieldset, so that the lock of a run in use disables each control in it. `is-disabled` dims its texts. */
+.mp-list fieldset.settings-section-body {
+  min-width: 0;
+  margin: 0;
+  border: 0;
+}
+
+.mp-list fieldset.settings-section-body:disabled :is(input, summary, .settings-group-heading) {
+  color: var(--color-text-disabled);
+}
+
+.mp-field:has(select:disabled) {
+  color: var(--color-text-disabled);
 }
 
 .mp-head .button-sm-group:has(.mp-process),
@@ -133,6 +143,12 @@
   border-radius: 8px;
   border: 2px solid var(--color-info-text);
   box-shadow: 0 0 0 4px var(--color-info-surface);
+}
+
+/* Without the teal ring, so that a disabled button does not look like the action to take. */
+.mp-head .mp-process:disabled {
+  border-color: var(--color-border-control);
+  box-shadow: none;
 }
 
 .mp-head .mp-process > p {

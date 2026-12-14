@@ -37,12 +37,13 @@ parts:
     plugin: dump
     source: app
     organize:
-      '*': freemocap/
+      # The unpacked app holds an executable named freemocap, so its folder has another name.
+      '*': opt/freemocap/
     override-pull: |
       craftctl default
       craftctl set version="$(cat VERSION)"
     prime:
-      - -freemocap/VERSION
+      - -opt/freemocap/VERSION
   launcher:
     plugin: dump
     source: snap/local

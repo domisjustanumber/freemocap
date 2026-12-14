@@ -10,4 +10,4 @@ export SKELLYTRACKER_USER_ROOT="$SKELLYTRACKER_DATA/models"
 export SKELLYTRACKER_EP_CACHE="$SKELLYTRACKER_CACHE/ep-cache"
 export SKELLYTRACKER_MODEL_CACHE="$SKELLYTRACKER_CACHE"
 # A strict snap cannot use the setuid sandbox of Chromium.
-exec "$SNAP/freemocap/freemocap" --no-sandbox "$@"
+exec "$SNAP/opt/freemocap/freemocap" --no-sandbox "$@"

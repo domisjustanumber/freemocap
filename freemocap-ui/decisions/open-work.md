@@ -19,11 +19,6 @@ result.
   - "Sent!" for 1.5 s;
   - the describing sub-title when the start check is not required; a send without a prior view; the dialog anchored
     10vh from the top.
-- **The timing words of the pipeline metrics window**
-  ([ADR-WX6N](entries/WX6N-pipeline-metrics-window-tabs-and-timing-words.md)). "timing of N frame(s) still arriving",
-  "<kind> timing reports <frames> frame(s) behind" and the tooltip "This is about the timing display only. No camera
-  frame is dropped. The dropped-frame count is in the server log." are a proposal of the coordinator. The owner has
-  not confirmed them.
 - **"Moving or still" on the charuco line** ([ADR-6GRW](entries/6GRW-charuco-line-on-a-live-tile.md)). The owner
   asked as a bonus that the charuco line of a live tile tells if the board is moving or still. It is not built. Find
   first if Tracker or the aggregator already decides it; the UI must not make its own rule.
@@ -61,12 +56,9 @@ result.
   ([ADR-M6VA](entries/M6VA-the-realtime-control-shows-the-start-state-of-the-server.md),
   [ADR-XAK5](entries/XAK5-realtime-inclusion-of-a-camera-follows-its-tick.md)). Verified on 2026-12-09 with three
   cameras on Windows 11: the states through a start and a stop, a click on "Failed", and an untick and a tick of a
-  camera. Not verified `[NV]`: a TensorRT engine build, a start that fails by itself, and a refused start
-  ([ADR-G19V](../../decisions/entries/G19V-a-refused-realtime-start-is-a-failed-start-task.md)).
-- **The stop text of a camera change is a red error toast**
-  ([ADR-C1H1](../../decisions/entries/C1H1-a-stop-that-a-camera-change-caused-is-not-a-failure.md)). The control
-  shows the neutral "Stopped: the cameras changed", but the banner shows the stop text in the error style. Decide if
-  it must be neutral too. Not verified `[NV]`: the neutral state with real cameras.
+  camera. Not verified `[NV]`: a TensorRT engine build, a start that fails by itself, a refused start
+  ([ADR-G19V](../../decisions/entries/G19V-a-refused-realtime-start-is-a-failed-start-task.md)), and the neutral line
+  of a camera-change stop ([ADR-H69Y](entries/H69Y-a-camera-change-stop-shows-as-a-neutral-line.md)).
 - **A stop shows green "Running" for about 0.5 s before "Off"**
   ([ADR-M6VA](entries/M6VA-the-realtime-control-shows-the-start-state-of-the-server.md)). Seen on 2026-12-09.
 - **Check the auto-launch and the recording list in the real app**

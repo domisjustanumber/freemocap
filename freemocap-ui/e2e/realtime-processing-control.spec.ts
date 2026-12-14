@@ -30,6 +30,7 @@ test('processing control remains usable after failure, a refused start, a camera
         import {store} from './src/store/store';
         import {RealtimeProcessingButton} from './src/components/control-panels/realtime-panel/RealtimeProcessingButton';
         import {OperationErrorBanner} from './src/components/common/OperationErrorBanner';
+        import {OperationNotices} from './src/components/common/OperationNotices';
         import {useRealtimePipelineSync} from './src/hooks/useRealtimePipelineSync';
         import {pipelineConfigUpdated} from './src/store/slices/realtime/realtime-slice';
         import {serverDisconnected,wsConnectionChanged,serverStateReceived} from './src/store/slices/connection/connection-slice';
@@ -52,7 +53,7 @@ test('processing control remains usable after failure, a refused start, a camera
         window.edit = enabled => {const config=structuredClone(store.getState().realtime.pipelineConfig);
             config.camera_node_config.skeleton_tracking_enabled=enabled;store.dispatch(pipelineConfigUpdated(config));};
         window.reconnect();window.edit(false);
-        function App(){const state=useRealtimePipelineSync();return <><OperationErrorBanner/>
+        function App(){const state=useRealtimePipelineSync();return <><OperationNotices/><OperationErrorBanner/>
             <RealtimeProcessingButton connected={state.isConnected} loading={state.isLoading} onToggle={state.toggleConnection}/></>}
         createRoot(document.getElementById('root')).render(<Provider store={store}><App/></Provider>);
     `,resolveDir:resolve('.'),loader:'tsx'},bundle:true,write:false,format:'esm',
@@ -126,6 +127,10 @@ test('processing control remains usable after failure, a refused start, a camera
     const stopped = 'Real-time processing stopped because a camera was opened or closed. Start real-time processing again.';
     await page.evaluate(text => (window as any).observe(false, text, 'cameras_changed'), stopped);
     await expect(button).toHaveAccessibleDescription('Stopped: the cameras changed');
+    // the cause shows as a neutral line, and a planned stop is no error (owner, Q332)
+    const notice = page.getByRole('status');
+    await expect(notice).toHaveText('Stopped: the cameras changed');
+    await expect(page.getByRole('alert')).toHaveCount(0);
     await expect(icon).toHaveClass(/(^| )stop-icon( |$)/);
     await expect(button).not.toHaveClass(/activated/);
     await expect(button).toHaveAttribute('aria-pressed','false');
@@ -138,10 +143,14 @@ test('processing control remains usable after failure, a refused start, a camera
     expect(requests[4].realtimeConfig.camera_node_config.skeleton_tracking_enabled).toBe(false);
     await page.evaluate(() => (window as any).task(5,'running'));
     await expect(button).toHaveAccessibleDescription('Starting');
+    await expect(notice).toHaveCount(0);
+    await expect(button).toHaveAttribute('aria-pressed','true'); // the answer of the request is in
     // a real failure stays red
     await page.evaluate(() => {(window as any).task(5,'failed'); (window as any).observe(false, 'RealtimeCameraNode-1625 exited with code 1');});
     await expect(button).toHaveAccessibleDescription('Failed');
     await expect(icon).toHaveClass(/stop-alert-icon/);
+    await expect(page.getByRole('alert')).toContainText('RealtimeCameraNode-1625 exited with code 1');
+    await expect(notice).toHaveCount(0);
     // a refused start stays red, also beside a pipeline that a camera change stopped
     await page.evaluate(text => {(window as any).task(6,'failed',null); (window as any).observe(false, text, 'cameras_changed');}, stopped);
     await expect(button).toHaveAccessibleDescription('Failed');
@@ -149,7 +158,9 @@ test('processing control remains usable after failure, a refused start, a camera
     // the stopped state ends with the server: a restart gives Off
     await page.evaluate(text => {(window as any).task(6,'complete'); (window as any).observe(false, text, 'cameras_changed');}, stopped);
     await expect(button).toHaveAccessibleDescription('Stopped: the cameras changed');
+    await expect(notice).toHaveText('Stopped: the cameras changed');
     await page.evaluate(() => (window as any).reconnect());
+    await expect(notice).toHaveCount(0);
     await expect(button).toHaveAccessibleDescription('Off');
     await expect(icon).toHaveClass(/live-icon/);
     await expect(button).toBeEnabled();
@@ -174,7 +185,7 @@ test('an error banner never covers the processing control in the app layout', as
         await expect(button).toBeVisible({timeout: 60000});
         const banner = page.locator('.operation-error-banner');
         for (const message of [
-            'Real-time processing stopped because a camera was opened or closed. Start real-time processing again.',
+            'Model files not on this system. Download the model files, then start real-time processing again.',
             'RealtimeCameraNode-1625 exited with code 1',
         ]) {
             await page.evaluate(async text => {

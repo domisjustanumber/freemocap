@@ -11,6 +11,7 @@ import { useMenuActions } from "@/hooks/useMenuActions";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { RecordingCompleteDialog } from "@/components/control-panels/recording-info-panel/RecordingCompleteDialog";
 import { OperationErrorBanner } from "@/components/common/OperationErrorBanner";
+import { OperationNotices } from "@/components/common/OperationNotices";
 import { MainNavTabs } from "@/components/ui-components/MainNavTabs";
 import { CertificationButton } from "@/components/certification/CertificationDialog";
 import { useAppSelector } from "@/store";
@@ -102,6 +103,7 @@ export const BasePanelLayout = ({
                   <div className="flex-1 min-h-0">{children}</div>
                   {/* Below the page: the page's top action bar (Real-time processing) rises into the tab strip, and a
                       banner above the page pushed that bar under the banner, which then took its clicks. */}
+                  <OperationNotices />
                   <OperationErrorBanner />
                 </div>
               </div>

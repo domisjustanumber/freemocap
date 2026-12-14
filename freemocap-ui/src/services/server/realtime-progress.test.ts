@@ -14,6 +14,9 @@
 //   the neutral `stop-icon`. A failed task stays `failed`, also when the cameras changed later. A refused start stays
 //   `failed`. The `stopped` state ends like `failed`: a new start, the removal of the pipeline (a stop, or the close of
 //   its camera group), a disconnect, or a new server. The owner agreed (Q236) (ADR-C1H1).
+// - While the control shows `stopped`, the app shows the same text as a neutral line (`OperationNotices`). The line comes
+//   from the server state only, so it has no dismiss. The stop text does not become the realtime error, so no red
+//   banner shows it (owner, Q332) (ADR-H69Y).
 // - A `failed` state ends when the server state changes: a new start (a new task), the removal of the failed pipeline
 //   (a stop, or the close of its camera group), a disconnect, or a new server.
 import assert from 'node:assert/strict';

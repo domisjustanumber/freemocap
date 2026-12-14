@@ -4,6 +4,7 @@ import {applyRealtimePipeline, closePipeline, fetchTemporalConfig, applyTemporal
 import {serverStateReceived, serverDisconnected} from "@/store/slices/connection/connection-slice";
 import {matchesSavedManualOffset, saveCalibrationTransform} from '@/store/slices/calibration/calibration-save';
 import {realtimePipelineSettings} from './realtime-settings';
+import {camerasChanged} from '@/services/server/realtime-progress';
 import {isStartupStopped} from '@/services/server/startup-stopped';
 
 const initialState: PipelineState = {
@@ -148,8 +149,8 @@ export const realtimeSlice = createSlice({
                     state.pipelineId = null;
                     state.cameraGroupId = null;
                     // Set only when the server's reason changes, so a dismissed message stays dismissed;
-                    // it goes when the server no longer holds the stopped pipeline.
-                    const reason = pipelines.find(p => p.error)?.error ?? null;
+                    // it goes when the server no longer holds the stopped pipeline. A camera change is not an error.
+                    const reason = pipelines.find(p => p.error && !camerasChanged(p))?.error ?? null;
                     if (reason !== state.stopReason) {
                         if (reason || state.error === state.stopReason) state.error = reason;
                         state.stopReason = reason;

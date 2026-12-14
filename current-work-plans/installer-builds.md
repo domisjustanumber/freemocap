@@ -73,9 +73,13 @@ The owner decided these on 2026-12-14 for Ubuntu and Fedora:
 | CI | The Linux job runs on the fork, not signed. A push to `agent/installer-build` runs only the Linux job. |
 | skellylogs | From `domisjustanumber/skellylogs`, branch `dom/deps_bump_and_certify`. |
 | Pings | Not in this work. A separate task reviews the pings. |
+| Snap camera | When the `camera` plug is not connected, the camera panel tells the user how to connect it. |
 
-Order: step 1 (done on Linux), the build branch, the snap and the Flatpak, the changes for a sandbox, the EP packs for
-Linux and Windows, the first-start prompt.
+Order: step 1 (done on Linux, [ADR-PY97](../decisions/entries/PY97-repair-of-the-minimal-installer-build.md)), the
+build branch (done), the snap and the Flatpak (files done, [ADR-22S3](../decisions/entries/22S3-snap-and-flatpak-of-the-linux-installers.md),
+CI build not run), the changes for a sandbox (done,
+[ADR-VM15](../decisions/entries/VM15-blender-hand-off-of-the-snap-and-the-flatpak.md)), the EP packs for Linux and
+Windows, the first-start prompt.
 
 ## Faults and repairs
 

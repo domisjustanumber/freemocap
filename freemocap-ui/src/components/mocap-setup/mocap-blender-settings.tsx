@@ -9,6 +9,8 @@ import DependentRowGroup from '@/components/common/settings-layout/dependent-row
 import {useMocap} from '@/hooks/useMocap';
 import {useBlender} from '@/hooks/useBlender';
 import {useElectronIPC} from '@/services';
+import {isSandboxedInstall} from '@/constants/install-kind';
+import {BlenderHandOffSection} from '@/components/blender-hand-off/BlenderHandOffSection';
 
 const EXECUTABLE_GROUP_INFO = {
     title: 'Blender',
@@ -55,6 +57,15 @@ const OPEN_NOW_INFO = {
 
 export default function MocapBlenderSettings() {
     const {mocapRecordingPath} = useMocap();
+    // The snap and the Flatpak cannot start Blender: they hand the export to the user (ADR-VM15).
+    if (isSandboxedInstall()) return <>
+        <SettingsGroupHeading text="Blender" info={EXECUTABLE_GROUP_INFO}/>
+        <BlenderHandOffSection recordingFolderPath={mocapRecordingPath}/>
+    </>;
+    return <BlenderSettings mocapRecordingPath={mocapRecordingPath}/>;
+}
+
+function BlenderSettings({mocapRecordingPath}: {mocapRecordingPath: string | null | undefined}) {
     const {api, isElectron} = useElectronIPC();
     const [selectError, setSelectError] = useState('');
     const {

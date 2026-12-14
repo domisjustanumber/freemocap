@@ -5,12 +5,18 @@ import superjson from 'superjson';
 import type {MenuBuildParams} from './services/menu-builder';
 import {buildApplicationMenu} from './services/menu-builder';
 import {getBaseDataFolder} from './base-folder';
+import {installKind} from './services/install-kind';
 
 export function setupIPC(): void {
   // Synchronous handoff so the renderer can seed its store with a real path (never '')
   // before the first React render — see preload/index.ts and useAppStore's initial state.
   ipcMain.on('get-base-data-folder-sync', (event) => {
     event.returnValue = getBaseDataFolder();
+  });
+
+  // The kind of install, known before the first render (ADR-22S3).
+  ipcMain.on('get-install-kind-sync', (event) => {
+    event.returnValue = installKind();
   });
 
   ipcMain.handle('trpc', async (_event, { path, input }) => {

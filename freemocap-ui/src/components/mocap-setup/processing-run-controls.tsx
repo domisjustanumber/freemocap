@@ -14,6 +14,7 @@ import ButtonSm from '@/components/ui-components/ButtonSm';
 import Callout from '@/components/ui-components/Callout';
 import Checkbox from '@/components/ui-components/Checkbox';
 import {PROCESSING_STAGES, type ResumeStage} from '@/services/recording/posthoc-processing';
+import {isSandboxedInstall} from '@/constants/install-kind';
 
 /** Whether the processing inputs are locked: the server reports that a run uses the take (ADR-M90X). */
 export const ProcessingInputsLocked = createContext(false);
@@ -87,6 +88,8 @@ export function useStageOutcome(stage: ResumeStage): string {
 
 export function BlenderToggle() {
     const {exportToBlenderEnabled, setExportToBlenderEnabled} = useBlender();
+    // The snap and the Flatpak do not export after processing (ADR-VM15).
+    if (isSandboxedInstall()) return null;
     return <SettingToggleSwitch label="Export to Blender after processing" isToggled={exportToBlenderEnabled} onToggle={setExportToBlenderEnabled}
         disabled={useContext(ProcessingInputsLocked)}/>;
 }
@@ -101,7 +104,7 @@ export function ExportsToggle() {
 /** Shown when Blender export is on but no Blender was found; processing then skips the Blender step. */
 export function BlenderMissingNotice() {
     const {effectiveBlenderExePath, exportToBlenderEnabled, isDetecting, redetectBlender} = useBlender();
-    if (effectiveBlenderExePath || !exportToBlenderEnabled) return null;
+    if (effectiveBlenderExePath || !exportToBlenderEnabled || isSandboxedInstall()) return null;
     return <Callout tone="warning" className="mp-blender-missing"
         action={<ButtonSm buttonType="secondary" text={isDetecting ? 'Detecting…' : 'Detect again'} disabled={isDetecting} onClick={redetectBlender}/>}>
         <p>Blender not found. Get it at <a href="https://www.blender.org/download/" target="_blank" rel="noreferrer">blender.org/download</a>.</p>

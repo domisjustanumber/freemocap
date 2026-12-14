@@ -19,7 +19,8 @@ def load_catalog():
 def storage_root():
     if override := os.environ.get('FREEMOCAP_BLENDER_STORAGE'):
         return Path(override).expanduser().resolve()
-    base = Path(os.environ.get('LOCALAPPDATA', Path.home() / '.cache'))
+    # The Flatpak can write only its own cache folder, which XDG_CACHE_HOME names (ADR-VM15).
+    base = Path(os.environ.get('LOCALAPPDATA') or os.environ.get('XDG_CACHE_HOME') or Path.home() / '.cache')
     return base / 'freemocap' / 'blender'
 
 

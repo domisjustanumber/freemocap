@@ -9,6 +9,7 @@ import {fetchTaskSnapshot} from "@/store/slices/pipelines/pipelines-thunks";
 import {selectLoadedCalibration} from "@/store/slices/calibration";
 
 import type {StageSelection} from '@/services/recording/posthoc-processing';
+import {isSandboxedInstall} from '@/constants/install-kind';
 
 function buildPosthocConfig(state: RootState) {
     const { config } = state.mocap;
@@ -53,7 +54,8 @@ function buildPosthocConfig(state: RootState) {
             cutoff: config.posthoc_filter.cutoff,
             order: config.posthoc_filter.order,
         },
-        exportToBlender: blender.exportToBlenderEnabled,
+        // The snap and the Flatpak cannot start Blender (ADR-VM15).
+        exportToBlender: blender.exportToBlenderEnabled && !isSandboxedInstall(),
         blenderImportRoute: blender.importRoute,
         blenderPackage: blender.packageName,
         blenderDevelopmentBuildHash: blender.developmentBuildHash,

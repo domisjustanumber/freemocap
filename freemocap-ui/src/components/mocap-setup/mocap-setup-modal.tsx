@@ -20,6 +20,7 @@ import {useSectionList} from './section-list';
 import {ProcessingInputsLocked, RECORDING_IN_USE_TEXT, SaveResultsSelect, StageInventoryStatus, StartFromSelect} from './processing-run-controls';
 import {type SectionId, useProcessingSections} from './processing-sections';
 import './mocap-processing.css';
+import {isSandboxedInstall} from '@/constants/install-kind';
 
 type MocapMode = "recording" | "playback";
 
@@ -74,7 +75,7 @@ const MocapSetupModal: React.FC<MocapSetupModalProps> = ({onClose, mode = "playb
             return [stage, {runs: row.runs, reusedFrom: !row.runs && row.outcome === 'Reuse saved' ? `from Run ${stageChoice?.run_id ?? 0}` : null}];
         })) as Record<ResumeStage, DraftStage>;
         try {
-            return stageGraph({stages, blenderOn: exportToBlenderEnabled, blenderFound: Boolean(effectiveBlenderExePath),
+            return stageGraph({stages, blenderOn: exportToBlenderEnabled && !isSandboxedInstall(), blenderFound: Boolean(effectiveBlenderExePath),
                 exportsOn: config.exportAfterProcessing, exportChannels: config.exportChannels, plan: run ? null : planState.preview?.plan ?? null, run});
         } catch (reason) {
             return {error: reason instanceof Error ? reason.message : String(reason)};

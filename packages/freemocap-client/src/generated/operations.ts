@@ -454,5 +454,15 @@ export const operationDefinitions = {
     "method": "DELETE",
     "path": "/freemocap/onnx/model_files/download",
     "asset": false
+  },
+  "hand_off_targets_freemocap_blender_hand_off_targets_get": {
+    "method": "GET",
+    "path": "/freemocap/blender/hand-off/targets",
+    "asset": false
+  },
+  "hand_off_freemocap_blender_hand_off_post": {
+    "method": "POST",
+    "path": "/freemocap/blender/hand-off",
+    "asset": false
   }
 } as const;

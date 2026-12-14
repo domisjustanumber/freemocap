@@ -16,6 +16,7 @@ from freemocap.core.recording.exports.publication import artifact_path
 from pydantic import BaseModel, ConfigDict, Field
 
 from freemocap.core.blender.export_to_blender import export_to_blender
+from freemocap.core.blender.hand_off import DEFAULT_HAND_OFF_TARGET, HAND_OFF_TARGETS, prepare_hand_off
 from freemocap.core.blender.blender_export_config import BlenderExportConfig
 from freemocap.core.blender.helpers.install_blender_addon import \
     install_freemocap_blender_addon
@@ -249,3 +250,47 @@ def _open_in_blender(request: OpenInBlenderRequest) -> OpenInBlenderResponse:
     except Exception as e:
         logger.exception(f"Error opening .blend in Blender: {e}")
         raise HTTPException(status_code=500, detail=str(e))
+
+
+# ==================== Hand-off (snap and Flatpak, ADR-VM15) ====================
+
+
+class HandOffRequest(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+    recording_folder_path: str = Field(alias='recordingFolderPath')
+    blender_version: str = Field(alias='blenderVersion', default=DEFAULT_HAND_OFF_TARGET)
+
+
+class HandOffResponse(BaseModel):
+    addon_path: str
+    blender_version: str
+    recording_path: str
+    import_route: str
+    import_route_label: str
+    run_id: int | None = None
+
+
+class HandOffTargetsResponse(BaseModel):
+    versions: list[str]
+    default_version: str
+
+
+@blender_router.get('/hand-off/targets')
+def hand_off_targets() -> HandOffTargetsResponse:
+    """The Blender versions that the hand-off can build the add-on for, newest first."""
+    return HandOffTargetsResponse(versions=list(HAND_OFF_TARGETS), default_version=DEFAULT_HAND_OFF_TARGET)
+
+
+@blender_router.post('/hand-off')
+def hand_off(request: HandOffRequest, http_request: Request) -> HandOffResponse:
+    """Save the add-on ZIP in the recording folder and give the values of the Load Data panel."""
+    try:
+        with http_request.app.state.recording_access.read(path=Path(request.recording_folder_path), cancel=lambda: None):
+            return HandOffResponse(**prepare_hand_off(request.recording_folder_path, request.blender_version))
+    except RecordingBusyError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
+    except (ValueError, FileNotFoundError) as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    except Exception as error:
+        logger.exception('Blender hand-off failed')
+        raise HTTPException(status_code=500, detail=str(error)) from error

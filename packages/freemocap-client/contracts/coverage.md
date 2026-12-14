@@ -57,6 +57,8 @@ errors, aborts, cancellation and asset ownership; compatibility records list act
 | POST | `/freemocap/blender/inspect` | `inspect_blender_endpoint_freemocap_blender_inspect_post` | Core integration |
 | POST | `/freemocap/blender/addon/install` | `install_addon_freemocap_blender_addon_install_post` | Core integration |
 | POST | `/freemocap/blender/open` | `open_in_blender_endpoint_freemocap_blender_open_post` | Core integration |
+| GET | `/freemocap/blender/hand-off/targets` | `hand_off_targets_freemocap_blender_hand_off_targets_get` | Core integration |
+| POST | `/freemocap/blender/hand-off` | `hand_off_freemocap_blender_hand_off_post` | Core integration |
 | GET | `/freemocap/ffmpeg/detect` | `detect_ffmpeg_freemocap_ffmpeg_detect_get` | Core integration |
 | GET | `/freemocap/onnx/execution_providers` | `get_available_execution_providers_freemocap_onnx_execution_providers_get` | Core integration |
 | GET | `/freemocap/onnx/execution_providers/suggestion` | `get_execution_provider_suggestion_freemocap_onnx_execution_providers_suggestion_get` | Core integration |

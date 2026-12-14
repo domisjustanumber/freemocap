@@ -11,6 +11,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
     // never an empty string. See ipc.ts's 'get-base-data-folder-sync' handler.
     baseDataFolder: ipcRenderer.sendSync('get-base-data-folder-sync') as string,
 
+    // snap, flatpak, appimage, deb or other (electron/main/services/install-kind.ts).
+    installKind: ipcRenderer.sendSync('get-install-kind-sync') as string,
+
     invoke: (path: string, input?: unknown) =>
         ipcRenderer.invoke('trpc', { path, input }),
 

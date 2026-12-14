@@ -4311,6 +4311,70 @@
           }
         }
       }
+    },
+    "/freemocap/blender/hand-off/targets": {
+      "get": {
+        "tags": [
+          "Blender"
+        ],
+        "summary": "Hand Off Targets",
+        "description": "The Blender versions that the hand-off can build the add-on for, newest first.",
+        "operationId": "hand_off_targets_freemocap_blender_hand_off_targets_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandOffTargetsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/freemocap/blender/hand-off": {
+      "post": {
+        "tags": [
+          "Blender"
+        ],
+        "summary": "Hand Off",
+        "description": "Save the add-on ZIP in the recording folder and give the values of the Load Data panel.",
+        "operationId": "hand_off_freemocap_blender_hand_off_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandOffRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandOffResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -5101,6 +5165,34 @@
             "title": "Input Range",
             "description": "The input range of a YUY2 or NV12 mode (specs/windows-capture.md, section 13.3)",
             "default": "auto"
+          },
+          "focus": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string",
+                "const": "auto"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Focus",
+            "description": "The manual focus that the user or a host set. None: SkellyCam does not touch the focus, and the camera keeps its own state. \"auto\": a request value only; the camera turns its own auto focus on, and the config then holds None (specs/windows-capture.md 11.5.2, 11.5.4, ADR-GXE9)."
+          },
+          "gain": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gain",
+            "description": "MANUAL: the gain to set; None leaves the gain as the camera reads it. AUTO: the held gain of the exposure search (specs/windows-capture.md 11.5.5). The config stores the read-back of each open."
           }
         },
         "type": "object",
@@ -5214,6 +5306,34 @@
             "title": "Input Range",
             "description": "The input range of a YUY2 or NV12 mode (specs/windows-capture.md, section 13.3)",
             "default": "auto"
+          },
+          "focus": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string",
+                "const": "auto"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Focus",
+            "description": "The manual focus that the user or a host set. None: SkellyCam does not touch the focus, and the camera keeps its own state. \"auto\": a request value only; the camera turns its own auto focus on, and the config then holds None (specs/windows-capture.md 11.5.2, 11.5.4, ADR-GXE9)."
+          },
+          "gain": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gain",
+            "description": "MANUAL: the gain to set; None leaves the gain as the camera reads it. AUTO: the held gain of the exposure search (specs/windows-capture.md 11.5.5). The config stores the read-back of each open."
           }
         },
         "type": "object",
@@ -5608,6 +5728,17 @@
               "type": "array"
             },
             "type": "array"
+          },
+          "camera_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Camera Key"
           }
         },
         "additionalProperties": false,
@@ -13131,6 +13262,89 @@
           "complete"
         ],
         "title": "ModelFilesPlan"
+      },
+      "HandOffRequest": {
+        "properties": {
+          "recordingFolderPath": {
+            "type": "string",
+            "title": "Recordingfolderpath"
+          },
+          "blenderVersion": {
+            "type": "string",
+            "title": "Blenderversion",
+            "default": "5.2"
+          }
+        },
+        "type": "object",
+        "required": [
+          "recordingFolderPath"
+        ],
+        "title": "HandOffRequest"
+      },
+      "HandOffResponse": {
+        "properties": {
+          "addon_path": {
+            "type": "string",
+            "title": "Addon Path"
+          },
+          "blender_version": {
+            "type": "string",
+            "title": "Blender Version"
+          },
+          "recording_path": {
+            "type": "string",
+            "title": "Recording Path"
+          },
+          "import_route": {
+            "type": "string",
+            "title": "Import Route"
+          },
+          "import_route_label": {
+            "type": "string",
+            "title": "Import Route Label"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "addon_path",
+          "blender_version",
+          "recording_path",
+          "import_route",
+          "import_route_label"
+        ],
+        "title": "HandOffResponse"
+      },
+      "HandOffTargetsResponse": {
+        "properties": {
+          "versions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Versions"
+          },
+          "default_version": {
+            "type": "string",
+            "title": "Default Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "versions",
+          "default_version"
+        ],
+        "title": "HandOffTargetsResponse"
       }
     }
   },

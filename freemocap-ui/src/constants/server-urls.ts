@@ -103,6 +103,8 @@ class ServerUrls {
             blenderDetect: `${baseUrl}/freemocap/blender/detect`,
             blenderExport: `${baseUrl}/freemocap/blender/export`,
             blenderOpen: `${baseUrl}/freemocap/blender/open`,
+            blenderHandOff: `${baseUrl}/freemocap/blender/hand-off`,
+            blenderHandOffTargets: `${baseUrl}/freemocap/blender/hand-off/targets`,
 
             // Ffmpeg endpoints
             ffmpegDetect: `${baseUrl}/freemocap/ffmpeg/detect`,

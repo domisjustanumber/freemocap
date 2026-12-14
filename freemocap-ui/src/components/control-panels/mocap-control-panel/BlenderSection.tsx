@@ -7,6 +7,8 @@ import IconButton from '@/components/ui-components/IconButton';
 import ButtonSm from '@/components/ui-components/ButtonSm';
 import {DangerCallout} from '@/components/ui-components/Callout';
 import type {DetectorType} from '@/store/slices/mocap/mocap-slice';
+import {isSandboxedInstall} from '@/constants/install-kind';
+import {BlenderHandOffSection} from '@/components/blender-hand-off/BlenderHandOffSection';
 
 interface BlenderSectionProps {
     recordingFolderPath: string | null | undefined;
@@ -17,7 +19,22 @@ interface BlenderSectionProps {
     detectorType?: DetectorType;
 }
 
-export const BlenderSection: React.FC<BlenderSectionProps> = ({
+export const BlenderSection: React.FC<BlenderSectionProps> = (props) => {
+    // The snap and the Flatpak cannot start Blender: they hand the export to the user (ADR-VM15).
+    if (!isSandboxedInstall()) return <BlenderLaunchSection {...props}/>;
+    return (
+        <div className="mt-2">
+            <div className="blender-section-divider" />
+            <div className="flex flex-row items-center gap-1 mb-2">
+                <span className="icon processmocap-icon icon-size-20" />
+                <p className="blender-section-title text sm text-gray">Blender</p>
+            </div>
+            <BlenderHandOffSection recordingFolderPath={props.recordingFolderPath}/>
+        </div>
+    );
+};
+
+const BlenderLaunchSection: React.FC<BlenderSectionProps> = ({
     recordingFolderPath,
     disabled = false,
     hasBlendFile,

@@ -8,6 +8,8 @@ interface ElectronAPI {
     // Resolved synchronously at preload time — override-or-default, never empty.
     // See electron/main/base-folder.ts (getBaseDataFolder) and electron/preload/index.ts.
     baseDataFolder: string;
+    // snap, flatpak, appimage, deb or other. See electron/main/services/install-kind.ts.
+    installKind: string;
     invoke: (path: string, input?: any) => Promise<any>;
     onMenuAction: (callback: (action: string) => void) => () => void;
     sendMenuLabels: (params: Record<string, unknown>) => void;

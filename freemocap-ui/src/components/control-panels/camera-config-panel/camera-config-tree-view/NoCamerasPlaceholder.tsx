@@ -1,5 +1,6 @@
 import React from "react";
 import {useTranslation} from "react-i18next";
+import {SnapCameraNotice} from "./SnapCameraNotice";
 
 export const NoCamerasPlaceholder: React.FC = () => {
     const { t } = useTranslation();
@@ -7,6 +8,7 @@ export const NoCamerasPlaceholder: React.FC = () => {
         <div className="flex flex-col items-center p-3 text-center">
             <p className="text md text-gray">{t('noCamerasDetected')}</p>
             <p className="text sm text-gray mt-1">{t('clickRefreshToScan')}</p>
+            <SnapCameraNotice />
         </div>
     );
 };

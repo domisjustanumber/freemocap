@@ -1,5 +1,6 @@
 import {app, BrowserWindow, ipcMain} from 'electron';
 import electronUpdater from 'electron-updater';
+import {isSandboxed} from './install-kind';
 
 // electron-updater is CommonJS. Its `autoUpdater` is a lazy getter that Node's
 // ESM named-export detection does not see, so a namespace import gives
@@ -62,10 +63,12 @@ export class UpdateHandler {
         });
 
         ipcMain.handle('download-update', async () => {
+            if (isSandboxed()) throw new Error('This install gets its updates from your software app.');
             return await autoUpdater.downloadUpdate();
         });
 
         ipcMain.handle('install-update', () => {
+            if (isSandboxed()) throw new Error('This install gets its updates from your software app.');
             autoUpdater.quitAndInstall(false, true);
         });
     }

@@ -1672,6 +1672,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/freemocap/blender/hand-off/targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Hand Off Targets
+         * @description The Blender versions that the hand-off can build the add-on for, newest first.
+         */
+        get: operations["hand_off_targets_freemocap_blender_hand_off_targets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/freemocap/blender/hand-off": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hand Off
+         * @description Save the add-on ZIP in the recording folder and give the values of the Load Data panel.
+         */
+        post: operations["hand_off_freemocap_blender_hand_off_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2057,6 +2097,16 @@ export interface components {
              * @enum {string}
              */
             input_range?: "auto" | "limited" | "full";
+            /**
+             * Focus
+             * @description The manual focus that the user or a host set. None: SkellyCam does not touch the focus, and the camera keeps its own state. "auto": a request value only; the camera turns its own auto focus on, and the config then holds None (specs/windows-capture.md 11.5.2, 11.5.4, ADR-GXE9).
+             */
+            focus?: number | "auto" | null;
+            /**
+             * Gain
+             * @description MANUAL: the gain to set; None leaves the gain as the camera reads it. AUTO: the held gain of the exposure search (specs/windows-capture.md 11.5.5). The config stores the read-back of each open.
+             */
+            gain?: number | null;
         };
         /** CameraConfig */
         "CameraConfig-Output": {
@@ -2154,6 +2204,16 @@ export interface components {
              * @enum {string}
              */
             input_range?: "auto" | "limited" | "full";
+            /**
+             * Focus
+             * @description The manual focus that the user or a host set. None: SkellyCam does not touch the focus, and the camera keeps its own state. "auto": a request value only; the camera turns its own auto focus on, and the config then holds None (specs/windows-capture.md 11.5.2, 11.5.4, ADR-GXE9).
+             */
+            focus?: number | "auto" | null;
+            /**
+             * Gain
+             * @description MANUAL: the gain to set; None leaves the gain as the camera reads it. AUTO: the held gain of the exposure search (specs/windows-capture.md 11.5.5). The config stores the read-back of each open.
+             */
+            gain?: number | null;
         };
         /** CameraDeviceInfo */
         CameraDeviceInfo: {
@@ -2358,6 +2418,8 @@ export interface components {
             extrinsics: components["schemas"]["CameraExtrinsics"];
             world_position?: number[];
             world_orientation?: number[][];
+            /** Camera Key */
+            camera_key?: string | null;
         };
         /** CameraNodeConfig */
         "CameraNodeConfig-Input": {
@@ -5547,6 +5609,38 @@ export interface components {
              */
             complete: boolean;
         };
+        /** HandOffRequest */
+        HandOffRequest: {
+            /** Recordingfolderpath */
+            recordingFolderPath: string;
+            /**
+             * Blenderversion
+             * @default 5.2
+             */
+            blenderVersion?: string;
+        };
+        /** HandOffResponse */
+        HandOffResponse: {
+            /** Addon Path */
+            addon_path: string;
+            /** Blender Version */
+            blender_version: string;
+            /** Recording Path */
+            recording_path: string;
+            /** Import Route */
+            import_route: string;
+            /** Import Route Label */
+            import_route_label: string;
+            /** Run Id */
+            run_id?: number | null;
+        };
+        /** HandOffTargetsResponse */
+        HandOffTargetsResponse: {
+            /** Versions */
+            versions: string[];
+            /** Default Version */
+            default_version: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -8633,6 +8727,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ModelDownloadCancel"];
+                };
+            };
+        };
+    };
+    hand_off_targets_freemocap_blender_hand_off_targets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandOffTargetsResponse"];
+                };
+            };
+        };
+    };
+    hand_off_freemocap_blender_hand_off_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandOffRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandOffResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

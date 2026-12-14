@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import {APP_PATHS} from './app-paths';
 import {getBaseDataFolder, setBaseDataFolder, resetBaseDataFolder} from './base-folder';
 import {openPipelineMetricsWindow} from './services/pipeline-metrics-window';
+import {isSandboxed, snapCameraConnected} from './services/install-kind';
 import type {TakeHandler} from '../../src/player/main/take-scheme.ts';
 
 // The take handler of the shared player allows each folder that the user picks in the dialog
@@ -25,6 +26,14 @@ const { autoUpdater } = pkg;
 // Configure auto-updater (user triggers download manually)
 autoUpdater.autoDownload = false;
 autoUpdater.allowDowngrade = false;
+
+// The snap and the Flatpak get their updates from their store (ADR-22S3). The AppImage updater
+// switches itself off there, so turn the check back on: the app shows a notice only and never
+// downloads or installs.
+const SANDBOX_UPDATE_REFUSAL = 'This install gets its updates from your software app.';
+if (isSandboxed()) {
+    autoUpdater.isUpdaterActive = () => app.isPackaged;
+}
 
 // Initialize tRPC
 const t = initTRPC.create({
@@ -447,6 +456,9 @@ export const api = t.router({
                 return app.getVersion();
             }),
 
+        snapCameraConnected: t.procedure
+            .query(() => snapCameraConnected()),
+
         checkForUpdate: t.procedure
             .mutation(async () => {
                 if (!app.isPackaged) {
@@ -470,12 +482,14 @@ export const api = t.router({
 
         downloadUpdate: t.procedure
             .mutation(async () => {
+                if (isSandboxed()) throw new Error(SANDBOX_UPDATE_REFUSAL);
                 await autoUpdater.downloadUpdate();
                 return true;
             }),
 
         installUpdate: t.procedure
             .mutation(() => {
+                if (isSandboxed()) throw new Error(SANDBOX_UPDATE_REFUSAL);
                 autoUpdater.quitAndInstall(false, true);
             }),
     }),

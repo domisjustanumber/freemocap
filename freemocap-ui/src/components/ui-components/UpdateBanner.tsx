@@ -2,6 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAutoUpdate } from '@/hooks/useAutoUpdate';
 import { EXTERNAL_URLS } from '@/constants/external-urls';
+import { currentInstallKind } from '@/constants/install-kind';
 
 const bannerStyle: React.CSSProperties = {
     position: 'fixed',
@@ -54,6 +55,9 @@ export const UpdateBanner: React.FC = () => {
         installUpdate,
         dismissUpdate,
     } = useAutoUpdate();
+    // The snap and the Flatpak get their updates from their store, so the notice tells the
+    // user where to update (ADR-22S3).
+    const installKind = currentInstallKind();
 
     if (status === 'idle' ||
         status === 'checking') {
@@ -145,8 +149,10 @@ export const UpdateBanner: React.FC = () => {
                     FreeMoCap {version} is available
                 </strong>
                 {' — '}
-                Download it at:{' '}
-                <a
+                {installKind === 'snap'
+                    ? 'The snap updates itself soon, or you can update it now in your software app.'
+                    : installKind === 'flatpak' ? 'Get the new Flatpak at: ' : 'Download it at: '}
+                {installKind !== 'snap' && <a
                     href={EXTERNAL_URLS.DOWNLOADS}
                     target="_blank"
                     rel="noreferrer"
@@ -157,7 +163,7 @@ export const UpdateBanner: React.FC = () => {
                     }}
                 >
                     FreeMoCap.org
-                </a>
+                </a>}
             </span>
 
             <button

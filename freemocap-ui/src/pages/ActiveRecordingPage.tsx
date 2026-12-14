@@ -1,4 +1,4 @@
-import React, {useCallback} from 'react';
+import React, {useCallback, useState} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {Footer} from '@/components/ui-components/Footer';
 import ErrorBoundary from '@/components/common/ErrorBoundary';
@@ -20,6 +20,8 @@ import {RecordingControlPanel} from '@/components/control-panels/recording-info-
 import {MocapPanel} from '@/components/control-panels/mocap-control-panel/MocapPanel';
 import ButtonSm from '@/components/ui-components/ButtonSm';
 import '@/components/common/recording-panels.css';
+import {isSandboxedInstall} from '@/constants/install-kind';
+import {BlenderHandOffModal} from '@/components/blender-hand-off/BlenderHandOffModal';
 
 const ORIGIN_LABEL: Record<string, string> = {
     'pending-capture': 'Pending capture',
@@ -34,6 +36,7 @@ const ActiveRecordingPage: React.FC = () => {
     const {api} = useElectronIPC();
 
     const {triggerOpenInBlender} = useBlender();
+    const [handOffOpen, setHandOffOpen] = useState(false);
 
     const recordingName = useAppSelector(selectActiveRecordingName);
     const baseDirectory = useAppSelector(selectActiveRecordingBaseDirectory);
@@ -61,6 +64,8 @@ const ActiveRecordingPage: React.FC = () => {
 
     const handleOpenInBlender = useCallback(async () => {
         if (!fullPath) return;
+        // The snap and the Flatpak cannot start Blender (ADR-VM15).
+        if (isSandboxedInstall()) { setHandOffOpen(true); return; }
         void triggerOpenInBlender(fullPath);
     }, [structure?.blendPath, triggerOpenInBlender]);
 
@@ -106,8 +111,9 @@ const ActiveRecordingPage: React.FC = () => {
                                         onClick={() => void handleOpenFolder()}/>
                                     <ButtonSm text="Open in Playback" iconClass="play-icon" buttonType="secondary"
                                         onClick={() => navigate('/playback')}/>
-                                    <ButtonSm text="Open in Blender" iconClass="expand-icon" buttonType="secondary"
+                                    <ButtonSm text={isSandboxedInstall() ? 'Export to Blender' : 'Open in Blender'} iconClass="expand-icon" buttonType="secondary"
                                         onClick={() => void handleOpenInBlender()}/>
+                                    <BlenderHandOffModal open={handOffOpen} onClose={() => setHandOffOpen(false)} recordingFolderPath={fullPath}/>
                                     <ButtonSm text="Browse recordings" iconClass="load-icon" buttonType="secondary"
                                         onClick={() => navigate('/browse')}/>
                                 </div>

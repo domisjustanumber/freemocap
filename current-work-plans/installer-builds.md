@@ -70,7 +70,7 @@ The owner decided these on 2026-12-14 for Ubuntu and Fedora:
 | Folders in a sandbox | The launcher sets the skellytracker store and cache variables to folders inside the sandbox. Recordings stay in `~/freemocap_data`. |
 | Updates in a sandbox | A notice only. The store updates the app. |
 | Blender in a sandbox | A hand-off to the Blender of the user: a dialog that opens the recording folder, the blender.org download page and the add-on ZIP, with the steps and the values of Load Data. FreeMoCap builds the add-on ZIP for the Blender version that the user picks. AppImage and `.deb` keep the export of today. |
-| CI | The Linux job runs on the fork, not signed. A push to `agent/installer-build` runs only the Linux job. |
+| CI | The Linux job runs on the fork, not signed. A push to `agent/installer-build` runs only the Linux job. The Actions settings of the fork allow the actions of GitHub and `astral-sh/setup-uv@*`, `azure/trusted-signing-action@*`, `snapcore/action-build@*` and `flatpak/flatpak-github-actions/flatpak-builder@*`. Without one of them, each run ends with `startup_failure`. |
 | skellylogs | From `domisjustanumber/skellylogs`, branch `dom/deps_bump_and_certify`. |
 | Pings | Not in this work. A separate task reviews the pings. |
 | Snap camera | When the `camera` plug is not connected, the camera panel tells the user how to connect it. |

@@ -16,7 +16,8 @@ test('an automatic run without a calibration shows a neutral line and no error',
     test.setTimeout(120000);
     const {createServer} = await import('vite');
     const react = (await import('@vitejs/plugin-react')).default;
-    const server = await createServer({configFile: false, root: resolve('.'), logLevel: 'error',
+    // Its own cache: two servers that write one cache at the same time fail on Windows.
+    const server = await createServer({configFile: false, root: resolve('.'), logLevel: 'error', cacheDir: test.info().outputPath('vite'),
         resolve: {alias: {'@': resolve('src')}}, plugins: [react()],
         server: {host: '127.0.0.1', port: 0, hmr: false, watch: null}});
     await server.listen();

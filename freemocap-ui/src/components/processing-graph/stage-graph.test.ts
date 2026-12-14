@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import {type ProcessingPlan, ProcessingPlanSchema, type TaskOperation} from '@/services/server/transport/message-contract';
 import type {ResumeStage} from '@/services/recording/posthoc-processing';
 import type {LaunchedRun} from './graph-model';
-import {type DraftStage, type GraphInputs, mergedBar, NODE_ORDER, stageGraph} from './stage-graph';
+import {DATA, type DraftStage, type GraphInputs, mergedBar, NODE_ORDER, stageGraph} from './stage-graph';
 import {portOffset, stageLayout} from './stage-layout';
 // Plans from the production recipes; regenerate with tools/make-processing-plan-fixtures.py.
 import full from './fixtures/plan-full.json';
@@ -25,6 +25,10 @@ test('the graph has one node per section in order, and every plan node belongs t
         assert.deepEqual(graph.nodes.map(node => node.id), NODE_ORDER);
         assert.deepEqual(graph.nodes.flatMap(node => node.members).sort(), plan.graph.nodes.map(node => node.id).sort());
     }
+});
+
+test('no port names a video container: a recording holds MKV or MP4 files', () => {
+    for (const {name, detail} of Object.values(DATA)) assert.doesNotMatch(`${name} ${detail}`, /mp4|mkv/i);
 });
 
 test('stages that do not run are reused with their provenance, and the recording is not read', () => {

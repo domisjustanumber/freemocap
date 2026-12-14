@@ -20,9 +20,9 @@ export type DataKey = PosthocData | 'frames' | 'vmc' | 'lsl';
 /** Data on the wires, named as the Exports section's "Data to export" names it where it is exportable. */
 export const DATA: Record<DataKey, {name: string; detail: string; colour: string}> = {
     calibration: {name: 'Camera calibration', detail: '.toml', colour: 'var(--graph-type-5)'},
-    videos: {name: 'Synchronized videos', detail: 'mp4', colour: 'var(--graph-type-1)'},
+    videos: {name: 'Synchronized videos', detail: '', colour: 'var(--graph-type-1)'},
     keypoints2d: {name: '2D keypoints', detail: '', colour: 'var(--graph-type-3)'},
-    annotated: {name: 'Annotated videos', detail: 'mp4', colour: 'var(--graph-type-2)'},
+    annotated: {name: 'Annotated videos', detail: '', colour: 'var(--graph-type-2)'},
     raw3d: {name: '3D keypoints', detail: 'raw', colour: 'var(--graph-type-4)'},
     filtered3d: {name: '3D keypoints', detail: 'filtered', colour: 'var(--graph-type-6)'},
     dimensions: {name: 'Body dimensions', detail: '', colour: 'var(--graph-type-13)'},

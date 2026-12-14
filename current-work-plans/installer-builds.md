@@ -79,7 +79,8 @@ Order: step 1 (done on Linux, [ADR-PY97](../decisions/entries/PY97-repair-of-the
 build branch (done), the snap and the Flatpak (files done, [ADR-22S3](../decisions/entries/22S3-snap-and-flatpak-of-the-linux-installers.md),
 CI build not run), the changes for a sandbox (done,
 [ADR-VM15](../decisions/entries/VM15-blender-hand-off-of-the-snap-and-the-flatpak.md)), the EP packs for Linux and
-Windows (done, [ADR-47T3](../decisions/entries/47T3-wheel-ep-pack-install-and-remove.md)), the first-start prompt.
+Windows (done, [ADR-47T3](../decisions/entries/47T3-wheel-ep-pack-install-and-remove.md)), the first-start prompt (done,
+[ADR-4RXT](../decisions/entries/4RXT-download-prompt-of-the-first-start.md)).
 
 ## Faults and repairs
 
@@ -240,8 +241,8 @@ own runs, not only a link to this document.
 3. **Run CI** for the three systems, when the owner chose the place. The owner arranges the Apple agreement.
 4. **Add the EP packs to the app.** Without this step, a user of the minimal installer has no CUDA and no TensorRT for
    RTX. Done on the Linux branch with [ADR-47T3](../decisions/entries/47T3-wheel-ep-pack-install-and-remove.md).
-5. **Add the first-start prompt** for EP packs and model files. The Pipeline row already downloads model files
-   ([ADR-4YW3](../decisions/entries/4YW3-model-file-download-from-the-pipeline-row.md)).
+5. **Add the first-start prompt** for EP packs and model files. Done on the Linux branch with
+   [ADR-4RXT](../decisions/entries/4RXT-download-prompt-of-the-first-start.md). Electron also gives the bundled folders.
 6. **Build the offline kinds**, after the answers to the shelved questions.
 7. **Change the download page** in `freemocap-docs/src/components/download/`, for the offline kinds and the second host.
 

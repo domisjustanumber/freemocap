@@ -45,6 +45,9 @@ export const AppContent = function () {
     // A running full benchmark locks the app the same way, until it ends or a cancel is asked.
     const locked = useAppSelector(state => appLocked(state.connection.certification));
     React.useEffect(() => { if (locked) setCertificationOpen(true); }, [locked]);
+    // The download prompt of the first start opens the dialog too, one time for each time the server says it is due (ADR-4RXT).
+    const promptDue = useAppSelector(state => state.connection.certification?.download_prompt === true);
+    React.useEffect(() => { if (promptDue) setCertificationOpen(true); }, [promptDue]);
 
     React.useEffect(() => {
         document.documentElement.dir = direction;

@@ -7,6 +7,7 @@ import {promisify} from 'util';
 import treeKill from "tree-kill";
 import {PYTHON_EXECUTABLE_CANDIDATES} from "../app-paths";
 import {getBaseDataFolder, FREEMOCAP_BASE_FOLDER_ENV_VAR} from "../base-folder";
+import {bundledFolderEnv} from "./bundled-folders";
 
 const treeKillAsync = promisify(treeKill);
 let pythonProcess: ReturnType<typeof exec> | null = null;
@@ -63,6 +64,10 @@ export class PythonServer {
                     ...process.env,
                     // Tell the Python server which data folder to use (see base-folder.ts).
                     [FREEMOCAP_BASE_FOLDER_ENV_VAR]: getBaseDataFolder(),
+                    // The EP packs and model files of an offline installer, when it has them (ADR-4RXT).
+                    ...bundledFolderEnv(process.resourcesPath, process.env, folder => {
+                        try { return fs.statSync(folder).isDirectory(); } catch { return false; }
+                    }),
                 },
                 maxBuffer: 1024 * 1024 * 100 // 100MB buffer
             });

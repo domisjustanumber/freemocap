@@ -689,6 +689,29 @@ Origin: [ADR-BMA1](../../decisions/entries/BMA1-windows-ml-ep-pack-install-and-r
    skellytracker: the EP works without the component. A remove after which the EP store still holds the pack is
    `failed` with the reason `in-use`: the user restarts FreeMoCap and removes it again (ADR-47T3).
 
+## Download prompt
+
+Origin: [ADR-4RXT](../../decisions/entries/4RXT-download-prompt-of-the-first-start.md), skellytracker ADR-S4T7 item 8.
+
+1. **Items.** The EP pack and the model files of the default setup. The pack is the first `add-pack` offer of
+   `eps.recommend("performance")` that is a wheel pack with the state `not_installed` or `stale`. The model files are the
+   absent files of the default RTMPose pipeline. Each item shows its size, its source hosts and its licence. Building the
+   prompt uses no network (`freemocap/system/certify/download_prompt.py`).
+2. **When.** The server reads one time after it starts whether the prompt is due: it has an item, and
+   `<base data folder>/certify/download-prompt.json` has no answer for the key of this system (the freemocap release and
+   the model of each GPU). With no item, there is no prompt and no record.
+3. **Place.** The first section of the Certification dialog, above the start check. `certification.download_prompt` of
+   `app_state` opens the dialog (`freemocap-ui/src/components/certification/DownloadPromptSection.tsx`).
+4. **Answer.** Each item has a tick box, ticked when the prompt opens. "Download selected" records `accepted` and starts
+   the ticked downloads; "Not now", or nothing ticked, records `declined`. The routes are
+   `GET /freemocap/certify/download_prompt` and `POST /freemocap/certify/download_prompt`. A refused start shows its
+   reason, and the EP setting and the Pipeline row still offer that download.
+5. **Quick check after an install.** After an install of a pack ends `done`, the server starts the quick check of the EP
+   on its GPU when the performance recommendation skips the pair with `needs_check`. Not while the start check is
+   required. A refused start leaves the offer of the EP setting.
+6. **Bundled folders.** Electron sets `SKELLYTRACKER_EP_BUNDLE_DIR` and `SKELLYTRACKER_MODELS_DIR` when the resources
+   folder has `eps` and `models` (`freemocap-ui/electron/main/services/bundled-folders.ts`).
+
 ## User-facing wording and the dialog
 
 Origin: [ADR-NG3E](../../decisions/entries/NG3E-user-facing-wording-of-certification.md), freemocap-ui

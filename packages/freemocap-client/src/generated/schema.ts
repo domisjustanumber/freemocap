@@ -1715,6 +1715,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/freemocap/certify/download_prompt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Download Prompt
+         * @description The items of the prompt, read now. It uses no network.
+         */
+        get: operations["get_download_prompt_freemocap_certify_download_prompt_get"];
+        put?: never;
+        /**
+         * Answer Download Prompt
+         * @description Record the answer and start each ticked download. Nothing ticked is "Not now". A refused start gives its reason;
+         *     the EP setting and the Pipeline row still offer that download.
+         */
+        post: operations["answer_download_prompt_freemocap_certify_download_prompt_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5674,6 +5699,79 @@ export interface components {
             /** Url */
             url: string;
         };
+        /** DownloadPrompt */
+        DownloadPrompt: {
+            /**
+             * Due
+             * @description True when the prompt shows: no answer is recorded for this release and these GPUs.
+             */
+            due: boolean;
+            /** @description Null when no pack is offered on this system. */
+            pack: components["schemas"]["PromptPack"] | null;
+            /** @description The absent model files of the default RTMPose pipeline. */
+            models: components["schemas"]["ModelFilesPlan"];
+        };
+        /** DownloadPromptAnswer */
+        DownloadPromptAnswer: {
+            /**
+             * Answer
+             * @description `accepted`, or `declined` when nothing was ticked.
+             */
+            answer: string;
+            pack: components["schemas"]["StartOutcome"] | null;
+            models: components["schemas"]["StartOutcome"] | null;
+        };
+        /** DownloadPromptRequest */
+        DownloadPromptRequest: {
+            /**
+             * Execution Provider
+             * @description The offered pack, when the user ticked it.
+             */
+            execution_provider?: string | null;
+            /**
+             * Model Files
+             * @description The `name` of each ticked model file.
+             */
+            model_files?: string[];
+        };
+        /** PackLicence */
+        PackLicence: {
+            /** Name */
+            name: string;
+            /** Url */
+            url: string;
+        };
+        /**
+         * PromptPack
+         * @description The EP pack of the default setup.
+         */
+        PromptPack: {
+            /** Execution Provider */
+            execution_provider: string;
+            /** Name */
+            name: string;
+            /** Download Bytes */
+            download_bytes: number;
+            /** Disk Bytes */
+            disk_bytes: number;
+            /**
+             * Hosts
+             * @description The hosts of the addresses of its files.
+             */
+            hosts: string[];
+            /** Licences */
+            licences: components["schemas"]["PackLicence"][];
+        };
+        /** StartOutcome */
+        StartOutcome: {
+            /**
+             * Code
+             * @description `started`, or the code of the refusal, for example `pipelines-running`.
+             */
+            code: string;
+            /** Message */
+            message: string | null;
+        };
     };
     responses: never;
     parameters: never;
@@ -8804,6 +8902,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HandOffResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_download_prompt_freemocap_certify_download_prompt_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DownloadPrompt"];
+                };
+            };
+        };
+    };
+    answer_download_prompt_freemocap_certify_download_prompt_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DownloadPromptRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DownloadPromptAnswer"];
                 };
             };
             /** @description Validation Error */

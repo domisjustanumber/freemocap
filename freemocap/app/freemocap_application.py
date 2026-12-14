@@ -39,6 +39,7 @@ from freemocap.core.streaming.outputs.manager import StreamingOutputManager
 from freemocap.core.streaming.pipeline_timing_relay import PipelineTimingRelay
 from freemocap.core.streaming.message_model import PipelineHold
 from freemocap.core.tracking.model_download import ModelDownloadManager
+from freemocap.system.certify.download_prompt import DownloadPromptManager
 from freemocap.system.certify.ep_packs import EpPackManager
 from freemocap.system.certify.quick_check import QuickCheckManager, refuse_unavailable_execution_provider
 
@@ -82,6 +83,7 @@ class FreemocapApplication:
     quick_checks: QuickCheckManager
     ep_packs: EpPackManager = field(init=False)
     model_downloads: ModelDownloadManager = field(default_factory=ModelDownloadManager, init=False)
+    download_prompt: DownloadPromptManager = field(default_factory=DownloadPromptManager, init=False)
     streaming_outputs: StreamingOutputManager = field(init=False)
     pipeline_timing_relay: PipelineTimingRelay = field(init=False)
     startup_status: RealtimeStartupStatus = field(default_factory=RealtimeStartupStatus, init=False)
@@ -99,7 +101,7 @@ class FreemocapApplication:
         from freemocap.core.streaming.outputs.source import RuntimeOutputSource
         self.streaming_outputs = StreamingOutputManager(
             source=RuntimeOutputSource(self), protocols=builtin_protocols())
-        self.ep_packs = EpPackManager(quick_checks=self.quick_checks)
+        self.ep_packs = EpPackManager(quick_checks=self.quick_checks, after_install=self.check_after_install)
         self.pipeline_timing_relay = PipelineTimingRelay(camera_group_manager=self.camera_group_manager)
 
     @classmethod
@@ -403,8 +405,21 @@ class FreemocapApplication:
             ],
             "calibration_cleared": self.calibration_cleared,
             "model_download": self.model_downloads.run,
-            "certification": self.ep_packs.add_to(self.quick_checks.snapshot(self.pipeline_holds(cameras))),
+            "certification": self.download_prompt.add_to(
+                self.ep_packs.add_to(self.quick_checks.snapshot(self.pipeline_holds(cameras)))),
         }
+
+    def check_after_install(self, key: str) -> str:
+        """After an EP pack install: the quick check of the EP on its GPU when the pair has no valid pass (ADR-4RXT)."""
+        from freemocap.system.certify.download_prompt import check_after_install
+        from freemocap.core.pipeline.realtime.camera_node_config import CameraNodeConfig
+        from freemocap.core.streaming.message_model import CertificationPair
+
+        def start(execution_provider: str, device_key: str, seconds: int | None):
+            return self.quick_checks.start(pair=CertificationPair(execution_provider, device_key),
+                                           detector_type=CameraNodeConfig().detector_type, seconds_estimate=seconds,
+                                           holds=self.pipeline_holds)
+        return check_after_install(key, lambda: self.quick_checks.start_required, start)
 
     def pipeline_holds(self, cameras: dict | None = None) -> tuple[PipelineHold, ...]:
         """Everything that does work and so refuses a quick check (H1): realtime pipelines (a startup in progress

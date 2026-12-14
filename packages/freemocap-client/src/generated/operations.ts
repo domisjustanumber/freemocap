@@ -464,5 +464,15 @@ export const operationDefinitions = {
     "method": "POST",
     "path": "/freemocap/blender/hand-off",
     "asset": false
+  },
+  "get_download_prompt_freemocap_certify_download_prompt_get": {
+    "method": "GET",
+    "path": "/freemocap/certify/download_prompt",
+    "asset": false
+  },
+  "answer_download_prompt_freemocap_certify_download_prompt_post": {
+    "method": "POST",
+    "path": "/freemocap/certify/download_prompt",
+    "asset": false
   }
 } as const;

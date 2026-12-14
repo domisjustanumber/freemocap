@@ -855,6 +855,8 @@ class CertificationSnapshot:
     """The rows of the last full benchmark of this server session as it ended (each done), until the next one starts."""
     pack_run: EpPackRun | None = None
     last_pack_result: EpPackResult | None = None
+    download_prompt: bool = False
+    """The download prompt of the first start is due (ADR-4RXT): the UI opens the Certification dialog with it on top."""
 
 
 @dataclass(frozen=True, slots=True)

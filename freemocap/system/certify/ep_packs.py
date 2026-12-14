@@ -71,6 +71,8 @@ class EpPackManager:
     run: EpPackRun | None = None
     last_result: EpPackResult | None = None
     work: dict = field(default_factory=lambda: {"install": _install, "remove": _remove})  # tests replace these
+    after_install: Callable[[str], object] | None = None
+    """Called with the EP key after an install ends `done`, once the busy rule is free: the quick check (ADR-4RXT)."""
     _claim: PipelineHold | None = None
     _cancel: threading.Event = field(default_factory=threading.Event)
     _thread: threading.Thread | None = None
@@ -133,6 +135,11 @@ class EpPackManager:
             if self._claim in self.quick_checks.claims:
                 self.quick_checks.claims.remove(self._claim)
         self.quick_checks.status_changed()
+        if self.after_install is not None and ended.action == "install" and ended.result == "done":
+            try:
+                self.after_install(ended.execution_provider)
+            except Exception:  # noqa: BLE001 - the install stays done; the EP setting still offers the check
+                logger.exception("The step after the install of %s failed", ended.execution_provider)
 
     def add_to(self, snapshot: CertificationSnapshot | None) -> CertificationSnapshot | None:
         if snapshot is None:

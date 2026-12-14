@@ -370,6 +370,8 @@ export const CertificationSchema = z.object({
     reason: z.string().optional(),
     message: z.string().optional(),
   }).optional(),
+  // The download prompt of the first start is due (ADR-4RXT): the Certification dialog opens with it on top.
+  download_prompt: z.boolean().optional(),
 });
 
 /** One warning of a camera status (skellycam): `text` is the server's English sentence. */

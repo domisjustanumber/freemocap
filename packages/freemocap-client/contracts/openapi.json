@@ -4375,6 +4375,68 @@
           }
         }
       }
+    },
+    "/freemocap/certify/download_prompt": {
+      "get": {
+        "tags": [
+          "Certification"
+        ],
+        "summary": "Get Download Prompt",
+        "description": "The items of the prompt, read now. It uses no network.",
+        "operationId": "get_download_prompt_freemocap_certify_download_prompt_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DownloadPrompt"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Certification"
+        ],
+        "summary": "Answer Download Prompt",
+        "description": "Record the answer and start each ticked download. Nothing ticked is \"Not now\". A refused start gives its reason;\nthe EP setting and the Pipeline row still offer that download.",
+        "operationId": "answer_download_prompt_freemocap_certify_download_prompt_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DownloadPromptRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DownloadPromptAnswer"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -13425,6 +13487,189 @@
           "url"
         ],
         "title": "ExecutionProviderLicence"
+      },
+      "DownloadPrompt": {
+        "properties": {
+          "due": {
+            "type": "boolean",
+            "title": "Due",
+            "description": "True when the prompt shows: no answer is recorded for this release and these GPUs."
+          },
+          "pack": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PromptPack"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when no pack is offered on this system."
+          },
+          "models": {
+            "$ref": "#/components/schemas/ModelFilesPlan",
+            "description": "The absent model files of the default RTMPose pipeline."
+          }
+        },
+        "type": "object",
+        "required": [
+          "due",
+          "pack",
+          "models"
+        ],
+        "title": "DownloadPrompt"
+      },
+      "DownloadPromptAnswer": {
+        "properties": {
+          "answer": {
+            "type": "string",
+            "title": "Answer",
+            "description": "`accepted`, or `declined` when nothing was ticked."
+          },
+          "pack": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StartOutcome"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "models": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StartOutcome"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "answer",
+          "pack",
+          "models"
+        ],
+        "title": "DownloadPromptAnswer"
+      },
+      "DownloadPromptRequest": {
+        "properties": {
+          "execution_provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Execution Provider",
+            "description": "The offered pack, when the user ticked it."
+          },
+          "model_files": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Model Files",
+            "description": "The `name` of each ticked model file."
+          }
+        },
+        "type": "object",
+        "title": "DownloadPromptRequest"
+      },
+      "PackLicence": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "url"
+        ],
+        "title": "PackLicence"
+      },
+      "PromptPack": {
+        "properties": {
+          "execution_provider": {
+            "type": "string",
+            "title": "Execution Provider"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "download_bytes": {
+            "type": "integer",
+            "title": "Download Bytes"
+          },
+          "disk_bytes": {
+            "type": "integer",
+            "title": "Disk Bytes"
+          },
+          "hosts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Hosts",
+            "description": "The hosts of the addresses of its files."
+          },
+          "licences": {
+            "items": {
+              "$ref": "#/components/schemas/PackLicence"
+            },
+            "type": "array",
+            "title": "Licences"
+          }
+        },
+        "type": "object",
+        "required": [
+          "execution_provider",
+          "name",
+          "download_bytes",
+          "disk_bytes",
+          "hosts",
+          "licences"
+        ],
+        "title": "PromptPack",
+        "description": "The EP pack of the default setup."
+      },
+      "StartOutcome": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "`started`, or the code of the refusal, for example `pipelines-running`."
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "StartOutcome"
       }
     }
   },

@@ -14,6 +14,7 @@ import {
 import {START_CHECK_TEXT} from '@/services/server/start-check';
 import {ReportMarkdown} from './ReportMarkdown';
 import {StartCheckSection} from './StartCheckSection';
+import {DownloadPromptSection} from './DownloadPromptSection';
 import {FullBenchmarkSection} from './FullBenchmarkSection';
 
 /** The button after the Streaming and Playback tabs, clear of the pages' toolbars at the right: a fixed label with a suffix from the server state (25). */
@@ -116,6 +117,9 @@ export function CertificationDialog({open, onClose, required = false}: {open: bo
                </> : <ButtonSm text={CERTIFICATION_TEXT.continue} textColor="text-white" className="primary accent" onClick={onClose}/>}>
             {/* Only the body scrolls, between the title and the footer. None in the footer while the app is locked (the start
                 check is required, also after a cancel, or a full benchmark runs): the server does not release the app then. */}
+            {/* The download prompt of the first start comes first, before the start check (ADR-4RXT): an EP pack installed now
+                is checked by the start check. */}
+            <DownloadPromptSection/>
             <p className="text sm text-white">{certification?.start_required ? START_CHECK_TEXT.required : START_CHECK_TEXT.optional}</p>
             {alarm && <DangerCallout>
                 <p>{alarm === 'hung' ? CHECK_WATCH_TEXT.hung : CHECK_WATCH_TEXT.serverStopped}</p></DangerCallout>}

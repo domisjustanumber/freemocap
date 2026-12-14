@@ -93,6 +93,7 @@ async def collect_task_progress(app: FastAPI) -> None:
             await asyncio.to_thread(get_freemocap_app().posthoc_pipeline_manager.refresh_progress)
             await asyncio.to_thread(get_freemocap_app().sync_job_manager.refresh_progress)
             await asyncio.to_thread(get_freemocap_app().end_calibration_clear_after_new_calibration)
+            await asyncio.to_thread(get_freemocap_app().download_prompt.refresh)  # read one time
             await asyncio.to_thread(get_freemocap_app().ep_packs.refresh)  # before the check's refresh: it re-reads the status
             await asyncio.to_thread(get_freemocap_app().quick_checks.refresh)
             await asyncio.sleep(0.5)

@@ -15,7 +15,7 @@ from unittest.mock import Mock, patch
 import dataclasses
 import multiprocessing
 
-from freemocap.core.pipeline.dataflow.application_pipeline import run_application_graph, skip_3d_without_calibration, validate_application_graph
+from freemocap.core.pipeline.dataflow.application_pipeline import validate_application_graph, run_application_graph
 from freemocap.core.pipeline.dataflow.recording_executor import RecordingExecutionResult
 from freemocap.core.pipeline.posthoc.mocap_pipeline import MocapWorkerRequest, _run_mocap_pipeline, new_timing_records
 from freemocap.core.tasks.mocap.mocap_task_config import PosthocMocapPipelineConfig
@@ -32,18 +32,6 @@ class ApplicationGraphTests(TestCase):
     def test_saved_3d_starts_do_not_require_external_calibration(self):
         for start in ('filtering', 'scale_fit', 'reconstruction'):
             validate_application_graph(config=self.config.model_copy(update={'start_stage': start, 'calibration_toml_path': None}))
-
-    def test_an_automatic_run_without_a_calibration_file_ends_after_2d_tracking(self):
-        # The server looks at the file and decides. An explicit request is still refused (ADR-YM2H, owner Q337).
-        automatic = self.config.model_copy(update={'skip_3d_without_calibration': True})
-        self.assertEqual(skip_3d_without_calibration(config=automatic).stop_stage, 'reconstruction')
-        for absent in (None, str(self.root / 'absent.toml')):
-            config = skip_3d_without_calibration(config=automatic.model_copy(update={'calibration_toml_path': absent}))
-            self.assertEqual(config.stop_stage, 'observations')
-            validate_application_graph(config=config)
-            explicit = skip_3d_without_calibration(config=self.config.model_copy(update={'calibration_toml_path': absent}))
-            with self.assertRaisesRegex(ValueError, 'requires an existing camera calibration file'):
-                validate_application_graph(config=explicit)
 
     def test_worker_routes_to_graph(self):
         request=Mock(spec=MocapWorkerRequest,config=self.config)

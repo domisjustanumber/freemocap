@@ -59,6 +59,31 @@ def test_recording_processing_binds_path_and_task(control, kind):
     assert operation.await_count == 1
 
 
+def test_3d_without_a_calibration_is_refused_with_a_code_and_2d_only_is_accepted(control):
+    """The app opens its calibration dialog from the code (ADR-YM2H)."""
+    from freemocap.core.pipeline.dataflow.application_pipeline import validate_application_graph
+
+    client, service, folder, _ = control
+
+    async def create(*, recording_info, mocap_config):
+        validate_application_graph(config=mocap_config)
+        return SimpleNamespace(id='mocap-task')
+    service.create_posthoc_mocap_pipeline = create
+
+    def process(**config):
+        return client.post('/recordings/clip/processing', params={'recording_parent_directory': str(folder.parent)},
+                           json={'kind': 'mocap', 'config': config})
+    for path in (None, str(folder / 'absent.toml')):
+        refused = process(calibrationTomlPath=path)
+        assert refused.status_code == 400
+        assert refused.json()['detail']['code'] == 'calibration_missing'
+        assert refused.json()['detail']['message']
+        assert process(calibrationTomlPath=path, stopStage='observations').status_code == 202
+    present = folder / 'camera_calibration.toml'
+    present.write_text('test calibration')
+    assert process(calibrationTomlPath=str(present)).status_code == 202
+
+
 def test_stage_prerequisites_and_busy_recording(control):
     client, service, folder, app = control
     params = {'recording_parent_directory': str(folder.parent)}

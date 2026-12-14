@@ -8,7 +8,7 @@ import {serverUrls} from "@/constants/server-urls";
 import {fetchTaskSnapshot} from "@/store/slices/pipelines/pipelines-thunks";
 import {selectLoadedCalibration} from "@/store/slices/calibration";
 
-import type {AUTO_PROCESS, StageSelection} from '@/services/recording/posthoc-processing';
+import type {ProcessRequest, StageSelection} from '@/services/recording/posthoc-processing';
 
 function buildPosthocConfig(state: RootState) {
     const { config } = state.mocap;
@@ -299,26 +299,27 @@ export const getSyncResult = createAsyncThunk<
 );
 
 /** The mocap processing configuration sent by Process and by the plan preview: one source for both. */
-export function mocapProcessingConfig(state: RootState, selection: StageSelection | typeof AUTO_PROCESS | void) {
+export function mocapProcessingConfig(state: RootState, selection: StageSelection | void) {
     return {...buildPosthocConfig(state), ...selection};
 }
 
 export const processMocapRecording = createAsyncThunk<
     { success: boolean; message?: string; results?: unknown; pipeline_id: string },
-    StageSelection | typeof AUTO_PROCESS | void,
-    { state: RootState; rejectValue: string }
+    ProcessRequest | void,
+    { state: RootState; rejectValue: string; rejectedMeta: {calibrationMissingFor?: string} }
 >(
     'mocap/processMocapRecording',
-    async (selection, { getState, rejectWithValue, dispatch }) => {
+    async (request, { getState, rejectWithValue, dispatch }) => {
+        const {recordingPath, automatic, ...selection} = request ?? {};
         try {
             const state = getState();
-            const mocapRecordingDirectory = selectMocapRecordingPath(state);
+            const mocapRecordingDirectory = recordingPath ?? selectMocapRecordingPath(state);
 
             if (!mocapRecordingDirectory) {
-                return rejectWithValue('No mocap recording path available. Please set a recording directory or record a mocap first.');
+                return rejectWithValue('No mocap recording path available. Please set a recording directory or record a mocap first.', {});
             }
 
-            const config = mocapProcessingConfig(state, selection);
+            const config = {...mocapProcessingConfig(state), ...selection};
 
             console.log('🔧 Processing recording:', {mocapRecordingDirectory, mocapTaskConfig: config});
 
@@ -328,12 +329,13 @@ export const processMocapRecording = createAsyncThunk<
                 }});
 
             if (!response.ok) {
-                const errorMessage = await getDetailedErrorMessage(response);
-                return rejectWithValue(errorMessage);
+                const answer = await response.clone().json().catch(() => null);
+                return rejectWithValue(await getDetailedErrorMessage(response),
+                    automatic && answer?.detail?.code === 'calibration_missing' ? {calibrationMissingFor: mocapRecordingDirectory} : {});
             }
 
             const accepted = await response.json();
-            if (!accepted.task_id) return rejectWithValue('The server accepted processing without a task id');
+            if (!accepted.task_id) return rejectWithValue('The server accepted processing without a task id', {});
             const result = {...accepted, success: true, pipeline_id: accepted.task_id, recording_name: accepted.recording_id};
             console.log('✅ Mocap completed:', result);
             void dispatch(fetchTaskSnapshot());
@@ -341,7 +343,7 @@ export const processMocapRecording = createAsyncThunk<
         } catch (error) {
             const errorMessage = error instanceof Error ? error.message : 'Unknown error';
             console.error('❌ Failed to process recording:', errorMessage);
-            return rejectWithValue(errorMessage);
+            return rejectWithValue(errorMessage, {});
         }
     }
 );

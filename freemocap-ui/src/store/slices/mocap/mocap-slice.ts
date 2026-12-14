@@ -118,6 +118,9 @@ export interface MocapState {
     recordingProgress: number;
     isLoading: boolean;
     error: string | null;
+    /** The recordings that wait for the person's answer, oldest first: the server refused their automatic run, because
+     *  3D needs a calibration (ADR-YM2H). */
+    calibrationQuestions: string[];
     directoryInfo: MocapDirectoryInfo | null;
     processingProgress: number;
     processingPhase: string;
@@ -180,6 +183,7 @@ const initialState: MocapState = {
     recordingProgress: 0,
     isLoading: false,
     error: null,
+    calibrationQuestions: [],
     directoryInfo: null,
     processingProgress: 0,
     processingPhase: "",
@@ -295,6 +299,11 @@ export const mocapSlice = createSlice({
             state.error = null;
         },
 
+        /** The person answered the question of the oldest recording. */
+        calibrationQuestionAnswered: (state) => {
+            state.calibrationQuestions.shift();
+        },
+
         mocapDirectoryInfoUpdated: (state, action: PayloadAction<MocapDirectoryInfo>) => {
             state.directoryInfo = action.payload;
         },
@@ -362,7 +371,9 @@ export const mocapSlice = createSlice({
             })
             .addCase(processMocapRecording.rejected, (state, action) => {
                 state.isLoading = false;
-                state.error = action.payload || 'Failed to process recording';
+                const path = action.meta.rejectedWithValue ? action.meta.calibrationMissingFor : undefined;
+                if (path === undefined) state.error = action.payload || 'Failed to process recording';
+                else if (!state.calibrationQuestions.includes(path)) state.calibrationQuestions.push(path);
             });
 
     },
@@ -443,6 +454,7 @@ export const {
     posthocFilterConfigUpdated,
     mocapProgressUpdated,
     mocapErrorCleared,
+    calibrationQuestionAnswered,
     mocapDirectoryInfoUpdated,
     posthocProgressReceived,
     resetMocapState

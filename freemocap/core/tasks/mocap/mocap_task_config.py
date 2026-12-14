@@ -119,12 +119,6 @@ class PosthocMocapPipelineConfig(BaseModel):
         alias="calibrationTomlPath",
         description="Selected calibration TOML. Required for multicamera processing; no implicit file selection.",
     )
-    skip_3d_without_calibration: bool = Field(
-        default=False,
-        alias="skip3dWithoutCalibration",
-        description="When the selected calibration file does not exist, the server ends the run after 2D tracking "
-                    "(stopStage 'observations') instead of refusing it. The app sends it for automatic processing.",
-    )
 
     triangulation_config: TriangulationConfig = Field(
         default_factory=TriangulationConfig,

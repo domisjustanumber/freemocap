@@ -2,6 +2,7 @@ from skellycam.core.camera_group.camera_group import RequestRefused
 from freemocap.system.recording_structure.recording_structure import RecordingStructure
 from freemocap.api.http.capture.capture_models import LegacyCaptureStopped
 from freemocap.core.recording.recording_access import RecordingBusyError
+from freemocap.core.pipeline.dataflow.application_pipeline import CalibrationMissingError
 from freemocap.core.pipeline.posthoc.pipeline_phases import PosthocPipelineType
 import logging
 import shutil
@@ -431,6 +432,8 @@ async def process_mocap_recording(request: ProcessMocapRecordingRequest, http_re
         raise HTTPException(status_code=409, detail=error.owner.model_dump(mode='json')) from error
     except HTTPException:
         raise
+    except CalibrationMissingError as error:
+        raise HTTPException(status_code=400, detail={'code': 'calibration_missing', 'message': str(error)}) from error
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
     except Exception as e:

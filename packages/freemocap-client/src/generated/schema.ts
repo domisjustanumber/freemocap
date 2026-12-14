@@ -3524,12 +3524,6 @@ export interface components {
              * @description Selected calibration TOML. Required for multicamera processing; no implicit file selection.
              */
             calibrationTomlPath?: string | null;
-            /**
-             * Skip3Dwithoutcalibration
-             * @description When the selected calibration file does not exist, the server ends the run after 2D tracking (stopStage 'observations') instead of refusing it. The app sends it for automatic processing.
-             * @default false
-             */
-            skip3dWithoutCalibration?: boolean;
             /** @description Configuration for the triangulation step of the mocap pipeline. */
             triangulationConfig?: components["schemas"]["TriangulationConfig"];
             /**

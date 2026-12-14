@@ -5,7 +5,7 @@ import SettingRow from '@/components/common/settings-layout/setting-row';
 import CalibrationAlignmentSettings from '@/components/mocap-setup/calibration-alignment-settings';
 import {CalibrationBoardMode, CALIBRATION_SOLVER_LABELS} from "@/store/slices/calibration/calibration-types";
 import React, { useCallback, useMemo, useState, useEffect, useRef } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import SubactionHeader from "@/components/ui-components/SubactionHeader";
 import IconButton from "@/components/ui-components/IconButton";
 import DropdownButton from "@/components/ui-components/DropdownButton";
@@ -293,11 +293,24 @@ const CalibrationModule = ({
     </div>
   );
 
-  const calibrationDropdown = <DropdownButton
+  // `openCalibrationSetup` in the state of the navigation opens the set-up once; a reload does not open it again.
+  const navigate = useNavigate();
+  const setupRef = useRef<HTMLDivElement>(null);
+  const openedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (appModeOverride !== undefined || !location.state?.openCalibrationSetup || openedFor.current === location.key) return;
+    openedFor.current = location.key;
+    const button = setupRef.current?.querySelector('button');
+    button?.focus();
+    button?.click();
+    navigate(location.pathname, {replace: true, state: null});
+  }, [appModeOverride, location, navigate]);
+
+  const calibrationDropdown = <div ref={setupRef} className="w-full"><DropdownButton
     dropdownClassName="calibration-source-menu"
     buttonProps={{text: 'Set up calibration', rightSideIcon: 'dropdown', iconClass: 'calibrate-icon',
       className: presentation === 'settings' ? 'button sm' : 'button sm min-w-full justify-center', buttonType: 'secondary'}}
-    dropdownItems={dropdownItems}/>;
+    dropdownItems={dropdownItems}/></div>;
 
   const errorBanner = error && (
     <div className="toast-notification gap-4 error flex items-center justify-content-space-between elevated-sharp">

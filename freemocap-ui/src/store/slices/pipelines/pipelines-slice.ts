@@ -241,16 +241,6 @@ export const selectFilterText = (state: RootState) => state.pipelines.filterText
 export const selectRecordingHeld = (path: string | null) => (state: RootState): boolean =>
     path !== null && state.pipelines.recordingOwners.some(owner => recordingPathKey(owner.recording.full_path) === recordingPathKey(path));
 
-/** Whether the server left the 3D steps out of the newest run of the recording at `path`, because an automatic run found
- *  no calibration file (ADR-YM2H). The plan of the task tells it. A newer run or calibration of the recording ends it. */
-export const select3dSkippedForCalibration = (path: string | null) => (state: RootState): boolean => {
-    if (path === null) return false;
-    const configuration = Object.values(state.pipelines.activePipelines).filter(task => task.cameraId === null
-        && (task.pipelineType === PipelineType.MOCAP || task.pipelineType === PipelineType.CALIBRATION)
-        && recordingPathKey(task.recordingPath) === recordingPathKey(path)).at(-1)?.plan?.configuration;
-    return configuration?.skip_3d_without_calibration === true && configuration.stop_stage === 'observations';
-};
-
 export const selectFilteredPipelines = createSelector(
     [selectActivePipelines, selectShowCompleted, selectFilterText],
     (pipelines, showCompleted, filterText) => {

@@ -10,6 +10,7 @@ import BottomPanelContent from "@/layout/content/BottomPanelContent";
 import { useMenuActions } from "@/hooks/useMenuActions";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { RecordingCompleteDialog } from "@/components/control-panels/recording-info-panel/RecordingCompleteDialog";
+import { MissingCalibrationDialog } from "@/components/control-panels/recording-info-panel/MissingCalibrationDialog";
 import { OperationErrorBanner } from "@/components/common/OperationErrorBanner";
 import { OperationNotices } from "@/components/common/OperationNotices";
 import { MainNavTabs } from "@/components/ui-components/MainNavTabs";
@@ -108,6 +109,7 @@ export const BasePanelLayout = ({
                 </div>
               </div>
               <RecordingCompleteDialog />
+              <MissingCalibrationDialog onSetUpCalibration={() => leftPanelRef.current?.expand()} />
             </Panel>
           </PanelGroup>
         </Panel>

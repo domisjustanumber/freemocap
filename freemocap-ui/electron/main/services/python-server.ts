@@ -7,6 +7,7 @@ import {promisify} from 'util';
 import treeKill from "tree-kill";
 import {PYTHON_EXECUTABLE_CANDIDATES} from "../app-paths";
 import {getBaseDataFolder, FREEMOCAP_BASE_FOLDER_ENV_VAR} from "../base-folder";
+import {getInstallKind, FREEMOCAP_INSTALL_KIND_ENV_VAR} from "./install-kind";
 
 const treeKillAsync = promisify(treeKill);
 let pythonProcess: ReturnType<typeof exec> | null = null;
@@ -63,6 +64,8 @@ export class PythonServer {
                     ...process.env,
                     // Tell the Python server which data folder to use (see base-folder.ts).
                     [FREEMOCAP_BASE_FOLDER_ENV_VAR]: getBaseDataFolder(),
+                    // The install kind of this copy, for the start ping (see install-kind.ts).
+                    [FREEMOCAP_INSTALL_KIND_ENV_VAR]: getInstallKind(),
                 },
                 maxBuffer: 1024 * 1024 * 100 // 100MB buffer
             });

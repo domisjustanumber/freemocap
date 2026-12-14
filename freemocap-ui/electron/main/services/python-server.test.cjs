@@ -29,6 +29,7 @@ test('graceful child exit clears ownership and cannot kill a stale PID later', a
         './logger': {LifecycleLogger: {logPythonProcess() {}}},
         '../app-paths': {PYTHON_EXECUTABLE_CANDIDATES: []},
         '../base-folder': {getBaseDataFolder: () => 'test-data', FREEMOCAP_BASE_FOLDER_ENV_VAR: 'FREEMOCAP_BASE_FOLDER'},
+        './install-kind': {getInstallKind: () => 'source', FREEMOCAP_INSTALL_KIND_ENV_VAR: 'FREEMOCAP_INSTALL_KIND'},
         'tree-kill': (pid, callback) => {killed.push(pid); callback();},
     };
     vm.runInNewContext(code, {module, exports: module.exports, process, console,
@@ -72,6 +73,7 @@ function loadServer({fetchImpl, exitOnShutdown}) {
         './logger': {LifecycleLogger: {logPythonProcess() {}}},
         '../app-paths': {PYTHON_EXECUTABLE_CANDIDATES: []},
         '../base-folder': {getBaseDataFolder: () => 'test-data', FREEMOCAP_BASE_FOLDER_ENV_VAR: 'FREEMOCAP_BASE_FOLDER'},
+        './install-kind': {getInstallKind: () => 'source', FREEMOCAP_INSTALL_KIND_ENV_VAR: 'FREEMOCAP_INSTALL_KIND'},
         'tree-kill': (pid, callback) => {killed.push(pid); callback();},
         electron: {dialog: {showMessageBox: async options => { dialogs.push(options); return {response: 0}; }}},
     };

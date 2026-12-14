@@ -32,6 +32,7 @@ from freemocap.system.default_paths import (
     get_default_freemocap_base_folder_path, FREEMOCAP_FAVICON_ICO_PATH
 )
 from freemocap.system.certify.relay import start_outbox_retry
+from freemocap.system.telemetry.camera_ping import add_camera_ping_middleware
 from freemocap.system.telemetry.telemetry import initialize_telemetry, shutdown_telemetry
 
 logger = logging.getLogger(__name__)
@@ -182,6 +183,7 @@ def create_fastapi_app(
     cors(app)
     _register_routes(app)
     add_middleware(app)
+    add_camera_ping_middleware(app)
     _customize_openapi(app)
 
     return app

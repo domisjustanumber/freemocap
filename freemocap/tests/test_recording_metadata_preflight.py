@@ -20,6 +20,17 @@ from freemocap.core.recording.sample_encoding.arrow_schema import DESCRIPTOR_KEY
 from freemocap.core.tasks.mocap.mocap_task_config import PosthocMocapPipelineConfig
 
 
+def test_the_server_ends_an_automatic_run_without_a_calibration_after_2d_tracking(tmp_path: Path) -> None:
+    manager = PosthocPipelineManager(inference_service=Mock(spec=InferenceService), global_kill_flag=Mock(spec=Synchronized), worker_registry=Mock(spec=WorkerRegistry))
+    with patch("freemocap.core.pipeline.posthoc.posthoc_pipeline_manager.MocapPipeline.create", side_effect=InterruptedError) as create:
+        with pytest.raises(InterruptedError):  # no worker starts
+            manager.create_mocap_pipeline(
+                recording_info=RecordingInfo(recording_directory=str(tmp_path), recording_name="take", mic_device_index=-1),
+                mocap_config=PosthocMocapPipelineConfig(skip_3d_without_calibration=True),
+            )
+    assert create.call_args.kwargs["config"].stop_stage == "observations"
+
+
 def test_invalid_metadata_blocks_workers_and_reports_file(tmp_path: Path) -> None:
     folder = tmp_path / "recording"
     folder.mkdir()

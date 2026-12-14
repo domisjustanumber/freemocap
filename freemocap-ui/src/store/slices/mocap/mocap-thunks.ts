@@ -8,7 +8,7 @@ import {serverUrls} from "@/constants/server-urls";
 import {fetchTaskSnapshot} from "@/store/slices/pipelines/pipelines-thunks";
 import {selectLoadedCalibration} from "@/store/slices/calibration";
 
-import type {StageSelection} from '@/services/recording/posthoc-processing';
+import type {AUTO_PROCESS, StageSelection} from '@/services/recording/posthoc-processing';
 
 function buildPosthocConfig(state: RootState) {
     const { config } = state.mocap;
@@ -299,13 +299,13 @@ export const getSyncResult = createAsyncThunk<
 );
 
 /** The mocap processing configuration sent by Process and by the plan preview: one source for both. */
-export function mocapProcessingConfig(state: RootState, selection: StageSelection | void) {
+export function mocapProcessingConfig(state: RootState, selection: StageSelection | typeof AUTO_PROCESS | void) {
     return {...buildPosthocConfig(state), ...selection};
 }
 
 export const processMocapRecording = createAsyncThunk<
     { success: boolean; message?: string; results?: unknown; pipeline_id: string },
-    StageSelection | void,
+    StageSelection | typeof AUTO_PROCESS | void,
     { state: RootState; rejectValue: string }
 >(
     'mocap/processMocapRecording',

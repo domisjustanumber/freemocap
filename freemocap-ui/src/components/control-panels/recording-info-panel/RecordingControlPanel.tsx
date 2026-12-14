@@ -10,6 +10,7 @@ import {
 import { useAppDispatch, useAppSelector } from "@/store";
 import { startRecording, stopRecording } from "@/store";
 import { processMocapRecording } from "@/store/slices/mocap/mocap-thunks";
+import { AUTO_PROCESS } from "@/services/recording/posthoc-processing";
 import { DelayRecordingStartControl } from "./recording-subcomponents/DelayRecordingStartControl";
 import { MicrophoneSelector } from "@/components/control-panels/recording-info-panel/recording-subcomponents/MicrophoneSelector";
 import { getTimestampString } from "@/store/slices/recording/getTimestampString";
@@ -106,7 +107,7 @@ export const RecordingControlPanel: React.FC = () => {
       try {
         const result = await dispatch(stopRecording()).unwrap();
         if (result && autoProcess) {
-          dispatch(processMocapRecording());
+          dispatch(processMocapRecording(AUTO_PROCESS));
         }
       } catch (error) {
         console.error("Failed to stop recording:", error);

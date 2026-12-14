@@ -179,6 +179,10 @@ entire arbitrary TrackerState can be reconstructed from keypoints.
 
 ## Execution request and planning
 
+An automatic run after a recording sends `skip3dWithoutCalibration`. When the selected calibration file does not exist,
+the server ends that run after 2D tracking (`stop_stage` `observations`). It refuses an explicit request for 3D with no
+calibration file ([ADR-YM2H](../../decisions/entries/YM2H-an-automatic-run-without-a-calibration-does-2d-only.md)).
+
 Add one explicit processing request around existing configs:
 - base_run_id: selected result for reprocessing; 0 for first processing.
 - result_policy: overwrite or keep.

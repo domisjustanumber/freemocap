@@ -1,4 +1,6 @@
 import {useAppSelector} from '@/store';
+import {selectActiveRecordingFullPath} from '@/store/slices/active-recording/active-recording-slice';
+import {select3dSkippedForCalibration} from '@/store/slices/pipelines/pipelines-slice';
 import {CAMERAS_CHANGED_TEXT, realtimeIndication} from '@/services/server/realtime-progress';
 
 /**
@@ -8,6 +10,9 @@ import {CAMERAS_CHANGED_TEXT, realtimeIndication} from '@/services/server/realti
 export function OperationNotices() {
     const stopped = useAppSelector(state =>
         realtimeIndication(state.pipelines.realtimeTasks, state.connection.realtimePipelines) === 'stopped');
-    if (!stopped) return null;
-    return <div role="status" className="callout">{CAMERAS_CHANGED_TEXT}</div>;
+    const needsCalibration = useAppSelector(select3dSkippedForCalibration(useAppSelector(selectActiveRecordingFullPath)));
+    return <>
+        {stopped && <div role="status" className="callout">{CAMERAS_CHANGED_TEXT}</div>}
+        {needsCalibration && <div role="status" className="callout">Recorded. 3D processing needs a calibration first.</div>}
+    </>;
 }

@@ -8303,6 +8303,12 @@
             "title": "Calibrationtomlpath",
             "description": "Selected calibration TOML. Required for multicamera processing; no implicit file selection."
           },
+          "skip3dWithoutCalibration": {
+            "type": "boolean",
+            "title": "Skip3Dwithoutcalibration",
+            "description": "When the selected calibration file does not exist, the server ends the run after 2D tracking (stopStage 'observations') instead of refusing it. The app sends it for automatic processing.",
+            "default": false
+          },
           "triangulationConfig": {
             "$ref": "#/components/schemas/TriangulationConfig",
             "description": "Configuration for the triangulation step of the mocap pipeline."

@@ -44,8 +44,20 @@ def describe_active_operation(name: str) -> str:
 
 
 
+def _needs_absent_calibration(config: PosthocMocapPipelineConfig) -> bool:
+    return (config.start_stage in ('observations', 'triangulation') and config.stop_stage != 'observations'
+            and (not config.calibration_toml_path or not Path(config.calibration_toml_path).is_file()))
+
+
+def skip_3d_without_calibration(*, config: PosthocMocapPipelineConfig) -> PosthocMocapPipelineConfig:
+    """The config of an automatic run: with no calibration file it ends after 2D tracking (ADR-YM2H)."""
+    if config.skip_3d_without_calibration and config.start_stage == 'observations' and _needs_absent_calibration(config):
+        return config.model_copy(update={'stop_stage': 'observations'})
+    return config
+
+
 def validate_application_graph(*, config: PosthocMocapPipelineConfig) -> None:
-    if config.start_stage in ('observations', 'triangulation') and config.stop_stage != 'observations' and (not config.calibration_toml_path or not Path(config.calibration_toml_path).is_file()):
+    if _needs_absent_calibration(config):
         raise ValueError('Typed data flow graph V1 requires an existing camera calibration file')
 
 

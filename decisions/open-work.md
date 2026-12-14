@@ -111,8 +111,11 @@ records.
       measured `start_pipeline`: it takes 2.59 to 3.00 s and stops the other threads of its process for 2.25 to
       2.63 s in three gaps (1.03 to 1.32 s, 1.00 to 1.10 s and about 0.2 s). The probable cause is the build of the
       two model sessions, which holds the global interpreter lock (inferred, not profiled). skellytracker cannot
-      repair it with a thread. These two blocks are not repaired. The owner must choose: a separate process for the
-      start, or a load before the pipeline goes live;
+      repair it with a thread. These two blocks are not repaired. The owner approved the repair on 2026-12-03: the
+      realtime skeleton inference step runs in its own process. It adds no frame copy. The tracking starts about
+      1.5 s later. No process stays warm between starts. On 2026-12-04 the owner deferred the build until after the
+      usable v2.0.0 prerelease. Do not start it before the owner says so. The design needs no new approval. The
+      build needs a decision entry;
     - the time from the click to the first pipeline frame is 8.0 to 9.0 s under machine load. The first inference
       is not the cause: on JPEG frames it stops the other threads for about 0.2 s more (skellytracker ADR-MTC2);
     - after an untick and a tick of one camera, a start of realtime processing failed with LAPPED reads. The reads

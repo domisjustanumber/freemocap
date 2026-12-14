@@ -128,10 +128,6 @@
   color: var(--color-text-disabled);
 }
 
-.mp-field:has(select:disabled) {
-  color: var(--color-text-disabled);
-}
-
 .mp-head .button-sm-group:has(.mp-process),
 .mp-head .mp-process {
   margin-left: auto;

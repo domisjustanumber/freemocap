@@ -9,8 +9,7 @@
    on it. Each control in it then shows its own disabled look.
 2. The locked `fieldset` has the class `is-disabled`. It dims the texts by colour
    ([ADR-TCW5](TCW5-dim-a-working-control-by-colour-not-opacity.md)). It has no `opacity`.
-3. The disabled "Process Mocap" button has no teal ring. The labels "Start from" and "Save results" are dimmed while
-   their drop-downs are disabled.
+3. The disabled "Process Mocap" button has no teal ring.
 
 This replaces `opacity: 0.7` of item 4 of [ADR-M90X](M90X-lock-processing-inputs-while-the-take-is-in-use.md). When
 the inputs lock does not change.

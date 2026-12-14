@@ -111,10 +111,10 @@ test('the Engine column shows the execution provider that the server gives for a
         meanMs: 2, minMs: 1, maxMs: 3, fps: 500, frames: 9});
     const timed = run({stages: ['frame_read', 'person.preprocess', 'person.inference', 'body.inference'].map(stage)});
     const info = {runs: [{mode: 'realtime', pipeline_id: 'p1', requested_provider: null,
-        models: [{node: 'person', key: 'yolox', execution_provider: 'cuda'}]}]} as unknown as SystemInformation;
+        models: [{node: 'person', key: 'yolox', execution_provider: 'ep-name-from-the-server'}]}]} as unknown as SystemInformation;
     const engines = (shownInfo: SystemInformation | null) => Object.fromEntries(
         [...renderToStaticMarkup(<StageTable run={timed} info={shownInfo}/>).matchAll(/<tr><td>([^<]+)<\/td><td>([^<]*)<\/td>/g)].map(([, label, engine]) => [label, engine]));
-    assert.deepEqual(engines(info), {'Frame read': MISSING, 'person.preprocess': MISSING, 'person.inference': 'cuda', 'body.inference': MISSING});
+    assert.deepEqual(engines(info), {'Frame read': MISSING, 'person.preprocess': MISSING, 'person.inference': 'ep-name-from-the-server', 'body.inference': MISSING});
     assert.deepEqual(new Set(Object.values(engines(null))), new Set([MISSING]));
 });
 

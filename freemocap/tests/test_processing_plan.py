@@ -84,7 +84,7 @@ def test_http_preview_reports_validation_and_does_not_create_task(tmp_path):
         response=client.post('/recordings/clip/processing/plan',params={'recording_parent_directory':str(tmp_path)},json={'kind':'mocap','config':{}})
     assert response.status_code == 200, response.text
     assert response.json()['plan'] is None
-    assert response.json()['errors'] == ['Typed data flow graph V1 requires an existing camera calibration file']
+    assert response.json()['errors'] == ['3D processing needs a calibration first.']
     assert not list((tmp_path/'clip').iterdir())
     assert not app.state.recording_access.readers
 

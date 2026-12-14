@@ -77,7 +77,7 @@ def test_3d_without_a_calibration_is_refused_with_a_code_and_2d_only_is_accepted
         refused = process(calibrationTomlPath=path)
         assert refused.status_code == 400
         assert refused.json()['detail']['code'] == 'calibration_missing'
-        assert refused.json()['detail']['message']
+        assert refused.json()['detail']['message'] == '3D processing needs a calibration first.'
         assert process(calibrationTomlPath=path, stopStage='observations').status_code == 202
     present = folder / 'camera_calibration.toml'
     present.write_text('test calibration')

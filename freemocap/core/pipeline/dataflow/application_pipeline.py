@@ -50,7 +50,7 @@ class CalibrationMissingError(ValueError):
 
 def validate_application_graph(*, config: PosthocMocapPipelineConfig) -> None:
     if config.start_stage in ('observations', 'triangulation') and config.stop_stage != 'observations' and (not config.calibration_toml_path or not Path(config.calibration_toml_path).is_file()):
-        raise CalibrationMissingError('Typed data flow graph V1 requires an existing camera calibration file')
+        raise CalibrationMissingError('3D processing needs a calibration first.')
 
 
 def resolve_tracking_provider(config: PosthocMocapPipelineConfig) -> str | None:

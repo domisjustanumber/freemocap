@@ -3,7 +3,7 @@
 **Status:** absorbed into
 [current-work-plans/02-pipeline/certification.md#user-facing-wording-and-the-dialog](../../current-work-plans/02-pipeline/certification.md#user-facing-wording-and-the-dialog),
 [current-work-plans/02-pipeline/certification.md#hand-in](../../current-work-plans/02-pipeline/certification.md#hand-in),
-[freemocap-ui/src/components/certification/certification-dialog.test.tsx](../../freemocap-ui/src/components/certification/certification-dialog.test.tsx),
+[freemocap-ui/src/certify-app-tests/certification-dialog.test.tsx](../../freemocap-ui/src/certify-app-tests/certification-dialog.test.tsx),
 2026-12-10 (PR: pending). It was accepted on 2026-12-10 (owner, the mockup and Q319 to Q322, relayed by the
 coordinator).
 
@@ -77,3 +77,5 @@ reports and to go on. "View reports" under the list is next to what it shows.
   so the person can still send the issue. The route `not_sent` stays.
 - In the locked state after a cancel, the pending reports show with no send button. They can be sent when the
   footer shows.
+
+_Edited 2026-12-14 (PR: pending): link repair._

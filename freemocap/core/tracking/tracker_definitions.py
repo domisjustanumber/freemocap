@@ -8,11 +8,10 @@ class TrackerDefinition(BaseModel):
     tracked_points: tuple[str, ...]
     connections: tuple[tuple[str, str], ...]
 
-def tracker_definition(detector_type: str) -> TrackerDefinition:
-    # Preserve existing recording source identifiers.
-    saved_name = {"rtmpose": "rtmpose_wholebody", "mediapipe": "mediapipe_wholebody"}[detector_type]
-    return TrackerDefinition(name=saved_name, tracked_points=detector_point_names(detector_type),
-                             connections=detector_connections(detector_type))
+SAVED_TRACKER_NAMES = {"rtmpose": "rtmpose_wholebody", "mediapipe": "mediapipe_wholebody"}
+"""The existing recording source identifiers of the detector choices."""
 
-RTMPOSE_WHOLEBODY_DEFINITION = tracker_definition("rtmpose")
-MEDIAPIPE_WHOLEBODY_DEFINITION = tracker_definition("mediapipe")
+def tracker_definition(detector_type: str) -> TrackerDefinition:
+    # Built at each call, not at import: an import loads no skellytracker pipeline.
+    return TrackerDefinition(name=SAVED_TRACKER_NAMES[detector_type], tracked_points=detector_point_names(detector_type),
+                             connections=detector_connections(detector_type))

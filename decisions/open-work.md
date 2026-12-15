@@ -48,12 +48,9 @@ records.
   - the close of the app stops only a server that the app launched. A start of the app connects to a server that
     still answers on the port, also to a hung one.
 - **The gate of an unchecked camera model**
-  ([ADR-E9BT](entries/E9BT-the-pop-up-of-an-unchecked-camera-model.md)). The freemocap side is built and tested with
-  fakes. Not done until the installed skellycam has its certify gate:
-  - the end-to-end test against the real gate of skellycam;
-  - the guard tests of `unchecked_models()`, `unchecked_refusal()`, `refresh_checked()`, `hold_hung()` and
-    `wedged_out` against the real class of skellycam;
-  - `[NV]`: the pop-up in the real app with a real unchecked camera.
+  ([ADR-E9BT](entries/E9BT-the-pop-up-of-an-unchecked-camera-model.md)). It is built. The tests run the real gate of
+  skellycam with a stand-in detection. Not done:
+  - `[NV]`: the pop-up in the real app with a real unchecked camera, and a "Check now" with a real camera check.
 - **Zero-copy frames (after the 2.0.0 release; owner, 2026-12-02: freemocap must not copy frames at all).** Each
   processed group frame costs 3 payload copies for each camera: the camera node, the skeleton inference node and the
   preview each call `read()` of `FrameRingReader`, which copies. The aggregator makes 1 or 2

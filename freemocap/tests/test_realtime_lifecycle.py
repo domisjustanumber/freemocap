@@ -196,8 +196,9 @@ def test_the_error_of_an_ended_pipeline_goes_when_its_camera_group_closes(failur
     cause along."""
     from freemocap.app.freemocap_application import FreemocapApplication
     app = FreemocapApplication.__new__(FreemocapApplication)
-    groups = {"group": {}}
+    groups = {"group": {"configs": {}}}
     app.camera_group_manager = SimpleNamespace(to_state_dict=lambda: {"camera_groups": dict(groups)})
+    app.camera_names = {}
     ended = SimpleNamespace(id="pipeline", camera_group_id="group", camera_ids=["camera"], alive=False,
                             failure=failure, stop_cause=stop_cause)
     app.realtime_pipeline_manager = SimpleNamespace(pipelines={"pipeline": ended})

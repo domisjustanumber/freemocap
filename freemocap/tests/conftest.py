@@ -4,6 +4,7 @@ Lives at the test-package root so every test gets it, including ones that never 
 the pipeline fixtures.
 """
 
+import functools
 import os
 from pathlib import Path
 
@@ -96,12 +97,17 @@ def no_real_camera_certify(monkeypatch):
     refusing stand-in when the test gave no `camera_certify`. shortcut: a process that a test starts itself, which then
     creates a job, must pass its own stand-in (see `backend_that_dies` of test_full_benchmark.py)."""
     import skellycam
-    from freemocap.system.certify.quick_check import QuickCheckJob
+    from freemocap.certify_app.quick_check import CheckJob
     monkeypatch.setattr(skellycam, "certify", camera_certify_refused)
     monkeypatch.setattr(skellycam, "certify_plan", camera_certify_refused)
-    create = QuickCheckJob.create.__func__
-    monkeypatch.setattr(QuickCheckJob, "create", classmethod(lambda cls, *, camera_certify=None, **options: create(
-        cls, camera_certify=camera_certify or camera_certify_refused, **options)))
+    create = CheckJob.create.__func__
+
+    @functools.wraps(create)  # keeps the type hints of create for the tests that read them
+    def guarded(cls, *, options: dict, **values):
+        if "camera_certify" in options:  # the jobs of freemocap's packages (`system/certify/checks.py`)
+            options = {**options, "camera_certify": options["camera_certify"] or camera_certify_refused}
+        return create(cls, options=options, **values)
+    monkeypatch.setattr(CheckJob, "create", classmethod(guarded))
 
 
 def pytest_sessionfinish(session, exitstatus):

@@ -4,9 +4,9 @@
 [current-work-plans/02-pipeline/certification.md#full-benchmark](../../current-work-plans/02-pipeline/certification.md#full-benchmark),
 [current-work-plans/02-pipeline/certification.md#the-locks](../../current-work-plans/02-pipeline/certification.md#the-locks),
 [current-work-plans/02-pipeline/certification.md#user-facing-wording-and-the-dialog](../../current-work-plans/02-pipeline/certification.md#user-facing-wording-and-the-dialog),
-[freemocap-ui/src/components/certification/start-check-section.test.tsx](../../freemocap-ui/src/components/certification/start-check-section.test.tsx),
-[freemocap-ui/src/services/server/start-check.test.ts](../../freemocap-ui/src/services/server/start-check.test.ts),
-[freemocap-ui/src/components/certification/full-benchmark-consent.test.tsx](../../freemocap-ui/src/components/certification/full-benchmark-consent.test.tsx),
+[freemocap-ui/src/certify-app-tests/start-check-section.test.tsx](../../freemocap-ui/src/certify-app-tests/start-check-section.test.tsx),
+[freemocap-ui/src/certify-app-tests/start-check.test.ts](../../freemocap-ui/src/certify-app-tests/start-check.test.ts),
+[freemocap-ui/src/certify-app-tests/full-benchmark-consent.test.tsx](../../freemocap-ui/src/certify-app-tests/full-benchmark-consent.test.tsx),
 [freemocap-ui/e2e/certification-check-watch.spec.ts](../../freemocap-ui/e2e/certification-check-watch.spec.ts),
 2026-12-10 (PR: pending). It was accepted on 2026-12-10 (owner, hand review, relayed by the coordinator).
 
@@ -94,3 +94,5 @@ in the e2e spec the hung state, a double click (one request) and the refusal of 
 - Hide each refusal `quick-check-running`: a running full benchmark gives the same code, and its refusal must show.
 - Match the text of the message: the code is the stable field.
 - Show "about 30 seconds" for a package with no checks: the text would be false.
+
+_Edited 2026-12-14 (PR: pending): link repair._

@@ -17,7 +17,7 @@ import { StartStopRecordingButton } from "./recording-subcomponents/StartStopRec
 import ToggleComponent from "@/components/ui-components/ToggleComponent";
 import MocapSetupModal from "@/components/mocap-setup/mocap-setup-modal";
 import "@/components/common/settings-layout/settings-layout.css";
-import { CERTIFICATION_TEXT } from "@/services/server/certification-hand-in";
+import { CERTIFICATION_TEXT } from "@/certify-app/certification-hand-in";
 import { quickCheckProgressText } from "@/services/server/execution-providers";
 
 export const RecordingControlPanel: React.FC = () => {

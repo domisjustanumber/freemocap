@@ -4,7 +4,7 @@
 [current-work-plans/02-pipeline/certification.md#report-file-and-privacy](../../current-work-plans/02-pipeline/certification.md#report-file-and-privacy),
 [current-work-plans/02-pipeline/certification.md#user-facing-wording-and-the-dialog](../../current-work-plans/02-pipeline/certification.md#user-facing-wording-and-the-dialog),
 [freemocap/tests/test_certify_report_file.py](../../freemocap/tests/test_certify_report_file.py),
-[freemocap-ui/src/services/server/report-markdown.test.ts](../../freemocap-ui/src/services/server/report-markdown.test.ts),
+[freemocap-ui/src/certify-app-tests/report-markdown.test.ts](../../freemocap-ui/src/certify-app-tests/report-markdown.test.ts),
 2026-12-10 (PR: pending). It was accepted on 2026-12-10 (owner, relayed by skellycertify ADR-MC3T; owner, Q324 to
 Q326).
 
@@ -76,3 +76,5 @@ The owner answered on 2026-12-10: "Q324- Q326 yes".
 - Use the camera texts of the UI for skellycam: the owner moved these texts to skellycam.
 - Keep a team-note list of skellycam codes in the writer: the package that owns a code marks it.
 - Colour the `Reason` cell of part 8: the cell is a text for the person and does not tell the result.
+
+_Edited 2026-12-14 (PR: pending): link repair._

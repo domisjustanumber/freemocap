@@ -1,8 +1,8 @@
-"""The certify report file against skellycertify's contract (report format 1.12.0, section 4).
+"""The certify report file against skellycertify's contract (report format 1.13.0-alpha.2, section 4).
 
 `fixtures/certify/valid.md`, `valid-quick.md` and `refused-privacy.md` are copies of skellycertify `relay/samples/` at
 `9e6d575` (format 1.4.0, unchanged at `0966552`, format 1.5.0, and at `ba9a071`, format 1.6.0); `build_report_file`
-reproduces the two valid files byte for byte but for the file's schema id, which is now 1.12.0, the layout of the
+reproduces the two valid files byte for byte but for the file's schema id, which is now 1.13.0-alpha.2, the layout of the
 data block of 1.10.0, which puts each check on one line, and the part 8 table of 1.12.0 (`_as_built_now`). `valid-component.md` is freemocap's own: the
 writer built it (format 1.10.0) from a freemocap module with `component` items (Blender `skipped` with
 `not-installed`), `seconds` and a `test_media` list, and the first skellytracker module of `valid-quick.md`.
@@ -20,8 +20,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from freemocap.system.certify import report_file
-from freemocap.system.certify.report_file import ReportFileError, build_report_file, clean_note, privacy_rule, scrub_note
+from freemocap.certify_app import report_file
+from freemocap.system.certify import build_identity
+from freemocap.certify_app.report_file import ReportFileError, build_report_file, clean_note, privacy_rule, scrub_note
 
 FIXTURES = Path(__file__).parent / "fixtures" / "certify"
 RULE_SHA = hashlib.sha256((Path(__file__).resolve().parents[2] / "certify-tree-rule.toml").read_bytes()).hexdigest()
@@ -88,7 +89,7 @@ def _module(name="skellytracker", created="2026-11-20T00:25:51Z", checks=(), sum
 
 
 def _as_built_now(sample: str) -> str:
-    """A 1.4.0 sample as the writer builds it now: the file's own schema id is 1.12.0, each module keeps its own, the
+    """A 1.4.0 sample as the writer builds it now: the file's own schema id is 1.13.0-alpha.2, each module keeps its own, the
     benchmark table has the header of 1.10.0, each item of the `checks` list of a module is on one line of the
     data block (format 1.10.0, 4.2), and part 8 has the table of 1.12.0 (skellytracker's codes have no text yet, so
     its two rows of one module are one row)."""
@@ -334,6 +335,29 @@ def test_the_system_list_takes_each_value_from_the_first_host_that_has_it():
     assert "\n- OS: Windows 11 26H2\n- CPU: AMD Ryzen 7 7700X\n- RAM: 64 GB\n\n" in text
 
 
+def test_the_system_list_has_the_recording_disk_of_the_first_host_that_has_it():
+    """Format 1.13.0, 4.2 part 3 and display names: the kind, then the write speed in MiB/s when the host gives it."""
+    def disk(value):
+        return _head(build_report_file([_module(summary=None), _module(host={**HOST, "recording_disk": value})], None, None)[1])
+    assert f"\n{SYSTEM}- Recording disk: NVMe, 1450 MiB/s\n\n" in disk({"kind": "nvme", "write_mib_s": 1450})
+    assert f"\n{SYSTEM}- Recording disk: USB disk\n\n" in disk({"kind": "usb", "write_mib_s": None})
+    assert "Recording disk" not in disk(None)
+
+
+def test_platform_codec_and_usb_controller_items_get_rows_of_the_component_table():
+    """Format 1.13.0, 4.2 part 6: `Module` is the name; a codec on a GPU adds `on <GPU>`; a USB controller its PCI id."""
+    items = [{"group": "platform", "name": "Platform", "device": None, "result": "pass"},
+             {"group": "codec", "name": "JPEG decode nvJPEG", "device": "10de:2484", "result": "pass",
+              "codec": "jpeg", "direction": "decode", "implementation": "nvjpeg"},
+             {"group": "codec", "name": "JPEG encode", "device": None, "result": "fail",
+              "codec": "jpeg", "direction": "encode", "implementation": "turbojpeg"},
+             {"group": "usb-controller", "name": "USB controller", "device": "8086:a36d", "result": "partial"},
+             {"group": "component", "name": "Data folder", "device": None, "result": "pass"}]
+    text = _head(build_report_file([_module(summary=SUMMARY + items)], None, None)[1])
+    assert (f"{TABLE}\n| Module | Result |\n|---|---|\n| Platform | pass |\n| JPEG decode nvJPEG on NVIDIA RTX 3070 8 GB | pass |\n"
+            "| JPEG encode | fail |\n| USB controller 8086:a36d | partial |\n| Data folder | pass |\n\n") in text
+
+
 def test_a_long_note_line_is_wrapped_under_the_2000_character_rule():
     _, body = build_report_file([_module()], "word " * 399 + "x" * 4, None)
     assert max(len(line) for line in _head(body).splitlines()) <= 2000
@@ -428,19 +452,19 @@ def test_the_relay_validator_accepts_the_built_file():
     _, data = _sample("valid.md")
     module = copy.deepcopy(data["modules"][0])
     module["created_utc"] = "2026-11-21T00:00:00Z"
-    _, body = build_report_file([data["modules"][0], module], "two runs | `ticks`", report_file.app_block())
+    _, body = build_report_file([data["modules"][0], module], "two runs | `ticks`", build_identity.app_block())
     assert _relay_verdict(body) == {"rule": 0}
     assert _relay_verdict(body.replace(b"Windows 11 Home 26H2", b"C:\\\\Us" b"ers\\\\x"))["rule"] == 1
 
 
-def test_modules_with_ids_pass_through_unchanged_in_a_file_that_declares_1_12_0():
+def test_modules_with_ids_pass_through_unchanged_in_a_file_that_declares_1_13_0_alpha_2():
     sample, data = _sample("valid-quick.md")  # two quick reports of one package, each with a v4 UUID id
     modules = copy.deepcopy(data["modules"])
     _, body = build_report_file(modules, data["note"], data["app"])
     text = body.decode("utf-8")
     assert text == _as_built_now(sample)  # its "Checks that did not pass:" table included
     built = json.loads(text.split("```json\n")[1].rsplit("```", 1)[0])
-    assert built["schema"] == "skellycertify.report/1.12.0" and built["modules"] == data["modules"]
+    assert built["schema"] == "skellycertify.report/1.13.0-alpha.2" and built["modules"] == data["modules"]
     if RELAY_SRC.is_dir() and shutil.which("node") is not None:
         assert _relay_verdict(body) == {"rule": 0}
         bad_id = body.replace(b"3f2b8c1e-9a4d-4e7b-b6a1-0c5d2e8f7a90", b"quick-20261119T100000Z")
@@ -467,14 +491,14 @@ def test_freemocaps_own_modules_obey_the_privacy_rules_and_the_relay_validator_b
     monkeypatch.setattr(certification, "_benchmark", lambda *args: ("pass", None, {"frames": 300, "stages": {
         "graph.load_and_track": {"total_s": 24.6, "ms_per_frame": 82.0, "fps": 12.2}}}))
     monkeypatch.setattr(certification, "_blender_path", lambda path: None)
-    monkeypatch.setattr(report_file, "source_read", lambda: ("a" * 40, False, "c" * 64, "git"))
-    monkeypatch.setattr(report_file, "dependencies", lambda names: [
+    monkeypatch.setattr(build_identity, "source_read", lambda: ("a" * 40, False, "c" * 64, "git"))
+    monkeypatch.setattr(build_identity, "dependencies", lambda names: [
         {"name": name, "version": "1.0.0", "commit": "b" * 40, "tree_modified": False, "tree_check": "git"} for name in names])
     quick, full = certification.certify("quick", ui_remote=False, setups=[]), certification.certify("full")
     assert quick["details"] == full["details"] == {"tree_read": "git"}
     # format 1.11.0, 3.2: the Blender add-on runs in Blender only for the export of the level full
-    assert [item["name"] for item in quick["package"]["dependencies"]] == list(report_file.SIBLINGS)
-    assert [item["name"] for item in full["package"]["dependencies"]] == list(report_file.FULL_SIBLINGS)
+    assert [item["name"] for item in quick["package"]["dependencies"]] == list(build_identity.SIBLINGS)
+    assert [item["name"] for item in full["package"]["dependencies"]] == list(build_identity.FULL_SIBLINGS)
     assert quick["package"]["tree_check"] == "git" and quick["package"]["tree_rule"] == "c" * 64
     # format 1.8.0, 2.6: freemocap has no setup check, so each plan has an empty `setups` list whatever the option
     assert certification.certify_plan("quick", setups=["lamp"])["setups"] == []
@@ -486,10 +510,10 @@ def test_freemocaps_own_modules_obey_the_privacy_rules_and_the_relay_validator_b
                                 "ms_per_frame": 82.0, "fps": 12.2}]
     _, data = _sample("valid-quick.md")
     # build_report_file applies freemocap's Python copy of privacy rules 1 to 11 and raises on a break
-    _, body = build_report_file([quick, full, *data["modules"]], "freemocap and skellytracker", report_file.app_block())
+    _, body = build_report_file([quick, full, *data["modules"]], "freemocap and skellytracker", build_identity.app_block())
     built = json.loads(body.decode("utf-8").split("```json\n")[1].rsplit("```", 1)[0])
-    assert built["schema"] == "skellycertify.report/1.12.0" and built["modules"][:2] == [quick, full]
-    assert quick["schema"] == full["schema"] == "skellycertify.report/1.12.0"
+    assert built["schema"] == "skellycertify.report/1.13.0-alpha.2" and built["modules"][:2] == [quick, full]
+    assert quick["schema"] == full["schema"] == "skellycertify.report/1.13.0-alpha.2"
     # format 1.10.0, 3.1: the length of each whole run, a number of 0 or more, directly after `created_utc`
     assert all(isinstance(report["seconds"], float) and report["seconds"] >= 0 for report in (quick, full))
     assert list(quick)[list(quick).index("created_utc") + 1] == "seconds"
@@ -592,7 +616,7 @@ def test_a_kept_skellycam_report_reaches_the_hand_in_list_and_the_built_file(tmp
     import skellytracker
 
     from freemocap import certification
-    from freemocap.system.certify import relay
+    from freemocap.certify_app import relay
 
     monkeypatch.setenv("FREEMOCAP_BASE_FOLDER", str(tmp_path))
     monkeypatch.setattr(skellytracker, "pending_reports", lambda include_handed_in=False: [])
@@ -677,7 +701,7 @@ def test_private_data_in_a_skellycam_report_refuses_the_file_or_passes_through_u
     report = _with(path, value)
     if rule:
         with pytest.raises(ReportFileError) as refused:
-            build_report_file([report], None, report_file.app_block())
+            build_report_file([report], None, build_identity.app_block())
         where = re.sub(r"\.(\d+)", r"[\1]", path)
         if isinstance(rule, int):  # a sentence that names the report, the place and the kind, never the value
             assert (refused.value.code, refused.value.rule) == ("privacy-rule", rule)
@@ -688,7 +712,7 @@ def test_private_data_in_a_skellycam_report_refuses_the_file_or_passes_through_u
         assert refused.value.code == "private-data" and value not in refused.value.detail
         assert refused.value.detail.startswith(f"The skellycam report holds {rule} at {where}. ")
         return
-    _, body = build_report_file([report], None, report_file.app_block())
+    _, body = build_report_file([report], None, build_identity.app_block())
     assert json.loads(body.decode("utf-8").split("```json\n")[1].rsplit("```", 1)[0])["modules"][0] == report
     if RELAY_SRC.is_dir() and shutil.which("node") is not None:
         assert _relay_verdict(body) == {"rule": 0}  # the relay files it as a public issue too
@@ -730,8 +754,8 @@ def test_the_shareable_file_leaves_out_each_refused_report_and_builds_from_the_o
     guard_report = _with("summary.2.name", "Webcam of fakeuser")
     good = copy.deepcopy(SKELLYCAM_QUICK)
     name, body, left_out = report_file.build_shareable_report_file([rule_report, good, guard_report], None,
-                                                                   report_file.app_block())
-    assert (name, body) == build_report_file([good], None, report_file.app_block())
+                                                                   build_identity.app_block())
+    assert (name, body) == build_report_file([good], None, build_identity.app_block())
     assert [(index, error.code, error.rule) for index, error in left_out] == [(0, "privacy-rule", 5), (2, "private-data", None)]
     assert left_out[0][1].detail == ("The skellycam report holds an email address at details.cameras[1].contact. The relay "
                                      "does not accept it (privacy rule 5), so the report stays on this system.")
@@ -755,7 +779,8 @@ def test_freemocaps_host_gives_each_memory_value_rounded_down_to_a_whole_mib(mon
     from freemocap import certification
 
     gpu = SimpleNamespace(vendor="nvidia", name="NVIDIA GeForce RTX 3070", pci_vendor_id=0x10de, pci_device_id=0x2484,
-                          driver_version="610.88", vram_total_bytes=8589934592 + 1048575, shared_memory_bytes=None)
+                          driver_version="610.88", driver_stack="nvidia", vram_total_bytes=8589934592 + 1048575,
+                          shared_memory_bytes=None)
     host = SimpleNamespace(os_name="Windows", os_release="11", os_version="10.0.26300", os_build=26300,
                            os_label="Windows 11 Home 26H2", arch="AMD64", cpu_name="AMD Ryzen 7 7700X",
                            memory_total_bytes=68388003840, gpus=[gpu, SimpleNamespace(**{**vars(gpu), "shared_memory_bytes": 17000000000})])
@@ -764,6 +789,35 @@ def test_freemocaps_host_gives_each_memory_value_rounded_down_to_a_whole_mib(mon
     assert found["memory_bytes"] == 68387078144  # the example of the spec: 65219 MiB
     assert [(item["vram_bytes"], item["shared_memory_bytes"]) for item in found["gpus"]] == [
         (8589934592, None), (8589934592, 16999514112)]  # 16212 MiB
+    # format 1.13.0, 3.3: the OS key and the driver stack that skellytracker's probe gives
+    assert (found["os"]["key"], found["os"]["distro"], found["gpus"][0]["driver_stack"]) == ("windows-11-x86_64", None, "nvidia")
+
+
+@pytest.mark.parametrize(("os_name", "build", "arch", "release", "expected"), [
+    ("Windows", 22000, "x86_64", None, ("windows-11-x86_64", None)),
+    ("Windows", "19045", "x86_64", None, ("windows-10-x86_64", None)),
+    ("Windows", None, "x86_64", None, (None, None)),
+    ("Darwin", "15.2", "arm64", None, ("macos-15-arm64", None)),
+    ("Linux", "6.8.0", "x86_64", {"ID": "ubuntu", "VERSION_ID": "24.04"}, ("ubuntu-24.04-x86_64", "ubuntu")),
+    ("Linux", "6.8.0", "arm64", {"ID": "Arch"}, ("arch-rolling-arm64", "arch")),
+    ("Linux", "6.8.0", "x86_64", {"ID": "opensuse-tumbleweed", "VERSION_ID": "2026-12-01"},
+     ("opensuse-tumbleweed-2026_12_01-x86_64", "opensuse-tumbleweed")),
+    ("Linux", "6.8.0", "riscv64", {"ID": "debian", "VERSION_ID": "13"}, (None, "debian")),
+    ("Linux", "6.8.0", "x86_64", OSError, (None, None)),
+])
+def test_the_os_key_follows_the_rule_of_the_format(monkeypatch, os_name, build, arch, release, expected):
+    """Format 1.13.0, 3.10: `<id>-<version>-<arch>`; Windows 11 from build 22000; the macOS major version; the Linux `ID`
+    and `VERSION_ID` (`-` as `_`, `rolling` with none); `null` for another architecture or a part that is not known."""
+    from types import SimpleNamespace
+
+    from freemocap import certification
+
+    def os_release():
+        if release is OSError:
+            raise OSError("no os-release")
+        return release
+    monkeypatch.setattr(certification.platform, "freedesktop_os_release", os_release)
+    assert certification._os_key(SimpleNamespace(os_name=os_name, os_build=build), arch) == expected
 
 
 def _checkout(tmp_path, monkeypatch) -> Path:
@@ -778,7 +832,7 @@ def _checkout(tmp_path, monkeypatch) -> Path:
     for args in (("init", "-q"), ("add", "."),
                  ("-c", "user.name=test", "-c", "user.email=test@example.com", "commit", "-q", "-m", "one")):
         subprocess.run(["git", *args], cwd=tmp_path, check=True, capture_output=True)
-    monkeypatch.setattr(report_file, "freemocap", SimpleNamespace(__file__=str(package / "__init__.py"), __version__="2.0.0"))
+    monkeypatch.setattr(build_identity, "freemocap", SimpleNamespace(__file__=str(package / "__init__.py"), __version__="2.0.0"))
     return package
 
 
@@ -788,17 +842,17 @@ def test_a_checkout_gives_its_commit_and_its_tree_state_by_the_shared_rule(tmp_p
     counts, as a change to a tracked file does."""
     package = _checkout(tmp_path, monkeypatch)
     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=tmp_path, check=True, capture_output=True, text=True).stdout.strip()
-    assert report_file.source_read.__wrapped__() == (head, False, RULE_SHA, "git")
+    assert build_identity.source_read.__wrapped__() == (head, False, RULE_SHA, "git")
     (package / "new.py").write_text("y = 2\n", encoding="utf-8")
-    assert report_file.source_read.__wrapped__() == (head, True, RULE_SHA, "git")
+    assert build_identity.source_read.__wrapped__() == (head, True, RULE_SHA, "git")
     (package / "new.py").unlink()
     (package / "__init__.py").write_text("x = 2\n", encoding="utf-8")
-    assert report_file.source_read.__wrapped__() == (head, True, RULE_SHA, "git")
-    report_file.source_read.cache_clear()
+    assert build_identity.source_read.__wrapped__() == (head, True, RULE_SHA, "git")
+    build_identity.source_read.cache_clear()
     try:
-        assert report_file.source_identity() == (head, True)
+        assert build_identity.source_identity() == (head, True)
     finally:
-        report_file.source_read.cache_clear()
+        build_identity.source_read.cache_clear()
 
 
 def test_no_checkout_a_frozen_app_and_a_ci_build_never_call_git(tmp_path, monkeypatch):
@@ -806,15 +860,15 @@ def test_no_checkout_a_frozen_app_and_a_ci_build_never_call_git(tmp_path, monkey
     gives the values that CI wrote in `build_info.py`, no rule and `build-file`. None of the three calls git."""
     package = tmp_path / "freemocap"
     package.mkdir()
-    monkeypatch.setattr(report_file, "freemocap", type("M", (), {"__file__": str(package / "__init__.py")}))
-    monkeypatch.setattr(report_file.source_tree, "read", lambda root: pytest.fail("git was called"))
-    assert report_file.source_read.__wrapped__() == (None, None, None, "build-file")
+    monkeypatch.setattr(build_identity, "freemocap", type("M", (), {"__file__": str(package / "__init__.py")}))
+    monkeypatch.setattr(build_identity.source_tree, "read", lambda root: pytest.fail("git was called"))
+    assert build_identity.source_read.__wrapped__() == (None, None, None, "build-file")
     (tmp_path / ".git").mkdir()
-    monkeypatch.setattr(report_file.sys, "frozen", True, raising=False)
-    assert report_file.source_read.__wrapped__() == (None, None, None, "build-file")
-    monkeypatch.setattr(report_file, "BUILD_GIT_SHA", "a" * 40)
-    monkeypatch.setattr(report_file, "BUILD_TREE_MODIFIED", False)
-    assert report_file.source_read.__wrapped__() == ("a" * 40, False, None, "build-file")
+    monkeypatch.setattr(build_identity.sys, "frozen", True, raising=False)
+    assert build_identity.source_read.__wrapped__() == (None, None, None, "build-file")
+    monkeypatch.setattr(build_identity, "BUILD_GIT_SHA", "a" * 40)
+    monkeypatch.setattr(build_identity, "BUILD_TREE_MODIFIED", False)
+    assert build_identity.source_read.__wrapped__() == ("a" * 40, False, None, "build-file")
 
 
 CLEAN = {"name": "skellycam", "version": "1.0.0", "commit": "b" * 40, "tree_modified": False, "tree_check": "git"}
@@ -838,8 +892,8 @@ def test_the_build_identity_reasons_and_details_follow_the_source_read(monkeypat
     `false` with such a check gives `dependency-modified`."""
     from freemocap import certification
 
-    monkeypatch.setattr(report_file, "source_read", lambda: read)
-    monkeypatch.setattr(report_file, "dependencies", lambda names: [dependency])
+    monkeypatch.setattr(build_identity, "source_read", lambda: read)
+    monkeypatch.setattr(build_identity, "dependencies", lambda names: [dependency])
     monkeypatch.setattr(certification.freemocap, "__version__", "2.0.0")
     package, found, details = certification._identity()
     assert (package["commit"], package["tree_modified"], package["tree_rule"], found) == (*read[:3], reasons)
@@ -851,18 +905,18 @@ def test_a_sibling_is_read_by_git_only_when_it_is_an_editable_checkout(tmp_path,
     app gets no commit and `tree_check` `none`."""
     direct = {"url": tmp_path.as_uri(), "dir_info": {"editable": True}}
     distribution = SimpleNamespace(version="1.2.3", read_text=lambda name: json.dumps(direct))
-    monkeypatch.setattr(report_file.importlib.metadata, "distribution", lambda name: distribution)
+    monkeypatch.setattr(build_identity.importlib.metadata, "distribution", lambda name: distribution)
     seen = []
-    monkeypatch.setattr(report_file.source_tree, "read", lambda root: seen.append(root) or ("b" * 40, False, None, "git"))
-    assert report_file._dependency("skellycam") == {"name": "skellycam", "version": "1.2.3", "commit": "b" * 40,
+    monkeypatch.setattr(build_identity.source_tree, "read", lambda root: seen.append(root) or ("b" * 40, False, None, "git"))
+    assert build_identity._dependency("skellycam") == {"name": "skellycam", "version": "1.2.3", "commit": "b" * 40,
                                                     "tree_modified": False, "tree_check": "git"}
     assert seen == [tmp_path]
     none = {"name": "skellycam", "version": "1.2.3", "commit": None, "tree_modified": None, "tree_check": "none"}
-    monkeypatch.setattr(report_file.sys, "frozen", True, raising=False)
-    assert report_file._dependency("skellycam") == none
-    monkeypatch.delattr(report_file.sys, "frozen")
+    monkeypatch.setattr(build_identity.sys, "frozen", True, raising=False)
+    assert build_identity._dependency("skellycam") == none
+    monkeypatch.delattr(build_identity.sys, "frozen")
     direct["dir_info"] = {}
-    assert report_file._dependency("skellycam") == none and seen == [tmp_path]
+    assert build_identity._dependency("skellycam") == none and seen == [tmp_path]
 
 
 @pytest.mark.parametrize("version, expected", [("2.0.0a6", "2.0.0-a.6"), ("1.2.3rc1", "1.2.3-rc.1"),
@@ -870,4 +924,4 @@ def test_a_sibling_is_read_by_git_only_when_it_is_an_editable_checkout(tmp_path,
                                                ("0.1.0", "0.1.0"), ("1.2", "1.2")])
 def test_a_dependency_version_is_in_the_semver_form(version, expected):
     """`package.dependencies[].version` has the meaning of `package.version`, which is SemVer (format 3.2)."""
-    assert report_file._semver(version) == expected
+    assert build_identity._semver(version) == expected

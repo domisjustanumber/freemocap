@@ -18,11 +18,14 @@ from skellycam.core.ipc.process_management.worker_registry import WorkerRegistry
 
 from freemocap import certification
 from freemocap.core.streaming.message_model import CertificationHost, CertificationItem, CertificationRun, StartCheckResult
-from freemocap.system.certify import crash_record
+from freemocap.certify_app import crash_record
 from freemocap.core.streaming.message_model import CertificationPair
-from freemocap.system.certify.quick_check import (CAMERA_CANCEL_GRACE_SECONDS, CANCEL_GRACE_SECONDS, QuickCheckJob, QuickCheckManager,
-                                                  StartRefused, _counted, _ended, _full_rows)
-from freemocap.system.certify.relay import hand_in_reports, report_file_for, report_incomplete
+from freemocap.certify_app.quick_check import (CAMERA_CANCEL_GRACE_SECONDS, CANCEL_GRACE_SECONDS, CheckJob, StartRefused,
+                                              _counted, _ended)
+from freemocap.system.certify import checks
+from freemocap.system.certify.checks import QuickCheckManager, full_check_job
+from freemocap.system.certify.checks import full_rows as _full_rows
+from freemocap.certify_app.relay import hand_in_reports, report_file_for, report_incomplete
 
 EP, DEVICE = "fake-ep", "gpu:10de:2484:0"
 LABEL = "fake-ep@10de-2484-0"
@@ -132,9 +135,10 @@ def backend_that_dies(pids, certify=tracker_marks_its_report, own_certify=own_st
     from skellylogs.handlers.websocket_log_queue_handler import create_websocket_log_queue
     create_websocket_log_queue()  # as the backend does at its start
     flag = multiprocessing.Value("b", False)
-    job = QuickCheckJob.create(pair=None, detector_type="rtmpose", global_kill_flag=flag,
-                               worker_registry=WorkerRegistry(global_kill_flag=flag, worker_mode=WorkerMode.PROCESS),
-                               certify=certify, own_certify=own_certify, camera_certify=camera_passes, level="full")
+    job = CheckJob.create(pair=None, level="full", target=full_check_job, global_kill_flag=flag,
+                          worker_registry=WorkerRegistry(global_kill_flag=flag, worker_mode=WorkerMode.PROCESS),
+                          options=dict(remove_data=False, certify=certify, own_certify=own_certify,
+                                       camera_certify=camera_passes))
     job.start()
     while job.progress_subscription.get(timeout=120).get("package") != package:  # that certify() runs
         pass
@@ -153,7 +157,7 @@ def base(tmp_path, monkeypatch):
 @pytest.fixture
 def failures(monkeypatch):
     calls = []
-    monkeypatch.setattr(crash_record, "record_provider_failure", lambda check: calls.append(check))
+    monkeypatch.setattr(checks, "record_provider_failure", lambda check: calls.append(check))
     yield calls
     crash_record.remove()
 
@@ -258,8 +262,9 @@ def test_the_full_benchmark_is_refused_until_the_start_check_passed(base):
         manager.shutdown()
 
 
-def test_after_a_crash_marker_the_app_is_released_but_the_full_benchmark_is_refused(base):
-    """Owner, Q79: a crash marker skips the start check (Q59) but is no pass; the server refuses with its sentence."""
+def test_after_a_check_that_did_not_pass_the_app_is_released_but_the_full_benchmark_is_refused(base):
+    """Owner, Q79: a finished start check whose freemocap row did not pass releases the app but is no pass (ADR-KW7P);
+    the server refuses with its sentence."""
     manager = _manager(tracker_until_cancelled)
     manager.read_full_needed = lambda: True
     try:
@@ -368,7 +373,7 @@ def test_a_full_benchmark_found_at_launch_fails_its_pair_only_for_a_probe_or_vid
 def test_the_full_benchmark_routes_give_the_plans_in_run_order_and_start_with_the_clean_up_choice(monkeypatch, tmp_path):
     import skellycam
     import skellytracker
-    from freemocap.api.http.certify import quick_check_router as module
+    from freemocap.certify_app import quick_check_router as module
     download = {"name": "test-video.mp4", "bytes": 12_000_000, "source": "https://media.example/v.mp4", "sha256": "ab" * 32}
     monkeypatch.setenv("FREEMOCAP_TEST_MEDIA_DIR", str(tmp_path))
     monkeypatch.setattr(certification, "_pairs", lambda: [])
@@ -389,8 +394,9 @@ def test_the_full_benchmark_routes_give_the_plans_in_run_order_and_start_with_th
         started.append(kwargs)
         return CertificationRun(level=kwargs["level"], seconds_estimate=kwargs["seconds_estimate"])
 
-    application = SimpleNamespace(holds=(), quick_checks=SimpleNamespace(start=start),
-                                  camera_group_manager=SimpleNamespace(hung_camera_ids=set()))
+    application = SimpleNamespace(holds=(), quick_checks=SimpleNamespace(start=start), camera_names={"cam-1": "Kiyo Pro"},
+                                  camera_group_manager=SimpleNamespace(hung_camera_ids=set(), closed_failures={},
+                                                                       to_state_dict=lambda: {"camera_groups": {}}))
     application.pipeline_holds = lambda: application.holds
     monkeypatch.setattr("freemocap.app.freemocap_application.get_freemocap_app", lambda: application)
     app = FastAPI()
@@ -412,6 +418,11 @@ def test_the_full_benchmark_routes_give_the_plans_in_run_order_and_start_with_th
     hung = client.post("/certify/full_benchmark", json={"remove_data": True, "downloads": consented})
     assert hung.status_code == 409 and hung.json()["detail"]["code"] == "camera-not-responding"
     application.camera_group_manager.hung_camera_ids.clear()  # the camera was unplugged: the refusal ends
+    application.camera_group_manager.closed_failures["cam-1"] = ("dead", {"code": "stalled"})
+    wedged = client.post("/certify/full_benchmark", json={"remove_data": True, "downloads": consented})
+    assert (wedged.status_code, wedged.json()["detail"]["code"], wedged.json()["detail"]["camera_ids"]) == (
+        409, "camera-wedged", ["cam-1"]) and "Kiyo Pro" in wedged.json()["detail"]["message"] and started == []
+    application.camera_group_manager.closed_failures.clear()  # a replug and a new apply: the refusal ends
     # The consent step listed only skellytracker's download (the sample archive was there then): nothing downloads unasked.
     changed = client.post("/certify/full_benchmark", json={"remove_data": True, "downloads": [download["name"]]})
     assert (changed.status_code, changed.json()["detail"]) == (409, {"code": "downloads-changed", "message":
@@ -433,7 +444,7 @@ def test_a_stop_waits_for_skellycams_part_with_its_own_grace():
                              mark_stopping=lambda: None, _reap=lambda: None)
     manager = object.__new__(QuickCheckManager)
     for pair, package in ((None, None), (None, "skellycam"), (None, "freemocap"), (CertificationPair(EP, DEVICE), None)):
-        job = object.__new__(QuickCheckJob)  # no child: __init__ checks for a real worker
+        job = object.__new__(CheckJob)  # no child: __init__ checks for a real worker
         job.__dict__.update(shutdown_self_flag=multiprocessing.Value("b", False), worker=worker, pair=pair, package=package)
         manager.job = job
         waits.append(manager.camera_close_seconds)  # what `POST /shutdown` tells Electron to wait more (ADR-D5NG)
@@ -489,8 +500,8 @@ def test_the_full_plan_and_run_of_skellycam_get_the_same_opencv_checks_request(m
     import threading  # not multiprocessing: it needs the real platform
     import skellycam
     import skellytracker
-    from freemocap.api.http.certify import quick_check_router as module
-    from freemocap.system.certify import start_check
+    from freemocap.certify_app import quick_check_router as module
+    from freemocap.certify_app import start_check
     monkeypatch.setattr(sys, "platform", platform)
     monkeypatch.setenv("FREEMOCAP_TEST_MEDIA_DIR", str(tmp_path))
     monkeypatch.setenv("FREEMOCAP_BASE_FOLDER", str(tmp_path))
@@ -506,8 +517,8 @@ def test_the_full_plan_and_run_of_skellycam_get_the_same_opencv_checks_request(m
         run_calls.append((level, options.get("opencv_checks")))
         return {"checks": [], "evidence": {"reasons": []}}
 
-    start_check.run_full_check(lambda message: None, threading.Event(), remove_data=False, camera_certify=camera,
-                              certify=tracker_passes, own_certify=own_stand_in)
+    full_check_job(lambda message: None, threading.Event(), remove_data=False, camera_certify=camera,
+                   certify=tracker_passes, own_certify=own_stand_in)
     assert run_calls == [("full", requested)]
 
 
@@ -515,11 +526,11 @@ def test_the_skellycam_row_of_a_full_run_carries_how_the_dialog_shows_its_camera
     """The full benchmark table shows skellycam's cameras as the start check does (owner, Q317; ADR-3BJ7)."""
     import threading
     from freemocap.core.streaming.message_model import StartCheckCamera
-    from freemocap.system.certify import start_check
+    from freemocap.certify_app import start_check
     from freemocap.tests.test_start_check import camera_warned
     monkeypatch.setenv("FREEMOCAP_TEST_MEDIA_DIR", str(tmp_path))
     monkeypatch.setenv("FREEMOCAP_BASE_FOLDER", str(tmp_path))
     monkeypatch.setattr(certification, "certify_plan", lambda level, **options: {"total": 0})  # no freemocap part
-    _, rows = start_check.run_full_check(lambda message: None, threading.Event(), remove_data=False,
-                                         camera_certify=camera_warned, certify=tracker_passes, own_certify=own_stand_in)
+    _, rows = full_check_job(lambda message: None, threading.Event(), remove_data=False,
+                             camera_certify=camera_warned, certify=tracker_passes, own_certify=own_stand_in)
     assert rows[0] == ("skellycam", "fail", "cam.0:rate", (), "warning", (StartCheckCamera("Logitech C922", "no-mjpg-mode"),))

@@ -122,6 +122,29 @@ def test_a_child_that_gives_no_answer_fails_the_check_with_its_reason(quick, mon
     assert certification.module_result(report) == ("fail", "posthoc-session")
 
 
+def test_a_failed_check_has_its_failure_facts_in_facts_and_each_is_in_its_entry(quick, monkeypatch):
+    """Format 1.13.0, 5.8 rules 3 and 9: a check that fails on a caught exception has `error` (and the error number when it
+    has one) in `facts`; `numbers` keeps the measurements; each fact is in `failure_facts` of the entry of its check."""
+    from freemocap.tests.test_certify_checks_list import _entries
+
+    def in_process(target, args, name, timeout, cancelled):  # the spawn child's code, in this process
+        answers = []
+        target(SimpleNamespace(put=answers.append), *args)
+        return answers[0], None
+    monkeypatch.setattr(certification, "_spawn", in_process)
+    monkeypatch.setattr(certification, "_posthoc_session", lambda frames, work: 1 / 0)
+    monkeypatch.setattr(certification.shutil, "disk_usage", lambda path: (_ for _ in ()).throw(PermissionError(13, "denied")))
+    rows, report = quick()
+    posthoc, folder = rows["posthoc-session"], rows["data-folder"]
+    assert (posthoc["result"], posthoc["reason"], posthoc["facts"]) == ("fail", "ZeroDivisionError", {"error": "ZeroDivisionError"})
+    assert list(posthoc["numbers"]) == ["seconds"]
+    assert (folder["result"], folder["facts"]["error"], "numbers" in folder) == ("fail", "PermissionError", False)
+    assert folder["facts"] == ({"error": "PermissionError"} if sys.platform == "win32" else {"error": "PermissionError", "errno": 13})
+    listed = {entry["name"]: set(entry["failure_facts"]) for entry in _entries()}
+    assert all(set(row.get("facts", {})) <= listed[row["name"]] for row in report["checks"])
+    assert not any("facts" in row for row in report["checks"] if row["result"] != "fail")
+
+
 def test_the_spawn_child_reports_a_crash_and_a_time_out():
     assert certification._spawn(crash, (), "freemocap-certify-test", 30, lambda: False) == (None, "crashed")
     started = time.monotonic()
@@ -252,7 +275,7 @@ def test_the_copy_prints_its_answer_as_one_json_line_after_its_exit_notice(monke
     certification.realtime_session_main(None)
     [line] = capsys.readouterr().out.splitlines()
     assert json.loads(line) in ({"result": "pass", "reason": None, "numbers": {"frames": certification.REALTIME_FRAMES}},
-                                {"result": "fail", "reason": "ZeroDivisionError"})
+                                {"result": "fail", "reason": "ZeroDivisionError", "numbers": {"error": "ZeroDivisionError"}})
     assert notices == [True]
 
 

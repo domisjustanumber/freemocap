@@ -14,6 +14,10 @@ The tests check these rules:
   the names of `_full_names` at `full`, where `posthoc:<label>` is one entry for all EP and GPU pairs.
 - Each check name that a run writes matches an entry of the list.
 - The module docstring of `freemocap/certification.py` names each check of the list in a code span.
+- Each entry has `failure_facts` (format 1.13.0, 5.7): a list of the facts that freemocap writes, the facts of a caught
+  exception (`certification.FAILURE_FACTS`) and `exit_code`. When the skellyspecs checkout is beside freemocap, each is
+  a fact of its word list `certify-reports/failure-facts.toml` (5.9). A failed check of a run writes only the facts of
+  its entry (`test_certification_sessions.py`).
 """
 
 from __future__ import annotations
@@ -30,6 +34,8 @@ ROOT = Path(__file__).resolve().parents[2]
 CHECK_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,127}$")  # report-format.md 3.4
 PLACEHOLDER = re.compile(r"<[a-z]+>")
 LEVELS = {"quick", "full"}
+WRITTEN_FACTS = {*certification.FAILURE_FACTS, "exit_code"}  # `exit_code`: the crashed check of an interrupted run
+FACTS_LIST = ROOT.parent / "skellyspecs" / "certify-reports" / "failure-facts.toml"
 
 
 def _entries() -> list[dict]:
@@ -83,3 +89,11 @@ def test_each_name_that_a_run_writes_matches_an_entry() -> None:
 def test_the_docstring_names_each_check() -> None:
     missing = [entry["name"] for entry in _entries() if f"`{entry['name']}`" not in certification.__doc__]
     assert not missing, f"the docstring of freemocap/certification.py does not name {missing}"
+
+
+def test_each_entry_lists_its_failure_facts_from_the_word_list() -> None:
+    known = set(tomllib.loads(FACTS_LIST.read_text(encoding="utf-8"))["facts"]) if FACTS_LIST.is_file() else WRITTEN_FACTS
+    for entry in _entries():
+        facts = entry.get("failure_facts")
+        assert isinstance(facts, list) and len(facts) == len(set(facts)) and "exit_code" in facts, entry
+        assert set(facts) <= WRITTEN_FACTS & known, entry

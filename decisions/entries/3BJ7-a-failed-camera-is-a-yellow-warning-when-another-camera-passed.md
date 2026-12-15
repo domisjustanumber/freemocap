@@ -3,10 +3,10 @@
 **Status:** absorbed into
 [current-work-plans/02-pipeline/certification.md#user-facing-wording-and-the-dialog](../../current-work-plans/02-pipeline/certification.md#user-facing-wording-and-the-dialog),
 [freemocap/tests/test_start_check.py](../../freemocap/tests/test_start_check.py),
-[freemocap-ui/src/services/server/start-check.test.ts](../../freemocap-ui/src/services/server/start-check.test.ts),
-[freemocap-ui/src/components/certification/start-check-section.test.tsx](../../freemocap-ui/src/components/certification/start-check-section.test.tsx),
-[freemocap-ui/src/services/server/report-markdown.test.ts](../../freemocap-ui/src/services/server/report-markdown.test.ts),
-[freemocap-ui/src/services/server/full-benchmark.test.ts](../../freemocap-ui/src/services/server/full-benchmark.test.ts),
+[freemocap-ui/src/certify-app-tests/start-check.test.ts](../../freemocap-ui/src/certify-app-tests/start-check.test.ts),
+[freemocap-ui/src/certify-app-tests/start-check-section.test.tsx](../../freemocap-ui/src/certify-app-tests/start-check-section.test.tsx),
+[freemocap-ui/src/certify-app-tests/report-markdown.test.ts](../../freemocap-ui/src/certify-app-tests/report-markdown.test.ts),
+[freemocap-ui/src/certify-app-tests/full-benchmark.test.ts](../../freemocap-ui/src/certify-app-tests/full-benchmark.test.ts),
 2026-12-10 (PR: pending). It was accepted on 2026-12-10 (owner, Q306 to Q318, relayed by the coordinator).
 
 ## Decision
@@ -75,3 +75,5 @@ The tests of the Status line and `freemocap/tests/test_full_benchmark.py` (the r
   if a check of no camera failed.
 - Add a camera reason text to skellycam: the owner decided that skellycam does not change (Q307).
 - Guess the raw modes or the auto focus of a camera: the report does not hold them.
+
+_Edited 2026-12-14 (PR: pending): link repair._

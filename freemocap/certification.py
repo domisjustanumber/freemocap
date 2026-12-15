@@ -1,4 +1,4 @@
-"""freemocap's own certify checks (skellycertify report format 1.12.0; ep-certification-integration.md, "freemocap's own
+"""freemocap's own certify checks (skellycertify report format 1.13.0-alpha.2; ep-certification-integration.md, "freemocap's own
 checks"): only what freemocap owns. No check uses a camera. Only `posthoc-session` and `realtime-session` load models,
 on the EP that the app selects by default, and they run on skellytracker's test frames (`certify_frames`), downloading
 none.
@@ -90,18 +90,25 @@ freemocap's reason codes (report format 5.4), besides the common codes of format
 - `recording-missing`: the recording was not ready, so the post-hoc benchmarks and the Blender export did not run.
 - `ep-not-passed`: skellytracker's status does not call the EP on that GPU usable after its checks of this run.
 - `not-installed`: no Blender executable was found ("Blender: not installed"); the benchmark never installs it.
-- `reason-lost`: in the report of an interrupted run (`system/certify/crash_record.py`), a check that ended before the
+- `reason-lost`: in the report of an interrupted run (`certify_app/crash_record.py`), a check that ended before the
   crash; the progress kept its result, not its reason.
 - an exception class name, for example `PermissionError`: the step raised it (never its message).
+
+A check that fails on a caught exception has `facts` (format 1.13.0, 5.8 rule 9 and 5.9): `error`, the class name, and
+`hresult`, `errno` or `code` when the error has a number (`_error_facts`); `numbers` keeps the measurements. The report of
+an interrupted run gives its crashed check `facts.exit_code` when the exit code of the certify child is known
+(`certify_app/crash_record.py`). `failure_facts` of each entry of `specs/certify-checks.yaml` lists the facts that the
+check can write. `host.os` has `key`, the OS key of format 3.10 (for example `windows-11-x86_64`), and `distro`, the `ID`
+of a Linux distribution; each item of `host.gpus` has `driver_stack` from skellytracker's `probe_host()`.
 
 The hand-in list, with the shapes of skellytracker's (`pending_reports`, `read_report`, `mark_reports`): `certify()`
 keeps each report with a check that ended `pass` or `fail` in `<base data folder>/certify/reports/<id>.json`, and its
 hand-in state in `<base data folder>/certify/hand-in.json`. A new quick report deletes each older report of a pass that
 it repeats, when the person did not hand that report in. `package.commit`, `package.tree_modified` and
-`package.tree_rule` (the sha256 of the rule file of the commit) come from `report_file.source_read()`: the values that CI
+`package.tree_rule` (the sha256 of the rule file of the commit) come from `build_identity.source_read()`: the values that CI
 wrote (`tree_check` `build-file`), else git's in a source checkout under the shared tree rule (`git`; ADR-NAN5), with
 `details.tree_read`. An installed or frozen build has no check at run time yet (`none`). `package.dependencies` has one
-item for each sibling whose code the run loads (`report_file.SIBLINGS`, and at `full` the Blender add-on): git under
+item for each sibling whose code the run loads (`build_identity.SIBLINGS`, and at `full` the Blender add-on): git under
 the tree rule of the sibling when it is an editable checkout, else no commit and `tree_check` `none`. Until the commit of a freemocap build is on a pushed branch of
 freemocap's public repository (report format 9), the reviewer treats its module as a record only (`commit-not-public`).
 """
@@ -111,6 +118,7 @@ import json
 import logging
 import multiprocessing
 import os
+import platform
 import re
 import shutil
 import subprocess
@@ -123,11 +131,25 @@ from pathlib import Path
 from queue import Empty, Queue
 
 import freemocap
+# The hand-in list is the shared store of freemocap/certify_app; `freemocap.pending_reports` and its kin stay here.
+from freemocap.certify_app.report_store import (  # noqa: F401
+    REPORT_ID,
+    REPORT_STATES,
+    SCHEMA_PREFIX,
+    keep_report,
+    mark_reports,
+    module_result,
+    pending_reports,
+    read_json as _read_json,
+    read_report,
+    reports_dir,
+    write_json as _write_json,
+)
+from freemocap.certify_app.start_check import OS_KEY  # noqa: E402 - format 1.13.0, 3.10
 
 logger = logging.getLogger(__name__)
 
-SCHEMA = "skellycertify.report/1.12.0"  # `summary`: the `component` items, and at `full` the `benchmark` items
-SCHEMA_PREFIX = "skellycertify.report/1."
+SCHEMA = "skellycertify.report/1.13.0-alpha.2"  # `summary`: the `component` items, and at `full` the `benchmark` items
 # The text for the person of each reason code of freemocap (format 1.12.0, 5.4): at most 200 characters, only the
 # characters of rule 18, and rule 17. `None` would mark a note for the team (no row in part 8); no code is one yet.
 REASON_TEXTS = {
@@ -145,8 +167,6 @@ REASON_TEXTS = {
     "test-media-missing": "The test frames file is missing or damaged.",
 }
 EXCEPTION_TEXT = "The check stopped with an error."  # the text of a code that is an exception class name (owner, Q325)
-REPORT_STATES = ("pending", "opened", "covered")  # as skellytracker's: `opened` = issue form opened, `covered` = an issue holds it
-REPORT_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$")  # a safe file name only; ids are v4 UUIDs, never parsed
 QUICK_CHECKS = ("build-identity", "spawn-child", "bundle-imports", "data-folder", "posthoc-session", "realtime-session",
                 "preview-payload", "install-facts", "blender")
 FULL_CHECKS = ("data-folder", "recording")  # then one `posthoc:<label>` for each pair, then `blender`
@@ -189,6 +209,9 @@ PREVIEW_FRAMES = 10  # the frame sets of each case of `preview-payload`
 PREVIEW_LIMIT_MS = 33.33  # one frame period at 30 fps: a median above it gives `over-frame-period`
 SEMVER = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$")
 COMMIT = re.compile(r"^[0-9a-f]{40}$")
+# The failure facts (format 1.13.0, 5.9) that a check of freemocap writes: `error_numbers()` of a caught exception.
+# `record()` moves them from `numbers` to `facts` when the check fails (5.8 rule 9).
+FAILURE_FACTS = ("error", "hresult", "errno", "code")
 
 
 def _check_level(level: str) -> None:
@@ -447,7 +470,7 @@ def _posthoc_child(queue, frames: list[bytes], work: str) -> None:
         answer = _posthoc_session(frames, Path(work))
     except Exception as error:  # noqa: BLE001 - the class name only: an error text can hold a path
         logger.exception("freemocap's post-hoc session check raised")
-        answer = {"result": "fail", "reason": type(error).__name__}
+        answer = {"result": "fail", "reason": type(error).__name__, "numbers": _error_facts(error)}
     queue.put(answer)
 
 
@@ -499,7 +522,7 @@ def _posthoc(cancelled, cleanup: list, media: list, test_media_dir=None) -> tupl
         reports_dir().parent.mkdir(parents=True, exist_ok=True)
         work = tempfile.mkdtemp(prefix="work-", dir=reports_dir().parent)
     except OSError as error:
-        return "fail", type(error).__name__, None
+        return "fail", type(error).__name__, _error_facts(error)
     try:
         answer, reason = _spawn(_posthoc_child, (frames[:POSTHOC_FRAMES], work), "freemocap-certify-posthoc",
                                 POSTHOC_TIMEOUT_SECONDS, cancelled)
@@ -593,7 +616,7 @@ def realtime_session_main(test_media_dir: str | None) -> None:
         answer = _realtime_session(certify_frames(test_media_dir)[:REALTIME_FRAMES], _stdin_closed)
     except Exception as error:  # noqa: BLE001 - the class name only: an error text can hold a path
         logger.exception("freemocap's realtime session check raised")
-        answer = {"result": "fail", "reason": type(error).__name__}
+        answer = {"result": "fail", "reason": type(error).__name__, "numbers": _error_facts(error)}
     skellytracker.note_exit_requested()  # it ended its session itself: its end is not an unclean exit of an EP
     print(json.dumps(answer), flush=True)
 
@@ -822,7 +845,7 @@ def _recording(cancelled, test_media_dir, media: list) -> tuple[str, str | None,
         return "not-run", "cancelled", numbers, None
     except Exception as error:  # noqa: BLE001 - the class name only: an error text can hold a path
         logger.exception("freemocap's benchmark recording could not be prepared")
-        return "fail", type(error).__name__, numbers, None
+        return "fail", type(error).__name__, {**numbers, **_error_facts(error)}, None
 
 
 def _benchmark_session(recording: Path, execution_provider: str, device_key: str | None) -> dict:
@@ -859,7 +882,7 @@ def _benchmark_child(queue, recording: str, execution_provider: str, device_key:
         answer = _benchmark_session(Path(recording), execution_provider, device_key)
     except Exception as error:  # noqa: BLE001 - the class name only
         logger.exception("freemocap's post-hoc benchmark raised")
-        answer = {"result": "fail", "reason": type(error).__name__}
+        answer = {"result": "fail", "reason": type(error).__name__, "numbers": _error_facts(error)}
     queue.put(answer)
 
 
@@ -869,7 +892,7 @@ def _benchmark(cancelled, recording: Path, label: str, execution_provider: str, 
     try:
         shutil.copytree(recording, target)
     except OSError as error:
-        return "fail", type(error).__name__, None
+        return "fail", type(error).__name__, _error_facts(error)
     answer, reason = _spawn(_benchmark_child, (str(target), execution_provider, device_key), "freemocap-certify-benchmark",
                             PAIR_TIMEOUT_SECONDS, cancelled)
     if answer is None:
@@ -891,7 +914,7 @@ def _blender_child(queue, recording: str, blender: str) -> None:
         queue.put({"result": "record-only", "reason": None, "numbers": {"seconds": round(seconds, 3)}})
     except Exception as error:  # noqa: BLE001 - the class name only
         logger.exception("freemocap's Blender export benchmark raised")
-        queue.put({"result": "fail", "reason": type(error).__name__})
+        queue.put({"result": "fail", "reason": type(error).__name__, "numbers": _error_facts(error)})
 
 
 def _blender_export(cancelled, recording: Path, blender: str):
@@ -954,21 +977,50 @@ def _identity(full: bool = False) -> tuple[dict, list[str], dict]:
     """`package` with `tree_check`, `tree_rule` and `dependencies` (format 1.11.0, 3.2), the reasons it gives
     (format 7.1 statement 3) and `details` with `tree_read` (ADR-NAN5). `full`: the run is at the level full, so the
     Blender add-on is a dependency too."""
-    from freemocap.system.certify import report_file
-    commit, modified, tree_rule, tree_read = report_file.source_read()
-    check = report_file.tree_check(modified, tree_read)
-    dependencies = [dict(item) for item in report_file.dependencies(
-        report_file.FULL_SIBLINGS if full else report_file.SIBLINGS)]
+    from freemocap.system.certify import build_identity
+    commit, modified, tree_rule, tree_read = build_identity.source_read()
+    check = build_identity.tree_check(modified, tree_read)
+    dependencies = [dict(item) for item in build_identity.dependencies(
+        build_identity.FULL_SIBLINGS if full else build_identity.SIBLINGS)]
     package = {"name": "freemocap", "version": freemocap.__version__, "commit": commit, "tree_modified": modified,
                "tree_check": check, "tree_rule": tree_rule, "dependencies": dependencies}
     reasons = [code for code, bad in (
         ("no-version", not SEMVER.match(str(package["version"]))),
         ("no-commit", not COMMIT.match(str(package["commit"]))),
         ("modified-tree", modified is not False),
-        ("tree-not-checked", modified is False and check not in report_file.PROVED),
-        ("dependency-modified", any(item["tree_modified"] is not False or item["tree_check"] not in report_file.PROVED
+        ("tree-not-checked", modified is False and check not in build_identity.PROVED),
+        ("dependency-modified", any(item["tree_modified"] is not False or item["tree_check"] not in build_identity.PROVED
                                     for item in dependencies))) if bad]
     return package, reasons, {"tree_read": tree_read}
+
+
+def _error_facts(error: BaseException) -> dict:
+    """The facts of a caught exception (format 5.8 rule 3): `error`, its class name, and its error number (`hresult`,
+    `errno` or `code`) when it has one; never its message. skellytracker's `error_numbers()` gives the same facts."""
+    from skellytracker.core.errors import error_numbers
+    return error_numbers(error)
+
+
+def _os_key(host, arch: str) -> tuple[str | None, str | None]:
+    """`(key, distro)` of `host.os` (format 1.13.0, 3.3 and 3.10): the OS key, for example `windows-11-x86_64`, and the
+    `ID` of a Linux distribution. It is the rule of skellytracker's `_os_key()` (private there), so both packages give
+    one key on one system. A part that the host does not give, and a key of another form, give `None`."""
+    from freemocap.certify_app.report_file import REASON_RE
+    distro, build = None, str(host.os_build or "")
+    if host.os_name == "Windows":
+        name, version = "windows", ("11" if int(build) >= 22000 else "10") if build.isdigit() else None
+    elif host.os_name == "Darwin":
+        name, version = "macos", build.split(".")[0]
+    else:
+        try:
+            release = platform.freedesktop_os_release()
+        except OSError:
+            return None, None
+        name = release.get("ID", "").lower()
+        version = release.get("VERSION_ID", "rolling").lower().replace("-", "_")
+        distro = name if REASON_RE.match(name) else None
+    key = f"{name}-{version}-{arch}"
+    return (key if version and OS_KEY.match(key) else None), distro
 
 
 def _host() -> dict:
@@ -976,16 +1028,18 @@ def _host() -> dict:
     from skellytracker.core.system.host import probe_host
     host = probe_host()
     arch = host.arch.lower()
+    arch = {"amd64": "x86_64", "x64": "x86_64", "aarch64": "arm64"}.get(arch, arch)
+    key, distro = _os_key(host, arch)
 
     def whole_mib(size):  # format 1.10.0, 3.3: each memory value rounded down to a whole MiB
         return size if size is None else size // 2**20 * 2**20
 
     return {"os": {"name": "macOS" if host.os_name == "Darwin" else host.os_name, "release": host.os_release,
                    "version": host.os_version, "build": host.os_build, "label": host.os_label,
-                   "arch": {"amd64": "x86_64", "x64": "x86_64", "aarch64": "arm64"}.get(arch, arch)},
+                   "arch": arch, "key": key, "distro": distro},
             "cpu": {"name": host.cpu_name}, "memory_bytes": whole_mib(host.memory_total_bytes),
-            "gpus": [{"vendor": gpu.vendor, "name": gpu.name, "id": evidence.gpu_id(gpu), "driver_version": gpu.driver_version,
-                      "vram_bytes": whole_mib(gpu.vram_total_bytes),
+            "gpus": [{"vendor": gpu.vendor, "name": gpu.name, "id": evidence.gpu_id(gpu), "driver_stack": gpu.driver_stack,
+                      "driver_version": gpu.driver_version, "vram_bytes": whole_mib(gpu.vram_total_bytes),
                       "shared_memory_bytes": whole_mib(gpu.shared_memory_bytes)}  # format 1.6.0, 3.3: DXGI's value; None off Windows
                      for gpu in host.gpus]}  # as skellytracker's: the benchmark's GPU names
 
@@ -1006,7 +1060,7 @@ def _data_folder() -> tuple[str, str | None, dict]:
         numbers = {"free_bytes": shutil.disk_usage(base).free}
         return ("pass", None, numbers) if same else ("fail", "bad-output", numbers)
     except OSError as error:
-        return "fail", type(error).__name__, {}
+        return "fail", type(error).__name__, _error_facts(error)
 
 
 def _install_facts(ui_remote: bool | None) -> dict:
@@ -1074,7 +1128,9 @@ def certify(level: str, progress=None, cancel=None, *, ui_remote: bool | None = 
             progress = None
 
     def record(row: dict, result: str, reason: str | None, numbers: dict | None = None) -> None:
-        row.update(result=result, reason=reason, **({"numbers": numbers} if numbers else {}))
+        numbers = dict(numbers or {})  # a failed check has its failure facts in `facts`, not in `numbers` (5.8 rule 9)
+        facts = {name: numbers.pop(name) for name in FAILURE_FACTS if name in numbers} if result == "fail" else {}
+        row.update(result=result, reason=reason, **({"numbers": numbers} if numbers else {}), **({"facts": facts} if facts else {}))
 
     send("starting", None)
     stopped = None  # the reason of every later check once the run cannot go on
@@ -1160,141 +1216,3 @@ def certify(level: str, progress=None, cancel=None, *, ui_remote: bool | None = 
         keep_report(report)
     send("done", None)
     return report
-
-
-def keep_report(report: dict) -> None:
-    """Keep a module report with a `pass` or `fail` check in freemocap's hand-in list, unchanged. skellycam's reports
-    are kept here too, until skellycam has its own store; a report with no `id` gets a new file name."""
-    if not any(isinstance(row, dict) and row.get("result") in ("pass", "fail") for row in report.get("checks") or ()):
-        return
-    try:
-        _write_json(reports_dir() / f"{report.get('id') or uuid.uuid4()}.json", report)
-        _prune_reports()
-    except OSError:  # a data folder that cannot be written is the `data-folder` check's result, not a crash
-        logger.warning("The certify report of %s could not be kept", (report.get("package") or {}).get("name"),
-                       exc_info=True)
-
-
-# - The hand-in list (the shapes of skellytracker's `pending_reports`, `read_report` and `mark_reports`) -
-
-# shortcut: a lock in this process only, while the start check's child prunes and the server may mark at once. Upgrade
-# to a file lock if that race ever matters (only an older pass that a newer pass repeats can be pruned then).
-_store_lock = threading.Lock()
-
-
-def reports_dir() -> Path:
-    from freemocap.system.default_paths import get_default_freemocap_base_folder_path
-    return Path(get_default_freemocap_base_folder_path()) / "certify" / "reports"
-
-
-def _marks_path() -> Path:
-    return reports_dir().parent / "hand-in.json"
-
-
-def _read_json(path: Path):
-    try:
-        return json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
-
-
-def _write_json(path: Path, value) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(path.name + ".tmp")
-    temporary.write_text(json.dumps(value, indent=1) + "\n", encoding="utf-8")
-    os.replace(temporary, path)
-
-
-def _marks() -> dict:
-    marks = _read_json(_marks_path())
-    return marks if isinstance(marks, dict) else {}
-
-
-def pending_reports(include_handed_in: bool = False) -> list[dict]:
-    """freemocap's reports that the person did not hand in, the oldest first; with `include_handed_in`, each report in
-    each state. Each row is `{"report_id", "package", "kind", "created_utc", "has_failure", "evidence_valid", "state",
-    "reference"}`; `package` is the report's own (a crash record keeps skellytracker's interrupted run here too)."""
-    marks, rows = _marks(), []
-    for path in sorted(reports_dir().glob("*.json")):
-        report = _read_json(path)
-        if not isinstance(report, dict) or not str(report.get("schema")).startswith(SCHEMA_PREFIX) or not REPORT_ID.match(path.stem):
-            continue
-        results = {check.get("result") for check in report.get("checks", ()) if isinstance(check, dict)}
-        if not results & {"pass", "fail"}:
-            continue
-        mark = marks.get(path.stem) if isinstance(marks.get(path.stem), dict) else {}
-        state = mark.get("state") if mark.get("state") in REPORT_STATES else "pending"
-        if state == "pending" or include_handed_in:
-            rows.append({"report_id": path.stem, "package": str((report.get("package") or {}).get("name") or "freemocap"),
-                         "kind": report.get("kind"), "created_utc": report.get("created_utc"),
-                         "has_failure": "fail" in results, "evidence_valid": bool((report.get("evidence") or {}).get("valid")),
-                         "state": state, "reference": mark.get("reference") if state != "pending" else None})
-    return sorted(rows, key=lambda row: (row["created_utc"] or "", row["report_id"]))
-
-
-def read_report(report_id: str) -> dict:
-    """The module report of a row of `pending_reports()`, unchanged. An id that is not a report here raises `ValueError`."""
-    report = _read_json(reports_dir() / f"{report_id}.json") if REPORT_ID.match(str(report_id)) else None
-    if not isinstance(report, dict) or not str(report.get("schema")).startswith(SCHEMA_PREFIX):
-        raise ValueError(f"{report_id!r} is not a report of this host")
-    return report
-
-
-def mark_reports(report_ids, state: str, *, reference: str | None = None) -> None:
-    """Set the hand-in state: `covered` (an issue holds them, `reference` its address), `opened` (the person saved the
-    file and opened the issue form) or `pending` ("Not sent": back in the list, no reference). An unknown state, an id
-    that is not a report here, or a reference with `pending` raises `ValueError` and changes nothing."""
-    if isinstance(report_ids, str):
-        raise ValueError("report_ids is a list of report ids")
-    if state not in REPORT_STATES:
-        raise ValueError(f"the state must be one of {', '.join(REPORT_STATES)}, not {state!r}")
-    if state == "pending" and reference is not None:
-        raise ValueError("a pending report has no reference")
-    ids = list(dict.fromkeys(report_ids))
-    for report_id in ids:
-        read_report(report_id)
-    with _store_lock:
-        marks = _marks()
-        for report_id in ids:
-            if state == "pending":
-                marks.pop(report_id, None)
-            else:
-                marks[report_id] = {"state": state, "reference": reference}
-        _write_json(_marks_path(), marks)
-
-
-def _prune_reports() -> None:
-    """Delete each older quick report of a pass whose passed checks newer passes repeat (as skellytracker's). A report
-    stays when it has a failed check, when the person handed it in, or when it is not of the level `quick`."""
-    with _store_lock:
-        marks, found = _marks(), []
-        for path in reports_dir().glob("*.json"):
-            report = _read_json(path)
-            if not isinstance(report, dict) or not str(report.get("schema")).startswith(SCHEMA_PREFIX) \
-                    or path.stem in marks or report.get("kind") != "quick":
-                continue
-            checks = [check for check in report.get("checks", ()) if isinstance(check, dict)]
-            passed = {check.get("name") for check in checks if check.get("result") == "pass"}
-            if passed and not any(check.get("result") == "fail" for check in checks):
-                found.append((str(report.get("created_utc") or ""), path.stem, path, passed))
-        newer: set = set()
-        for _, _, path, passed in sorted(found, key=lambda item: item[:2], reverse=True):
-            if passed <= newer:
-                try:
-                    path.unlink()
-                except OSError:
-                    pass
-            newer |= passed
-
-
-def module_result(report: dict) -> tuple[str, str | None]:
-    """A module report's result by the section rule (any fail, else any pass, else record-only, else not-run); a
-    cancelled run is `not-run`. The reason is the first failed check's name, or the reason code of a run that did not run."""
-    reasons = (report.get("evidence") or {}).get("reasons") or []
-    if "cancelled" in reasons or not report.get("checks"):
-        return "not-run", "cancelled" if "cancelled" in reasons else "no-check"
-    for result in ("fail", "pass", "record-only", "not-run"):
-        row = next((row for row in report.get("checks", ()) if row.get("result") == result), None)
-        if row is not None:
-            return result, row.get("name") if result == "fail" else row.get("reason") if result == "not-run" else None
-    return "not-run", None  # rows with no result: not a report of this format

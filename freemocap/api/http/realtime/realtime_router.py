@@ -2,7 +2,7 @@ import logging
 from typing import Literal
 
 from fastapi import APIRouter, Body, HTTPException, status
-from freemocap.system.certify.quick_check import StartRefused
+from freemocap.certify_app.quick_check import StartRefused
 from pydantic import BaseModel, ConfigDict, Field
 from skellycam.core.camera_group.camera_group import CameraConfigs
 from skellycam.core.types.type_overloads import CameraGroupIdString, CameraIdString

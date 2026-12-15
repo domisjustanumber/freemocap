@@ -12,13 +12,15 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import httpx
 import pytest
-import requests
 import skellytracker
-import urllib3.util.connection
 
-from freemocap.system.certify import relay
-from freemocap.system.certify.relay import HandInError
+from freemocap.certify_app import relay
+from freemocap.certify_app.app import current
+from freemocap.certify_app.relay import HandInError
+
+RELAY_URL_ENV_VAR = "FREEMOCAP_CERTIFY_RELAY_URL"
 
 MODULE = {"schema": "skellycertify.report/1.0.0",
           "package": {"name": "skellytracker", "version": "2.0.0", "commit": None, "tree_modified": None},
@@ -74,7 +76,7 @@ def fake_relay(tmp_path, monkeypatch):
     server = FakeRelay()
     threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True).start()
     fake_url = f"http://127.0.0.1:{server.server_port}"
-    real_connect, real_post, real_get = urllib3.util.connection.create_connection, requests.post, requests.get
+    real_connect, real_post, real_get = socket.create_connection, httpx.post, httpx.get
 
     def local_only(address, *args, **kwargs):
         assert address[0] == "127.0.0.1", f"a test tried to reach {address[0]}"
@@ -88,10 +90,10 @@ def fake_relay(tmp_path, monkeypatch):
         assert url.startswith("http://127.0.0.1:"), f"a test tried to GET {url}"
         return real_get(url, *args, **kwargs)
 
-    monkeypatch.setattr(urllib3.util.connection, "create_connection", local_only)
-    monkeypatch.setattr(relay.requests, "post", guarded_post)
-    monkeypatch.setattr(relay.requests, "get", guarded_get)
-    monkeypatch.setenv(relay.RELAY_URL_ENV_VAR, fake_url)
+    monkeypatch.setattr(socket, "create_connection", local_only)
+    monkeypatch.setattr(relay.httpx, "post", guarded_post)
+    monkeypatch.setattr(relay.httpx, "get", guarded_get)
+    monkeypatch.setenv(RELAY_URL_ENV_VAR, fake_url)
     monkeypatch.setenv("FREEMOCAP_BASE_FOLDER", str(tmp_path))
     store = {ID_1: dict(MODULE), ID_2: dict(MODULE, created_utc="2026-11-20T10:00:00Z")}
     server.marks = []
@@ -189,7 +191,7 @@ def test_a_timeout_and_a_refused_connection_keep_the_file_and_offer_the_issue_fo
     with socket.socket() as closed:
         closed.bind(("127.0.0.1", 0))
         port = closed.getsockname()[1]
-    monkeypatch.setenv(relay.RELAY_URL_ENV_VAR, f"http://127.0.0.1:{port}")
+    monkeypatch.setenv(RELAY_URL_ENV_VAR, f"http://127.0.0.1:{port}")
     relay.retry_outbox()
     [entry] = relay.outbox_entries()
     assert (entry["failed_attempts"], entry["last_error"]["error"]) == (2, "network")
@@ -233,7 +235,7 @@ def test_a_changed_file_too_large_file_or_relay_off_sends_nothing(fake_relay, mo
     monkeypatch.setattr(relay, "RELAY_MAX_BYTES", 100)
     outcome = relay.send_report(ids, note, sha)
     assert (outcome["state"], outcome["error"]["error"], outcome["offer_issue_form"]) == ("refused", "too-large", True)
-    monkeypatch.setenv(relay.RELAY_URL_ENV_VAR, "")
+    monkeypatch.setenv(RELAY_URL_ENV_VAR, "")
     with pytest.raises(HandInError) as off:
         relay.send_report(ids, note, sha)
     assert off.value.code == "relay-off"
@@ -276,7 +278,7 @@ def test_the_send_route_answers_relay_off_as_409(fake_relay):
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
 
-    from freemocap.api.http.certify.certify_router import certify_router
+    from freemocap.certify_app.certify_router import certify_router
 
     app = FastAPI()
     app.include_router(certify_router)
@@ -299,8 +301,8 @@ def test_a_new_choice_replaces_the_kept_file_and_the_issue_form_drops_it(fake_re
 
 
 def test_the_default_address_is_the_real_relay_and_the_guard_refuses_it(fake_relay, monkeypatch):
-    monkeypatch.delenv(relay.RELAY_URL_ENV_VAR)
-    assert relay.relay_url() == relay.RELAY_URL == "https://skellycertify-relay.dom-dd0.workers.dev"
+    monkeypatch.delenv(RELAY_URL_ENV_VAR)
+    assert relay.relay_url() == current().relay_url == "https://skellycertify-relay.dom-dd0.workers.dev"
     with pytest.raises(AssertionError, match="tried to GET"):  # the health check comes first
         relay.send_report(*_viewed()[:3])
     assert fake_relay.received == [] and fake_relay.marks == []
@@ -317,7 +319,7 @@ def test_the_routes_view_send_and_list_the_hand_in(fake_relay, monkeypatch):
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
 
-    from freemocap.api.http.certify.certify_router import certify_router
+    from freemocap.certify_app.certify_router import certify_router
 
     app = FastAPI()
     app.include_router(certify_router)
@@ -352,7 +354,7 @@ def test_a_refused_report_is_left_out_stays_pending_and_is_never_marked(fake_rel
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
 
-    from freemocap.api.http.certify.certify_router import certify_router
+    from freemocap.certify_app.certify_router import certify_router
 
     store = {ID_1: dict(MODULE), ID_2: dict(MODULE, created_utc="2026-11-20T10:00:00Z"),
              ID_9: dict(MODULE, created_utc="2026-11-19T09:00:00Z", host={"os": {"name": "Windows"}, "hostname": "x"})}
@@ -400,7 +402,7 @@ def test_not_sent_with_an_unknown_id_changes_nothing_and_the_route_lists_the_sta
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
 
-    from freemocap.api.http.certify.certify_router import certify_router
+    from freemocap.certify_app.certify_router import certify_router
 
     fake_relay.answer(429, {"error": "busy", "retry": True, "detail": "the relay is busy"})
     relay.send_report(*_viewed()[:3])
@@ -456,7 +458,7 @@ def test_the_hand_in_list_and_the_file_merge_both_packages_and_keep_each_module(
         ("skellytracker", ID_1), ("freemocap", OWN), ("skellytracker", ID_2)]
     _, body, _ = relay.report_file_for([OWN, ID_1], None)
     data = json.loads(body.decode("utf-8").split("```json\n")[1].rsplit("```", 1)[0])
-    assert data["schema"] == "skellycertify.report/1.12.0" and data["modules"] == [MODULE, own_report]
+    assert data["schema"] == "skellycertify.report/1.13.0-alpha.2" and data["modules"] == [MODULE, own_report]
     assert "| freemocap | | The check stopped with an error. |" in body.decode("utf-8")
 
 
@@ -482,7 +484,7 @@ def test_the_route_lists_each_reports_package(own_report):
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
 
-    from freemocap.api.http.certify.certify_router import certify_router
+    from freemocap.certify_app.certify_router import certify_router
 
     app = FastAPI()
     app.include_router(certify_router)
@@ -500,7 +502,7 @@ def test_the_test_session_has_the_relay_off_and_the_start_up_retry_makes_no_call
     (tmp_path / "certify" / "outbox" / ("a" * 64 + ".json")).write_text(
         json.dumps({"file_name": "x.md", "report_ids": [ID_1], "failed_attempts": 0, "last_error": None}))
     calls = []
-    monkeypatch.setattr(relay.requests, "post", lambda *args, **kwargs: calls.append(args))
+    monkeypatch.setattr(relay.httpx, "post", lambda *args, **kwargs: calls.append(args))
     assert len(relay.outbox_entries()) == 1
     relay.retry_outbox()
     relay.start_outbox_retry()

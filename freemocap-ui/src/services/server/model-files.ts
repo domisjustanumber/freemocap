@@ -2,7 +2,7 @@ import {createHttpClient} from '@freemocap/client/http';
 import type {components, ModelDownload} from '@freemocap/client';
 import {describeError} from '@/store/slices/thunk-helpers';
 import type {RtmPosePipeline} from '@/store/slices/mocap';
-import {megabytes} from './full-benchmark';
+import {megabytes} from '@/certify-app/full-benchmark';
 
 export type ModelFilesPlan = components['schemas']['ModelFilesPlan'];
 export type {ModelDownload};

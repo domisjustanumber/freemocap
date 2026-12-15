@@ -22,7 +22,7 @@ from freemocap.api.middleware.add_middleware import add_middleware
 from freemocap.api.middleware.cors import cors
 from freemocap.api.http.app.shutdown import close_cameras_before_exit
 from freemocap.api.routers import SKELLYCAM_ROUTERS, FREEMOCAP_ROUTERS, APP_ROUTERS
-from freemocap.api.http.certify.quick_check_router import camera_starts_admitted
+from freemocap.certify_app.quick_check_router import camera_starts_admitted
 from freemocap.api.server_constants import PROTOCOL, HOSTNAME
 from freemocap.api.websocket.websocket_connect import websocket_router
 from freemocap.app.freemocap_application import create_freemocap_app, get_freemocap_app
@@ -31,7 +31,7 @@ from freemocap.core.skeletons.tracked_skeleton_set import build_tracked_skeleton
 from freemocap.system.default_paths import (
     get_default_freemocap_base_folder_path, FREEMOCAP_FAVICON_ICO_PATH
 )
-from freemocap.system.certify.relay import start_outbox_retry
+from freemocap.certify_app.relay import start_outbox_retry
 from freemocap.system.telemetry.telemetry import initialize_telemetry, shutdown_telemetry
 
 logger = logging.getLogger(__name__)

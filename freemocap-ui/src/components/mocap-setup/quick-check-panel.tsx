@@ -5,7 +5,7 @@ import {
     PAIR_MARKERS, pairLabel, QUICK_CHECK_TEXT, quickCheckProgressText, quickCheckResultText,
 } from '@/services/server/execution-providers';
 import type {DetectorSettingsValue} from './detector-setting-rows';
-import {CERTIFICATION_TEXT, openCertification} from '@/services/server/certification-hand-in';
+import {CERTIFICATION_TEXT, openCertification} from '@/certify-app/certification-hand-in';
 
 /**
  * The quick check beside the EP setting (F3 to F10): the running check with its progress and cancel, the two-choice

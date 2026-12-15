@@ -10,7 +10,7 @@ import {renderToStaticMarkup} from 'react-dom/server';
 import {Provider} from 'react-redux';
 import {configureStore} from '@reduxjs/toolkit';
 import '@/store';  // the store's modules load before the section's imports of them
-import {StartCheckSection} from './StartCheckSection';
+import {StartCheckSection} from '@/certify-app/StartCheckSection';
 
 const render = (run?: object, start_results: object[] = []) => {
     const certification = {host: {name: 'h', os: 'o'}, items: [], gpu_held_by: [], pending_reports: [], start_results, run};

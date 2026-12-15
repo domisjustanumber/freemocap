@@ -1,5 +1,5 @@
 import React from 'react';
-import {type Block, parseInline, parseReportMarkdown, resultTone, warnedCameras} from '@/services/server/report-markdown';
+import {type Block, parseInline, parseReportMarkdown, resultTone, warnedCameras} from './report-markdown';
 import './certification-sections.css';
 
 const line = (text: string) => parseInline(text).map((part, index) => part.kind === 'bold' ? <strong key={index}>{part.text}</strong>

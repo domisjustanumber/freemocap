@@ -12,8 +12,8 @@ import { getLocaleDirection } from "@/i18n";
 import { fetchAllRecordings } from "@/store/slices/recording-status/recording-status-thunks";
 import { WelcomeModal } from "@/components/ui-components/WelcomeModal";
 import { SettingsModal } from "@/components/ui-components/SettingsModal";
-import { CertificationDialog } from "@/components/certification/CertificationDialog";
-import { appLocked } from "@/services/server/full-benchmark";
+import { CertificationDialog } from "@/certify-app/CertificationDialog";
+import { appLocked } from "@/certify-app/full-benchmark";
 import { TutorialProvider, TourController } from "@/components/tutorial";
 
 const WELCOME_SESSION_KEY = 'freemocap.welcomeShown';

@@ -5,8 +5,8 @@ import {renderToStaticMarkup} from 'react-dom/server';
 import {Provider} from 'react-redux';
 import {configureStore} from '@reduxjs/toolkit';
 import '@/store';  // the store's modules load before the section's imports of them
-import {FullBenchmarkConsent, FullBenchmarkSection} from './FullBenchmarkSection';
-import {FULL_BENCHMARK_TEXT} from '@/services/server/full-benchmark';
+import {FullBenchmarkConsent, FullBenchmarkSection} from '@/certify-app/FullBenchmarkSection';
+import {FULL_BENCHMARK_TEXT} from '@/certify-app/full-benchmark';
 
 const PLAN = {package: 'skellytracker', seconds_estimate: 333, total: 38, risks: [], system_changes: [], checks: [],
     downloads: [{name: 'test-video.mp4', bytes: 12_340_000, source: 'https://media.example.org/v.mp4'}]};

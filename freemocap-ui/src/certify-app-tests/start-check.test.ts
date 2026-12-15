@@ -1,11 +1,11 @@
 // Bundle with esbuild --bundle --platform=node --format=cjs, then node --test.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {CERTIFICATION_TEXT} from './certification-hand-in';
-import {quickCheckProgressText} from './execution-providers';
+import {CERTIFICATION_TEXT} from '@/certify-app/certification-hand-in';
+import {quickCheckProgressText} from '@/services/server/execution-providers';
 import {planLines, requestStartCheck, requestStartCheckPlan, START_CHECK_PACKAGES, START_CHECK_TEXT, startCheckRowStatus, startResultLines,
-    CAMERA_REASON_TEXT, cameraReasonText} from './start-check';
-import {CAMERA_INFO_CODES} from './report-markdown';
+    CAMERA_REASON_TEXT, cameraReasonText} from '@/certify-app/start-check';
+import {CAMERA_INFO_CODES} from '@/certify-app/report-markdown';
 
 // The quick-check rows say "N checks, about T", T rounded to the nearest 30 s and at least 30 s (ADR-2CC2).
 test('each package\'s plan is one line with its checks, estimate rounded to 30 seconds, downloads and changes', () => {

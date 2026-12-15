@@ -2,7 +2,7 @@ import {createHttpClient} from '@freemocap/client/http';
 import type {Certification} from '@freemocap/client';
 import {describeError} from '@/store/slices/thunk-helpers';
 import {type CertificationItem, type CertificationRun, pairLabel, reasonText, withReason} from '@/services/server/execution-providers';
-import {cameraStatus, type PackagePlan, STATUS_TEXT, type StartCheckResult} from '@/services/server/start-check';
+import {cameraStatus, type PackagePlan, STATUS_TEXT, type StartCheckResult} from './start-check';
 
 export type FullRunRow = NonNullable<CertificationRun['rows']>[number];
 

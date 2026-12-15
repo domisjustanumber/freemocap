@@ -3,13 +3,13 @@ import ButtonSm from '@/components/ui-components/ButtonSm';
 import SubactionHeader from '@/components/ui-components/SubactionHeader';
 import {serverUrls} from '@/services';
 import {useAppSelector} from '@/store';
-import {PAUSED} from '@/hooks/useCheckWatch';
+import {PAUSED} from './useCheckWatch';
 import {QUICK_CHECK_TEXT, quickCheckProgressText, requestQuickCheckCancel} from '@/services/server/execution-providers';
-import {CERTIFICATION_TEXT} from '@/services/server/certification-hand-in';
+import {CERTIFICATION_TEXT} from './certification-hand-in';
 import {
     type PackagePlan, planDetail, requestStartCheck, requestStartCheckPlan, START_CHECK_PACKAGES, START_CHECK_TEXT, startCheckRowStatus,
     statusColour,
-} from '@/services/server/start-check';
+} from './start-check';
 import './certification-sections.css';
 
 /**

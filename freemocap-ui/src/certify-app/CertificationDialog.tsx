@@ -5,13 +5,13 @@ import {DangerCallout} from '@/components/ui-components/Callout';
 import SubactionHeader from '@/components/ui-components/SubactionHeader';
 import {serverUrls} from '@/services';
 import {useAppSelector} from '@/store';
-import {useHandIn} from '@/hooks/useHandIn';
-import {CHECK_WATCH_TEXT, useCheckWatch} from '@/hooks/useCheckWatch';
+import {useHandIn} from './useHandIn';
+import {CHECK_WATCH_TEXT, useCheckWatch} from './useCheckWatch';
 import {
     certificationButtonSuffix, cleanNote, footerActionText, leftOutLines, reportFooterAction, reportsReady, sendAndOpenLabel, submitText, CERTIFICATION_TEXT, handedIn, ISSUE_FORM_URL, issueFormProminent, issueLabel, isLocalHost,
     openCertification, outboxLine, pendingRows, pendingSummary,
-} from '@/services/server/certification-hand-in';
-import {START_CHECK_TEXT} from '@/services/server/start-check';
+} from './certification-hand-in';
+import {START_CHECK_TEXT} from './start-check';
 import {ReportMarkdown} from './ReportMarkdown';
 import {StartCheckSection} from './StartCheckSection';
 import {FullBenchmarkSection} from './FullBenchmarkSection';

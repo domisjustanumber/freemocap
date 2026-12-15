@@ -10,7 +10,7 @@ import {renderToStaticMarkup} from 'react-dom/server';
 import {Provider} from 'react-redux';
 import {configureStore} from '@reduxjs/toolkit';
 import '@/store';  // the store's modules load before the dialog's imports of them
-import {CertificationDialog} from './CertificationDialog';
+import {CertificationDialog} from '@/certify-app/CertificationDialog';
 
 const render = (certification: object, required = false) => {
     const store = configureStore({reducer: () => ({connection: {isConnected: false, serverPid: null,

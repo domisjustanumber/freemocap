@@ -6,8 +6,8 @@ import {
     certificationButtonSuffix, cleanNote, footerActionText, reportFooterAction, reportsReady, sendAndOpenLabel, submitText, handedIn, type HandInList, isLocalHost, issueFormProminent, leftOutLines, outboxLine, pendingRows, pendingSummary,
     requestHandIn, requestNotSent, requestOpened, requestReportFile, requestSend, safeIssueUrl, sendAnswerMessage, viewIsCurrent,
     type ViewedReport,
-} from './certification-hand-in';
-import CLEAN_NOTE_CASES from './clean-note-cases.json';
+} from '@/certify-app/certification-hand-in';
+import CLEAN_NOTE_CASES from '@/services/server/clean-note-cases.json';
 
 const ISSUE = 'https://github.com/domisjustanumber/skellycertify/issues/42';
 const BASE: Certification = {host: {name: 'lab-machine', os: 'Windows 11'}, items: [], gpu_held_by: [], pending_reports: []};

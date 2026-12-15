@@ -5,8 +5,8 @@ import type {Certification} from '@freemocap/client';
 import {
     appLocked, checkText, consentPlan, downloadRows, durationText, estimateLine, finishedText, FULL_BENCHMARK_TEXT, fullBenchmarkLocks, fullResultLines, fullRowName,
     fullRowStatus, invitationText, planReadKey, requestFullBenchmark, requestFullBenchmarkPlan,
-} from './full-benchmark';
-import type {PackagePlan} from './start-check';
+} from '@/certify-app/full-benchmark';
+import type {PackagePlan} from '@/certify-app/start-check';
 
 const TRACKER: PackagePlan = {package: 'skellytracker', seconds_estimate: 333, total: 38, risks: [], system_changes: [], checks: ['dml@1-0'],
     downloads: [{name: 'test-video.mp4', bytes: 12_340_000, source: 'https://media.example.org/v/test-video.mp4', sha256: 'ab'},

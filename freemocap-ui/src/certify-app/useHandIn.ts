@@ -3,7 +3,7 @@ import type {Certification} from "@freemocap/client";
 import {
     type HandInList, type HandInMessage, type SendPhase, CERTIFICATION_TEXT, ISSUE_FORM_URL, requestHandIn, requestNotSent, requestOpened,
     requestReportFile, requestSend, type ViewedReport, viewIsCurrent,
-} from "@/services/server/certification-hand-in";
+} from "./certification-hand-in";
 import {describeError} from "@/store/slices/thunk-helpers";
 
 /** `phase`: this window's send in flight or just accepted; held per server identity, so a reconnect clears it. */

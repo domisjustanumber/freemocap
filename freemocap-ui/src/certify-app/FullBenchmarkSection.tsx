@@ -3,14 +3,14 @@ import ButtonSm from '@/components/ui-components/ButtonSm';
 import Checkbox from '@/components/ui-components/Checkbox';
 import {serverUrls} from '@/services';
 import {useAppSelector} from '@/store';
-import {PAUSED} from '@/hooks/useCheckWatch';
+import {PAUSED} from './useCheckWatch';
 import {requestQuickCheckCancel} from '@/services/server/execution-providers';
-import {CERTIFICATION_TEXT} from '@/services/server/certification-hand-in';
-import {type PackagePlan, statusColour} from '@/services/server/start-check';
+import {CERTIFICATION_TEXT} from './certification-hand-in';
+import {type PackagePlan, statusColour} from './start-check';
 import {
     consentPlan, downloadRows, estimateLine, finishedText, FULL_BENCHMARK_TEXT, fullResultLines, fullRowName, fullRowStatus, invitationText,
     planReadKey, requestFullBenchmark, requestFullBenchmarkPlan,
-} from '@/services/server/full-benchmark';
+} from './full-benchmark';
 import './certification-sections.css';
 
 /** The consent step (fifth grilling): the downloads with their total, each package's time estimate, the risks, the

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {CheckWatch, HUNG_AFTER_MS, runKey} from './useCheckWatch';
+import {CheckWatch, HUNG_AFTER_MS, runKey} from '@/certify-app/useCheckWatch';
 
 const watched = () => {
     let changes = 0;

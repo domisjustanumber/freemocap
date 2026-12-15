@@ -300,12 +300,51 @@ def test_a_new_choice_replaces_the_kept_file_and_the_issue_form_drops_it(fake_re
     assert relay.outbox_entries() == [] and fake_relay.marks == [([ID_1, ID_2], "opened", None)]
 
 
-def test_the_default_address_is_the_real_relay_and_the_guard_refuses_it(fake_relay, monkeypatch):
+def _app_with_relay_file(monkeypatch, path) -> None:
+    """Build freemocap's `CertifyApp` again with `path` as its relay address file (ADR-00BA). Never the real file."""
+    from freemocap import certify_values
+    from freemocap.certify_app import app as app_module
+
+    monkeypatch.setattr(certify_values, "RELAY_URL_FILE", path)
+    monkeypatch.setattr(app_module, "_app", None)
+
+
+def test_with_no_variable_and_no_file_the_relay_is_off(fake_relay, monkeypatch, tmp_path):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from freemocap.certify_app.certify_router import certify_router
+
+    app = FastAPI()
+    app.include_router(certify_router)
     monkeypatch.delenv(RELAY_URL_ENV_VAR)
-    assert relay.relay_url() == current().relay_url == "https://skellycertify-relay.dom-dd0.workers.dev"
+    monkeypatch.setattr(relay, "hand_in_reports", lambda include_handed_in=False: [])  # only `relay_enabled` counts
+    (tmp_path / "empty.txt").write_text(" \n", encoding="utf-8")
+    for address_file in (tmp_path / "missing.txt", tmp_path / "empty.txt"):
+        _app_with_relay_file(monkeypatch, address_file)
+        assert relay.relay_url() == current().relay_url == ""
+        assert TestClient(app).get("/certify/hand_in").json()["relay_enabled"] is False
+
+
+def test_the_file_gives_the_address_and_the_guard_refuses_it(fake_relay, monkeypatch, tmp_path):
+    monkeypatch.delenv(RELAY_URL_ENV_VAR)
+    address_file = tmp_path / "certify_relay_url.txt"
+    address_file.write_text("  https://relay.example.test/  \n", encoding="utf-8")
+    _app_with_relay_file(monkeypatch, address_file)
+    assert relay.relay_url() == "https://relay.example.test"
     with pytest.raises(AssertionError, match="tried to GET"):  # the health check comes first
         relay.send_report(*_viewed()[:3])
     assert fake_relay.received == [] and fake_relay.marks == []
+
+
+def test_the_variable_wins_over_the_file_also_when_empty(fake_relay, monkeypatch, tmp_path):
+    address_file = tmp_path / "certify_relay_url.txt"
+    address_file.write_text("https://relay.example.test", encoding="utf-8")
+    _app_with_relay_file(monkeypatch, address_file)
+    assert current().relay_url == "https://relay.example.test"
+    assert relay.relay_url() == f"http://127.0.0.1:{fake_relay.server_port}"
+    monkeypatch.setenv(RELAY_URL_ENV_VAR, "")
+    assert relay.relay_url() == ""
 
 
 def test_issue_url_or_none_accepts_only_issues_of_the_relay_repository():

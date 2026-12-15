@@ -584,7 +584,8 @@ Origin: [ADR-5XXN](../../decisions/entries/5XXN-hand-in-relay-and-test-mode.md),
 [ADR-5BZG](../../decisions/entries/5BZG-hand-in-offered-file-network-fallback-first-send-and-public-fork.md) items 1
 to 3, [ADR-4ZPY](../../decisions/entries/4ZPY-hand-in-leaves-out-a-refused-report.md) items 2 and 3, [ADR-4MF1](../../decisions/entries/4MF1-owner-answers-to-the-certification-questions.md) item 10,
 [ADR-7RFY](../../decisions/entries/7RFY-skellycam-checkout-and-its-certify-in-the-start-check.md) item 12,
-[ADR-D2XS](../../decisions/entries/D2XS-certification-dialog-footer-view-reports-under-the-list-and-the-owner-texts.md).
+[ADR-D2XS](../../decisions/entries/D2XS-certification-dialog-footer-view-reports-under-the-list-and-the-owner-texts.md),
+[ADR-00BA](../../decisions/entries/00BA-certify-relay-address-from-a-variable-or-an-ignored-file.md).
 
 1. **Nothing automatic.** A run sends nothing. A file goes out only after the person chose to send it. The app must
    offer the exact file. "Send reports + Continue" sends at once. A different button ("View reports") opens the exact
@@ -625,9 +626,20 @@ to 3, [ADR-4ZPY](../../decisions/entries/4ZPY-hand-in-leaves-out-a-refused-repor
 9. **Relay off.** Only a clear `enabled: false` from `GET /health` means that the relay is off. A failed or unclear
    health check goes on to the normal send. When the relay is off, the app offers the issue form at once, keeps no
    outbox copy and counts no retry. The dialog makes no health call when it opens.
-10. **Address.** The relay address is one constant in freemocap (`RELAY_URL`), with the override
-    `FREEMOCAP_CERTIFY_RELAY_URL`. It has no UI. An empty address means that the relay is off, and the hand-in offers
-    only the issue form.
+10. **Address.** The tracked source code of freemocap holds no relay address
+    ([ADR-00BA](../../decisions/entries/00BA-certify-relay-address-from-a-variable-or-an-ignored-file.md)). The
+    server uses the first address of this list:
+    1. the environment variable `FREEMOCAP_CERTIFY_RELAY_URL`, when it is set. An empty value means that the relay is
+       off.
+    2. the git-ignored file `freemocap/certify_relay_url.txt`. It holds only the address. The server removes the
+       whitespace. An empty or missing file gives no address. Only `freemocap/certify_values.py` reads the file, and
+       it gives the address to `CertifyApp.relay_url`. A developer writes the file in a dev checkout. The installer
+       build writes it from the repository variable `CERTIFY_RELAY_URL` (not a secret: each installer holds the
+       address), and `freemocap.spec` puts it in the bundle next to the module. A build with no variable succeeds
+       with the relay off, and prints one line that says so.
+    3. no address.
+
+    The address has no UI. With no address the relay is off, and the hand-in offers only the issue form.
 11. **Issue form.** "Save file and open issue form" saves the file with a browser download and opens
     `issues/new?template=certify-report.yml`. It counts as handed in (`opened`). The route `not_sent` marks the
     reports pending again and deletes each outbox file that holds them. The dialog has no "Not sent" button. "Do not

@@ -3,7 +3,6 @@ import {build} from 'esbuild';
 import {createServer} from 'node:http';
 import {resolve} from 'node:path';
 
-test.use({channel: process.env.PLAYWRIGHT_CHANNEL});
 test('package setup and route options reach the export request', async ({page}) => {
     const bundle = await build({bundle: true, write: false, outfile: 'entry.js', format: 'esm', platform: 'browser',
         external: ['*.svg'], alias: {'@': resolve('src')}, loader: {'.yaml': 'text', '.svg': 'dataurl'}, define: {'import.meta.env.DEV': 'false'},

@@ -3,7 +3,6 @@ import {build} from 'esbuild';
 import {createServer, type Server} from 'node:http';
 import {resolve} from 'node:path';
 
-test.use({channel: process.env.PLAYWRIGHT_CHANNEL});
 let server: Server, url: string;
 test.beforeAll(async () => {
     const bundle = await build({entryPoints: ['e2e/fixtures/prepared-renderer-scene.tsx'], bundle: true, write: false,

@@ -2,8 +2,6 @@ import {test, expect} from './fixtures/network-guard';
 import {build} from 'esbuild';
 import path from 'node:path';
 
-test.use({channel: process.env.PLAYWRIGHT_CHANNEL});
-
 test('camera geometry keeps its summary visible without repeating the calibration panel', async ({page}, testInfo) => {
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));

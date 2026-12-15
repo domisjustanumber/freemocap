@@ -2,8 +2,6 @@ import {test, expect} from './fixtures/network-guard';
 import {build} from 'esbuild';
 import path from 'node:path';
 
-test.use({channel: process.env.PLAYWRIGHT_CHANNEL});
-
 for (const component of ['sidebar', 'processing']) {
 test(`${component} settings retain mounted state and support keyboard expansion`, async ({page}) => {
     const bundle = await build({stdin: {contents: `

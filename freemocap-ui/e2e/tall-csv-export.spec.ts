@@ -2,8 +2,6 @@ import {test, expect} from './fixtures/network-guard';
 import {build} from 'esbuild';
 import {resolve} from 'node:path';
 
-test.use({channel: process.env.PLAYWRIGHT_CHANNEL});
-
 test('tall CSV controls use the selected saved run, save, and surface failures', async ({page}, testInfo) => {
     page.on('pageerror', error => {throw error;});
     const bundle = await build({absWorkingDir: process.cwd(), tsconfigRaw: {}, stdin: {contents: `

@@ -2,8 +2,6 @@ import {test, expect} from './fixtures/network-guard';
 import {build} from 'esbuild';
 import path from 'node:path';
 
-test.use({channel: process.env.PLAYWRIGHT_CHANNEL});
-
 test('task state rebuilds from snapshots and rejects stale revisions', async ({page}) => {
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));

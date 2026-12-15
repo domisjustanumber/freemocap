@@ -3,8 +3,6 @@ import {build} from 'esbuild';
 import {resolve} from 'node:path';
 import {execFileSync} from 'node:child_process';
 
-test.use({channel: process.env.PLAYWRIGHT_CHANNEL || undefined});
-
 async function mountPipeline(page: Page) {
     // Isolated page: every request is intercepted, including calibration and cameras.
     await page.route('**/*', route => route.fulfill({contentType: 'text/html', body: '<div id="root"></div>'}));
@@ -69,6 +67,7 @@ test('Apply sends selected settings without replaying generated tracker recipes'
                 skeleton_tracker_config: {stages: []}, charuco_tracker_config: {stages: []},
             }}}});
     });
+    const bodies: [string, unknown][] = [];
     for (const detector of ['mediapipe', 'rtmpose']) {
         const result = await page.evaluate(detector => (window as any).applyConfig(detector), detector);
         expect(result.type).toBe('realtime/apply/fulfilled');
@@ -85,21 +84,23 @@ test('Apply sends selected settings without replaying generated tracker recipes'
         const updated = await page.evaluate(() => (window as any).updatedConfig.camera_node_config);
         expect(updated).not.toHaveProperty('skeleton_tracker_config');
         expect(updated).not.toHaveProperty('charuco_tracker_config');
-        // Validate the actual browser-generated body using the backend's request model.
-        // This imports configuration only; no app, camera or inference worker is started.
-        const python = process.env.FREEMOCAP_PYTHON ?? resolve(process.platform === 'win32'
-            ? '../.venv/Scripts/python.exe' : '../.venv/bin/python');
-        execFileSync(python, ['-B', '-c', `
+        bodies.push([detector, request]);
+    }
+    // Validate the actual browser-generated bodies using the backend's request model, in one Python process: its
+    // import is most of the time. This imports configuration only; no app, camera or inference worker is started.
+    const python = process.env.FREEMOCAP_PYTHON ?? resolve(process.platform === 'win32'
+        ? '../.venv/Scripts/python.exe' : '../.venv/bin/python');
+    execFileSync(python, ['-B', '-c', `
 import json,sys
 from freemocap.api.http.realtime.realtime_router import RealtimePipelineConnectRequest
-request = RealtimePipelineConnectRequest.model_validate(json.load(sys.stdin))
-camera = request.realtime_config.camera_node_config
-assert camera.charuco_board.square_length_mm == 42
-assert camera.rtmpose_confidence_threshold == 0.0065
-# Tracker owns the detector recipe; Core keeps only the selected detector.
-assert camera.detector_type == sys.argv[1]
-`, detector], {cwd: resolve('..'), input: JSON.stringify(request), timeout: 20000});
-    }
+for detector, body in json.load(sys.stdin):
+    request = RealtimePipelineConnectRequest.model_validate(body)
+    camera = request.realtime_config.camera_node_config
+    assert camera.charuco_board.square_length_mm == 42
+    assert camera.rtmpose_confidence_threshold == 0.0065
+    # Tracker owns the detector recipe; Core keeps only the selected detector.
+    assert camera.detector_type == detector
+`], {cwd: resolve('..'), input: JSON.stringify(bodies), timeout: 20000});
 });
 
 test('validation failures show field paths and messages in the actual error banner', async ({page}) => {

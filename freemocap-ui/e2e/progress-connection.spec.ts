@@ -2,8 +2,6 @@ import {test, expect} from './fixtures/network-guard';
 import {build} from 'esbuild';
 import path from 'node:path';
 
-test.use({channel: process.env.PLAYWRIGHT_CHANNEL});
-
 test('child auto-connect survives provider initialization and delivers calibration progress', async ({page}) => {
     const errors: string[] = [];
     page.on('pageerror', error => {errors.push(error.message); console.error(error.message);});

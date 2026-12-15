@@ -6,7 +6,6 @@ import {mkdtemp, readFile, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 
-test.use({channel: process.env.PLAYWRIGHT_CHANNEL});
 test.describe.configure({mode: 'default'});
 
 let server: Server;

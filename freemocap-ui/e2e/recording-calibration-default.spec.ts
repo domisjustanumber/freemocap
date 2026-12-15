@@ -1,9 +1,7 @@
 import {test, expect, type Page} from './fixtures/network-guard';
-import {build} from 'esbuild';
+import {buildOnce} from './fixtures/bundle-once';
 import path from 'node:path';
 import {calibrationFixture} from './fixtures/calibration';
-
-test.use({channel: process.env.PLAYWRIGHT_CHANNEL});
 
 async function mount(page: Page, beforeContent?: (path: string) => Promise<void>): Promise<void> {
     page.on('pageerror', error => {throw error;});
@@ -14,7 +12,7 @@ async function mount(page: Page, beforeContent?: (path: string) => Promise<void>
     });
     await page.route('http://localhost:53117/', route => route.fulfill({contentType: 'text/html', body: '<div id="root"></div>'}));
     await page.goto('http://localhost:53117/');
-    const bundle = await build({
+    const bundle = await buildOnce({
         stdin: {contents: `
             import React, {useState} from 'react';
             import {createRoot} from 'react-dom/client';

@@ -2,8 +2,6 @@ import {test, expect} from './fixtures/network-guard';
 import {build} from 'esbuild';
 import {resolve} from 'node:path';
 
-test.use({channel: process.env.PLAYWRIGHT_CHANNEL || undefined});
-
 // The production StreamingViewPage, toolbar, menus, store and stylesheets run. Only
 // the camera grid and the WebGL canvas are replaced; the canvas stub keeps the
 // production viewport root and its top-left panel, whose z-index used to paint

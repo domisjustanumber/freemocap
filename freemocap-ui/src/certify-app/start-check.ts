@@ -108,6 +108,8 @@ export const CAMERA_REASON_TEXT: Readonly<Record<string, string>> = {
     'device-removed': 'was unplugged during the check',
     'stalled': 'stopped sending images',
     'previous-process-alive': 'an earlier camera process still holds the camera',
+    'not-killed': 'an earlier camera process could not be stopped; restart the computer',
+    'camera-close-cut': 'the camera process could not be closed; restart the computer',
     'start-method-fork': 'the camera process could not start',
     'stream-error': 'the video stream gave an error',
     'format-changed': 'the video format changed during the check',

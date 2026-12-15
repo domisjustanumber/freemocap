@@ -1,8 +1,9 @@
 # 3MS7 — A wedged camera refuses the start check and the full benchmark
 
-**Status:** absorbed into
-[current-work-plans/02-pipeline/certification.md#camera-safety](../../current-work-plans/02-pipeline/certification.md#camera-safety),
-2026-12-14 (PR: pending). It was accepted on 2026-12-14 (owner: "B4 yes", relayed by the coordinator).
+**Status:** superseded by [00N9](00N9-the-wedge-refusal-reads-skellycams-wedged-camera-ids.md), 2026-12-15 (PR: pending).
+It was absorbed into
+[current-work-plans/02-pipeline/certification.md#camera-safety](../../current-work-plans/02-pipeline/certification.md#camera-safety)
+on 2026-12-14 and accepted on 2026-12-14 (owner: "B4 yes", relayed by the coordinator).
 
 ## Decision
 

@@ -93,9 +93,9 @@ class FreemocapApplication:
     calibration_cleared: bool = field(default=False, init=False)
     """The user cleared the live calibration (ADR-3C92). Kept in memory only: a server restart ends it."""
     _cleared_calibration_mtime: float | None = field(default=None, init=False, repr=False)
-    # shortcut: a name memory for the stop-gap only; delete it when wedged_camera_ids() gives the name (P3).
     camera_names: dict = field(default_factory=dict, init=False, repr=False)
-    """The last name of each camera that an open group showed: the wedge refusal names a closed camera with it."""
+    """The last name of each camera that an open group showed: the wedge refusal names a camera with it when
+    skellycam's `wedged_camera_ids()` gives no name."""
 
     def __post_init__(self) -> None:
         from freemocap.core.streaming.outputs.registry import builtin_protocols

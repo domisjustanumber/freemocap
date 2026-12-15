@@ -2,8 +2,6 @@ import {test, expect} from './fixtures/network-guard';
 import {build} from 'esbuild';
 import path from 'node:path';
 
-test.use({channel: process.env.PLAYWRIGHT_CHANNEL});
-
 test('list view settings use settings styling and board dialog escapes the scrolling modal', async ({page}) => {
     page.on('pageerror', error => {throw error;});
     await page.setViewportSize({width:1280,height:720});

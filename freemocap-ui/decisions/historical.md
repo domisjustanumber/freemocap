@@ -9,6 +9,7 @@ in the root log: [root Rules](../../decisions/README.md#rules).
 
 | # | Decision | Status |
 |---|----------|--------|
+| [GXZ9](entries/GXZ9-parallel-playwright-run-and-lighter-ui-tests.md) | `npm run e2e` with `50%` workers; one worker group; Electron test windows paint; one app server and bundle per worker; tests moved to their runners | absorbed into [freemocap-ui/AGENTS.md#module-rules](../AGENTS.md#module-rules), [freemocap-ui/AGENTS.md#playwright-tests](../AGENTS.md#playwright-tests) |
 | [6FB5](entries/6FB5-a-shown-run-is-read-only-until-new-draft.md) | The run that the Mocap processing window shows keeps the inputs locked, also when finished, until "New draft"; Process tooltip | absorbed into [freemocap-ui/e2e/processing-inputs-lock.spec.ts](../e2e/processing-inputs-lock.spec.ts) |
 | [M90X](entries/M90X-lock-processing-inputs-while-the-take-is-in-use.md) | The Mocap processing window locks its processing inputs while `recording_owners` lists the take or its run is queued or running; one reason line | absorbed into [freemocap-ui/e2e/processing-inputs-lock.spec.ts](../e2e/processing-inputs-lock.spec.ts) |
 | [TCW5](entries/TCW5-dim-a-working-control-by-colour-not-opacity.md) | Dim a working control with a text colour of at least 4.5:1, not with opacity; `--color-text-muted` on `--color-bg-tertiary` | absorbed into [freemocap-ui/AGENTS.md#module-rules](../AGENTS.md#module-rules) |

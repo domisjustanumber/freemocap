@@ -1,7 +1,6 @@
 import {test, expect} from './fixtures/network-guard';
 import {build} from 'esbuild';
 import path from 'node:path';
-test.use({channel: process.env.PLAYWRIGHT_CHANNEL});
 
 test('formalism cards synchronize accepted edits and reject invalid transforms', async ({page}) => {
     const bundle = await build({stdin: {contents: `import './src/styles/tooltips.css'; import React, {useState} from 'react'; import {createRoot} from 'react-dom/client'; import {Matrix4} from 'three'; import Card from './src/components/mocap-setup/formalism-card'; import {TransformRepresentation as R} from './src/components/mocap-setup/reference-transform'; function App(){const [matrix,setMatrix]=useState(()=>new Matrix4());return <><Card title="Position" help="Position units" representation={R.Euler} indices={[0,1,2]} matrix={matrix} onChange={setMatrix}/>{Object.values(R).map(r=><Card key={r} title={r} help="Help text" representation={r} indices={r===R.Matrix?Array.from({length:16},(_,i)=>i):r===R.Euler?[0,1,2,3,4,5]:[0,1,2,3,4,5,6]} matrix={matrix} onChange={setMatrix}/>)}</>} createRoot(document.getElementById('root')).render(<App/>);`,resolveDir:path.resolve('.'),loader:'tsx'},bundle:true,write:false,outdir:'formalism-test-bundle',jsx:'automatic',alias:{'@':path.resolve('src')}});

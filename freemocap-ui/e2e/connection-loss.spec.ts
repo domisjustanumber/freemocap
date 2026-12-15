@@ -12,8 +12,6 @@ import {test, expect, type Page} from './fixtures/network-guard';
 import {build} from 'esbuild';
 import path from 'node:path';
 
-test.use({channel: process.env.PLAYWRIGHT_CHANNEL});
-
 async function openPage(page: Page): Promise<string[]> {
     const errors: string[] = [];
     page.on('pageerror', error => {errors.push(error.message);});
@@ -109,6 +107,11 @@ test('the tiles and the status clear at once on a lost connection and come back 
         await page.clock.runFor(100);
         await expect(status).toHaveText('Connected (a, b, c)');
     };
+    // Time with no message, in steps of one check (1 s): `runFor` also runs each animation frame, which costs seconds of
+    // real time, and one long `fastForward` is a tick more than 2 s late, which the watchdog takes as a frozen page.
+    const silence = async (seconds: number): Promise<void> => {
+        for (let second = 0; second < seconds; second++) await page.clock.fastForward(1000);
+    };
 
     // A closed socket: the clock does not move, so the clear cannot wait for a timer.
     await showFrames();
@@ -127,12 +130,13 @@ test('the tiles and the status clear at once on a lost connection and come back 
     await expect(status).toHaveText('Connected (a, b, c)');
 
     // 10 s with no message, as while the server loads its models: the connection and the tiles stay.
-    await page.clock.runFor(10_000);
+    await silence(10);
     await expect(status).toHaveText('Connected (a, b, c)');
 
     // An open socket with no message: within the limit (15 s) plus one check (1 s) the tiles and the status clear,
     // and the provider connects again.
-    await page.clock.runFor(6100);
+    await silence(6);
+    await page.clock.fastForward(100);
     await expect(status).toHaveText('Not connected ()');
     expect(await page.evaluate(() => (window as any).harness.calls())).toBe('connect,disconnect,connect');
 

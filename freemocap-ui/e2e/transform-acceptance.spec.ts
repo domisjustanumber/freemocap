@@ -2,8 +2,6 @@ import {test, expect} from './fixtures/network-guard';
 import {build} from 'esbuild';
 import path from 'node:path';
 
-test.use({channel: process.env.PLAYWRIGHT_CHANNEL});
-
 test('accept preserves a transform; cancel and reset remain draft edits', async ({page}) => {
     const bundle = await build({
         stdin: {contents: `import React, {useState} from 'react';

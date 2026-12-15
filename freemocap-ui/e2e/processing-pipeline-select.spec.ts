@@ -2,7 +2,6 @@ import {test, expect} from './fixtures/network-guard';
 import {build} from 'esbuild';
 import {resolve} from 'node:path';
 
-test.use({channel: process.env.PLAYWRIGHT_CHANNEL || undefined});
 test('processing selector offers the graph and an unavailable custom pipeline', async ({page}) => {
     await page.route('**/*', route => route.fulfill({contentType: 'text/html', body: '<div id="root"></div>'}));
     await page.goto('https://pipeline-settings.test/');

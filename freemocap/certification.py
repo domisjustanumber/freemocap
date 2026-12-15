@@ -48,11 +48,11 @@ record back. skellytracker's own quick run proves its pipeline on these frames.
 `realtime-session` (the same rule; owner, Q57) runs in a fresh copy of the app started just for the check
 (`_app_command("--certify-realtime")`, `realtime_session_main`): freemocap's pub/sub accepts a realtime pipeline only
 in a main process, and certify runs in a child. The copy starts the app's realtime session (`RealtimePipelineManager`,
-the default settings) on a stand-in camera group (`system/certify/stand_in_cameras.py`): skellycam's group shared memory
-with no camera, into which it writes the test frames one at a time. It passes once a frame after frame 0 is tracked
-(frame 0 can be untracked: the models load slower than the aggregator waits), ends after `REALTIME_TRACKED` tracked
-frames, and names the EP each model ran on. It ends its session itself when its stdin closes (a cancel, or its parent
-is gone). The two session checks run one after the other.
+the default settings with no calibration: 2D tracking only, owner, 2026-12-15) on a stand-in camera group
+(`system/certify/stand_in_cameras.py`): skellycam's group shared memory with no camera, into which it writes the test
+frames one at a time. It passes and ends when `REALTIME_TRACKED` (3) frames after frame 0 are tracked (frame 0 can be
+untracked: the models load slower than the aggregator waits), and names the EP each model ran on. It ends its session
+itself when its stdin closes (a cancel, or its parent is gone). The two session checks run one after the other.
 
 `preview-payload` is `record-only`. It runs the app's preview payload builder
 (`encode_group_payload`) on `PREVIEW_FRAMES` frame sets of the stand-in camera group, with skellytracker's test frames.
@@ -83,7 +83,7 @@ freemocap's reason codes (report format 5.4), besides the common codes of format
 - `spawn-failed`: the spawn child of `spawn-child` gave no answer, so the later checks did not run.
 - `import-failed`: a module of the bundle did not import in the spawn child (`numbers.failed` names them).
 - `session-failed`: the post-hoc session ended without completing, or the realtime session stopped while it ran.
-- `untracked`: the realtime session tracked no frame after frame 0 of the test frames.
+- `untracked`: the realtime session tracked fewer than `REALTIME_TRACKED` frames after frame 0 of the test frames.
 - `over-frame-period`: the median build time of the preview payload of one frame set in one case of `preview-payload`
   is above one frame period at 30 fps. The result stays `record-only`.
 - `bad-hash`: the recording archive's SHA-256 is not the expected one (format 2.6); a downloaded one is deleted.
@@ -155,8 +155,8 @@ SCHEMA = "skellycertify.report/1.13.0-alpha.2"  # `summary`: the `component` ite
 REASON_TEXTS = {
     "spawn-failed": "The app could not start its helper process, so the next checks did not run.",
     "import-failed": "A part of the app did not load.",
-    "session-failed": "A test session of the app did not finish.",
-    "untracked": "The live tracking test did not track the test frames.",
+    "session-failed": "The test session stopped with an error.",
+    "untracked": "No skeleton was found in the test frames.",
     "over-frame-period": "The camera preview took longer to make than one frame at 30 fps.",
     "bad-hash": "The sample recording that the app downloaded was damaged. Run the check again.",
     "recording-missing": "The sample recording was not ready, so this check did not run.",
@@ -204,7 +204,7 @@ REALTIME_DRIVE_SECONDS = 20  # the copy ends its session itself after this, with
 # the job's CANCEL_GRACE_SECONDS (5 s), after which the job ends its whole process tree.
 REALTIME_STOP_GRACE_SECONDS = 3
 REALTIME_FRAMES = 30  # at most each of skellytracker's test frames
-REALTIME_TRACKED = 3  # it ends once this many frames after frame 0 are tracked
+REALTIME_TRACKED = 3  # it passes and ends once this many frames after frame 0 are tracked
 PREVIEW_FRAMES = 10  # the frame sets of each case of `preview-payload`
 PREVIEW_LIMIT_MS = 33.33  # one frame period at 30 fps: a median above it gives `over-frame-period`
 SEMVER = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$")
@@ -544,11 +544,11 @@ def _posthoc(cancelled, cleanup: list, media: list, test_media_dir=None) -> tupl
 # - The realtime session check, in a fresh copy of the app fed the test frames through a stand-in camera group -
 
 def _realtime_session(frames: list[bytes], stopping) -> dict:
-    """The app's realtime session (`RealtimePipelineManager` with the default settings, as the backend starts it) on a
+    """The app's realtime session (`RealtimePipelineManager` with the default settings and no calibration) on a
     stand-in camera group (`stand_in_cameras.py`) fed `frames` (JPEG bytes) one at a time: each frame is written once the
     result of the one before it was taken, as the backend's frame relay takes it. Frame 0 can come back untracked: the
-    models load slower than the aggregator waits for a frame, as in any realtime session today. So it passes once a
-    later frame is tracked."""
+    models load slower than the aggregator waits for a frame, as in any realtime session today. So it passes when
+    `REALTIME_TRACKED` later frames are tracked."""
     import cv2
     import numpy as np
     from skellycam.core.ipc.process_management.managed_worker import WorkerMode
@@ -560,6 +560,7 @@ def _realtime_session(frames: list[bytes], stopping) -> dict:
     from freemocap.core.pipeline.realtime.realtime_pipeline_manager import RealtimePipelineManager
     from freemocap.system.certify.stand_in_cameras import StandInCameraGroup
     config = RealtimePipelineConfig()  # the app's defaults
+    config.aggregator_config.calibration_cleared = True  # 2D only: the check reads no calibration (owner, 2026-12-15)
     if _models_missing(config.camera_node_config.detector_type):
         return {"result": "not-run", "reason": "models-missing"}
     height, width = cv2.imdecode(np.frombuffer(frames[0], np.uint8), cv2.IMREAD_COLOR).shape[:2]
@@ -595,7 +596,7 @@ def _realtime_session(frames: list[bytes], stopping) -> dict:
                 break
         return {"result": "pass", "reason": None, "numbers": {
             "frames": number + 1, "tracked_frames": tracked, "session_seconds": round(time.monotonic() - started, 3),
-            "execution_providers": providers}} if tracked else {"result": "fail", "reason": "untracked"}
+            "execution_providers": providers}} if tracked == REALTIME_TRACKED else {"result": "fail", "reason": "untracked"}
     finally:
         try:
             manager.shutdown()

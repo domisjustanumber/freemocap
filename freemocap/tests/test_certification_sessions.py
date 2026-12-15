@@ -345,7 +345,62 @@ def test_the_realtime_check_runs_the_apps_realtime_session_in_a_fresh_copy_and_l
     if reason == "models-missing":
         pytest.skip("an installed skellytracker without its model files")
     assert (result, reason) == ("pass", None), numbers
-    assert numbers["frames"] >= 2 and 1 <= numbers["tracked_frames"] <= certification.REALTIME_TRACKED
+    assert numbers["frames"] >= 2 and numbers["tracked_frames"] == certification.REALTIME_TRACKED
     assert set(numbers["execution_providers"]) == {"person", "wholebody"}
     assert media == [certification._frames_media(None)]
     assert {process.pid for process in psutil.Process().children(recursive=True)} <= before
+
+
+@pytest.mark.parametrize("tracked,expected", [(1, "fail"), (2, "fail"), (3, "pass")])
+def test_the_realtime_session_passes_only_with_three_tracked_frames_after_frame_0(monkeypatch, tracked, expected):
+    """Owner, 2026-12-15: a pass needs `REALTIME_TRACKED` (3) tracked frames after frame 0; 1 or 2 give `untracked`.
+    The session reads no calibration. skellycam, the pipeline and the inference service are stood in."""
+    import threading
+
+    import cv2
+    import numpy as np
+    from skellycam.core.ipc.process_management import worker_registry
+    from skellylogs.handlers import websocket_log_queue_handler
+    from freemocap.core.pipeline import inference_service
+    from freemocap.core.pipeline.realtime import capture_group, realtime_pipeline_manager
+    from freemocap.system.certify import stand_in_cameras
+    configs, written = [], []
+    ready = threading.Event()
+    ready.set()
+
+    class Pipeline:
+        alive, result_ready_event = True, ready
+
+        @staticmethod
+        def get_latest_aggregator_output(if_newer_than):
+            number = written[-1]  # the tracked frames are 1 to `tracked`; frame 0 and the later ones are not
+            seen = SimpleNamespace(skeleton_observation=object() if 1 <= number <= tracked else None)
+            return SimpleNamespace(camera_node_outputs={"0": seen})
+
+    class Manager:
+        def __init__(self, **kwargs):
+            pass
+
+        def create_pipeline(self, camera_group, pipeline_config):
+            configs.append(pipeline_config)
+            return Pipeline()
+
+        def shutdown(self):
+            pass
+
+    stub = SimpleNamespace(start=lambda: None, close=lambda: None, provider_status=lambda: [])
+    group = SimpleNamespace(write=lambda number, frame: written.append(number), close=lambda: None)
+    monkeypatch.setattr(certification, "_models_missing", lambda detector: False)
+    monkeypatch.setattr(websocket_log_queue_handler, "create_websocket_log_queue", lambda: None)
+    monkeypatch.setattr(worker_registry, "WorkerRegistry", lambda **kwargs: SimpleNamespace(
+        start_heartbeat=lambda: None, shutdown_all=lambda: None))
+    monkeypatch.setattr(inference_service, "InferenceService", lambda **kwargs: stub)
+    monkeypatch.setattr(realtime_pipeline_manager, "RealtimePipelineManager", Manager)
+    monkeypatch.setattr(capture_group, "CaptureGroup", lambda group, flag: group)
+    monkeypatch.setattr(stand_in_cameras, "StandInCameraGroup", lambda height, width: group)
+    frame = cv2.imencode(".jpg", np.zeros((8, 8, 3), np.uint8))[1].tobytes()
+    answer = certification._realtime_session([frame] * certification.REALTIME_FRAMES, lambda: False)
+    assert (answer["result"], answer["reason"]) == (expected, None if expected == "pass" else "untracked")
+    assert configs[0].aggregator_config.calibration_cleared
+    if expected == "pass":
+        assert answer["numbers"]["tracked_frames"] == certification.REALTIME_TRACKED == 3

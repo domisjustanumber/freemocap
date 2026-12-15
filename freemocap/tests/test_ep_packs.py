@@ -195,6 +195,15 @@ def test_install_and_remove_results_map_skellytrackers_records(monkeypatch):
         EpPackResult("remove", KEY, "failed", "no-record"), EpPackResult("remove", KEY, "failed", "package-not-removed")]
 
 
+def test_a_real_ep_pack_install_or_remove_raises_in_a_test():
+    """ADR-ENY6 item 4: the autouse guard `no_real_ep_pack_change` of conftest.py refuses each real call that changes this
+    system."""
+    from skellytracker.core.eps import installer, windows_ml
+    for call in (windows_ml._ensure_ready, windows_ml._remove_appx, installer._install_pack, installer._trash):
+        with pytest.raises(AssertionError, match="a test reached skellytracker's real"):
+            call()
+
+
 def test_skellytrackers_real_install_passes_progress_and_cancel_to_windows_ml(monkeypatch):
     """skellytracker's `install()` with only `windows_ml.install` replaced: a cancel during the install is reported as
     cancelled, as a Windows ML stop is; the store is not touched."""

@@ -382,6 +382,26 @@ def test_a_refused_report_is_left_out_stays_pending_and_is_never_marked(fake_rel
     assert (refused.status_code, refused.json()["detail"]) == (422, {"code": "privacy-rule", "rule": 2, "detail": sentence})
 
 
+def test_a_report_left_out_of_an_accepted_file_leaves_the_pending_list_and_stays_on_disk(fake_relay, monkeypatch):
+    """Owner, 2026-12-15 (ADR-4ZPY open work): after a send leaves a report out, `pending_reports` of the state no longer
+    holds it, so the button suffix and the count do not show it; the full hand-in list and its store still hold it.
+    Only a viewed file does not change the list."""
+    from freemocap.certify_app.quick_check import read_shared_status
+    store = {ID_1: dict(MODULE), ID_9: dict(MODULE, created_utc="2026-11-19T09:00:00Z", host={"hostname": "x"})}
+    monkeypatch.setattr(skellytracker, "read_report", lambda report_id: dict(store[report_id]))
+    monkeypatch.setattr(skellytracker, "pending_reports", lambda include_handed_in=False: [
+        {"report_id": i, "has_failure": False} for i in store])
+    name, body, left_out = relay.report_file_for([ID_9, ID_1], None)
+    assert [row["report_id"] for row in left_out] == [ID_9]
+    assert ID_9 in {report.report_id for report in read_shared_status()[3]}, "a view alone changes nothing"
+    fake_relay.answer(200, {"issue_url": ISSUE, "issue_number": 7, "duplicate": False})
+    relay.send_report([ID_9, ID_1], None, hashlib.sha256(body).hexdigest())
+    assert [report.report_id for report in read_shared_status()[3]] == [ID_1]  # the fake store keeps no mark
+    assert ID_9 not in {row["report_id"] for row in relay.hand_in_reports()}
+    assert ID_9 in {row["report_id"] for row in relay.hand_in_reports(include_handed_in=True)}
+    assert relay._store_of(ID_9)[1] == store[ID_9]
+
+
 def test_not_sent_makes_reports_pending_again_and_deletes_the_kept_files(fake_relay, tmp_path):
     fake_relay.answer(200, {"issue_url": ISSUE, "issue_number": 7, "duplicate": False})
     relay.send_report(*_viewed()[:3])  # covered, outbox already empty

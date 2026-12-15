@@ -84,6 +84,28 @@ def no_real_download(request, monkeypatch):
     monkeypatch.setattr(catalog, "download", guarded)
 
 
+@pytest.fixture(autouse=True)
+def no_real_ep_pack_change(request, monkeypatch):
+    """No fast test installs or removes an EP pack (ADR-ENY6 item 4). The lowest real calls of skellytracker that change
+    this system raise, unless the test stubs them or a call above them (`eps.install`, `eps.remove`, `plan_install`,
+    `installer.windows_ml.install`): `windows_ml._ensure_ready` (Windows installs a Windows ML package),
+    `windows_ml._remove_appx` (`Remove-AppxPackage`), `installer._install_pack` (a pack download into the store) and
+    `installer._trash` (a pack folder leaves the store; the scratch store joins the real pack folders). e2e and slow
+    tests are exempt, as for `no_real_download`. shortcut: in-process only, as `no_real_download`."""
+    if request.node.get_closest_marker("e2e") or request.node.get_closest_marker("slow"):
+        return
+    from skellytracker.core.eps import installer, windows_ml
+
+    def refused(name):
+        def guarded(*args, **kwargs):
+            raise AssertionError(f"a test reached skellytracker's real {name}; stub eps.install or eps.remove")
+        return guarded
+
+    for module, name in ((windows_ml, "_ensure_ready"), (windows_ml, "_remove_appx"), (installer, "_install_pack"),
+                         (installer, "_trash")):
+        monkeypatch.setattr(module, name, refused(f"{module.__name__}.{name}"))
+
+
 def camera_certify_refused(level, progress=None, cancel=None, **options):
     """The stand-in for `skellycam.certify` and `certify_plan` that no test gave its own: the real ones open or list the
     cameras of this system (ADR-7RFY). Module-level, so that a certify job's spawn child can import it."""

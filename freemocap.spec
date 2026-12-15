@@ -81,8 +81,9 @@ datas.append((os.path.join(sf_path, 'definitions'), 'skellyforge/definitions'))
 
 # ── skellytracker: its PyInstaller hooks (entry point pyinstaller40) collect its data files and ONNX Runtime ──
 # GPU execution providers are EP packs that skellytracker downloads at run time; none is bundled.
-# freemocap owns the tracker→standard-human mapping YAML files.
-datas.extend(collect_data_files('freemocap', includes=['core/mapping/yaml/*.yaml']))
+# freemocap owns the tracker→standard-human mapping YAML files. The certify relay address file is
+# there only when the build wrote it (ADR-00BA); without it the relay is off.
+datas.extend(collect_data_files('freemocap', includes=['core/mapping/yaml/*.yaml', 'certify_relay_url.txt']))
 
 # ── setuptools (_vendor only — jaraco, packaging, etc. needed by vendored deps) ──
 hiddenimports.extend(collect_submodules('setuptools._vendor'))

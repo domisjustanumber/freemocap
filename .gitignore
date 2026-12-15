@@ -154,6 +154,8 @@ desktop.ini
 
 node_modules/
 freemocap/system/gui_state.json
+# The certify relay address: a developer or the installer build writes it (ADR-00BA).
+freemocap/certify_relay_url.txt
 .nuxt
 /tauri-nuxt-vue/.idea/
 realease/*

@@ -1408,7 +1408,9 @@ pass, 1 skip) and `../skellysync` (59 pass) have their own environments. Decisio
 ## Waiting on the user
 
 - Done 2026-11-19 (user confirmed the address in this session): the relay is deployed at
-  `https://skellycertify-relay.dom-dd0.workers.dev`, the value of the R5 constant. Per skellytracker-6c (from a
+  `https://skellycertify-relay.<subdomain>.workers.dev`. Since 2026-12-15 the source code holds no address: the
+  environment variable or the git-ignored file `freemocap/certify_relay_url.txt` gives it
+  ([ADR-00BA](../../decisions/entries/00BA-certify-relay-address-from-a-variable-or-an-ignored-file.md)). Per skellytracker-6c (from a
   skellycertify session; not checked here): test mode is OFF, so an accepted report files a real issue; test
   only with `GET /health` or a refused-format sample unless the user approves; the address may still change.
 - Which skellycam freemocap builds against. `../skellycam-native-jpeg` (`dom/native-jpeg`, the new pins) lacks

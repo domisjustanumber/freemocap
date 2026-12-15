@@ -142,6 +142,13 @@ records.
   [ADR-S7CX](entries/S7CX-tree-rule-version-2-and-gitignore.md)). The CI build
   sets `BUILD_TREE_MODIFIED` from `git status --untracked-files=no`, not by the rule, and writes no `tree_rule`.
   The owner checks the classes of the module logs and the UI build output.
+- **The relay address for the release** ([ADR-00BA](entries/00BA-certify-relay-address-from-a-variable-or-an-ignored-file.md)).
+  Before the release, set the repository variable `CERTIFY_RELAY_URL` on the repository that builds the official
+  installers. Without it, the official installers file nothing through the relay.
+- **A central off switch of the relay** ([ADR-00BA](entries/00BA-certify-relay-address-from-a-variable-or-an-ignored-file.md)).
+  The owner wants the relay worker to answer `GET /health` with `enabled: false` as a central off switch (option C).
+  The work is in skellycertify. When the relay is deployed, freemocap asks skellycertify for it. The app already
+  obeys `enabled: false` ([Hand-in](../current-work-plans/02-pipeline/certification.md#hand-in) item 9).
 - **Real runs.** The end of the relay test mode (owner). A whole full benchmark in the real
   window with a real download. A Windows ML install, cancel and remove on Windows 11 with an AMD GPU. A real crash.
   The manual checklists of the checkpoint. A shutdown measurement with cameras, to set `SHUTDOWN_GRACE_MS`

@@ -300,12 +300,51 @@ def test_a_new_choice_replaces_the_kept_file_and_the_issue_form_drops_it(fake_re
     assert relay.outbox_entries() == [] and fake_relay.marks == [([ID_1, ID_2], "opened", None)]
 
 
-def test_the_default_address_is_the_real_relay_and_the_guard_refuses_it(fake_relay, monkeypatch):
+def _app_with_relay_file(monkeypatch, path) -> None:
+    """Build freemocap's `CertifyApp` again with `path` as its relay address file (ADR-00BA). Never the real file."""
+    from freemocap import certify_values
+    from freemocap.certify_app import app as app_module
+
+    monkeypatch.setattr(certify_values, "RELAY_URL_FILE", path)
+    monkeypatch.setattr(app_module, "_app", None)
+
+
+def test_with_no_variable_and_no_file_the_relay_is_off(fake_relay, monkeypatch, tmp_path):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from freemocap.certify_app.certify_router import certify_router
+
+    app = FastAPI()
+    app.include_router(certify_router)
     monkeypatch.delenv(RELAY_URL_ENV_VAR)
-    assert relay.relay_url() == current().relay_url == "https://skellycertify-relay.dom-dd0.workers.dev"
+    monkeypatch.setattr(relay, "hand_in_reports", lambda include_handed_in=False: [])  # only `relay_enabled` counts
+    (tmp_path / "empty.txt").write_text(" \n", encoding="utf-8")
+    for address_file in (tmp_path / "missing.txt", tmp_path / "empty.txt"):
+        _app_with_relay_file(monkeypatch, address_file)
+        assert relay.relay_url() == current().relay_url == ""
+        assert TestClient(app).get("/certify/hand_in").json()["relay_enabled"] is False
+
+
+def test_the_file_gives_the_address_and_the_guard_refuses_it(fake_relay, monkeypatch, tmp_path):
+    monkeypatch.delenv(RELAY_URL_ENV_VAR)
+    address_file = tmp_path / "certify_relay_url.txt"
+    address_file.write_text("  https://relay.example.test/  \n", encoding="utf-8")
+    _app_with_relay_file(monkeypatch, address_file)
+    assert relay.relay_url() == "https://relay.example.test"
     with pytest.raises(AssertionError, match="tried to GET"):  # the health check comes first
         relay.send_report(*_viewed()[:3])
     assert fake_relay.received == [] and fake_relay.marks == []
+
+
+def test_the_variable_wins_over_the_file_also_when_empty(fake_relay, monkeypatch, tmp_path):
+    address_file = tmp_path / "certify_relay_url.txt"
+    address_file.write_text("https://relay.example.test", encoding="utf-8")
+    _app_with_relay_file(monkeypatch, address_file)
+    assert current().relay_url == "https://relay.example.test"
+    assert relay.relay_url() == f"http://127.0.0.1:{fake_relay.server_port}"
+    monkeypatch.setenv(RELAY_URL_ENV_VAR, "")
+    assert relay.relay_url() == ""
 
 
 def test_issue_url_or_none_accepts_only_issues_of_the_relay_repository():
@@ -380,6 +419,26 @@ def test_a_refused_report_is_left_out_stays_pending_and_is_never_marked(fake_rel
     assert fake_relay.marks[-1] == ([ID_1, ID_2], "opened", None)
     refused = client.post("/certify/hand_in/file", json={"report_ids": [ID_9], "note": None})
     assert (refused.status_code, refused.json()["detail"]) == (422, {"code": "privacy-rule", "rule": 2, "detail": sentence})
+
+
+def test_a_report_left_out_of_an_accepted_file_leaves_the_pending_list_and_stays_on_disk(fake_relay, monkeypatch):
+    """Owner, 2026-12-15 (ADR-4ZPY open work): after a send leaves a report out, `pending_reports` of the state no longer
+    holds it, so the button suffix and the count do not show it; the full hand-in list and its store still hold it.
+    Only a viewed file does not change the list."""
+    from freemocap.certify_app.quick_check import read_shared_status
+    store = {ID_1: dict(MODULE), ID_9: dict(MODULE, created_utc="2026-11-19T09:00:00Z", host={"hostname": "x"})}
+    monkeypatch.setattr(skellytracker, "read_report", lambda report_id: dict(store[report_id]))
+    monkeypatch.setattr(skellytracker, "pending_reports", lambda include_handed_in=False: [
+        {"report_id": i, "has_failure": False} for i in store])
+    name, body, left_out = relay.report_file_for([ID_9, ID_1], None)
+    assert [row["report_id"] for row in left_out] == [ID_9]
+    assert ID_9 in {report.report_id for report in read_shared_status()[3]}, "a view alone changes nothing"
+    fake_relay.answer(200, {"issue_url": ISSUE, "issue_number": 7, "duplicate": False})
+    relay.send_report([ID_9, ID_1], None, hashlib.sha256(body).hexdigest())
+    assert [report.report_id for report in read_shared_status()[3]] == [ID_1]  # the fake store keeps no mark
+    assert ID_9 not in {row["report_id"] for row in relay.hand_in_reports()}
+    assert ID_9 in {row["report_id"] for row in relay.hand_in_reports(include_handed_in=True)}
+    assert relay._store_of(ID_9)[1] == store[ID_9]
 
 
 def test_not_sent_makes_reports_pending_again_and_deletes_the_kept_files(fake_relay, tmp_path):

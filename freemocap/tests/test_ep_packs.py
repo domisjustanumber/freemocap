@@ -162,7 +162,7 @@ def test_refusals_name_the_provider_pack_and_its_ep_by_name():
     with pytest.raises(StartRefused) as busy:
         manager.start("remove", KEY, _holds(manager, PipelineHold("cameras", "g1")))
     assert busy.value.detail["message"] == ("The provider pack remove of AMD GPU cannot start while other work runs: "
-                                            "cameras g1. Stop it first.")
+                                            "the open cameras (press Close to turn them off). Stop it first.")
 
 
 def test_shutdown_cancels_a_running_install():
@@ -193,6 +193,15 @@ def test_install_and_remove_results_map_skellytrackers_records(monkeypatch):
     assert [ep_packs._remove(KEY, None, None) for _ in range(4)] == [
         EpPackResult("remove", KEY, "done"), EpPackResult("remove", KEY, "done", "was-present"),
         EpPackResult("remove", KEY, "failed", "no-record"), EpPackResult("remove", KEY, "failed", "package-not-removed")]
+
+
+def test_a_real_ep_pack_install_or_remove_raises_in_a_test():
+    """ADR-ENY6 item 4: the autouse guard `no_real_ep_pack_change` of conftest.py refuses each real call that changes this
+    system."""
+    from skellytracker.core.eps import installer, windows_ml
+    for call in (windows_ml._ensure_ready, windows_ml._remove_appx, installer._install_pack, installer._trash):
+        with pytest.raises(AssertionError, match="a test reached skellytracker's real"):
+            call()
 
 
 def test_skellytrackers_real_install_passes_progress_and_cancel_to_windows_ml(monkeypatch):

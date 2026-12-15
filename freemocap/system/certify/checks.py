@@ -293,7 +293,10 @@ class QuickCheckManager(CheckManager):
         return next((item.label for item in self.items if item.execution_provider == key and item.label), key)
 
     def hold_text(self, hold: PipelineHold) -> str:
-        """An EP pack's hold by its EP's name (owner, Q74), any other by its kind and id."""
+        """An EP pack's hold by its EP's name (owner, Q74), an open camera group by what the person does, any other by
+        its kind and id."""
+        if hold.kind == "cameras":  # the group id means nothing to the person
+            return "the open cameras (press Close to turn them off)"
         return f"the provider pack install or remove of {self.ep_name(hold.id)}" if hold.kind == "ep-pack" \
             else super().hold_text(hold)
 

@@ -20,7 +20,7 @@
 > [ADR-JDH9](../../freemocap-ui/decisions/entries/JDH9-certification-dialog-layout-and-owner-texts.md), with the
 > measurements [ADR-1S0R](../../decisions/entries/1S0R-quick-level-run-times-evidence.md),
 > [ADR-G28R](../../decisions/entries/G28R-full-benchmark-run-times-evidence.md) and
-> [ADR-44ZC](../../decisions/entries/44ZC-stop-and-cancel-times-evidence.md), and the proposal
+> [ADR-44ZC](../../decisions/entries/44ZC-stop-and-cancel-times-evidence.md), and
 > [ADR-ENY6](../../decisions/entries/ENY6-test-isolation-for-certification.md). The open questions and the work not
 > built are in the root [open work](../../decisions/open-work.md#certification). The log is now the source of the
 > rules. Where this file and an entry differ, the entry is right. This file stays as the history of those decisions
@@ -1408,7 +1408,9 @@ pass, 1 skip) and `../skellysync` (59 pass) have their own environments. Decisio
 ## Waiting on the user
 
 - Done 2026-11-19 (user confirmed the address in this session): the relay is deployed at
-  `https://skellycertify-relay.dom-dd0.workers.dev`, the value of the R5 constant. Per skellytracker-6c (from a
+  `https://skellycertify-relay.<subdomain>.workers.dev`. Since 2026-12-15 the source code holds no address: the
+  environment variable or the git-ignored file `freemocap/certify_relay_url.txt` gives it
+  ([ADR-00BA](../../decisions/entries/00BA-certify-relay-address-from-a-variable-or-an-ignored-file.md)). Per skellytracker-6c (from a
   skellycertify session; not checked here): test mode is OFF, so an accepted report files a real issue; test
   only with `GET /health` or a refused-format sample unless the user approves; the address may still change.
 - Which skellycam freemocap builds against. `../skellycam-native-jpeg` (`dom/native-jpeg`, the new pins) lacks
@@ -1844,7 +1846,7 @@ Steps 1 to 4 of the order of work are done. Step 5 has started. Nothing is runni
   folders for the whole run.
 
 Suites at `8be2785e`: Python 1758 passed, 0 failed, 20 skipped; UI 230 of 231 with 1 skipped;
-`npx tsc --noEmit` clean. Never run pytest with `-p no:logging`.
+`npx tsc --noEmit` clean.
 
 ### Open with the owner
 

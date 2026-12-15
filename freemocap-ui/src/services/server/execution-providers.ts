@@ -3,7 +3,7 @@ import type {Certification} from '@freemocap/client';
 import type {ExecutionProviderCatalog, ExecutionProviderDevice, ExecutionProviderName, ExecutionProviderOption} from '@/types/execution-provider';
 import {describeError} from '@/store/slices/thunk-helpers';
 import {requestQuickCheckCancel as sharedQuickCheckCancel} from '@/certify-app/http';
-import {quickCheckProgressText as sharedProgressText, reasonText as sharedReasonText} from '@/certify-app/texts';
+import {QUICK_CHECK_TEXT, quickCheckProgressText as sharedProgressText, reasonText as sharedReasonText} from '@/certify-app/texts';
 
 export {COMMON_REASON_TEXT, QUICK_CHECK_TEXT, quickCheckResultText, withReason} from '@/certify-app/texts';
 
@@ -156,12 +156,13 @@ export const quickCheckProgressText = (run: CertificationRun, items?: readonly C
  * Windows ML remove codes, and freemocap's own); any other code shows as sent. */
 const EP_PACK_REASON_TEXT: Readonly<Record<string, string | null>> = {
     'package-not-removed': 'Windows did not remove its package',
-    // The backend installed the package in its own process, which holds it until FreeMoCap closes.
-    'package-in-use': 'this app is still using its package; close FreeMoCap, start it again and run the removal before you use this EP',
+    // The backend installed the package in its own process, which holds it until FreeMoCap closes. The owner's two
+    // sentences (2026-12-15) join with "; " to fit after "<verb> of <EP> failed: ", as the other reasons do.
+    'package-in-use': 'FreeMoCap is still using this package; restart FreeMoCap, then remove it again',
     'package-name-mismatch': 'the package on this system is not the one this app installed, so it stays',
     'package-unknown': 'which package this app installed is not known, so nothing was removed',
     'record-refused': 'its install record is not of a Windows ML EP, so nothing was removed',
-    'thread-not-started': 'the system could not start the work',
+    'thread-not-started': 'FreeMoCap could not start this task',
 };
 export const reasonText = (reason: string): string | null =>
     EP_PACK_REASON_TEXT[reason] === undefined ? sharedReasonText(reason) : EP_PACK_REASON_TEXT[reason];
@@ -224,7 +225,7 @@ export async function requestQuickCheck(baseUrl: string, pair: {execution_provid
         .start_quick_check_freemocap_certify_quick_check_post({body: {...pair, ...detector}, signal});
     if (response.ok) return null;
     const body: unknown = await response.json().catch(() => null);
-    return describeError(body) || `HTTP ${response.status}`;
+    return describeError(body) || `${QUICK_CHECK_TEXT.couldNotStart}HTTP ${response.status}`;
 }
 
 /** Ask the running check to stop; the server's state shows when and how it ended. */

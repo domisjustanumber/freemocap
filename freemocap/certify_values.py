@@ -5,6 +5,7 @@ parts (skellytracker, the application) only inside the functions that need them.
 """
 import importlib.metadata
 from functools import cache
+from pathlib import Path
 
 import freemocap
 from freemocap.certify_app.app import CertifyApp
@@ -56,6 +57,18 @@ def _interrupted_media(checks: list) -> list:
 def _stores() -> dict:
     import skellytracker
     return {"skellytracker": skellytracker}
+
+
+# Git-ignored; a developer or the installer build writes it (ADR-00BA). PyInstaller bundles it next to this module.
+RELAY_URL_FILE = Path(__file__).parent / "certify_relay_url.txt"
+
+
+def _relay_url_from_file() -> str:
+    """The relay address in `RELAY_URL_FILE`, or "" (relay off) when the file is missing or empty."""
+    try:
+        return RELAY_URL_FILE.read_text(encoding="utf-8").strip()
+    except FileNotFoundError:
+        return ""
 
 
 def _has_checks() -> bool:
@@ -112,7 +125,7 @@ def certify_app() -> CertifyApp:
         name="freemocap", display_name="FreeMoCap", data_folder=_data_folder, app_block=_app_block,
         host_block=_host_block, versions=_versions, own_identity=_own_identity, interrupted_media=_interrupted_media,
         own_reason_texts=REASON_TEXTS, exception_text=EXCEPTION_TEXT, stores=_stores,
-        relay_url="https://skellycertify-relay.dom-dd0.workers.dev",  # R5: empty means relay off, issue form only
+        relay_url=_relay_url_from_file(),  # empty means relay off, issue form only
         relay_url_env_var="FREEMOCAP_CERTIFY_RELAY_URL", relay_repository="domisjustanumber/skellycertify",
         has_checks=_has_checks, jobs={"quick": start_check_job, "full": full_check_job}, plans=_plans,
         manager=lambda: _app().quick_checks, holds=lambda: _app().pipeline_holds(), hung_cameras=_hung_cameras,

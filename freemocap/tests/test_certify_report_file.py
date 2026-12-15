@@ -164,7 +164,7 @@ def test_part_8_shows_the_owners_text_drops_a_note_for_the_team_and_merges_ident
     assert text.endswith("Checks that did not pass:\n\n| Package | Module | Reason |\n|---|---|---|\n"
                          "| skellycam | Logitech C922 | did not pass a check |\n"
                          "| skellycam | Logitech C922 | The run was cancelled before this check ended. |\n"
-                         "| freemocap | Post-hoc session | A test session of the app did not finish. |\n"
+                         "| freemocap | Post-hoc session | The test session stopped with an error. |\n"
                          "| freemocap | Data folder | The check stopped with an error. |\n")
     only_note = _module("skellycam", summary=camera, checks=[{**skellycam["checks"][2]}])
     assert "Checks that did not pass:" not in _head(build_report_file([only_note], None, None)[1])

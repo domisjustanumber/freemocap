@@ -39,39 +39,6 @@ The [certification spec](../current-work-plans/02-pipeline/certification.md) sta
 [checkpoint](../current-work-plans/02-pipeline/ep-certification-integration.md) holds the history and the build
 records.
 
-### Questions for the owner
-
-- **Reason sentences.** The owner has not reviewed the wording of these `REASON_TEXT` sentences in
-  `freemocap-ui/src/services/server/execution-providers.ts`: `models-missing`, `test-media-missing`,
-  `video-not-passed`, `cpu-reference-missing`, `bad-hash`, `recording-missing`, `ep-not-passed`, `not-installed`,
-  `reason-lost`, `realtime-session`, `package-not-removed`, `package-name-mismatch`,
-  `package-unknown`, `record-refused`, `thread-not-started` and `package-in-use`
-  ([ADR-NG3E](entries/NG3E-user-facing-wording-of-certification.md)).
-- **The realtime check.** Three questions ([ADR-6YY0](entries/6YY0-quick-level-budget-session-checks-and-preview-payload.md)): is
-  `REALTIME_TRACKED` 3 enough "run"? Can the aggregator read the latest calibration file of the person in the
-  check? Is the wording of its reason sentence right?
-- **Setups.** Since format 1.8.0 the app must ask a setup question for each setup of a plan (spec 2.6). The app
-  asks none, and no package plan lists a setup today. The owner writes the texts when a package gets a setup
-  ([ADR-8BP8](entries/8BP8-report-file-and-format-1-10-0.md)).
-- **Test media in a crash record.** A crash record lists no frames for a cancelled `posthoc-session`, because its
-  progress cannot tell if the session had started. A cancel while the session ran lists them.
-- **Blender at level quick.** Since format 1.6.0 a missing Blender is `not-run` with `not-installed` at level quick.
-  Before, it was `record-only` with `not-found`. The owner must confirm it.
-- **The time of a combined file.** The file takes the earliest `created_utc`. For reports of several runs, the owner
-  or the skellycertify spec decides.
-- **Duties from the overlap list of skellycam**, accepted by the coordinator only: ask for the macOS camera
-  permission before the run; show "Camera <name>: wedged, please replug" from a `cleanup` row `release:<camera>`.
-  Neither is built. An open camera group refuses the check ([ADR-7RFY](entries/7RFY-skellycam-checkout-and-its-certify-in-the-start-check.md)).
-- **Test isolation.** The owner decides items 2 to 6 of
-  [ADR-ENY6](entries/ENY6-test-isolation-for-certification.md).
-- **Smaller choices of the sessions.** The name `FREEMOCAP_TEST_MEDIA_DIR`; the value 300 of `BENCHMARK_FRAMES`,
-  which the session set after its measurement as the owner directed; the full-level rule that only a crashed
-  `:probe` or `:video` check fails its pair.
-- **A left-out report stays pending** ([ADR-4ZPY](entries/4ZPY-hand-in-leaves-out-a-refused-report.md)). Each
-  later hand-in shows its line again, and the button suffix counts it until a package fixes its report. The owner
-  decides a remedy. The smallest remedy: the server leaves such a report out of `pending_reports` of the
-  `certification` state, so the suffix and the count do not show it.
-
 ### Not built
 
 - **What the dialog shows during a lock**
@@ -128,6 +95,10 @@ records.
     publish the offset of each camera or to remove the hold of the encoder;
   - `contracts/openapi.json` of `packages/freemocap-client` is behind the app: a full refresh brings 3 new routes
     and 8 changed schemas of skellycam, and each needs an entry in the operations ledger;
+  - the review of each test stand-in for skellycam against the current skellycam API, and an update of each one: the
+    stand-in camera group `freemocap/system/certify/stand_in_cameras.py`, `camera_certify_refused` of
+    `freemocap/tests/conftest.py` and the other skellycam fakes in `freemocap/tests/`. It is part of the work "single
+    camera module with SkellyCam" (owner, 2026-12-15);
   - the items of one module are in the open work of
     [`freemocap/`](../freemocap/decisions/open-work.md) and [`freemocap-ui/`](../freemocap-ui/decisions/open-work.md).
 - **skellycam's part** ([ADR-7RFY](entries/7RFY-skellycam-checkout-and-its-certify-in-the-start-check.md)) is built.
@@ -139,7 +110,12 @@ records.
     ([ADR-D5NG](entries/D5NG-camera-safety-around-a-check.md));
   - the wedge refusal reads `wedged_camera_ids()` when skellycam has it; then `camera_names` goes
     ([ADR-3MS7](entries/3MS7-a-wedged-camera-refuses-the-check.md));
-  - the certify child forks on Linux; only its children use `spawn` [NV].
+  - the certify child forks on Linux; only its children use `spawn` [NV];
+  - the request for the macOS camera permission before a run. Build it when skellycam has a native macOS backend.
+    Today certify tests nothing on macOS ([ADR-4MF1](entries/4MF1-owner-answers-to-the-certification-questions.md) item 7).
+- **Setups** ([ADR-8BP8](entries/8BP8-report-file-and-format-1-10-0.md), [ADR-4MF1](entries/4MF1-owner-answers-to-the-certification-questions.md) item 3). Since format 1.8.0 the app
+  must ask a setup question for each setup of a plan (spec 2.6). The app asks none, and no package plan lists a setup
+  today. The owner writes the texts when a package first gets a setup.
 - **Passive record** (evidence from normal use). The owner wants it in the pre-release. freemocap's part (the opt-in
   question, the run at idle after a recording, the idle notice) waits until skellycertify defines the record and
   skellytracker has an interface. The disagreement warning with the CPU re-run waits for it too.
@@ -166,6 +142,13 @@ records.
   [ADR-S7CX](entries/S7CX-tree-rule-version-2-and-gitignore.md)). The CI build
   sets `BUILD_TREE_MODIFIED` from `git status --untracked-files=no`, not by the rule, and writes no `tree_rule`.
   The owner checks the classes of the module logs and the UI build output.
+- **The relay address for the release** ([ADR-00BA](entries/00BA-certify-relay-address-from-a-variable-or-an-ignored-file.md)).
+  Before the release, set the repository variable `CERTIFY_RELAY_URL` on the repository that builds the official
+  installers. Without it, the official installers file nothing through the relay.
+- **A central off switch of the relay** ([ADR-00BA](entries/00BA-certify-relay-address-from-a-variable-or-an-ignored-file.md)).
+  The owner wants the relay worker to answer `GET /health` with `enabled: false` as a central off switch (option C).
+  The work is in skellycertify. When the relay is deployed, freemocap asks skellycertify for it. The app already
+  obeys `enabled: false` ([Hand-in](../current-work-plans/02-pipeline/certification.md#hand-in) item 9).
 - **Real runs.** The end of the relay test mode (owner). A whole full benchmark in the real
   window with a real download. A Windows ML install, cancel and remove on Windows 11 with an AMD GPU. A real crash.
   The manual checklists of the checkpoint. A shutdown measurement with cameras, to set `SHUTDOWN_GRACE_MS`

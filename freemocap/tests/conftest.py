@@ -43,7 +43,10 @@ def pytest_configure(config):
     # The certify relay files a real public issue and the start-up retry sends any kept outbox file:
     # no test may reach it. `relay_url()` reads this at each call; the relay tests set the fake address themselves.
     os.environ["FREEMOCAP_CERTIFY_RELAY_URL"] = ""
-    _isolate_user_folders()
+    # The xdist controller runs no test, and its workers inherit its environment: if it set the folders, all workers
+    # would share them. So only a worker, or a run with no workers, sets them (ADR-7C82).
+    if not getattr(config.option, "numprocesses", None) or hasattr(config, "workerinput"):
+        _isolate_user_folders()
     if config.option.basetemp is not None:
         return
     # Keep video paths below Windows limits; avoid pytest's shared per-user root.

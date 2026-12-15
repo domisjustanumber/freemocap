@@ -14,6 +14,7 @@ import tempfile
 import unittest
 
 import numpy as np
+import pytest
 from skellycam.core.ipc.process_management.managed_worker import WorkerMode
 from skellycam.core.ipc.process_management.worker_registry import WorkerRegistry
 from skellytracker.core.detectors.calibration import CharucoBoardDefinition
@@ -49,6 +50,7 @@ def _keypoint_stages(stages):
         yield from _keypoint_stages(stage.children)
 
 
+@pytest.mark.e2e  # reference data that no CI job prepares: not in the fast tier (ADR-7C82)
 @unittest.skipUnless(os.environ.get("FREEMOCAP_PROVENANCE_PREPARED_ROOT"), "Set the prepared reference-data root")
 class TensorReplayTests(unittest.TestCase):
     def test_reference_replay_preserves_tracker_buffers_and_authored_joint_layouts(self):

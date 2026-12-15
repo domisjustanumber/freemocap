@@ -23,6 +23,8 @@ from freemocap.tools.datasets.catalog import TEST_DATA
 from freemocap.tools.datasets.preparation import file_digest
 from freemocap.tests.reference_paths import prepared_root
 
+pytestmark = pytest.mark.e2e  # reference data that no CI job prepares: not in the fast tier (ADR-7C82)
+
 
 @pytest.fixture(scope='module')
 def reference_predictions():

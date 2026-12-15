@@ -6,8 +6,8 @@ definition without a parallel board class.
 
 Detection (`detect_image` / `detect_markers` from the old AniposeCharucoBoard)
 is intentionally not ported: charuco detection is performed upstream by
-skellytracker, and the calibration solver only needs the geometry +
-solvePnP pose-estimation half.
+skellytracker, and the calibration solver only needs the geometry. The board
+pose also comes from skellytracker (`compute_board_pose_from_points`).
 """
 from __future__ import annotations
 
@@ -15,7 +15,6 @@ from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any
 
-import cv2
 import numpy as np
 from numpy.typing import NDArray
 
@@ -24,7 +23,7 @@ from numpy.typing import NDArray
 IntArray = np.ndarray
 
 from freemocap.core.tasks.calibration.shared.camera_model import CameraModel  # noqa: TC001
-from skellytracker.core.detectors.calibration import CharucoBoardDefinition  # noqa: TC002
+from skellytracker.core.detectors.calibration import CharucoBoardDefinition, compute_board_pose_from_points
 
 
 
@@ -80,55 +79,19 @@ def fill_points(
     return out
 
 
-def estimate_pose_points(
-    board: CharucoBoardDefinition,
-    camera: CameraModel,
-    corners: np.ndarray | None,
-    ids: IntArray | None,
-) -> tuple[np.ndarray | None, np.ndarray | None]:
-    """solvePnP-based board pose estimate. Returns (rvec, tvec) or (None, None).
-
-    Requires >= 6 finite charuco corner correspondences (cv2.solvePnP DLT minimum). Corners that are
-    not finite (skellytracker's anipose export fills an absent board with NaN) are dropped first, and a
-    non-finite camera matrix or distortion is no pose: OpenCV 5 returns ret=True with an exact zero pose
-    for any non-finite input, so only the inputs can be checked; a non-finite result (4.12) is no pose too.
-    """
-    if corners is None or ids is None:
-        return None, None
-    img_points = corners.reshape(-1, 1, 2).astype(np.float64)
-    flat_ids = ids.flatten()
-    finite = np.isfinite(img_points).all(axis=(1, 2))
-    if finite.sum() < 6:
-        return None, None
-    img_points, flat_ids = img_points[finite], flat_ids[finite]
-    obj_points = get_object_points(board)[flat_ids].astype(np.float64)
-
-    K = camera.intrinsics.to_camera_matrix()
-    D = camera.intrinsics.to_dist_coeffs_5()
-    if not (np.isfinite(K).all() and np.isfinite(D).all()):
-        return None, None
-
-    ret, rvec, tvec = cv2.solvePnP(
-        objectPoints=obj_points,
-        imagePoints=img_points,
-        cameraMatrix=K,
-        distCoeffs=D,
-    )
-    if not ret or not (np.isfinite(rvec).all() and np.isfinite(tvec).all()):
-        return None, None
-    return rvec, tvec
-
-
 def estimate_pose_rows(
     board: CharucoBoardDefinition,
     camera: CameraModel,
     rows: list[dict[str, Any]],
 ) -> list[dict[str, Any]]:
-    """Annotate each detection row with rvec/tvec from solvePnP."""
+    """Annotate each detection row with rvec/tvec, each (3,), from skellytracker's board pose, or None for no pose."""
+    camera_matrix = camera.intrinsics.to_camera_matrix()
+    distortion = camera.intrinsics.to_dist_coeffs_5()
     for row in rows:
-        rvec, tvec = estimate_pose_points(board, camera, row["corners"], row["ids"])
-        row["rvec"] = rvec
-        row["tvec"] = tvec
+        pose = None
+        if row["corners"] is not None and row["ids"] is not None:
+            pose = compute_board_pose_from_points(row["ids"], row["corners"], board, camera_matrix, distortion)
+        row["rvec"], row["tvec"] = pose if pose is not None else (None, None)
     return rows
 
 

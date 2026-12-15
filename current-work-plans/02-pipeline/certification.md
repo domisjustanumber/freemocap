@@ -46,10 +46,10 @@ and 8, [ADR-YZC3](../../decisions/entries/YZC3-start-check-required-run-and-lock
 9 and 11, [ADR-6YY0](../../decisions/entries/6YY0-quick-level-budget-session-checks-and-preview-payload.md) items 1
 and 2, [ADR-RCP7](../../decisions/entries/RCP7-quick-level-target-time-and-no-skipped-check.md).
 
-1. **skellycam source.** freemocap takes skellycam from the working checkout `../skellycam`, on the skellycam branch
-   `dom/native-jpeg`. `[tool.uv.sources]` of `pyproject.toml` names it as an editable path. freemocap does not use
-   `../skellycam-sfn26-pins`. When the skellycam session moves its integration work to another folder, the path
-   changes to that folder. That change needs no new entry.
+1. **skellycam source.** freemocap takes skellycam from the skellycam branch `dom/native-jpeg` on GitHub.
+   `[tool.uv.sources]` of `pyproject.toml` names it as a git source, and `uv.lock` pins its commit
+   ([ADR-PBD4](../../decisions/entries/PBD4-sibling-packages-from-their-github-branches.md)). freemocap does not use
+   `../skellycam-sfn26-pins`.
 2. **Fast suite.** After a change of skellycam or skellytracker, the fast suite of freemocap must pass before a
    certify run and before a push of freemocap.
 3. **Contract.** Each package gives `certify(level, progress=None, cancel=None)` and `certify_plan(level)`, as the

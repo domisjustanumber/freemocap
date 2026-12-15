@@ -19,21 +19,17 @@ Each step for macOS and Linux is not verified [NV]
 - [Node.js](https://nodejs.org/en/download/) 22 or later with npm. CI uses Node.js 22. Node.js 26 also works on
   Windows.
 
-### 2. Clone the repositories
+### 2. Clone the repository
 
-Put all repositories in one folder, next to each other. On Windows, use a folder with a short path, for example
-`C:mc`: some file paths in the install are longer than 260 characters. Run these commands in that folder:
+On Windows, use a folder with a short path, for example `C:\fmc`: some file paths in the install are longer than 260
+characters. Run this command in that folder:
 
 ```bash
-git clone -b dom/sidecars-pipelines-jpegs https://github.com/domisjustanumber/freemocap
-git clone -b dom/native-jpeg https://github.com/domisjustanumber/skellycam
-git clone -b dom/sidecars-pipelines-jpegs https://github.com/domisjustanumber/skellytracker
-git clone -b dom/deps_bump_and_certify https://github.com/domisjustanumber/skellyforge
-git clone -b dom/deps-bump https://github.com/domisjustanumber/skellysync
-git clone -b dom/mkv-videos https://github.com/domisjustanumber/freemocap_blender_addon
-git clone https://github.com/freemocap/skellylogs utils/skellylogs
-git clone https://github.com/freemocap/skellypings utils/skellypings
+git clone -b dom/github-dependencies https://github.com/domisjustanumber/freemocap
 ```
+
+`uv sync` installs the other packages (skellycam, skellytracker, skellyforge, skellysync, the Blender add-on,
+skellylogs and skellypings) from their GitHub branches, at the commits that `uv.lock` names.
 
 ### 3. Install
 

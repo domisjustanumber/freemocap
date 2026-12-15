@@ -50,16 +50,17 @@ The rules in this file also apply.
 ## 3. Install and Test
 
 Run `uv sync --group dev`.
-The sibling checkouts that `[tool.uv.sources]` of `pyproject.toml` names must be next to this
-checkout.
-skellytracker comes from the working checkout `../skellytracker`, on the skellytracker branch
-`dom/sidecars-pipelines-jpegs`. `[tool.uv.sources]` names it as an editable path.
+`[tool.uv.sources]` of `pyproject.toml` names a GitHub branch for each sibling package, and `uv.lock` pins its
+commit. A clone of this repository is enough: no sibling checkout is necessary.
+A new commit of a sibling reaches this repository only after it is on GitHub and
+`uv lock --upgrade-package <name>` moves the lock.
+To try a sibling change before its push, point that one source at the local checkout. Do not commit that change.
+A sibling session does not rewrite the history of the branch that `[tool.uv.sources]` names.
 Do not use a separate clone that holds a pin, for example `../skellytracker-pin`.
-The skellytracker line of `[tool.freemocap.workspace.sources]` names the fork of the owner and that branch.
-The skellytracker session tells the freemocap session before the history of that checkout changes
-([ADR-D2VX](decisions/entries/D2VX-skellytracker-from-the-working-checkout.md)).
-The `freemocap_blender_addon` line of `[tool.freemocap.workspace.sources]` and the clone command of the add-on
-in `README.md` name the fork of the owner and the branch `dom/mkv-videos`.
+The skellytracker line of `[tool.freemocap.workspace.sources]` names the fork of the owner and the branch
+`dom/sidecars-pipelines-jpegs` ([ADR-PBD4](decisions/entries/PBD4-sibling-packages-from-their-github-branches.md)).
+The `freemocap_blender_addon` lines of `[tool.freemocap.workspace.sources]` and `[tool.uv.sources]` name the fork
+of the owner and the branch `dom/mkv-videos` ([ADR-PBD4](decisions/entries/PBD4-sibling-packages-from-their-github-branches.md)).
 When `freemocap/freemocap_blender_addon` merges that branch, both go back to that repository
 ([ADR-Y4J8](decisions/entries/Y4J8-blender-add-on-source-from-the-fork-branch-dom-mkv-videos.md)).
 Then run `uv run pre-commit install` once in the clone ([section 8](#8-private-data)).

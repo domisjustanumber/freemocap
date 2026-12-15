@@ -19,8 +19,8 @@ required-markers = [
 
 [manifest]
 overrides = [
-    { name = "skellylogs", editable = "../utils/skellylogs" },
-    { name = "skellypings", editable = "../utils/skellypings" },
+    { name = "skellylogs", git = "https://github.com/domisjustanumber/skellylogs?branch=dom%2Fdeps_bump_and_certify" },
+    { name = "skellypings", git = "https://github.com/freemocap/skellypings" },
 ]
 excludes = ["opencv-python"]
 
@@ -459,7 +459,7 @@ requires-dist = [
     { name = "beartype", specifier = "==0.23.1" },
     { name = "cbor2", specifier = ">=5.6.0" },
     { name = "filelock", specifier = ">=3.0" },
-    { name = "freemocap-blender-addon", editable = "../freemocap_blender_addon" },
+    { name = "freemocap-blender-addon", git = "https://github.com/domisjustanumber/freemocap_blender_addon?branch=dom%2Fmkv-videos" },
     { name = "freemocap-stream", editable = "packages/freemocap-stream" },
     { name = "libsass", specifier = ">=0.23.0" },
     { name = "msgspec", specifier = "==0.22.0" },
@@ -476,12 +476,12 @@ requires-dist = [
     { name = "requests", specifier = "==2.34.2" },
     { name = "scikit-learn", specifier = ">=1.7.2" },
     { name = "scipy-stubs", specifier = "~=1.18.1" },
-    { name = "skelly-synchronize", editable = "../skellysync" },
-    { name = "skellycam", editable = "../skellycam" },
-    { name = "skellyforge", editable = "../skellyforge" },
-    { name = "skellylogs", editable = "../utils/skellylogs" },
-    { name = "skellypings", editable = "../utils/skellypings" },
-    { name = "skellytracker", extras = ["mediapipe"], editable = "../skellytracker" },
+    { name = "skelly-synchronize", git = "https://github.com/domisjustanumber/skellysync?branch=dom%2Fdeps-bump" },
+    { name = "skellycam", git = "https://github.com/domisjustanumber/skellycam?branch=dom%2Fnative-jpeg" },
+    { name = "skellyforge", git = "https://github.com/domisjustanumber/skellyforge?branch=dom%2Fdeps_bump_and_certify" },
+    { name = "skellylogs", git = "https://github.com/domisjustanumber/skellylogs?branch=dom%2Fdeps_bump_and_certify" },
+    { name = "skellypings", git = "https://github.com/freemocap/skellypings" },
+    { name = "skellytracker", extras = ["mediapipe"], git = "https://github.com/domisjustanumber/skellytracker?branch=dom%2Fsidecars-pipelines-jpegs" },
     { name = "tomli-w", specifier = ">=1.2.0" },
 ]
 
@@ -503,7 +503,8 @@ dev = [
 
 [[package]]
 name = "freemocap-blender-addon"
-source = { editable = "../freemocap_blender_addon" }
+version = "2026.4.1041"
+source = { git = "https://github.com/domisjustanumber/freemocap_blender_addon?branch=dom%2Fmkv-videos#de3bc5a42d0bbb3427ee3fc23f93552f4eaae386" }
 
 [[package]]
 name = "freemocap-stream"
@@ -1582,7 +1583,8 @@ wheels = [
 
 [[package]]
 name = "skelly-synchronize"
-source = { editable = "../skellysync" }
+version = "2025.4.1037"
+source = { git = "https://github.com/domisjustanumber/skellysync?branch=dom%2Fdeps-bump#2291bb6b5aa9942c4af2e7ed369f48a90c0b55a3" }
 dependencies = [
     { name = "audioread" },
     { name = "deffcode" },
@@ -1596,40 +1598,10 @@ dependencies = [
     { name = "toml" },
 ]
 
-[package.metadata]
-requires-dist = [
-    { name = "audioread", specifier = ">=3.1.0" },
-    { name = "black", marker = "extra == 'dev'" },
-    { name = "bumpver", marker = "extra == 'dev'" },
-    { name = "deffcode", specifier = "==0.2.6" },
-    { name = "fastapi", marker = "extra == 'api'", specifier = "==0.163.2" },
-    { name = "flake8", marker = "extra == 'dev'" },
-    { name = "flake8-bandit", marker = "extra == 'dev'" },
-    { name = "flake8-bugbear", marker = "extra == 'dev'" },
-    { name = "httpx", marker = "extra == 'dev'" },
-    { name = "isort", marker = "extra == 'dev'" },
-    { name = "librosa", specifier = "==0.10.1" },
-    { name = "matplotlib", specifier = ">=3.8.2,<4" },
-    { name = "numpy", specifier = "==2.5.5" },
-    { name = "opencv-contrib-python", specifier = "==5.1.0.95" },
-    { name = "opentelemetry-api", marker = "extra == 'api'", specifier = "<1.46" },
-    { name = "pip-tools", marker = "extra == 'dev'" },
-    { name = "poethepoet", marker = "extra == 'dev'" },
-    { name = "pydantic", specifier = "==2.14.3" },
-    { name = "pyinstaller", marker = "extra == 'packaging'", specifier = "==6.22.3" },
-    { name = "pytest", marker = "extra == 'dev'" },
-    { name = "requests", marker = "extra == 'dev'" },
-    { name = "scipy", specifier = "==1.18.1" },
-    { name = "setuptools", specifier = "==75.8.0" },
-    { name = "toml", specifier = "==0.10.2" },
-    { name = "uvicorn", extras = ["standard"], marker = "extra == 'api'", specifier = "==0.54.0" },
-]
-provides-extras = ["api", "dev", "packaging"]
-
 [[package]]
 name = "skellycam"
 version = "2.0.0a6"
-source = { editable = "../skellycam" }
+source = { git = "https://github.com/domisjustanumber/skellycam?branch=dom%2Fnative-jpeg#c48876743fd8f5710fceb19a92f182527a85bb26" }
 dependencies = [
     { name = "av" },
     { name = "beartype" },
@@ -1656,48 +1628,10 @@ dependencies = [
     { name = "websockets" },
 ]
 
-[package.metadata]
-requires-dist = [
-    { name = "av", specifier = "==19.0.2" },
-    { name = "beartype", specifier = "==0.23.1" },
-    { name = "comtypes", marker = "sys_platform == 'win32'", specifier = "==1.5.0" },
-    { name = "cv2-enumerate-cameras", specifier = "==1.4.0" },
-    { name = "fastapi", specifier = "==0.163.2" },
-    { name = "httpx", specifier = "==0.28.1" },
-    { name = "msgspec", specifier = "==0.22.0" },
-    { name = "numpy", specifier = "==2.5.5" },
-    { name = "numpydantic", specifier = "==2.0.0" },
-    { name = "opencv-contrib-python", specifier = "==5.1.0.95" },
-    { name = "pillow", specifier = "==13.0.0" },
-    { name = "polars", specifier = "==2.1.0" },
-    { name = "psutil", specifier = "==7.2.2" },
-    { name = "pydantic", specifier = "==2.14.3" },
-    { name = "scipy", specifier = "==1.18.1" },
-    { name = "setproctitle", specifier = "==1.3.8" },
-    { name = "skellylogs", git = "https://github.com/freemocap/skellylogs?rev=eeea4fa3710d789790bbc2f49c7599d13e58fa72" },
-    { name = "skellypings", git = "https://github.com/freemocap/skellypings?rev=dbaa4b2f01fdd2c74e4ae4e4143f35ede537455f" },
-    { name = "sounddevice", specifier = "==0.5.6" },
-    { name = "tabulate", specifier = "==0.10.0" },
-    { name = "tzlocal", specifier = "==5.4.5" },
-    { name = "uvicorn", specifier = "==0.54.0" },
-    { name = "websockets", specifier = "==17.4" },
-]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "bumpver", specifier = "==2026.1132" },
-    { name = "pip-tools", specifier = "==7.7.0" },
-    { name = "poethepoet", specifier = "==0.49.0" },
-    { name = "pre-commit", specifier = "==4.6.2" },
-    { name = "pyinstaller", specifier = "==6.22.3" },
-    { name = "pytest", specifier = "==9.2.0" },
-    { name = "pytest-asyncio", specifier = "==1.5.0" },
-    { name = "ruff", specifier = "==0.17.5" },
-]
-
 [[package]]
 name = "skellyforge"
-source = { editable = "../skellyforge" }
+version = "2024.12.1009"
+source = { git = "https://github.com/domisjustanumber/skellyforge?branch=dom%2Fdeps_bump_and_certify#df763906a58e59a00ed2c03fec6746815f0f9c43" }
 dependencies = [
     { name = "beartype" },
     { name = "numpy" },
@@ -1705,63 +1639,27 @@ dependencies = [
     { name = "skellylogs" },
 ]
 
-[package.metadata]
-requires-dist = [
-    { name = "beartype", specifier = "==0.23.1" },
-    { name = "numpy", specifier = "==2.5.5" },
-    { name = "pyarrow", marker = "extra == 'recording-viewer'", specifier = ">=18" },
-    { name = "pyyaml", specifier = "==6.0.3" },
-    { name = "skellylogs", editable = "../utils/skellylogs" },
-]
-provides-extras = ["recording-viewer"]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "black" },
-    { name = "bumpver" },
-    { name = "coverage" },
-    { name = "isort" },
-    { name = "pip-tools" },
-    { name = "poethepoet" },
-    { name = "pytest", specifier = ">=9.1.1" },
-    { name = "scipy", specifier = "==1.18.1" },
-]
-
 [[package]]
 name = "skellylogs"
 version = "0.1.0"
-source = { editable = "../utils/skellylogs" }
+source = { git = "https://github.com/domisjustanumber/skellylogs?branch=dom%2Fdeps_bump_and_certify#62f7103b0c52d71a3ee5d8d02bd109a4d2f5761a" }
 dependencies = [
     { name = "tqdm" },
 ]
 
-[package.metadata]
-requires-dist = [{ name = "tqdm", specifier = ">=4.66" }]
-
-[package.metadata.requires-dev]
-test = [{ name = "pytest" }]
-
 [[package]]
 name = "skellypings"
 version = "0.1.0"
-source = { editable = "../utils/skellypings" }
+source = { git = "https://github.com/freemocap/skellypings#b40886c02e827c24627da4c5a536136caa8b1ce1" }
 dependencies = [
     { name = "python-dotenv" },
     { name = "requests" },
 ]
 
-[package.metadata]
-requires-dist = [
-    { name = "python-dotenv", specifier = ">=1.2.1" },
-    { name = "requests", specifier = ">=2.31.0" },
-]
-
-[package.metadata.requires-dev]
-admin = [{ name = "google-cloud-firestore", specifier = ">=2.19.0" }]
-
 [[package]]
 name = "skellytracker"
-source = { editable = "../skellytracker" }
+version = "2024.9.1019"
+source = { git = "https://github.com/domisjustanumber/skellytracker?branch=dom%2Fsidecars-pipelines-jpegs#7d83db6b8d2a4f53dca77b958cb95cc543fad020" }
 dependencies = [
     { name = "beartype" },
     { name = "numpy" },
@@ -1787,77 +1685,6 @@ dependencies = [
 mediapipe = [
     { name = "mediapipe" },
 ]
-
-[package.metadata]
-requires-dist = [
-    { name = "beartype", specifier = "==0.23.1" },
-    { name = "mediapipe", marker = "extra == 'mediapipe'", specifier = "==1.2.2" },
-    { name = "numpy", specifier = "==2.5.5" },
-    { name = "numpydantic", specifier = "==2.0.0" },
-    { name = "nvidia-ml-py", specifier = "==13.615.71" },
-    { name = "onnx", specifier = "==1.22.0" },
-    { name = "onnxruntime", marker = "sys_platform != 'win32'", specifier = "==1.30.0" },
-    { name = "onnxruntime-windowsml", marker = "sys_platform == 'win32'", specifier = "==1.30.0.202609102321" },
-    { name = "opencv-contrib-python", specifier = "==5.1.0.95" },
-    { name = "packaging", specifier = "==26.3" },
-    { name = "platformdirs", specifier = "==4.14.7" },
-    { name = "polars", specifier = "==2.1.0" },
-    { name = "psutil", marker = "sys_platform == 'win32'", specifier = "==7.2.2" },
-    { name = "pydantic", specifier = "==2.14.3" },
-    { name = "pyinstaller", marker = "extra == 'pyinstaller'", specifier = "==6.22.3" },
-    { name = "pyyaml", specifier = "==6.0.3" },
-    { name = "requests", specifier = "==2.34.2" },
-    { name = "scipy", specifier = "==1.18.1" },
-    { name = "tqdm", specifier = "==4.70.1" },
-    { name = "windowsml", extras = ["with-ort"], marker = "sys_platform == 'win32'", specifier = "==2.6.74rc0" },
-]
-provides-extras = ["mediapipe", "pyinstaller"]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "black", specifier = "==26.10.1" },
-    { name = "bumpver", specifier = "==2026.1132" },
-    { name = "isort", specifier = "==9.0.2" },
-    { name = "pip-tools", specifier = "==7.6.2" },
-    { name = "poethepoet", specifier = "==0.49.0" },
-    { name = "pre-commit", specifier = "==4.6.2" },
-    { name = "pytest", specifier = "==9.2.0" },
-    { name = "ruff", specifier = "==0.17.5" },
-]
-ep-cuda = [
-    { name = "nvidia-cublas", marker = "sys_platform != 'darwin'", specifier = "==13.8.0.4" },
-    { name = "nvidia-cuda-runtime", marker = "sys_platform == 'linux'", specifier = "==13.4.92" },
-    { name = "nvidia-cudnn-cu13", marker = "sys_platform != 'darwin'", specifier = "==9.27.0.42" },
-    { name = "onnxruntime-ep-cuda13", marker = "sys_platform != 'darwin'", specifier = "==0.2.0", index = "https://aiinfra.pkgs.visualstudio.com/PublicPackages/_packaging/onnxruntime-cuda-13/pypi/simple/" },
-]
-ep-gpu-jpeg = [
-    { name = "nvidia-cuda-runtime", marker = "sys_platform != 'darwin'", specifier = "==13.4.92" },
-    { name = "nvidia-nvimgcodec-cu13", marker = "sys_platform != 'darwin'", specifier = "==0.10.0.9" },
-    { name = "nvidia-nvjpeg", marker = "sys_platform != 'darwin'", specifier = "==13.3.2.43" },
-]
-ep-migraphx = [
-    { name = "migraphx-libs", marker = "sys_platform == 'linux'", specifier = "==2.19.0+rocm10.2.0", index = "https://stable.repo.amd.com/rocm/migraphx/whl-next/" },
-    { name = "onnxruntime-ep-migraphx", marker = "sys_platform == 'linux'", specifier = "==1.0.0+rocm10.2.0", index = "https://stable.repo.amd.com/rocm/onnxruntime/whl-next/" },
-    { name = "rocm-sdk-core", marker = "sys_platform == 'linux'", specifier = "==10.2.0", index = "https://stable.repo.amd.com/rocm/whl-next/" },
-    { name = "rocm-sdk-device-gfx1030", marker = "sys_platform == 'linux'", specifier = "==10.2.0", index = "https://stable.repo.amd.com/rocm/whl-next/" },
-    { name = "rocm-sdk-device-gfx1100", marker = "sys_platform == 'linux'", specifier = "==10.2.0", index = "https://stable.repo.amd.com/rocm/whl-next/" },
-    { name = "rocm-sdk-device-gfx1101", marker = "sys_platform == 'linux'", specifier = "==10.2.0", index = "https://stable.repo.amd.com/rocm/whl-next/" },
-    { name = "rocm-sdk-device-gfx1102", marker = "sys_platform == 'linux'", specifier = "==10.2.0", index = "https://stable.repo.amd.com/rocm/whl-next/" },
-    { name = "rocm-sdk-device-gfx1103", marker = "sys_platform == 'linux'", specifier = "==10.2.0", index = "https://stable.repo.amd.com/rocm/whl-next/" },
-    { name = "rocm-sdk-device-gfx1150", marker = "sys_platform == 'linux'", specifier = "==10.2.0", index = "https://stable.repo.amd.com/rocm/whl-next/" },
-    { name = "rocm-sdk-device-gfx1151", marker = "sys_platform == 'linux'", specifier = "==10.2.0", index = "https://stable.repo.amd.com/rocm/whl-next/" },
-    { name = "rocm-sdk-device-gfx1152", marker = "sys_platform == 'linux'", specifier = "==10.2.0", index = "https://stable.repo.amd.com/rocm/whl-next/" },
-    { name = "rocm-sdk-device-gfx1153", marker = "sys_platform == 'linux'", specifier = "==10.2.0", index = "https://stable.repo.amd.com/rocm/whl-next/" },
-    { name = "rocm-sdk-device-gfx1200", marker = "sys_platform == 'linux'", specifier = "==10.2.0", index = "https://stable.repo.amd.com/rocm/whl-next/" },
-    { name = "rocm-sdk-device-gfx1201", marker = "sys_platform == 'linux'", specifier = "==10.2.0", index = "https://stable.repo.amd.com/rocm/whl-next/" },
-    { name = "rocm-sdk-device-gfx908", marker = "sys_platform == 'linux'", specifier = "==10.2.0", index = "https://stable.repo.amd.com/rocm/whl-next/" },
-    { name = "rocm-sdk-device-gfx90a", marker = "sys_platform == 'linux'", specifier = "==10.2.0", index = "https://stable.repo.amd.com/rocm/whl-next/" },
-    { name = "rocm-sdk-device-gfx942", marker = "sys_platform == 'linux'", specifier = "==10.2.0", index = "https://stable.repo.amd.com/rocm/whl-next/" },
-    { name = "rocm-sdk-device-gfx950", marker = "sys_platform == 'linux'", specifier = "==10.2.0", index = "https://stable.repo.amd.com/rocm/whl-next/" },
-    { name = "rocm-sdk-libraries", marker = "sys_platform == 'linux'", specifier = "==10.2.0", index = "https://stable.repo.amd.com/rocm/whl-next/" },
-]
-ep-openvino = [{ name = "onnxruntime-ep-openvino", marker = "sys_platform != 'darwin'", specifier = "==1.8.1" }]
-ep-trt-rtx = [{ name = "onnxruntime-ep-nv-tensorrt-rtx-cu13", marker = "sys_platform != 'darwin'", specifier = "==0.5.0" }]
 
 [[package]]
 name = "sounddevice"

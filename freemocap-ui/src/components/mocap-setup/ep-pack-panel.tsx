@@ -49,7 +49,8 @@ function EpPackRows({providers, rows}: {
     const start = useCallback(async (action: EpPackAction, key: string) => {
         const started = ++generation.current, server = serverKey;
         update({confirm: null, refusal: null});
-        const text = await requestEpPack(endpoint, action, key).catch(error => describeError(error) || String(error));
+        const text = await requestEpPack(endpoint, action, key)
+            .catch(error => EP_PACK_TEXT.couldNotStart(action) + (describeError(error) || String(error)));
         if (generation.current !== started || current.current !== server) return;
         update({refusal: text === null ? null : {action, text}});
     }, [endpoint, serverKey, update]);
@@ -78,7 +79,7 @@ function EpPackRows({providers, rows}: {
             {run.action === 'install' && action(EP_PACK_TEXT.cancel, cancel)}
         </div>}
         {local.refusal && <p className="settings-note settings-note-error" role="alert">
-            {EP_PACK_TEXT.couldNotStart(local.refusal.action)}{local.refusal.text}</p>}
+            {local.refusal.text}</p>}
         {result && !run && <p className="settings-note" role="status">
             {packResultText(result, labelOf(result.execution_provider))}</p>}
     </>;

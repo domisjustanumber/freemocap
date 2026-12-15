@@ -1,8 +1,8 @@
 import {useCallback, useEffect, useRef, useState} from "react";
 import type {Certification} from "@freemocap/client";
 import {
-    type CheckIntent, checkIntentOutcome, type MenuPair, quickCheckResultShows, type QuickCheckLines, requestQuickCheck,
-    requestQuickCheckCancel, settleQuickCheckLines,
+    type CheckIntent, checkIntentOutcome, type MenuPair, quickCheckResultShows, type QuickCheckLines, QUICK_CHECK_TEXT,
+    requestQuickCheck, requestQuickCheckCancel, settleQuickCheckLines,
 } from "@/services/server/execution-providers";
 import type {DetectorType} from "@/store/slices/mocap";
 import type {ExecutionProviderName} from "@/types/execution-provider";
@@ -56,7 +56,8 @@ export function useQuickCheck(endpoint: string, serverKey: string, certification
         detector: {detector_type: DetectorType}) => {
         const started = ++generation.current, key = serverKey, before = resultKey ?? undefined;
         update({prompt: null, intent: null, refusal: null});
-        const refusal = await requestQuickCheck(endpoint, pair, detector).catch(error => describeError(error) || String(error));
+        const refusal = await requestQuickCheck(endpoint, pair, detector)
+            .catch(error => QUICK_CHECK_TEXT.couldNotStart + (describeError(error) || String(error)));
         if (generation.current !== started || current.current !== key) return;
         update(refusal !== null ? {refusal: {text: refusal, sawBusy: false}} : {intent: change && {pair, change, before, sawRun: false}});
     }, [endpoint, serverKey, resultKey, update]);

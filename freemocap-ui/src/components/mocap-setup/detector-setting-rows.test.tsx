@@ -428,7 +428,8 @@ test('a saved choice that needs a check offers it from the server state, not fro
 test('a refused start shows the server\'s reason with the button unchanged; the last result shows its line', () => {
     const refused = detectorRows('rtmpose', 'all', {providers: checkedProviders(CERTIFICATION, quickCheckStub({
         refusal: 'A quick check cannot start while a pipeline runs: realtime abc. Stop it first.'}))});
-    assert.match(plain(refused), /Quick check could not start: A quick check cannot start while a pipeline runs: realtime abc\. Stop it first\./);
+    assert.match(plain(refused), /A quick check cannot start while a pipeline runs: realtime abc\. Stop it first\./);
+    assert.doesNotMatch(plain(refused), /could not start/);  // the server's sentence alone, no second lead-in
     assert.deepEqual(actions(refused), ['Run quick check']);
     assert.doesNotMatch(refused, /<button[^>]*disabled/);
     const last_result = {execution_provider: 'gpu-ep', device_key: 'gpu:0', result: 'not-run', reason: 'cancelled'};

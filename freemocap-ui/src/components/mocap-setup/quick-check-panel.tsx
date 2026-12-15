@@ -2,7 +2,7 @@ import {useEffect} from 'react';
 import ButtonSm from '@/components/ui-components/ButtonSm';
 import type {ExecutionProviderChoices} from '@/hooks/useExecutionProviderOptions';
 import {
-    PAIR_MARKERS, pairLabel, QUICK_CHECK_TEXT, quickCheckProgressText, quickCheckResultText,
+    PAIR_MARKERS, pairLabel, quickCheckProgressText, quickCheckResultText,
 } from '@/services/server/execution-providers';
 import type {DetectorSettingsValue} from './detector-setting-rows';
 import {CERTIFICATION_TEXT} from '@/certify-app/certification-hand-in';
@@ -59,7 +59,7 @@ export function QuickCheckPanel({value, onChange, providers}: {
             {action('Run quick check', () => quickCheck.run(faster, null, detector))}
         </div>}
         {quickCheck.refusal && <p className="settings-note settings-note-error" role="alert">
-            {QUICK_CHECK_TEXT.couldNotStart}{quickCheck.refusal}</p>}
+            {quickCheck.refusal}</p>}
         {result && quickCheck.showsResult && (result.result === 'fail'
             ? <div className="settings-note settings-note-error settings-note-dismissable" role="status">
                 <span>{pairLabel(result, items)}: {quickCheckResultText(result)}</span>

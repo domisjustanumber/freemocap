@@ -3,7 +3,7 @@ import type {Certification} from '@freemocap/client';
 import type {ExecutionProviderCatalog, ExecutionProviderDevice, ExecutionProviderName, ExecutionProviderOption} from '@/types/execution-provider';
 import {describeError} from '@/store/slices/thunk-helpers';
 import {requestQuickCheckCancel as sharedQuickCheckCancel} from '@/certify-app/http';
-import {quickCheckProgressText as sharedProgressText, reasonText as sharedReasonText} from '@/certify-app/texts';
+import {QUICK_CHECK_TEXT, quickCheckProgressText as sharedProgressText, reasonText as sharedReasonText} from '@/certify-app/texts';
 
 export {COMMON_REASON_TEXT, QUICK_CHECK_TEXT, quickCheckResultText, withReason} from '@/certify-app/texts';
 
@@ -225,7 +225,7 @@ export async function requestQuickCheck(baseUrl: string, pair: {execution_provid
         .start_quick_check_freemocap_certify_quick_check_post({body: {...pair, ...detector}, signal});
     if (response.ok) return null;
     const body: unknown = await response.json().catch(() => null);
-    return describeError(body) || `HTTP ${response.status}`;
+    return describeError(body) || `${QUICK_CHECK_TEXT.couldNotStart}HTTP ${response.status}`;
 }
 
 /** Ask the running check to stop; the server's state shows when and how it ended. */

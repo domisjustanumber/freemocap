@@ -1,6 +1,8 @@
 # 00BA — The certify relay address comes from a variable or a git-ignored file, not from the source code
 
-**Status:** accepted, 2026-12-15 (owner).
+**Status:** absorbed into
+[current-work-plans/02-pipeline/certification.md#hand-in](../../current-work-plans/02-pipeline/certification.md#hand-in),
+2026-12-15 (absorbed at landing; PR: pending). It was accepted on 2026-12-15 (owner).
 
 ## Decision
 

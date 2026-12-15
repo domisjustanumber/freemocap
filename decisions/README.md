@@ -20,7 +20,6 @@ These entries are `accepted`.
 | # | Decision | Status |
 |---|----------|--------|
 | [D3Z6](entries/D3Z6-one-ui-style-system-with-a-ratchet-check.md) | One UI style system for FreeMoCap and SkellyCam, with a ratchet check | accepted |
-| [00BA](entries/00BA-certify-relay-address-from-a-variable-or-an-ignored-file.md) | The certify relay address comes from an environment variable or a git-ignored file that the installer build writes; no address in the source (owner) | accepted |
 
 ### Proposed
 

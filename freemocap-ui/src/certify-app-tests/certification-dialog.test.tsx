@@ -7,16 +7,11 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {renderToStaticMarkup} from 'react-dom/server';
-import {Provider} from 'react-redux';
-import {configureStore} from '@reduxjs/toolkit';
-import '@/store';  // the store's modules load before the dialog's imports of them
 import {CertificationDialog} from '@/certify-app/CertificationDialog';
+import {certification as state, freemocapApp, inApp, skellycamApp} from './test-apps';
 
-const render = (certification: object, required = false) => {
-    const store = configureStore({reducer: () => ({connection: {isConnected: false, serverPid: null,
-        certification: {host: {name: 'h', os: 'o'}, items: [], gpu_held_by: [], pending_reports: [], start_results: [], ...certification}}, blender: {}})});
-    return renderToStaticMarkup(<Provider store={store}><CertificationDialog open onClose={() => undefined} required={required}/></Provider>);
-};
+const render = (certification: object, required = false, app = freemocapApp) => renderToStaticMarkup(inApp(
+    app(state({start_results: [], ...certification})), <CertificationDialog open onClose={() => undefined} required={required}/>));
 const buttons = (html: string) => [...html.matchAll(/<button([^>]*)>(?:(?!<\/button>).)*?<p[^>]*>([^<]*)<\/p><\/button>/gs)]
     .map(match => ({text: match[2], attributes: match[1]}));
 const button = (html: string, text: string) => buttons(html).find(item => item.text === text);
@@ -50,4 +45,11 @@ test('with reports to send the footer has two buttons, and View reports is under
     assert.ok(!html.includes('We&#x27;d love your help'), 'no invitation paragraph');
     assert.match(html, /Anything you&#x27;d like to tell us about your system or cameras\?/);
     assert.ok(html.indexOf('The note becomes part of the report') < html.indexOf('Letters, numbers and basic punctuation'), 'privacy first');
+});
+
+test('a second app\'s dialog names that app and none other', () => {
+    const html = render({start_required: true, pending_reports: PENDING}, true, skellycamApp);
+    assert.match(html, /Certify SkellyCam on this system/);
+    assert.match(html, /Before SkellyCam can start, we just need to verify/);
+    assert.ok(!/FreeMoCap|freemocap/.test(html), 'no text of freemocap');
 });

@@ -1,10 +1,10 @@
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import ButtonSm from '@/components/ui-components/ButtonSm';
 import Checkbox from '@/components/ui-components/Checkbox';
-import {serverUrls} from '@/services';
-import {useAppSelector} from '@/store';
+import {useCertifyApp} from './context';
+import {requestQuickCheckCancel} from './http';
+import {certifyTexts} from './texts';
 import {PAUSED} from './useCheckWatch';
-import {requestQuickCheckCancel} from '@/services/server/execution-providers';
 import {CERTIFICATION_TEXT} from './certification-hand-in';
 import {type PackagePlan, statusColour} from './start-check';
 import {
@@ -37,13 +37,13 @@ export function FullBenchmarkConsent({plans, removeData, onRemoveData, onStart, 
         </table> : <p className="text sm text-white">{FULL_BENCHMARK_TEXT.nothingDownloaded}</p>}
         <p className="text sm text-gray">{FULL_BENCHMARK_TEXT.estimatesHeading}</p>
         <ul className="text sm text-white">{plans.map(plan => <li key={plan.package}>{estimateLine(plan)}</li>)}</ul>
-        {plans.flatMap(plan => plan.risks).map(risk => <p key={risk} className="text sm settings-note-error">{risk}</p>)}
+        {plans.flatMap(plan => plan.risks).map(risk => <p key={risk} className="text sm text-error">{risk}</p>)}
         <Checkbox label={FULL_BENCHMARK_TEXT.removeData} checked={removeData} onChange={event => onRemoveData(event.target.checked)}/>
         <p className="text sm text-darkgray">{FULL_BENCHMARK_TEXT.removeDataHelp}</p>
         <div className="flex flex-row gap-2 items-center">
             <ButtonSm text={FULL_BENCHMARK_TEXT.start} textColor="text-white" className="primary accent" onClick={onStart}/>
             <ButtonSm text={FULL_BENCHMARK_TEXT.cancel} buttonType="secondary" onClick={onCancel}/>
-            {refusal && <p className="text sm settings-note-error" role="alert">{FULL_BENCHMARK_TEXT.couldNotStart}{refusal}</p>}
+            {refusal && <p className="text sm text-error" role="alert">{FULL_BENCHMARK_TEXT.couldNotStart}{refusal}</p>}
         </div>
     </div>;
 }
@@ -58,10 +58,10 @@ export function FullBenchmarkConsent({plans, removeData, onRemoveData, onStart, 
  * the server stopped, and the turning icon stops (ADR-3YWF).
  */
 export function FullBenchmarkSection({frozen = false}: {frozen?: boolean}) {
-    const {isConnected, serverPid, certification} = useAppSelector(state => state.connection);
-    const blenderExePath = useAppSelector(state => state.blender?.blenderExePath ?? null);
-    const endpoint = serverUrls.getHttpUrl();
-    const serverKey = `${endpoint}:${serverPid}:${isConnected}`;
+    const {appName, connected: isConnected, certification, httpBase: endpoint, serverKey, startOptions, pairLabel} = useCertifyApp();
+    const texts = certifyTexts(appName);
+    // A key, not the object: an app may give a new object with the same fields at each render.
+    const optionsKey = JSON.stringify(startOptions ?? {});
     type Local = {key: string; plans?: PackagePlan[]; planError?: string; readFor?: string; opened?: number; refusal?: string;
         consent?: boolean};
     const [local, setLocal] = useState<Local>({key: serverKey});
@@ -80,20 +80,20 @@ export function FullBenchmarkSection({frozen = false}: {frozen?: boolean}) {
     useEffect(() => {
         if (!isConnected) return;
         const controller = new AbortController();
-        requestFullBenchmarkPlan(endpoint, controller.signal, fetch, blenderExePath)
+        requestFullBenchmarkPlan(endpoint, controller.signal, fetch, JSON.parse(optionsKey))
             .then(plans => controller.signal.aborted || update(serverKey, {plans, planError: undefined, readFor: readKey}))
             .catch(error => controller.signal.aborted || update(serverKey, {plans: undefined, planError: String(error), readFor: readKey}));
         return () => controller.abort();
-    }, [endpoint, serverKey, isConnected, update, blenderExePath, readKey]);
+    }, [endpoint, serverKey, isConnected, update, optionsKey, readKey]);
 
     const start = useCallback(async () => {
         const key = serverKey;
         update(key, {refusal: undefined});
-        const refusal = await requestFullBenchmark(endpoint, removeData, fetch, blenderExePath, shown.plans).catch(error => String(error));
+        const refusal = await requestFullBenchmark(endpoint, removeData, fetch, JSON.parse(optionsKey), shown.plans).catch(error => String(error));
         // A refusal reads the plan again: the step then shows what a Start would download now, with the sentence beside it.
         if (current.current === key) update(key, refusal ? previous => ({refusal, opened: (previous.opened ?? 0) + 1})
             : {refusal: undefined, consent: false});
-    }, [endpoint, serverKey, removeData, update, blenderExePath, shown.plans]);
+    }, [endpoint, serverKey, removeData, update, optionsKey, shown.plans]);
 
     const run = certification?.run?.level === 'full' ? certification.run : undefined;
     const rows = run ? run.rows ?? [] : certification?.full_rows ?? [];
@@ -111,12 +111,12 @@ export function FullBenchmarkSection({frozen = false}: {frozen?: boolean}) {
             <tbody>
             {rows.map((row, index) => {
                 // After the run, skellycam's row shows its cameras from the package's result (ADR-3BJ7).
-                const status = fullRowStatus(row, run ? undefined : certification?.full_results?.find(result => result.package === row.package));
+                const status = fullRowStatus(row, texts, run ? undefined : certification?.full_results?.find(result => result.package === row.package));
                 // Each package's rows under its name: skellytracker's checks and freemocap's benchmark of one pair stay apart.
                 return <React.Fragment key={`${row.package}:${row.name}`}>
                 {row.package !== rows[index - 1]?.package && <tr><th colSpan={2} className="text-gray">{row.package}</th></tr>}
                 <tr>
-                    <td className="full-row-name text-white">{fullRowName(row, certification?.items)}</td>
+                    <td className="full-row-name text-white">{fullRowName(row, pairLabel)}</td>
                     <td role="status">
                         <span className="flex flex-row items-center gap-1">
                             {status.kind === 'running' && <span className="icon loader-icon icon-size-20" role="img" aria-label="Running"
@@ -134,7 +134,7 @@ export function FullBenchmarkSection({frozen = false}: {frozen?: boolean}) {
                 requestQuickCheckCancel(endpoint).catch(error => console.warn('Could not cancel the full benchmark:', error))}/>
             <p className="text sm text-gray" role="status">{finishedText(run)}</p>
         </div>}
-        {!run && fullResultLines(certification?.full_results ?? [], certification?.items, rows).map(line =>
-            <p key={line.text} className={`text sm ${line.failed ? 'settings-note-error' : 'text-white'}`}>{line.text}</p>)}
+        {!run && fullResultLines(certification?.full_results ?? [], texts, pairLabel, rows).map(line =>
+            <p key={line.text} className={`text sm ${line.failed ? 'text-error' : 'text-white'}`}>{line.text}</p>)}
     </div>;
 }

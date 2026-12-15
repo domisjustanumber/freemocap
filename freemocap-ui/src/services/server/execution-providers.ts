@@ -2,6 +2,10 @@ import {createHttpClient} from '@freemocap/client/http';
 import type {Certification} from '@freemocap/client';
 import type {ExecutionProviderCatalog, ExecutionProviderDevice, ExecutionProviderName, ExecutionProviderOption} from '@/types/execution-provider';
 import {describeError} from '@/store/slices/thunk-helpers';
+import {requestQuickCheckCancel as sharedQuickCheckCancel} from '@/certify-app/http';
+import {quickCheckProgressText as sharedProgressText, reasonText as sharedReasonText} from '@/certify-app/texts';
+
+export {COMMON_REASON_TEXT, QUICK_CHECK_TEXT, quickCheckResultText, withReason} from '@/certify-app/texts';
 
 export type CertificationItem = Certification['items'][number];
 export type CertificationRun = NonNullable<Certification['run']>;
@@ -144,58 +148,13 @@ export function pairLabel(pair: {execution_provider: string; device_key?: string
     return `${item?.label ?? pair.execution_provider} on ${item?.device_name ?? pair.device_key ?? 'its device'}`;
 }
 
-/** The running check as F10 words it: checks done of total, and the plan's one-off estimate; no countdown. A full
- * benchmark is named as such. */
-export function quickCheckProgressText(run: CertificationRun, items?: readonly CertificationItem[], machine = 'this system'): string {
-    const done = run.total === undefined ? 'starting' : `${run.done} of ${run.total} checks done`;
-    const estimate = run.seconds_estimate === undefined ? '' : `, up to about ${run.seconds_estimate} seconds`;
-    // A start check has no items: it checks this machine, one package after the other.
-    const what = run.items[0] ? pairLabel(run.items[0], items) : `${machine}${run.package ? ` (${run.package})` : ''}`;
-    return `${run.level === 'full' ? 'Full benchmark' : 'Quick check'} of ${what}: ${done}${estimate}.`;
-}
+/** The running check as F10 words it, with freemocap's pair names (`src/certify-app/texts.ts`). */
+export const quickCheckProgressText = (run: CertificationRun, items?: readonly CertificationItem[], machine = 'this system'): string =>
+    sharedProgressText(run, pair => pairLabel(pair, items), machine);
 
-/** The six lines saying how a quick check ended (user-confirmed wording, 2026-11-19), in one place. */
-export const QUICK_CHECK_TEXT = {
-    passed: 'Quick check passed',
-    failed: 'Quick check failed: ',
-    notRun: 'Quick check did not run: ',
-    crashed: 'Quick check stopped unexpectedly',
-    couldNotStart: 'Quick check could not start: ',
-    cancelled: 'Quick check cancelled',
-} as const;
-
-/** The texts for the person of the common reason codes, word for word as `COMMON_TEXTS` of
- * `freemocap/system/certify/report_file.py` (report format 5.3; a test compares the two). `null`: a note for the team,
- * never shown as a reason. */
-export const COMMON_REASON_TEXT: Readonly<Record<string, string | null>> = {
-    'timed-out': 'The check took longer than its time limit.',
-    'crashed': 'The check stopped with an error.',
-    'bad-output': 'The check gave a result that cannot be read.',
-    'hung-at-exit': 'The check did not close after it finished.',
-    'cancelled': 'The run was cancelled before this check ended.',
-    'gpu-busy': 'Another task used the GPU.',
-    'cameras-busy': 'Another app used the cameras.',
-    'interrupted': 'The run stopped before it ended.',
-    'not-selected': 'This check was not selected for the run.',
-    'not-built': null,
-    'over-budget': 'The time limit of the run ended before this check.',
-};
-/** The common codes, then plain sentences for skellytracker's reason codes (its REASON_CODES.md) that a person sees, and
- * for freemocap's checks (a failed freemocap module names its failed check); any other code shows as sent. */
-const REASON_TEXT: Readonly<Record<string, string | null>> = {
-    ...COMMON_REASON_TEXT,
-    'models-missing': 'a model file it needs is not on this system',
-    'test-media-missing': 'its test images are missing or damaged',
-    'video-not-passed': 'the video check did not pass',
-    'cpu-reference-missing': 'the CPU reference check did not pass',
-    'posthoc-session': 'a post-hoc processing session did not start and run on this system',
-    'realtime-session': 'a real-time processing session did not start and run on this system',
-    'bad-hash': 'the sample recording is not the expected file, so it was not used',
-    'recording-missing': 'the sample recording was not ready, so it did not run',
-    'ep-not-passed': 'its execution provider did not pass its checks on this system in this run',
-    'not-installed': 'it is not installed on this system',
-    'reason-lost': 'it ended before the run was interrupted, and its reason was not kept',
-    // An EP install or remove (skellytracker's Windows ML remove codes, and freemocap's own).
+/** The shared reason texts (`src/certify-app/texts.ts`), then freemocap's EP install and remove codes (skellytracker's
+ * Windows ML remove codes, and freemocap's own); any other code shows as sent. */
+const EP_PACK_REASON_TEXT: Readonly<Record<string, string | null>> = {
     'package-not-removed': 'Windows did not remove its package',
     // The backend installed the package in its own process, which holds it until FreeMoCap closes.
     'package-in-use': 'this app is still using its package; close FreeMoCap, start it again and run the removal before you use this EP',
@@ -204,22 +163,8 @@ const REASON_TEXT: Readonly<Record<string, string | null>> = {
     'record-refused': 'its install record is not of a Windows ML EP, so nothing was removed',
     'thread-not-started': 'the system could not start the work',
 };
-export const reasonText = (reason: string): string | null => REASON_TEXT[reason] === undefined ? reason : REASON_TEXT[reason];
-
-/** A text that ends in ": " with its reason, or without the ": " when the reason is a note for the team. */
-export const withReason = (text: string, why: string | null): string => why === null ? text.replace(/: $/, '') : text + why;
-
-/**
- * How the last check ended, from `certification.last_result`. A cancel is skellytracker's `not-run` with the reason
- * `cancelled`; `error` (certify() raised; the reason is the exception class) and any new result say it could not start.
- */
-export function quickCheckResultText({result, reason}: {result: string; reason?: string}): string {
-    if (result === 'pass') return QUICK_CHECK_TEXT.passed;
-    if (result === 'fail') return withReason(QUICK_CHECK_TEXT.failed, reasonText(reason ?? result));
-    if (result === 'not-run') return reason === 'cancelled' ? QUICK_CHECK_TEXT.cancelled : withReason(QUICK_CHECK_TEXT.notRun, reasonText(reason ?? result));
-    if (result === 'crashed') return QUICK_CHECK_TEXT.crashed;
-    return withReason(QUICK_CHECK_TEXT.couldNotStart, reasonText(reason ?? result));
-}
+export const reasonText = (reason: string): string | null =>
+    EP_PACK_REASON_TEXT[reason] === undefined ? sharedReasonText(reason) : EP_PACK_REASON_TEXT[reason];
 
 /** A check this window started for a choice, and the choice that a pass makes the selection (F6). */
 export interface CheckIntent {
@@ -283,10 +228,8 @@ export async function requestQuickCheck(baseUrl: string, pair: {execution_provid
 }
 
 /** Ask the running check to stop; the server's state shows when and how it ended. */
-export async function requestQuickCheckCancel(baseUrl: string, request: typeof fetch = fetch): Promise<void> {
-    const response = await createHttpClient({baseUrl, fetch: request}).responses.cancel_quick_check_freemocap_certify_quick_check_delete({});
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-}
+export const requestQuickCheckCancel = (baseUrl: string, request: typeof fetch = fetch): Promise<void> =>
+    sharedQuickCheckCancel(`${baseUrl}/freemocap`, request);
 
 /** Whether a detector shows the Execution provider row: the server's flag once it has answered; before that (also
  *  while disconnected or after a failed query) the RTMW detector shows it with Auto and the saved key, as upstream sfn26. */

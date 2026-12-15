@@ -81,3 +81,41 @@
   max-height: 35vh;
   overflow: auto;
 }
+
+/* A kept file or a hand-in already made: a muted line (the look of the settings notes). */
+.certify-note {
+  margin: 4px 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+/* The note field: the box of the settings text inputs. */
+.certify-note-input {
+  box-sizing: border-box;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 11px;
+  background: var(--color-surface-control);
+  border: 1px solid var(--color-border-control);
+  border-radius: 6px;
+  box-shadow: var(--shadow-raised-lip);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 12px;
+}
+
+.certify-note-input::placeholder {
+  color: var(--color-text-help);
+}
+
+.certify-note-input:disabled {
+  cursor: not-allowed;
+  color: var(--color-text-disabled);
+}
+
+.certify-note-input:not(:disabled):hover {
+  border-color: var(--color-text-disabled);
+}

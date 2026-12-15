@@ -1,10 +1,10 @@
 import {useCallback, useEffect, useRef, useState} from "react";
-import type {Certification} from "@freemocap/client";
 import {
     type HandInList, type HandInMessage, type SendPhase, CERTIFICATION_TEXT, ISSUE_FORM_URL, requestHandIn, requestNotSent, requestOpened,
     requestReportFile, requestSend, type ViewedReport, viewIsCurrent,
 } from "./certification-hand-in";
-import {describeError} from "@/store/slices/thunk-helpers";
+import {describeError} from "./http";
+import type {CertifyState} from "./types";
 
 /** `phase`: this window's send in flight or just accepted; held per server identity, so a reconnect clears it. */
 interface Local {list: HandInList | null; note: string; view: ViewedReport | null; message: HandInMessage | null; phase: SendPhase}
@@ -28,7 +28,7 @@ function saveTextFile(name: string, content: string) {
  * read while the dialog is open and again whenever the pending list changes. Answers to this window's requests are
  * shown until the next view or server change and never gate a later request.
  */
-export function useHandIn(endpoint: string, serverKey: string, open: boolean, certification: Certification | null) {
+export function useHandIn(endpoint: string, serverKey: string, open: boolean, certification: CertifyState | null) {
     const [state, setState] = useState<Local & {key: string}>({key: serverKey, ...NONE});
     const local: Local = state.key === serverKey ? state : NONE;
     const update = useCallback((patch: Partial<Local>) => setState(previous =>

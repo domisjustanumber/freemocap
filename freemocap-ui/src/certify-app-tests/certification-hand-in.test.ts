@@ -3,11 +3,14 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import type {Certification} from '@freemocap/client';
 import {
-    certificationButtonSuffix, cleanNote, footerActionText, reportFooterAction, reportsReady, sendAndOpenLabel, submitText, handedIn, type HandInList, isLocalHost, issueFormProminent, leftOutLines, outboxLine, pendingRows, pendingSummary,
+    certificationButtonSuffix, cleanNote, reportFooterAction, reportsReady, submitText, handedIn, type HandInList, isLocalHost, issueFormProminent, leftOutLines, outboxLine, pendingRows,
     requestHandIn, requestNotSent, requestOpened, requestReportFile, requestSend, safeIssueUrl, sendAnswerMessage, viewIsCurrent,
     type ViewedReport,
 } from '@/certify-app/certification-hand-in';
+import {certifyTexts} from '@/certify-app/texts';
 import CLEAN_NOTE_CASES from '@/services/server/clean-note-cases.json';
+
+const {footerActionText, pendingSummary, sendAndOpenLabel} = certifyTexts('FreeMoCap');
 
 const ISSUE = 'https://github.com/domisjustanumber/skellycertify/issues/42';
 const BASE: Certification = {host: {name: 'lab-machine', os: 'Windows 11'}, items: [], gpu_held_by: [], pending_reports: []};
@@ -117,12 +120,12 @@ test('the requests name the routes, the reports, the note and the viewed SHA-256
         requests.push({url: String(url), method: init?.method ?? 'GET', body: init?.body ? JSON.parse(String(init.body)) : undefined});
         return response;
     };
-    assert.deepEqual(await requestHandIn('http://server.invalid', undefined, answer(Response.json(LIST))), LIST);
-    assert.deepEqual(await requestReportFile('http://server.invalid', ['r0'], '  ', answer(Response.json(FILE))), FILE);
-    assert.equal((await requestSend('http://server.invalid', {...VIEW, note: 'n'}, answer(Response.json(
+    assert.deepEqual(await requestHandIn('http://server.invalid/freemocap', undefined, answer(Response.json(LIST))), LIST);
+    assert.deepEqual(await requestReportFile('http://server.invalid/freemocap', ['r0'], '  ', answer(Response.json(FILE))), FILE);
+    assert.equal((await requestSend('http://server.invalid/freemocap', {...VIEW, note: 'n'}, answer(Response.json(
         {detail: {code: 'relay-off', detail: 'off'}}, {status: 409})))).text, 'The relay is off. Use the issue form.');
-    await requestOpened('http://server.invalid', VIEW, answer(Response.json(LIST)));
-    await requestNotSent('http://server.invalid', ['r0'], answer(Response.json(LIST)));
+    await requestOpened('http://server.invalid/freemocap', VIEW, answer(Response.json(LIST)));
+    await requestNotSent('http://server.invalid/freemocap', ['r0'], answer(Response.json(LIST)));
     assert.deepEqual(requests, [
         {url: 'http://server.invalid/freemocap/certify/hand_in', method: 'GET', body: undefined},
         {url: 'http://server.invalid/freemocap/certify/hand_in/file', method: 'POST', body: {report_ids: ['r0'], note: null}},
@@ -130,7 +133,7 @@ test('the requests name the routes, the reports, the note and the viewed SHA-256
         {url: 'http://server.invalid/freemocap/certify/hand_in/opened', method: 'POST', body: {report_ids: ['r0', 'r1'], note: null, sha256: FILE.sha256}},
         {url: 'http://server.invalid/freemocap/certify/hand_in/not_sent', method: 'POST', body: {report_ids: ['r0']}},
     ]);
-    await assert.rejects(requestOpened('http://server.invalid', VIEW, answer(Response.json(
+    await assert.rejects(requestOpened('http://server.invalid/freemocap', VIEW, answer(Response.json(
         {detail: {code: 'file-changed', detail: 'the report file is not the file that was viewed; view it again'}}, {status: 409}))),
     /view it again/);
 });

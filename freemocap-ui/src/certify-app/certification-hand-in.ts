@@ -1,23 +1,16 @@
-import {createHttpClient} from '@freemocap/client/http';
-import type {Certification, components} from '@freemocap/client';
-import {describeError} from '@/store/slices/thunk-helpers';
+import {certifyRequest, describeError} from './http';
+import type {CertifyState, HandInList, PendingReport, RelayError, ReportFile, SendOutcome} from './types';
 
-export type HandInList = components['schemas']['HandInList'];
-export type HandInReport = components['schemas']['HandInReport'];
-export type ReportFile = components['schemas']['ReportFile'];
-type RelayError = components['schemas']['RelayError'];
-type SendOutcome = components['schemas']['SendOutcome'];
-export type PendingReport = Certification['pending_reports'][number];
+export type {HandInList, HandInReport, PendingReport, ReportFile} from './types';
 
 /** skellycertify's issue form (its README, "Send a report in 3 steps"); the permanent fallback for a hand-in. */
 export const ISSUE_FORM_URL = 'https://github.com/domisjustanumber/skellycertify/issues/new?template=certify-report.yml';
 const ISSUE_URL = /^https:\/\/github\.com\/domisjustanumber\/skellycertify\/issues\/[1-9][0-9]*$/;
 
-/** Every text of the Certification button and dialog, in one place ("system" for the computer in this dialog). */
+/** The texts of the Certification button and dialog that name no app ("system" for the computer in this dialog);
+ * `certifyTexts(appName)` adds the others. */
 export const CERTIFICATION_TEXT = {
     button: 'Certification',
-    title: 'Certify FreeMoCap on this system',
-    reports: 'Help FreeMoCap by sharing your (anonymous) results',
     nothingPending: 'Nothing to share right now.',
     noteLabel: "Anything you'd like to tell us about your system or cameras?",
     noteKept: 'Letters, numbers and basic punctuation are kept; links and other symbols are removed.',
@@ -47,7 +40,6 @@ export const CERTIFICATION_TEXT = {
     recordWaits: 'A recording can start once the quick check ends. ',
     recordWaitsFull: 'A recording can start once the full benchmark ends. ',
     continue: 'Continue',
-    doNotSend: 'Do not send and open FreeMoCap',
     doNotSendContinue: 'Do not send + Continue',
     sendReportsContinue: 'Send reports + Continue',
 } as const;
@@ -74,17 +66,9 @@ export type SendPhase = 'idle' | 'submitting' | 'sent';
  * its own label. */
 export const submitText = (phase: SendPhase, idle: string) => phase === 'submitting' ? 'Sending...' : phase === 'sent' ? 'Sent!' : idle;
 
-/** The report pop-up's send button (plural while the server lists more than one pending report, the coordinator's choice). */
-export const sendAndOpenLabel = (pendingCount: number) => pendingCount > 1 ? 'Send reports and open FreeMoCap' : 'Send report and open FreeMoCap';
-
-/** What the report pop-up's right-hand button does, in one sentence (coordinator's wording, awaiting the owner). */
-export const footerActionText = (action: 'submit' | 'issue-form', pendingCount: number) => action === 'submit'
-    ? `${sendAndOpenLabel(pendingCount)} sends this report to the FreeMoCap team as a public issue on GitHub.`
-    : `${CERTIFICATION_TEXT.issueForm} saves this report and opens the GitHub form to attach it to.`;
-
 /** The reports to share show once no check runs and the start check, when required, has ended (passed, failed or
  * cancelled), from the server's current state. */
-export const reportsReady = (certification: Certification | null): boolean =>
+export const reportsReady = (certification: CertifyState | null): boolean =>
     Boolean(certification && !certification.run && (!certification.start_required || certification.start_results?.length));
 
 /** The report pop-up's right-hand button: Submit while the relay can take this file, else the issue form; a send answer
@@ -95,10 +79,6 @@ export function reportFooterAction(list: HandInList | null, file: ReportFile, me
     return list?.relay_enabled === false || !file.fits_relay || message?.offerIssueForm ? 'issue-form' : 'submit';
 }
 
-/** Opens the Certification dialog from anywhere (the button, a failed check's "File report"; decisions 23, 25 to 27). */
-export const openCertification = () => window.dispatchEvent(new CustomEvent('open-certification'));
-
-
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
 /** Whether the backend runs on this machine; a remote one is named on the button (decision 25). */
@@ -108,7 +88,7 @@ export const isLocalHost = (host: string) => ['localhost', '127.0.0.1', '::1', '
  * The button's suffix from the current server state only (decisions 25, F10): the running check's progress, else
  * the reports to file (failures named first), and `@ <host>` for a remote backend. Empty while nothing is known.
  */
-export function certificationButtonSuffix(certification: Certification | null, remote: boolean): string {
+export function certificationButtonSuffix(certification: CertifyState | null, remote: boolean): string {
     if (!certification) return '';
     const {run, pending_reports: pending, host} = certification;
     const failures = pending.filter(report => report.has_failure).length;
@@ -116,12 +96,6 @@ export function certificationButtonSuffix(certification: Certification | null, r
         : failures ? `· ${plural(failures, 'failure')} to file` : pending.length ? `· ${pending.length} to file` : ''];
     if (remote) parts.push(`@ ${host.name}`);
     return parts.filter(Boolean).join(' ');
-}
-
-/** "Share N reports with FreeMoCap, F with a failure". */
-export function pendingSummary(pending: readonly PendingReport[]): string {
-    const failures = pending.filter(report => report.has_failure).length;
-    return `Share ${plural(pending.length, 'report')} with FreeMoCap${failures ? `, ${failures} with a failure` : ''}`;
 }
 
 /** The pending reports, failures first, each with the facts the hand-in list gives (package, time, kind, "incomplete" for
@@ -210,8 +184,6 @@ export function issueFormProminent(list: HandInList | null, message: HandInMessa
         || list?.outbox.some(entry => entry.offer_issue_form));
 }
 
-const client = (baseUrl: string, request: typeof fetch) => createHttpClient({baseUrl, fetch: request}).responses;
-
 async function json<T>(response: Response): Promise<T> {
     const body: unknown = await response.json().catch(() => null);
     if (!response.ok) throw new Error(describeError(body) || `HTTP ${response.status}`);
@@ -219,24 +191,22 @@ async function json<T>(response: Response): Promise<T> {
 }
 
 export const requestHandIn = async (baseUrl: string, signal?: AbortSignal, request: typeof fetch = fetch) =>
-    json<HandInList>(await client(baseUrl, request).get_hand_in_freemocap_certify_hand_in_get({signal}));
+    json<HandInList>(await certifyRequest(baseUrl, 'hand_in', request, {signal}));
 
 const noteOrNull = (note: string) => note.trim() ? note : null;
 
 export const requestReportFile = async (baseUrl: string, reportIds: string[], note: string, request: typeof fetch = fetch) =>
-    json<ReportFile>(await client(baseUrl, request).get_hand_in_file_freemocap_certify_hand_in_file_post(
-        {body: {report_ids: reportIds, note: noteOrNull(note)}}));
+    json<ReportFile>(await certifyRequest(baseUrl, 'hand_in/file', request, {method: 'POST', body: {report_ids: reportIds, note: noteOrNull(note)}}));
 
 const accepted = ({reportIds, note, file}: ViewedReport) => ({report_ids: reportIds, note: noteOrNull(note), sha256: file.sha256});
 
 export async function requestSend(baseUrl: string, view: ViewedReport, request: typeof fetch = fetch): Promise<HandInMessage> {
-    const response = await client(baseUrl, request).send_hand_in_freemocap_certify_hand_in_send_post({body: accepted(view)});
+    const response = await certifyRequest(baseUrl, 'hand_in/send', request, {method: 'POST', body: accepted(view)});
     return sendAnswerMessage(response.status, await response.json().catch(() => null));
 }
 
 export const requestOpened = async (baseUrl: string, view: ViewedReport, request: typeof fetch = fetch) =>
-    json<HandInList>(await client(baseUrl, request).mark_hand_in_opened_freemocap_certify_hand_in_opened_post({body: accepted(view)}));
+    json<HandInList>(await certifyRequest(baseUrl, 'hand_in/opened', request, {method: 'POST', body: accepted(view)}));
 
 export const requestNotSent = async (baseUrl: string, reportIds: string[], request: typeof fetch = fetch) =>
-    json<HandInList>(await client(baseUrl, request).mark_hand_in_not_sent_freemocap_certify_hand_in_not_sent_post(
-        {body: {report_ids: reportIds}}));
+    json<HandInList>(await certifyRequest(baseUrl, 'hand_in/not_sent', request, {method: 'POST', body: {report_ids: reportIds}}));

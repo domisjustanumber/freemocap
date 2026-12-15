@@ -1,16 +1,13 @@
-import {createHttpClient} from '@freemocap/client/http';
-import type {Certification, components} from '@freemocap/client';
-import {describeError} from '@/store/slices/thunk-helpers';
-import {type CertificationRun, QUICK_CHECK_TEXT, quickCheckResultText, reasonText, withReason} from '@/services/server/execution-providers';
+import {certifyRequest, describeError} from './http';
+import {type CertifyTexts, QUICK_CHECK_TEXT, quickCheckResultText, reasonText, withReason} from './texts';
+import type {CertificationRun, PackagePlan, StartCheckResult} from './types';
 
-export type PackagePlan = components['schemas']['PackagePlan'];
-export type StartCheckResult = NonNullable<Certification['start_results']>[number];
+export type {PackagePlan, StartCheckResult} from './types';
 
-/** Every text of the start check (decisions 13 to 17), in one place; "system" for the computer in this dialog. */
+/** The texts of the start check (decisions 13 to 17) that name no app; "system" for the computer in this dialog.
+ * `certifyTexts(appName)` adds the others. */
 export const START_CHECK_TEXT = {
     heading: 'Quick system checks to run:',
-    required: 'Before FreeMoCap can start, we just need to verify a few things work on your system, as we have not seen some parts of it before.',
-    optional: "The cameras, freemocap's own checks and every GPU execution provider that has no reviewed result on this system.",
     cameras: 'The camera check opens each connected camera, records a 3-second test clip and then deletes it. Close other camera apps (for example LogiTune, Razer Synapse, Teams, browser tabs) first.',
     loadingPlan: 'Reading what the check runs…',
     couldNotReadPlan: 'Could not read what the check runs: ',
@@ -37,15 +34,12 @@ export function planDetail(plan: PackagePlan): string {
 /** One line per package: its name and its plan detail. */
 export const planLines = (plans: readonly PackagePlan[]): string[] => plans.map(plan => `${plan.package}: ${planDetail(plan)}`);
 
-/** The start check's packages, in the order they run; the table shows them before the plan arrives. */
-export const START_CHECK_PACKAGES = ['skellycam', 'freemocap', 'skellytracker'] as const;
-
 export type RowStatus = {kind: 'waiting' | 'running' | 'done' | 'passed' | 'warning' | 'failed' | 'cancelled' | 'not-run'; text: string};
 
 /** A plain sentence for each reason code of skellycam (its REASON_CODES.md) that a person sees, said of one camera after
  * its name ("Logitech C922 — does not send MJPG video at 30 fps or more"; owner, Q311, Q314, ADR-3BJ7). The codes that are
- * notes for the FreeMoCap team only (`INFO_CODES` of the server) have no text: the server never sends them. Any other
- * code, an exception class or none, shows as a check that did not pass. */
+ * notes for the team only (`INFO_CODES` of the server) have no text: the server never sends them. Any other code, an
+ * exception class or none, shows as a check that did not pass. The two codes that name the app are in `certifyTexts`. */
 export const CAMERA_REASON_TEXT: Readonly<Record<string, string>> = {
     'timed-out': 'its check took longer than the time limit',
     'crashed': 'its camera process stopped unexpectedly',
@@ -104,8 +98,6 @@ export const CAMERA_REASON_TEXT: Readonly<Record<string, string>> = {
     'no-jpeg': 'Intel Quick Sync gave no JPEG',
     'frames-late': 'Intel Quick Sync encoding was too slow',
     'not-found': 'was not found when it was opened',
-    'no-access': 'FreeMoCap has no access to the camera',
-    'no-permission': 'FreeMoCap has no camera permission',
     'usb-bandwidth': 'the USB port does not have enough bandwidth; try another USB port',
     'no-mode': 'does not have the video mode that was asked for',
     'below-floor': 'has no mode of 30 fps or more at 640 × 360 or larger',
@@ -126,7 +118,7 @@ export const CAMERA_REASON_TEXT: Readonly<Record<string, string>> = {
     'too-little-detail': 'the image has too little detail to check focus',
     'focus-step-stopped': 'the focus check stopped at an earlier camera',
 };
-export const cameraReasonText = (reason?: string): string => (reason && CAMERA_REASON_TEXT[reason]) || 'did not pass a check';
+export const cameraReasonText = (texts: CertifyTexts, reason?: string): string => (reason && texts.cameraReasons[reason]) || 'did not pass a check';
 
 /** The words of a check status: "Pass" (green), "Warning: <reason>" (yellow), "Fail: <reason>" (red) (owner, Q306, Q317). */
 export const STATUS_TEXT = {pass: 'Pass', warning: 'Warning', fail: 'Fail'} as const;
@@ -135,14 +127,14 @@ export const STATUS_TEXT = {pass: 'Pass', warning: 'Warning', fail: 'Fail'} as c
  * Q306, Q317). The props of its text span. */
 export const statusColour = (kind: string, other = 'text-gray'): {className?: string; style?: {color: string}} =>
     kind === 'passed' ? {className: 'text-success'} : kind === 'warning' ? {style: {color: 'var(--color-warning-text)'}}
-        : {className: kind === 'failed' ? 'settings-note-error' : other};
+        : {className: kind === 'failed' ? 'text-error' : other};
 
 /** skellycam's status from how the server shows its cameras: "Pass", or "Warning: " or "Fail: " with each camera that is
  * not usable and its reason text, "; " between them (owner, Q312, Q316, Q318). None: the row shows its result. */
-export function cameraStatus({camera_outcome: outcome, cameras = []}: StartCheckResult): RowStatus | undefined {
+export function cameraStatus({camera_outcome: outcome, cameras = []}: StartCheckResult, texts: CertifyTexts): RowStatus | undefined {
     if (!outcome) return undefined;
     if (outcome === 'pass') return {kind: 'passed', text: STATUS_TEXT.pass};
-    const list = cameras.map(camera => `${camera.name} — ${cameraReasonText(camera.reason)}`).join('; ');
+    const list = cameras.map(camera => `${camera.name} — ${cameraReasonText(texts, camera.reason)}`).join('; ');
     return outcome === 'warning' ? {kind: 'warning', text: `${STATUS_TEXT.warning}: ${list}`} : {kind: 'failed', text: `${STATUS_TEXT.fail}: ${list}`};
 }
 
@@ -154,7 +146,7 @@ export function cameraStatus({camera_outcome: outcome, cameras = []}: StartCheck
  * check is required. skellycam's row shows its cameras when the server sends how to show them (`cameraStatus`).
  */
 export function startCheckRowStatus(packages: readonly string[], run: CertificationRun | undefined,
-                                    results: readonly StartCheckResult[], required = true): RowStatus[] {
+                                    results: readonly StartCheckResult[], texts: CertifyTexts, required = true): RowStatus[] {
     if (run && !run.items.length) {
         const running = Math.max(0, run.package ? packages.indexOf(run.package) : 0);
         return packages.map((_, index) => index < running ? {kind: 'done', text: 'Done'}
@@ -166,7 +158,7 @@ export function startCheckRowStatus(packages: readonly string[], run: Certificat
         // Results last only for the server session; a check passed before a restart is not shown as waiting.
         if (!ended) return required ? {kind: 'waiting', text: 'Waiting'} : {kind: 'not-run', text: 'Not run in this session'};
         const {result, reason} = ended;
-        const cameras = cameraStatus(ended);
+        const cameras = cameraStatus(ended, texts);
         if (cameras) return cameras;
         if (result === 'pass' || result === 'record-only') return {kind: 'passed', text: STATUS_TEXT.pass};
         if (result === 'fail') return {kind: 'failed', text: withReason(`${STATUS_TEXT.fail}: `, reasonText(reason ?? result))};
@@ -187,21 +179,19 @@ export function startResultLines(results: readonly StartCheckResult[]): {text: s
 
 /** What the start check runs on this machine, per package. */
 export async function requestStartCheckPlan(baseUrl: string, signal?: AbortSignal, request: typeof fetch = fetch): Promise<PackagePlan[]> {
-    const response = await createHttpClient({baseUrl, fetch: request}).responses
-        .get_start_check_plan_freemocap_certify_start_check_plan_get({signal});
+    const response = await certifyRequest(baseUrl, 'start_check/plan', request, {signal});
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const data = await response.json();
     if (!Array.isArray(data.packages)) throw new Error('Invalid start check plan');
     return data.packages;
 }
 
-/** Start the start check, with the Blender path chosen in Blender settings (null: the server's best guess). Null when
- * accepted, else the server's reason (other work runs, a check runs) with its code (`quick-check-running`: a check or
- * the full benchmark runs). */
-export async function requestStartCheck(baseUrl: string, request: typeof fetch = fetch, blenderExePath: string | null = null):
+/** Start the start check, with the app's extra fields (freemocap: the Blender path chosen in Blender settings, null:
+ * the server's best guess). Null when accepted, else the server's reason (other work runs, a check runs) with its code
+ * (`quick-check-running`: a check or the full benchmark runs). */
+export async function requestStartCheck(baseUrl: string, request: typeof fetch = fetch, options: Readonly<Record<string, string | null>> = {}):
     Promise<{code?: string; text: string} | null> {
-    const response = await createHttpClient({baseUrl, fetch: request}).responses
-        .start_start_check_freemocap_certify_start_check_post({body: {blenderExePath}});
+    const response = await certifyRequest(baseUrl, 'start_check', request, {method: 'POST', body: options});
     if (response.ok) return null;
     const body: unknown = await response.json().catch(() => null);
     const code = (body as {detail?: {code?: unknown}} | null)?.detail?.code;

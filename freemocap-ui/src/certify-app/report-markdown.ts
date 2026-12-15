@@ -68,7 +68,7 @@ export function parseInline(line: string): Inline[] {
 type Table = Extract<Block, {kind: 'table'}>;
 const column = (table: Table, name: string) => table.header.indexOf(name);
 
-/** Owner, Q314: the reason codes of skellycam that are notes for the FreeMoCap team only (`INFO_CODES` of the server's
+/** Owner, Q314: the reason codes of skellycam that are notes for the team only (`INFO_CODES` of the server's
  * `start_check.py`). A camera with only these shows to the user as a pass. */
 export const CAMERA_INFO_CODES: ReadonlySet<string> = new Set(['not-built', 'same-model', 'no-native-jpeg', 'no-sequence',
     'no-quick-sync', 'no-auto-focus', 'auto-off-as-found', 'focus-before-unknown']);

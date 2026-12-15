@@ -14,6 +14,7 @@ import { WelcomeModal } from "@/components/ui-components/WelcomeModal";
 import { SettingsModal } from "@/components/ui-components/SettingsModal";
 import { CertificationDialog } from "@/certify-app/CertificationDialog";
 import { appLocked } from "@/certify-app/full-benchmark";
+import { FreemocapCertifyApp } from "@/components/certification/certify-app-values";
 import { TutorialProvider, TourController } from "@/components/tutorial";
 
 const WELCOME_SESSION_KEY = 'freemocap.welcomeShown';
@@ -56,6 +57,7 @@ export const AppContent = function () {
     }, [dispatch]);
 
     return (
+        <FreemocapCertifyApp>
         <HashRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
             <AutoUpdateProvider>
                 <TutorialProvider>
@@ -77,5 +79,6 @@ export const AppContent = function () {
                 <PipelineProgressSnackbar />
             </AutoUpdateProvider>
         </HashRouter>
+        </FreemocapCertifyApp>
     );
 }

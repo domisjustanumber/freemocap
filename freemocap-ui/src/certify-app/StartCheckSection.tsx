@@ -1,14 +1,13 @@
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import ButtonSm from '@/components/ui-components/ButtonSm';
 import SubactionHeader from '@/components/ui-components/SubactionHeader';
-import {serverUrls} from '@/services';
-import {useAppSelector} from '@/store';
+import {useCertifyApp} from './context';
+import {requestQuickCheckCancel} from './http';
 import {PAUSED} from './useCheckWatch';
-import {QUICK_CHECK_TEXT, quickCheckProgressText, requestQuickCheckCancel} from '@/services/server/execution-providers';
+import {certifyTexts, QUICK_CHECK_TEXT, quickCheckProgressText} from './texts';
 import {CERTIFICATION_TEXT} from './certification-hand-in';
 import {
-    type PackagePlan, planDetail, requestStartCheck, requestStartCheckPlan, START_CHECK_PACKAGES, START_CHECK_TEXT, startCheckRowStatus,
-    statusColour,
+    type PackagePlan, planDetail, requestStartCheck, requestStartCheckPlan, START_CHECK_TEXT, startCheckRowStatus, statusColour,
 } from './start-check';
 import './certification-sections.css';
 
@@ -24,10 +23,9 @@ import './certification-sections.css';
  * icon stops (ADR-3YWF).
  */
 export function StartCheckSection({frozen = false}: {frozen?: boolean}) {
-    const {isConnected, serverPid, certification} = useAppSelector(state => state.connection);
-    const blenderExePath = useAppSelector(state => state.blender.blenderExePath);
-    const endpoint = serverUrls.getHttpUrl();
-    const serverKey = `${endpoint}:${serverPid}:${isConnected}`;
+    const {appName, connected: isConnected, certification, httpBase: endpoint, serverKey, packages: given, startOptions, pairLabel} = useCertifyApp();
+    // A key, not the object: an app may give a new object with the same fields at each render.
+    const optionsKey = JSON.stringify(startOptions ?? {});
     const [local, setLocal] = useState<{key: string; plans?: PackagePlan[]; planError?: string; refusal?: string}>({key: serverKey});
     const current = useRef(serverKey);
     current.current = serverKey;
@@ -55,21 +53,21 @@ export function StartCheckSection({frozen = false}: {frozen?: boolean}) {
         setInFlight(true);
         const key = serverKey;
         setLocal(previous => ({...(previous.key === key ? previous : {key}), refusal: undefined}));
-        const answer = await requestStartCheck(endpoint, fetch, blenderExePath).catch(error => ({code: undefined, text: String(error)}));
+        const answer = await requestStartCheck(endpoint, fetch, JSON.parse(optionsKey)).catch(error => ({code: undefined, text: String(error)}));
         starting.current = false;
         setInFlight(false);
         // A refusal because a quick-level check already runs (a click before its run showed) is not shown: the run shows.
         // The refusal of a running full benchmark (the same code) shows.
         const refusal = answer && !(answer.code === 'quick-check-running' && !fullRun.current) ? answer.text : undefined;
         if (current.current === key) setLocal(previous => ({...(previous.key === key ? previous : {key}), refusal}));
-    }, [endpoint, serverKey, blenderExePath]);
+    }, [endpoint, serverKey, optionsKey]);
 
     const running = certification?.run?.level === 'quick' ? certification.run : undefined;  // the full benchmark has its own section
     const results = certification?.start_results ?? [];
     // A quick check ended in this server session; a cancelled one counts as not run (ADR-2CC2).
     const ran = results.length > 0 && !results.some(result => result.result === 'not-run' && result.reason === 'cancelled');
-    const packages = mine.plans?.map(plan => plan.package) ?? [...START_CHECK_PACKAGES];
-    const statuses = startCheckRowStatus(packages, running, results, certification?.start_required === true);
+    const packages = mine.plans?.map(plan => plan.package) ?? [...given];
+    const statuses = startCheckRowStatus(packages, running, results, certifyTexts(appName), certification?.start_required === true);
     const detail = (name: string) => {
         const plan = mine.plans?.find(item => item.package === name);
         return plan ? planDetail(plan) : mine.planError ? START_CHECK_TEXT.couldNotReadPlan + mine.planError : START_CHECK_TEXT.loadingPlan;
@@ -116,9 +114,9 @@ export function StartCheckSection({frozen = false}: {frozen?: boolean}) {
             {/* One line beside the buttons (truncated, full text as its title), so nothing sits between them and the next section. */}
             <p className="text sm truncate certify-message-line"
                title={mine.refusal ? QUICK_CHECK_TEXT.couldNotStart + mine.refusal : undefined}>
-                {mine.refusal ? <span className="settings-note-error" role="alert">{QUICK_CHECK_TEXT.couldNotStart}{mine.refusal}</span>
+                {mine.refusal ? <span className="text-error" role="alert">{QUICK_CHECK_TEXT.couldNotStart}{mine.refusal}</span>
                     // An EP pair's check is not in the table; the start check's progress is in its status cells.
-                    : running?.items.length ? <span className="text-gray">{quickCheckProgressText(running, certification?.items)}</span> : null}
+                    : running?.items.length ? <span className="text-gray">{quickCheckProgressText(running, pairLabel)}</span> : null}
             </p>
         </div>
     </div>;

@@ -1,10 +1,9 @@
-import {createHttpClient} from '@freemocap/client/http';
-import type {Certification} from '@freemocap/client';
-import {describeError} from '@/store/slices/thunk-helpers';
-import {type CertificationItem, type CertificationRun, pairLabel, reasonText, withReason} from '@/services/server/execution-providers';
-import {cameraStatus, type PackagePlan, STATUS_TEXT, type StartCheckResult} from './start-check';
+import {certifyRequest, describeError} from './http';
+import {type CertifyTexts, keyPairLabel, type PairLabel, reasonText, withReason} from './texts';
+import {cameraStatus, STATUS_TEXT} from './start-check';
+import type {CertificationRun, CertifyState, FullRunRow, PackagePlan, StartCheckResult} from './types';
 
-export type FullRunRow = NonNullable<CertificationRun['rows']>[number];
+export type {FullRunRow} from './types';
 
 /** Every text of the full benchmark (fifth grilling, "Full benchmark"), in one place; "system" for the computer. */
 export const FULL_BENCHMARK_TEXT = {
@@ -67,17 +66,17 @@ const CHECK_TEXT: Readonly<Record<string, string>> = {
 const POSTHOC = 'posthoc:';
 
 /** A check's name, or a reason code, in words: a freemocap pair by its progress row when the server still has it. */
-export function checkText(name: string, items: readonly CertificationItem[] = [], rows: readonly FullRunRow[] = []): string | null {
+export function checkText(name: string, pairLabel: PairLabel = keyPairLabel, rows: readonly FullRunRow[] = []): string | null {
     if (!name.startsWith(POSTHOC)) return CHECK_TEXT[name] ?? reasonText(name);
     const row = rows.find(row => row.package === 'freemocap' && row.name === name && row.execution_provider);
     const label = name.slice(POSTHOC.length);
-    return `post-hoc processing on ${row ? fullRowName(row, items) : label === 'cpu' ? 'CPU' : label}`;
+    return `post-hoc processing on ${row ? fullRowName(row, pairLabel) : label === 'cpu' ? 'CPU' : label}`;
 }
 
 /** A progress row's name: the EP on its GPU by the server's item names, the CPU, or freemocap's check in words, else its name. */
-export function fullRowName(row: FullRunRow, items: readonly CertificationItem[] = []): string {
+export function fullRowName(row: FullRunRow, pairLabel: PairLabel = keyPairLabel): string {
     if (row.execution_provider === 'cpu') return 'CPU';
-    if (row.execution_provider) return pairLabel({execution_provider: row.execution_provider, device_key: row.device_key}, items);
+    if (row.execution_provider) return pairLabel({execution_provider: row.execution_provider, device_key: row.device_key});
     const text = CHECK_TEXT[row.name];
     return text ? text[0].toUpperCase() + text.slice(1) : row.name;
 }
@@ -86,11 +85,11 @@ export function fullRowName(row: FullRunRow, items: readonly CertificationItem[]
  * in the run, as the CPU's timings after the pairs), or how it ended: "Pass", "Fail", or for skellycam's row the Pass,
  * Warning or Fail of its cameras from its package's `result` (owner, Q317; ADR-3BJ7); a check that a cancel stopped reads
  * "Cancelled", and one not run because its program is not installed (Blender) reads "Skipped" (owner, Q69). */
-export function fullRowStatus(row: FullRunRow, result?: StartCheckResult): {kind: 'waiting' | 'running' | 'passed' | 'warning' | 'failed' | 'done'; text: string} {
+export function fullRowStatus(row: FullRunRow, texts: CertifyTexts, result?: StartCheckResult): {kind: 'waiting' | 'running' | 'passed' | 'warning' | 'failed' | 'done'; text: string} {
     if (row.state === 'running') return {kind: 'running', text: 'Running'};
     if (row.state === 'partly-done') return {kind: 'waiting', text: 'Partly done'};
     if (row.state !== 'done') return {kind: 'waiting', text: 'Waiting'};
-    const cameras = result && cameraStatus(result);
+    const cameras = result && cameraStatus(result, texts);
     if (cameras) return cameras as {kind: 'passed' | 'warning' | 'failed'; text: string};
     if (row.result === 'pass') return {kind: 'passed', text: STATUS_TEXT.pass};
     if (row.result === 'fail') return {kind: 'failed', text: STATUS_TEXT.fail};
@@ -103,12 +102,12 @@ export const finishedText = (run: CertificationRun): string => `${plural(run.don
 
 /** The failed checks that the server lists as reported only (owner, Q62: JPEG checks and timings), in words: one part
  * per kind and pair, the pair by the run's rows when the server still has them, else by its label. */
-export function reportedOnlyText(names: readonly string[], items: readonly CertificationItem[] = [],
+export function reportedOnlyText(names: readonly string[], pairLabel: PairLabel = keyPairLabel,
     rows: readonly FullRunRow[] = []): string {
     const parts = names.map(name => {
         const [label, kind] = name.split(':');
         const row = rows.find(row => row.name === label && row.execution_provider);
-        return `${kind === 'jpeg' ? 'JPEG checks' : 'timings'} on ${row ? fullRowName(row, items) : label === 'cpu' ? 'CPU' : label}`;
+        return `${kind === 'jpeg' ? 'JPEG checks' : 'timings'} on ${row ? fullRowName(row, pairLabel) : label === 'cpu' ? 'CPU' : label}`;
     });
     return `Reported only: ${[...new Set(parts)].join(', ')}: they did not pass, and they do not change the result.`;
 }
@@ -116,36 +115,39 @@ export function reportedOnlyText(names: readonly string[], items: readonly Certi
 /** How each package's part of the last full benchmark ended (a crash of the whole run names no package); a failed
  * check is named in words, by the server's items and the run's rows. Failed checks that the server lists as reported
  * only follow their package's line. */
-export function fullResultLines(results: readonly StartCheckResult[], items: readonly CertificationItem[] = [],
+export function fullResultLines(results: readonly StartCheckResult[], texts: CertifyTexts, pairLabel: PairLabel = keyPairLabel,
     rows: readonly FullRunRow[] = []): {text: string; failed: boolean}[] {
     return results.flatMap(row => {
         const {package: name, result, reason, reported_only: reported} = row;
-        const cameras = cameraStatus(row);  // skellycam's cameras (owner, Q317, Q318)
+        const cameras = cameraStatus(row, texts);  // skellycam's cameras (owner, Q317, Q318)
         if (cameras) return [{text: `${name}: ${cameras.text}`, failed: cameras.kind === 'failed'}];
-        const why = checkText(reason ?? result, items, rows);
+        const why = checkText(reason ?? result, pairLabel, rows);
         const ended = result === 'crashed' || reason === 'crashed' ? 'stopped unexpectedly'
             : result === 'pass' || result === 'record-only' ? 'finished'
                 : result === 'fail' ? withReason('finished with failed checks: ', why)
                     : result === 'not-run' ? (reason === 'cancelled' ? 'cancelled' : withReason('not run: ', why)) : withReason('could not run: ', why);
         return [{text: `${name ?? FULL_BENCHMARK_TEXT.crashed}: ${ended}`, failed: result !== 'pass' && result !== 'record-only' && result !== 'not-run'},
-            ...(reported?.length ? [{text: reportedOnlyText(reported, items, rows), failed: false}] : [])];
+            ...(reported?.length ? [{text: reportedOnlyText(reported, pairLabel, rows), failed: false}] : [])];
     });
 }
 
 /** The app is locked while a full benchmark runs, as during the required start check; a cancel unlocks it at once. */
-export const fullBenchmarkLocks = (certification: Certification | null): boolean =>
+export const fullBenchmarkLocks = (certification: CertifyState | null): boolean =>
     certification?.run?.level === 'full' && certification.run.state !== 'cancelling';
 
 /** The app's lock from the current server state: the required start check or a running full benchmark. The dialog
  * stays usable; everything else, keyboard shortcuts and the native menu's actions included, waits. */
-export const appLocked = (certification: Certification | null): boolean =>
+export const appLocked = (certification: CertifyState | null): boolean =>
     certification?.start_required === true || fullBenchmarkLocks(certification);
 
-/** What the full benchmark runs on this system, per package in the run order, with the Blender path chosen in settings. */
+/** The app's extra fields that are not empty, as the query of a plan (freemocap: the Blender path chosen in settings). */
+const given = (options: Readonly<Record<string, string | null>>): Record<string, string> =>
+    Object.fromEntries(Object.entries(options).filter((entry): entry is [string, string] => Boolean(entry[1])));
+
+/** What the full benchmark runs on this system, per package in the run order, with the app's extra fields. */
 export async function requestFullBenchmarkPlan(baseUrl: string, signal?: AbortSignal, request: typeof fetch = fetch,
-    blenderExePath: string | null = null): Promise<PackagePlan[]> {
-    const response = await createHttpClient({baseUrl, fetch: request}).responses
-        .get_full_benchmark_plan_freemocap_certify_full_benchmark_plan_get({query: blenderExePath ? {blenderExePath} : {}, signal});
+    options: Readonly<Record<string, string | null>> = {}): Promise<PackagePlan[]> {
+    const response = await certifyRequest(baseUrl, 'full_benchmark/plan', request, {query: given(options), signal});
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const data = await response.json();
     if (!Array.isArray(data.packages)) throw new Error('Invalid full benchmark plan');
@@ -155,7 +157,7 @@ export async function requestFullBenchmarkPlan(baseUrl: string, signal?: AbortSi
 /** The plan that the consent step may show: only one read at this opening of the step and in this full-run state. An
  * older read can list the wrong downloads (an archive that a run kept or removed since), so until the new read arrives
  * the step shows that it is reading. Each opening, each refused Start and each start and end of a full run read again. */
-export const planReadKey = (opened: number, certification: Certification | null): string =>
+export const planReadKey = (opened: number, certification: CertifyState | null): string =>
     `${opened}:${certification?.run?.level === 'full'}`;
 
 export function consentPlan(read: {plans?: PackagePlan[]; planError?: string; readFor?: string}, key: string):
@@ -163,14 +165,14 @@ export function consentPlan(read: {plans?: PackagePlan[]; planError?: string; re
     return read.readFor === key ? {plans: read.plans, planError: read.planError} : {};
 }
 
-/** Start the full benchmark with the clean-up choice, the Blender path chosen in settings (null: the server's best
- * guess) and the plans the consent step showed, whose downloads the server compares with what it would download now.
- * Null when accepted, else the server's one sentence. */
+/** Start the full benchmark with the clean-up choice, the app's extra fields (freemocap: the Blender path chosen in
+ * settings, null: the server's best guess) and the plans the consent step showed, whose downloads the server compares
+ * with what it would download now. Null when accepted, else the server's one sentence. */
 export async function requestFullBenchmark(baseUrl: string, removeData: boolean, request: typeof fetch = fetch,
-    blenderExePath: string | null = null, consented: readonly PackagePlan[] = []): Promise<string | null> {
+    options: Readonly<Record<string, string | null>> = {}, consented: readonly PackagePlan[] = []): Promise<string | null> {
     const downloads = consented.flatMap(plan => plan.downloads.map(download => String(download.name ?? '')));
-    const response = await createHttpClient({baseUrl, fetch: request}).responses
-        .start_full_benchmark_freemocap_certify_full_benchmark_post({body: {remove_data: removeData, blenderExePath, downloads}});
+    const response = await certifyRequest(baseUrl, 'full_benchmark', request,
+        {method: 'POST', body: {remove_data: removeData, ...options, downloads}});
     if (response.ok) return null;
     const body: unknown = await response.json().catch(() => null);
     return describeError(body) || `HTTP ${response.status}`;

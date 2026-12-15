@@ -1,5 +1,5 @@
 import {type CSSProperties, useEffect, useMemo, useReducer} from "react";
-import type {CertificationRun} from "@/services/server/execution-providers";
+import type {CertificationRun} from "./types";
 
 /** No change of the running check in the server state for this long, its heartbeat included: the check is hung. */
 export const HUNG_AFTER_MS = 180_000;
@@ -8,11 +8,6 @@ export const HUNG_AFTER_MS = 180_000;
 export const PAUSED: CSSProperties = {animationPlayState: 'paused'};
 
 export type CheckAlarm = 'hung' | 'server-stopped' | null;
-
-export const CHECK_WATCH_TEXT = {
-    hung: 'The check hung: no progress for 3 minutes. Restart FreeMoCap and try again.',
-    serverStopped: 'The server stopped. Restart FreeMoCap and try again.',
-} as const;
 
 /**
  * What the client observes now about a running check (ADR-3YWF, ADR-X57J). `run` is the running check of the current

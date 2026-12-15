@@ -7,16 +7,11 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {renderToStaticMarkup} from 'react-dom/server';
-import {Provider} from 'react-redux';
-import {configureStore} from '@reduxjs/toolkit';
-import '@/store';  // the store's modules load before the section's imports of them
 import {StartCheckSection} from '@/certify-app/StartCheckSection';
+import {certification, freemocapApp, inApp, skellycamApp} from './test-apps';
 
-const render = (run?: object, start_results: object[] = []) => {
-    const certification = {host: {name: 'h', os: 'o'}, items: [], gpu_held_by: [], pending_reports: [], start_results, run};
-    const store = configureStore({reducer: () => ({connection: {isConnected: false, serverPid: null, certification}, blender: {}})});
-    return renderToStaticMarkup(<Provider store={store}><StartCheckSection/></Provider>);
-};
+const render = (run?: object, start_results: object[] = [], app = freemocapApp) =>
+    renderToStaticMarkup(inApp(app(certification({start_results, run})), <StartCheckSection/>));
 const startButton = (html: string) => html.match(/<button[^>]*>(?:(?!<\/button>).)*(?:Run quick checks|Running\.\.\.)<\/p><\/button>/s)?.[0] ?? '';
 
 test('the start button reads Running... and is disabled and grey only while the server reports a quick-level run', () => {
@@ -49,5 +44,13 @@ test('the status reads Pass in green, Warning in yellow and Fail in red', () => 
         {package: 'freemocap', result: 'pass'}, {package: 'skellytracker', result: 'fail', reason: 'dml@x-0:video'}]);
     assert.match(html, /<span style="color:var\(--color-warning-text\)">Warning: Logitech C922 — does not send MJPG video at 30 fps or more<\/span>/);
     assert.match(html, /<span class="text-success">Pass<\/span>/);
-    assert.match(html, /<span class="settings-note-error">Fail: dml@x-0:video<\/span>/);
+    assert.match(html, /<span class="text-error">Fail: dml@x-0:video<\/span>/);
+});
+
+test('a second app shows its own packages and the same rules', () => {
+    const html = render(undefined, [{package: 'skellycam', result: 'pass'}], skellycamApp);
+    const text = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+    assert.match(text, /skellycam Reading what the check runs… Pass/);
+    assert.ok(!/freemocap|skellytracker|FreeMoCap/.test(html), 'only the packages that the app gives');
+    assert.match(startButton(html), /secondary/, 'a check ended in this server session');
 });

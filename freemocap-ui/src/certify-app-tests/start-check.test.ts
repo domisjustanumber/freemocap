@@ -3,9 +3,13 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {CERTIFICATION_TEXT} from '@/certify-app/certification-hand-in';
 import {quickCheckProgressText} from '@/services/server/execution-providers';
-import {planLines, requestStartCheck, requestStartCheckPlan, START_CHECK_PACKAGES, START_CHECK_TEXT, startCheckRowStatus, startResultLines,
-    CAMERA_REASON_TEXT, cameraReasonText} from '@/certify-app/start-check';
+import {planLines, requestStartCheck, requestStartCheckPlan, startCheckRowStatus, startResultLines, cameraReasonText} from '@/certify-app/start-check';
 import {CAMERA_INFO_CODES} from '@/certify-app/report-markdown';
+import {certifyTexts} from '@/certify-app/texts';
+const START_CHECK_PACKAGES = ['skellycam', 'freemocap', 'skellytracker'];
+
+const TEXTS = certifyTexts('FreeMoCap');
+const {startCheck: START_CHECK_TEXT, cameraReasons: CAMERA_REASON_TEXT} = TEXTS;
 
 // The quick-check rows say "N checks, about T", T rounded to the nearest 30 s and at least 30 s (ADR-2CC2).
 test('each package\'s plan is one line with its checks, estimate rounded to 30 seconds, downloads and changes', () => {
@@ -42,18 +46,18 @@ test('the start check\'s requests: the plan, an accepted start, and a refusal wi
         calls.push(`${init?.method ?? (input instanceof Request ? input.method : 'GET')} ${String(input instanceof Request ? input.url : input)}`);
         return response;
     }) as typeof fetch;
-    assert.deepEqual(await requestStartCheckPlan('http://server.invalid', undefined, answer(Response.json({packages: []}))), []);
-    assert.equal(await requestStartCheck('http://server.invalid', answer(Response.json({}, {status: 202}))), null);
+    assert.deepEqual(await requestStartCheckPlan('http://server.invalid/freemocap', undefined, answer(Response.json({packages: []}))), []);
+    assert.equal(await requestStartCheck('http://server.invalid/freemocap', answer(Response.json({}, {status: 202}))), null);
     const sent: string[] = [];
-    await requestStartCheck('http://server.invalid', (async (input: RequestInfo | URL, init?: RequestInit) => {
+    await requestStartCheck('http://server.invalid/freemocap', (async (input: RequestInfo | URL, init?: RequestInit) => {
         sent.push(String(init?.body ?? (input instanceof Request ? await input.text() : '')));
         return Response.json({}, {status: 202});
-    }) as typeof fetch, 'C:/Blender/blender.exe');
+    }) as typeof fetch, {blenderExePath: 'C:/Blender/blender.exe'});
     assert.deepEqual(JSON.parse(sent[0]), {blenderExePath: 'C:/Blender/blender.exe'});
-    assert.deepEqual(await requestStartCheck('http://server.invalid', answer(Response.json({detail: {code: 'pipelines-running',
+    assert.deepEqual(await requestStartCheck('http://server.invalid/freemocap', answer(Response.json({detail: {code: 'pipelines-running',
         message: 'A quick check cannot start while other work runs: cameras g1. Stop it first.'}}, {status: 409}))),
     {code: 'pipelines-running', text: 'A quick check cannot start while other work runs: cameras g1. Stop it first.'});
-    assert.deepEqual(await requestStartCheck('http://server.invalid', answer(new Response('oops', {status: 500}))), {code: undefined, text: 'HTTP 500'});
+    assert.deepEqual(await requestStartCheck('http://server.invalid/freemocap', answer(new Response('oops', {status: 500}))), {code: undefined, text: 'HTTP 500'});
     assert.deepEqual(calls.map(call => call.replace(/^(GET|POST) /, '')), Array(4).fill(0).map((_, index) =>
         `http://server.invalid/freemocap/certify/start_check${index ? '' : '/plan'}`));
 });
@@ -61,38 +65,38 @@ test('the start check\'s requests: the plan, an accepted start, and a refusal wi
 test("each package's status cell follows the current run, else how its part of the last start check ended", () => {
     const packages = ['freemocap', 'skellytracker'];
     const run = {level: 'quick', items: [], state: 'running', done: 1, total: 4};
-    assert.deepEqual(startCheckRowStatus(packages, undefined, []).map(row => row.text), ['Waiting', 'Waiting']);
-    assert.deepEqual(startCheckRowStatus(packages, undefined, [], false).map(row => row.text), ['Not run in this session', 'Not run in this session']);
-    assert.deepEqual(startCheckRowStatus(packages, {...run, total: undefined}, []).map(row => row.text), ['Starting', 'Waiting']);
-    assert.deepEqual(startCheckRowStatus(packages, {...run, package: 'skellytracker'}, [{package: 'freemocap', result: 'pass'}])
+    assert.deepEqual(startCheckRowStatus(packages, undefined, [], TEXTS).map(row => row.text), ['Waiting', 'Waiting']);
+    assert.deepEqual(startCheckRowStatus(packages, undefined, [], TEXTS, false).map(row => row.text), ['Not run in this session', 'Not run in this session']);
+    assert.deepEqual(startCheckRowStatus(packages, {...run, total: undefined}, [], TEXTS).map(row => row.text), ['Starting', 'Waiting']);
+    assert.deepEqual(startCheckRowStatus(packages, {...run, package: 'skellytracker'}, [{package: 'freemocap', result: 'pass'}], TEXTS)
         .map(row => [row.kind, row.text]), [['done', 'Done'], ['running', 'Running, 1 of 4']]);
     assert.deepEqual(startCheckRowStatus(packages, undefined, [{package: 'freemocap', result: 'record-only'},
-        {package: 'skellytracker', result: 'fail', reason: 'dml@x-0'}]).map(row => [row.kind, row.text]),
+        {package: 'skellytracker', result: 'fail', reason: 'dml@x-0'}], TEXTS).map(row => [row.kind, row.text]),
     [['passed', 'Pass'], ['failed', 'Fail: dml@x-0']]);
     assert.deepEqual(startCheckRowStatus(packages, undefined, [{package: 'freemocap', result: 'not-run', reason: 'no-check'},
-        {package: 'skellytracker', result: 'not-run', reason: 'cancelled'}]).map(row => row.text), ['Nothing to check', 'Cancelled']);
+        {package: 'skellytracker', result: 'not-run', reason: 'cancelled'}], TEXTS).map(row => row.text), ['Nothing to check', 'Cancelled']);
     assert.deepEqual(startCheckRowStatus(packages, undefined, [{package: 'freemocap', result: 'not-run', reason: 'over-budget'},
-        {package: 'skellytracker', result: 'not-run', reason: 'models-missing'}]).map(row => row.text),
+        {package: 'skellytracker', result: 'not-run', reason: 'models-missing'}], TEXTS).map(row => row.text),
     ['Not run: The time limit of the run ended before this check.', 'Not run: a model file it needs is not on this system']);
     assert.deepEqual(startCheckRowStatus(packages, undefined, [{package: 'freemocap', result: 'fail', reason: 'timed-out'},
-        {package: 'skellytracker', result: 'not-run', reason: 'not-built'}]).map(row => row.text), ['Fail: The check took longer than its time limit.', 'Not run']);
-    assert.deepEqual(startCheckRowStatus(packages, undefined, [{package: 'freemocap', result: 'fail', reason: 'posthoc-session'}])
+        {package: 'skellytracker', result: 'not-run', reason: 'not-built'}], TEXTS).map(row => row.text), ['Fail: The check took longer than its time limit.', 'Not run']);
+    assert.deepEqual(startCheckRowStatus(packages, undefined, [{package: 'freemocap', result: 'fail', reason: 'posthoc-session'}], TEXTS)
         .map(row => row.text), ['Fail: a post-hoc processing session did not start and run on this system', 'Waiting']);
-    assert.deepEqual(startCheckRowStatus(packages, undefined, [{package: 'freemocap', result: 'pass'}, {result: 'crashed', reason: 'exit-code-3'}])
+    assert.deepEqual(startCheckRowStatus(packages, undefined, [{package: 'freemocap', result: 'pass'}, {result: 'crashed', reason: 'exit-code-3'}], TEXTS)
         .map(row => row.kind), ['passed', 'failed']);
     // An EP pair's quick check (a run with items) is not the start check: the rows keep the last start check's results.
-    assert.deepEqual(startCheckRowStatus(packages, {...run, items: [{execution_provider: 'dml'}]}, []).map(row => row.text), ['Waiting', 'Waiting']);
+    assert.deepEqual(startCheckRowStatus(packages, {...run, items: [{execution_provider: 'dml'}]}, [], TEXTS).map(row => row.text), ['Waiting', 'Waiting']);
     assert.ok(Object.values(START_CHECK_TEXT).every(text => !/machine/.test(text)), 'this dialog says "system"');
 });
 
 test('skellycam runs first: its row runs before the others wait, and a failed row names the raw check', () => {
     const run = {level: 'quick', items: [], state: 'running', done: 0, total: 3, package: 'skellycam'};
-    assert.deepEqual(startCheckRowStatus(START_CHECK_PACKAGES, run, []).map(row => row.kind), ['running', 'waiting', 'waiting']);
-    assert.deepEqual(startCheckRowStatus(START_CHECK_PACKAGES, {...run, package: 'freemocap'}, []).map(row => row.kind),
+    assert.deepEqual(startCheckRowStatus(START_CHECK_PACKAGES, run, [], TEXTS).map(row => row.kind), ['running', 'waiting', 'waiting']);
+    assert.deepEqual(startCheckRowStatus(START_CHECK_PACKAGES, {...run, package: 'freemocap'}, [], TEXTS).map(row => row.kind),
         ['done', 'running', 'waiting']);
     assert.deepEqual(startCheckRowStatus(START_CHECK_PACKAGES, undefined, [
         {package: 'skellycam', result: 'fail', reason: 'cam.media-foundation.046d-085c.0:rate'},
-        {package: 'freemocap', result: 'pass'}, {package: 'skellytracker', result: 'pass'}]).map(row => row.text),
+        {package: 'freemocap', result: 'pass'}, {package: 'skellytracker', result: 'pass'}], TEXTS).map(row => row.text),
     ['Fail: cam.media-foundation.046d-085c.0:rate', 'Pass', 'Pass']);
 });
 
@@ -102,15 +106,15 @@ test('skellycam runs first: its row runs before the others wait, and a failed ro
 test('skellycam shows Pass, Warning or Fail with each camera that is not usable and its reason text', () => {
     const cameras = [{name: 'Logitech C922', reason: 'no-mjpg-mode'}, {name: 'Razer Kiyo Pro', reason: 'camera-in-use'}, {name: 'USB Camera'}];
     const show = (camera_outcome?: string, list = cameras) => startCheckRowStatus(['skellycam'], undefined,
-        [{package: 'skellycam', result: 'fail', reason: 'cam.0:rate', camera_outcome, cameras: list}]).map(row => [row.kind, row.text]);
+        [{package: 'skellycam', result: 'fail', reason: 'cam.0:rate', camera_outcome, cameras: list}], TEXTS).map(row => [row.kind, row.text]);
     assert.deepEqual(show('warning'), [['warning', 'Warning: Logitech C922 — does not send MJPG video at 30 fps or more; '
         + 'Razer Kiyo Pro — another program is using the camera; USB Camera — did not pass a check']]);
     assert.deepEqual(show('fail', cameras.slice(0, 1)), [['failed', 'Fail: Logitech C922 — does not send MJPG video at 30 fps or more']]);
     assert.deepEqual(show('pass', []), [['passed', 'Pass']], 'only notes for the FreeMoCap team failed');
     assert.deepEqual(show(undefined, []), [['failed', 'Fail: cam.0:rate']], 'no camera outcome: the result as before');
-    assert.equal(cameraReasonText('ValueError'), 'did not pass a check', 'an exception class or a new code is a check that did not pass');
-    assert.equal(cameraReasonText('fat-disk'), 'the recording folder is on a FAT disk that cannot store files over 2 GB');
-    assert.equal(cameraReasonText('no-frame'), 'no frames from the camera');
+    assert.equal(cameraReasonText(TEXTS, 'ValueError'), 'did not pass a check', 'an exception class or a new code is a check that did not pass');
+    assert.equal(cameraReasonText(TEXTS, 'fat-disk'), 'the recording folder is on a FAT disk that cannot store files over 2 GB');
+    assert.equal(cameraReasonText(TEXTS, 'no-frame'), 'no frames from the camera');
     assert.equal(CAMERA_INFO_CODES.size, 8);
     for (const code of CAMERA_INFO_CODES) assert.equal(CAMERA_REASON_TEXT[code], undefined, code);
     assert.ok(Object.values(CAMERA_REASON_TEXT).every(text => text && text === text.trim() && !/[.]$/.test(text)));

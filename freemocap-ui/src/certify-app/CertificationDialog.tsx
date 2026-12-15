@@ -3,27 +3,27 @@ import ButtonSm from '@/components/ui-components/ButtonSm';
 import Modal from '@/components/ui-components/Modal';
 import {DangerCallout} from '@/components/ui-components/Callout';
 import SubactionHeader from '@/components/ui-components/SubactionHeader';
-import {serverUrls} from '@/services';
-import {useAppSelector} from '@/store';
+import {useCertifyApp} from './context';
+import {certifyTexts} from './texts';
 import {useHandIn} from './useHandIn';
-import {CHECK_WATCH_TEXT, useCheckWatch} from './useCheckWatch';
+import {useCheckWatch} from './useCheckWatch';
 import {
-    certificationButtonSuffix, cleanNote, footerActionText, leftOutLines, reportFooterAction, reportsReady, sendAndOpenLabel, submitText, CERTIFICATION_TEXT, handedIn, ISSUE_FORM_URL, issueFormProminent, issueLabel, isLocalHost,
-    openCertification, outboxLine, pendingRows, pendingSummary,
+    certificationButtonSuffix, cleanNote, leftOutLines, reportFooterAction, reportsReady, submitText, CERTIFICATION_TEXT, handedIn, ISSUE_FORM_URL, issueFormProminent, issueLabel,
+    outboxLine, pendingRows,
 } from './certification-hand-in';
-import {START_CHECK_TEXT} from './start-check';
 import {ReportMarkdown} from './ReportMarkdown';
 import {StartCheckSection} from './StartCheckSection';
+import './certification-sections.css';
 import {FullBenchmarkSection} from './FullBenchmarkSection';
 
 /** The button after the Streaming and Playback tabs, clear of the pages' toolbars at the right: a fixed label with a suffix from the server state (25). */
 export function CertificationButton() {
-    const {isConnected, certification} = useAppSelector(state => state.connection);
-    const suffix = certificationButtonSuffix(certification, !isLocalHost(serverUrls.getHost()));
+    const {connected: isConnected, certification, remote, onOpen} = useCertifyApp();
+    const suffix = certificationButtonSuffix(certification, remote);
     // Dimmed to the inactive tab colour (5.8:1); the quaternary rule colours its label with --color-text-primary, so a class has no effect.
     return <div className={isConnected ? undefined : 'dim-working'}>
         <ButtonSm text={suffix ? `${CERTIFICATION_TEXT.button} ${suffix}` : CERTIFICATION_TEXT.button} buttonType="quaternary"
-                  onClick={openCertification}/>
+                  onClick={onOpen}/>
     </div>;
 }
 
@@ -35,7 +35,7 @@ const link = (url: string, text: string) => <a href={url} target="_blank" rel="n
  * (the exact file) under it, the note, "Save file and open issue form", the hand-ins already made and the kept files, and
  * the full benchmark, offered once the start check is not required. Once the app is not locked, the footer has "Do not
  * send + Continue" and "Send reports + Continue" while reports wait to be sent, else only "Continue"; Continue closes the
- * dialog, which opens FreeMoCap after a start check (the owner's mockup and notes of 2026-12-10, ADR-D2XS). Everything shown comes
+ * dialog, which opens the app after a start check (the owner's mockup and notes of 2026-12-10, ADR-D2XS). Everything shown comes
  * from the current server state and the answers to this window's requests; no label changes with history and no working
  * button is greyed out. `required` (the server's `start_required`, decision 14, or a running full benchmark): the dialog
  * has no dismiss and no overlay; the layout locks the rest of the app (ADR-X7JD).
@@ -50,10 +50,10 @@ const link = (url: string, text: string) => <a href={url} target="_blank" rel="n
  * no line gates a request.
  */
 export function CertificationDialog({open, onClose, required = false}: {open: boolean; onClose: () => void; required?: boolean}) {
-    const {isConnected, serverPid, certification} = useAppSelector(state => state.connection);
+    const {appName, connected: isConnected, certification, httpBase, serverKey, extraSections} = useCertifyApp();
+    const texts = certifyTexts(appName);
     const alarm = useCheckWatch(certification?.run, isConnected);
-    const endpoint = serverUrls.getHttpUrl();
-    const handIn = useHandIn(endpoint, `${endpoint}:${serverPid}:${isConnected}`, open, certification);
+    const handIn = useHandIn(httpBase, serverKey, open, certification);
     const {list, view, message} = handIn;
     // The report pop-up: opened by "View reports", or by the send's issue-form fallback; closed for this file only.
     const [reportAsked, setReportAsked] = useState(false);
@@ -101,7 +101,7 @@ export function CertificationDialog({open, onClose, required = false}: {open: bo
     return <>
         {/* Anchored at a fixed top, so the one step when the reports appear grows downward and nothing above moves.
             Required: no dismiss, and the layer takes each pointer event of the window (ADR-X7JD). */}
-        <Modal open title={CERTIFICATION_TEXT.title} size="md" anchor="top" dismissible={!required} closeOnEscape={false}
+        <Modal open title={texts.certification.title} size="md" anchor="top" dismissible={!required} closeOnEscape={false}
                onClose={onClose} panelRef={dialogRef}
                footer={required ? undefined : offer ? <>
                    {/* "Do not send": the pending reports stay pending, and a kept file of theirs is deleted so nothing is retried. */}
@@ -116,18 +116,19 @@ export function CertificationDialog({open, onClose, required = false}: {open: bo
                </> : <ButtonSm text={CERTIFICATION_TEXT.continue} textColor="text-white" className="primary accent" onClick={onClose}/>}>
             {/* Only the body scrolls, between the title and the footer. None in the footer while the app is locked (the start
                 check is required, also after a cancel, or a full benchmark runs): the server does not release the app then. */}
-            <p className="text sm text-white">{certification?.start_required ? START_CHECK_TEXT.required : START_CHECK_TEXT.optional}</p>
+            <p className="text sm text-white">{certification?.start_required ? texts.startCheck.required : texts.startCheck.optional}</p>
             {alarm && <DangerCallout>
-                <p>{alarm === 'hung' ? CHECK_WATCH_TEXT.hung : CHECK_WATCH_TEXT.serverStopped}</p></DangerCallout>}
+                <p>{alarm === 'hung' ? texts.checkWatch.hung : texts.checkWatch.serverStopped}</p></DangerCallout>}
 
             <StartCheckSection frozen={alarm !== null}/>
+            {extraSections}
 
             <div className="modal-section">
-                <SubactionHeader text={<strong>{CERTIFICATION_TEXT.reports}</strong>} className="text-white"/>
+                <SubactionHeader text={<strong>{texts.certification.reports}</strong>} className="text-white"/>
                 {!ready && <p className="text sm text-gray">{CERTIFICATION_TEXT.resultsLater}</p>}
                 {ready && !pending.length && <p className="text sm text-gray">{CERTIFICATION_TEXT.nothingPending}</p>}
                 {sharing && <>
-                    <p className="text sm text-white">{pendingSummary(pending)}</p>
+                    <p className="text sm text-white">{texts.pendingSummary(pending)}</p>
                     <ul className="text sm text-gray">
                         {pendingRows(pending, list).map(row => <li key={row.report_id}>{row.text}</li>)}
                     </ul>
@@ -140,7 +141,7 @@ export function CertificationDialog({open, onClose, required = false}: {open: bo
                     </span>
                     <label className="text sm text-gray flex flex-col gap-1">
                         {CERTIFICATION_TEXT.noteLabel}
-                        <textarea className="setting-text-input" rows={3} maxLength={2000} value={handIn.note}
+                        <textarea className="certify-note-input" rows={3} maxLength={2000} value={handIn.note}
                                   onChange={event => handIn.setNote(event.target.value)}/>
                     </label>
                     {/* The field keeps what was typed (no caret jumps); the preview shows what the file will hold. */}
@@ -149,16 +150,16 @@ export function CertificationDialog({open, onClose, required = false}: {open: bo
                     {cleanNote(handIn.note) !== handIn.note && <p className="text sm text-gray pre-wrap-anywhere">
                         {CERTIFICATION_TEXT.noteCleaned}{cleanNote(handIn.note)}</p>}
                 </>}
-                {message && <p className={`text sm ${message.error ? 'settings-note-error' : 'text-white'}`} role="status">
+                {message && <p className={`text sm ${message.error ? 'text-error' : 'text-white'}`} role="status">
                     {message.text}{message.issueUrl && <>: {link(message.issueUrl, message.issueUrl)}</>}</p>}
-                {shown && leftOutLines(shown.file).map(line => <p key={line} className="text sm settings-note-error">{line}</p>)}
+                {shown && leftOutLines(shown.file).map(line => <p key={line} className="text sm text-error">{line}</p>)}
                 {view && !showReport && message?.offerIssueForm && <div className="flex flex-row">
                     <ButtonSm text={CERTIFICATION_TEXT.issueForm} textColor="text-white" className="primary accent" onClick={handIn.issueForm}/>
                 </div>}
-                {list?.outbox.map(entry => <div key={entry.sha256} className="settings-note">
+                {list?.outbox.map(entry => <div key={entry.sha256} className="certify-note">
                     <span>{outboxLine(entry)}</span>
                 </div>)}
-                {handedIn(list).map(group => <div key={group.issueUrl ?? 'opened'} className="settings-note">
+                {handedIn(list).map(group => <div key={group.issueUrl ?? 'opened'} className="certify-note">
                     <span>{group.issueUrl ? <>Shared as {link(group.issueUrl, issueLabel(group.issueUrl))}</>
                         : <>{CERTIFICATION_TEXT.issueFormOpened} ({link(ISSUE_FORM_URL, CERTIFICATION_TEXT.openIssueFormAgain)})</>}
                         {' '}· {group.reportIds.length} report{group.reportIds.length === 1 ? '' : 's'}</span>
@@ -175,20 +176,20 @@ export function CertificationDialog({open, onClose, required = false}: {open: bo
                footer={shown && <div className="flex flex-col gap-1 w-full">
                    {/* The answer line (reserved, so nothing jumps), then Close left and the action right. */}
                    {footer && <div>
-                       <p className="text sm text-white"><strong>{CERTIFICATION_TEXT.reports}</strong></p>
-                       <p className="text sm text-gray">{footerActionText(footer, pending.length)}</p>
+                       <p className="text sm text-white"><strong>{texts.certification.reports}</strong></p>
+                       <p className="text sm text-gray">{texts.footerActionText(footer, pending.length)}</p>
                    </div>}
-                   {leftOutLines(shown.file).map(line => <p key={line} className="text sm settings-note-error">{line}</p>)}
-                   <p className={`text sm certify-answer-line ${message?.error ? 'settings-note-error' : 'text-white'}`} role="status">
+                   {leftOutLines(shown.file).map(line => <p key={line} className="text sm text-error">{line}</p>)}
+                   <p className={`text sm certify-answer-line ${message?.error ? 'text-error' : 'text-white'}`} role="status">
                        {message ? <>{message.text}{message.issueUrl && <>: {link(message.issueUrl, message.issueUrl)}</>}</>
                            : footer === 'issue-form' ? (list?.relay_enabled === false ? CERTIFICATION_TEXT.relayNotSetUp
                                : !shown.file.fits_relay ? CERTIFICATION_TEXT.tooLarge : '') : ''}</p>
                    <div className="flex flex-row gap-2 justify-content-space-between">
-                       <ButtonSm text={CERTIFICATION_TEXT.doNotSend} buttonType="secondary" textColor="text-white" onClick={() => {
+                       <ButtonSm text={texts.certification.doNotSend} buttonType="secondary" textColor="text-white" onClick={() => {
                            closeReport();
                            if (!required) onClose();
                        }}/>
-                       {footer === 'submit' && <SendButton phase={phase} text={submitText(phase, sendAndOpenLabel(pending.length))} className="primary accent"
+                       {footer === 'submit' && <SendButton phase={phase} text={submitText(phase, texts.sendAndOpenLabel(pending.length))} className="primary accent"
                                                            buttonType="" onClick={handIn.submit}/>}
                        {footer === 'issue-form' && <ButtonSm text={CERTIFICATION_TEXT.issueForm} textColor="text-white"
                                                              className="primary accent" onClick={handIn.issueForm}/>}

@@ -276,7 +276,7 @@ def test_the_start_routes_answer_the_refusal_with_its_reason(monkeypatch, path, 
     application = _app_with_running_check()
     for name in ("start_recording_all", "create_or_update_realtime_pipeline", "create_posthoc_calibration_pipeline"):
         setattr(application, name, types.MethodType(getattr(FreemocapApplication, name), application))
-    application.camera_group_manager = SimpleNamespace(camera_groups={})
+    application.camera_group_manager = SimpleNamespace(camera_groups={}, unchecked_refusal=lambda *args: None)
     from freemocap.core.pipeline.realtime.startup_status import RealtimeStartupStatus
     application.startup_status = RealtimeStartupStatus()
     app = FastAPI()
@@ -393,7 +393,7 @@ def test_the_certification_field_is_facts_only_and_decodes_on_its_own():
     assert certification["host"]["os"] == "Windows 11"
     assert certification["run"] == {"level": "quick", "items": [{"execution_provider": EP, "device_key": DEVICE}],
                                     "state": "starting", "done": 1, "total": 5, "seconds_estimate": 30, "rows": [],
-                                    "heartbeat": 0}
+                                    "heartbeat": 0, "cameras_only": False}
     assert certification["items"] == [
         {"execution_provider": EP, "label": "Fake EP", "device_key": DEVICE, "device_name": "GPU " + DEVICE,
          "certified": True, "usable": True},
@@ -491,7 +491,8 @@ def test_routes_plan_start_refuse_and_cancel(route_client):
     accepted = client.post("/certify/quick_check", json={**body, "rtmpose_model_name": "rtmw-x-l_384x288"})
     assert accepted.status_code == 202
     assert accepted.json() == {"level": "quick", "items": [{"execution_provider": EP, "device_key": DEVICE}],
-                               "state": "starting", "done": 0, "total": None, "seconds_estimate": 30, "rows": []}
+                               "state": "starting", "done": 0, "total": None, "seconds_estimate": 30, "rows": [],
+                               "cameras_only": False}
     assert started[0]["detector_type"] == "rtmpose" and "rtmpose_model_name" not in started[0]
     assert "rtmpose_pipeline" not in started[0]  # the quick check always runs the default pipeline
     assert client.post("/certify/quick_check", json=body).json()["detail"]["code"] == "quick-check-running"

@@ -132,24 +132,27 @@ def _certifies(wrap, certify, own_certify, camera_certify) -> tuple:
 
 
 def start_check_job(progress, cancel, wrap=lambda certify, cameras_part=False: certify, *, ui_remote: bool | None = None,
-                    blender_exe_path: str | None = None, own_certify=None, certify=None, camera_certify=None) -> tuple:
+                    blender_exe_path: str | None = None, cameras: list[str] | None = None, only_cameras: bool = False,
+                    own_certify=None, certify=None, camera_certify=None) -> tuple:
     """freemocap's start check: skellycam, freemocap, then skellytracker at level quick (`run_start_check`). Each gets
     the shared test media folder; the quick level downloads and writes nothing in it, and skellytracker reads its own
     frames file when the folder does not hold it (format 2.8). skellycam's test takes go to `<base data folder>/certify`,
-    and freemocap keeps skellycam's reports in its hand-in list."""
+    and freemocap keeps skellycam's reports in its hand-in list. skellycam checks the cameras of `cameras` (certify
+    labels; None: each camera) and fills `wedged_out`; `only_cameras` runs only its part ("Check now")."""
     from freemocap.certify_app.app import certify_folder
     from freemocap.system.default_paths import get_test_media_dir
     media = get_test_media_dir()
     camera, own, tracker = _certifies(wrap, certify, own_certify, camera_certify)
+    wedged = set()
     return run_start_check(progress, cancel, (
         PackageRun("skellycam", lambda level, progress, cancel, earlier: camera(
-            level, progress, cancel, test_media_dir=media, recording_folder=str(certify_folder())),
-            keep_report=True, cameras=True),
+            level, progress, cancel, cameras=cameras, test_media_dir=media, recording_folder=str(certify_folder()),
+            wedged_out=wedged), keep_report=True, cameras=True, wedged_out=wedged),
         PackageRun("freemocap", lambda level, progress, cancel, earlier: own(
             level, progress, cancel, ui_remote=ui_remote, blender_exe_path=blender_exe_path, test_media_dir=media)),
         PackageRun("skellytracker", lambda level, progress, cancel, earlier: tracker(
             level, progress, cancel, test_media_dir=media)),
-    ))
+    ), only_cameras=only_cameras)
 
 
 def full_check_job(progress, cancel, wrap=lambda certify, cameras_part=False: certify, *, remove_data: bool = False,
@@ -166,6 +169,7 @@ def full_check_job(progress, cancel, wrap=lambda certify, cameras_part=False: ce
     from freemocap.system.default_paths import get_test_media_dir
     media = get_test_media_dir()
     camera, own, tracker = _certifies(wrap, certify, own_certify, camera_certify)
+    wedged = set()
 
     def freemocap_full(level, progress, cancel, earlier):
         succeeded = all(result in ("pass", "record-only") for _, result, *_ in earlier)
@@ -175,7 +179,8 @@ def full_check_job(progress, cancel, wrap=lambda certify, cameras_part=False: ce
     return run_full_check(progress, cancel, (
         PackageRun("skellycam", lambda level, progress, cancel, earlier: camera(
             level, progress, cancel, test_media_dir=media, recording_folder=str(certify_folder()),
-            opencv_checks=opencv_checks_requested()), keep_report=True, cameras=True),
+            opencv_checks=opencv_checks_requested(), wedged_out=wedged), keep_report=True, cameras=True,
+            wedged_out=wedged),
         PackageRun("skellytracker", lambda level, progress, cancel, earlier: tracker(
             level, progress, cancel, test_media_dir=media)),
         PackageRun("freemocap", freemocap_full, skip=lambda: certify_plan(
@@ -183,14 +188,14 @@ def full_check_job(progress, cancel, wrap=lambda certify, cameras_part=False: ce
     ))
 
 
-def plans(level: str, blender_exe_path: str | None = None) -> tuple[dict, ...]:
+def plans(level: str, blender_exe_path: str | None = None, cameras: list[str] | None = None) -> tuple[dict, ...]:
     """Each package's plan in its run order: skellycam, freemocap, then skellytracker at quick; skellycam, skellytracker,
-    then freemocap at full."""
+    then freemocap at full. `cameras`: the camera labels of a start check (None: each camera)."""
     import skellycam
     import skellytracker
     from freemocap.certification import certify_plan, opencv_checks_requested
     if level == "quick":
-        return skellycam.certify_plan(level), certify_plan(level), skellytracker.certify_plan(level)
+        return skellycam.certify_plan(level, cameras=cameras), certify_plan(level), skellytracker.certify_plan(level)
     from freemocap.system.default_paths import get_test_media_dir
     media = get_test_media_dir()  # the full run's shared test media folder (format 2.8)
     return (skellycam.certify_plan(level, opencv_checks=opencv_checks_requested()),
@@ -317,4 +322,5 @@ class QuickCheckManager(CheckManager):
         return CertificationSnapshot(host=shared.host, run=shared.run, last_result=self.last_result, items=items,
                                      auto=auto, gpu_held_by=shared.gpu_held_by, pending_reports=shared.pending_reports,
                                      start_required=shared.start_required, start_results=shared.start_results,
-                                     full_results=shared.full_results, full_rows=shared.full_rows)
+                                     full_results=shared.full_results, full_rows=shared.full_rows,
+                                     unchecked_cameras=shared.unchecked_cameras, camera_results=shared.camera_results)

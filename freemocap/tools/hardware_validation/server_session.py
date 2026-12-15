@@ -56,6 +56,24 @@ class ApiClient:
                                          'response': response_text}) + '\n')
 
 
+    def apply_cameras(self, camera_configs: dict, timeout_seconds: float = 90.0) -> object:
+        """Open the cameras. A tool shows no pop-up, so it answers the 409 `camera-unchecked` of an unchecked camera
+        model with "Not now" for the models of the 409 (ADR-E9BT)."""
+        body = {'camera_configs': camera_configs}
+        try:
+            return self.request('POST', '/skellycam/camera/group/apply', body, timeout_seconds)
+        except ApiResponseError as error:
+            try:
+                detail = json.loads(error.response_body).get('detail')
+            except (ValueError, AttributeError):
+                raise error from None
+            if error.status_code != 409 or not isinstance(detail, dict) or detail.get('code') != 'camera-unchecked':
+                raise
+            models = [{'device': model['device'], 'product': model.get('product')} for model in detail['models']]
+            return self.request('POST', '/skellycam/camera/group/apply',
+                                {**body, 'unchecked': 'not-now', 'not_now_models': models}, timeout_seconds)
+
+
 class ServerSession:
     def __init__(self, output_directory: Path):
         self.output_directory = output_directory.resolve()

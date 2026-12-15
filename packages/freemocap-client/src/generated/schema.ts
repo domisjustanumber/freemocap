@@ -2250,6 +2250,16 @@ export interface components {
              * @default false
              */
             carry_failures?: boolean;
+            /**
+             * Unchecked
+             * @description Only 'not-now': the models of not_now_models open with no certify check, until the server restarts. Each other value gets 422.
+             */
+            unchecked?: string | null;
+            /**
+             * Not Now Models
+             * @description With unchecked 'not-now': the models of the 409 'camera-unchecked' that the user lets open now.
+             */
+            not_now_models?: components["schemas"]["NotNowModel"][];
         };
         /**
          * CameraIntrinsics
@@ -3323,6 +3333,11 @@ export interface components {
              * @description One fixed sentence for each thing the run can do to a device; empty at quick.
              */
             risks: string[];
+            /**
+             * Unchecked
+             * @description skellycam: each detected camera model with no certify row on this system (`details.unchecked`).
+             */
+            unchecked?: components["schemas"]["UncheckedPlanCamera"][];
         };
         /** PlaybackManifest */
         PlaybackManifest: {
@@ -3892,6 +3907,16 @@ export interface components {
              *     }
              */
             realtimeConfig?: components["schemas"]["RealtimePipelineConfig-Input"];
+            /**
+             * Unchecked
+             * @description Only 'not-now': the models of not_now_models open with no certify check, until the server restarts.
+             */
+            unchecked?: "not-now" | null;
+            /**
+             * Not Now Models
+             * @description With unchecked 'not-now': the models of the 409 'camera-unchecked' that the user lets open now.
+             */
+            not_now_models?: components["schemas"]["NotNowCameraModel"][];
         };
         /** RealtimePipelineCreateResponse */
         RealtimePipelineCreateResponse: {
@@ -5289,6 +5314,12 @@ export interface components {
              * @description Level full only: one row per EP and GPU.
              */
             rows?: components["schemas"]["QuickCheckRunRow"][];
+            /**
+             * Cameras Only
+             * @description Only the camera part runs ("Check now").
+             * @default false
+             */
+            cameras_only?: boolean;
         };
         /** QuickCheckCancel */
         QuickCheckCancel: {
@@ -5343,6 +5374,17 @@ export interface components {
              * @description The Blender path chosen in Blender settings; null uses freemocap's best guess.
              */
             blenderExePath?: string | null;
+            /**
+             * Cameras
+             * @description The certify labels of the cameras to check; null: each camera; empty: no camera.
+             */
+            cameras?: string[] | null;
+            /**
+             * Only Cameras
+             * @description Run only the camera part, for "Check now" of an unchecked camera model: its result is `camera_results`, and it writes no start check record.
+             * @default false
+             */
+            only_cameras?: boolean;
         };
         /** FullBenchmarkRequest */
         FullBenchmarkRequest: {
@@ -5541,6 +5583,39 @@ export interface components {
              * @description True when no file of the pipeline is absent.
              */
             complete: boolean;
+        };
+        /**
+         * NotNowCameraModel
+         * @description A camera model of the 409 `camera-unchecked`: its USB id `vvvv:pppp` and its product text.
+         */
+        NotNowCameraModel: {
+            /** Device */
+            device: string;
+            /** Product */
+            product?: string | null;
+        };
+        /**
+         * NotNowModel
+         * @description A camera model of certify.md 2.5: the USB id `vvvv:pppp` and the product text.
+         */
+        NotNowModel: {
+            /** Device */
+            device: string;
+            /** Product */
+            product?: string | null;
+        };
+        /**
+         * UncheckedPlanCamera
+         * @description A camera model that the plan checks because no certify row covers it on this system.
+         */
+        UncheckedPlanCamera: {
+            /**
+             * Label
+             * @description The certify label of one camera of the model: the `cameras` field of a start takes it.
+             */
+            label: string;
+            /** Name */
+            name: string;
         };
     };
     responses: never;

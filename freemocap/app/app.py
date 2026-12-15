@@ -14,6 +14,7 @@ import skellycam
 from fastapi import FastAPI
 from fastapi.openapi.utils import get_openapi
 from fastapi.responses import RedirectResponse
+from skellycam.core.device_detection.device_notifications import DeviceNotifier
 from skellycam.core.ipc.process_management.worker_registry import WorkerRegistry
 from starlette.responses import FileResponse
 
@@ -134,10 +135,15 @@ async def app_lifespan(
             f"FreeMoCap API {freemocap.__version__} started successfully 💀✨\n"
             f"Swagger API docs: {app_url}/docs"
         )
+        # A camera plugged in or out (skellycam host-api 6b): an unplug releases a camera that skellycam holds as hung,
+        # so the next apply after the replug opens it. Off Windows nothing registers.
+        device_notifier = DeviceNotifier(lambda removed: get_freemocap_app().camera_group_manager.device_changed(removed))
+        device_notifier.start()
         collector = asyncio.create_task(collect_task_progress(app), name="PosthocProgressCollector")
         try:
             yield
         finally:
+            device_notifier.stop()  # first, so that no device change comes during the close
             collector.cancel()
             with suppress(asyncio.CancelledError):
                 await collector

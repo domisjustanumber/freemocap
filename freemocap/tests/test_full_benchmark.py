@@ -75,7 +75,7 @@ def tracker_marks_its_report(level, progress, cancel, **options):
 def camera_passes(level, progress, cancel, **options):
     """skellycam's level full, which runs first: a stand-in, so that no test opens a camera (ADR-7RFY). It sends no
     progress, so the rows stay skellytracker's and freemocap's."""
-    assert level == "full" and set(options) == {"test_media_dir", "recording_folder", "abandon", "opencv_checks"}
+    assert level == "full" and set(options) == {"test_media_dir", "recording_folder", "abandon", "opencv_checks", "wedged_out"}
     return {"checks": [{"name": "detect", "result": "pass"}], "evidence": {"reasons": []}}
 
 
@@ -511,7 +511,7 @@ def test_the_full_plan_and_run_of_skellycam_get_the_same_opencv_checks_request(m
     monkeypatch.setattr(certification, "certify_plan", lambda level, **options: {"total": 0})  # no freemocap part
     module._raw_plans("full")
     module._raw_plans("quick")
-    assert plan_calls == [("full", {"opencv_checks": requested}), ("quick", {})]
+    assert plan_calls == [("full", {"opencv_checks": requested}), ("quick", {"cameras": None})]
 
     def camera(level, progress, cancel, **options):
         run_calls.append((level, options.get("opencv_checks")))
@@ -531,6 +531,6 @@ def test_the_skellycam_row_of_a_full_run_carries_how_the_dialog_shows_its_camera
     monkeypatch.setenv("FREEMOCAP_TEST_MEDIA_DIR", str(tmp_path))
     monkeypatch.setenv("FREEMOCAP_BASE_FOLDER", str(tmp_path))
     monkeypatch.setattr(certification, "certify_plan", lambda level, **options: {"total": 0})  # no freemocap part
-    _, rows = full_check_job(lambda message: None, threading.Event(), remove_data=False,
+    _, rows, _ = full_check_job(lambda message: None, threading.Event(), remove_data=False,
                              camera_certify=camera_warned, certify=tracker_passes, own_certify=own_stand_in)
     assert rows[0] == ("skellycam", "fail", "cam.0:rate", (), "warning", (StartCheckCamera("Logitech C922", "no-mjpg-mode"),))

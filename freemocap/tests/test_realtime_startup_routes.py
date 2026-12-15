@@ -17,6 +17,8 @@ from freemocap.core.pipeline.realtime.startup_status import RealtimeStartupStatu
 
 
 def http_app(monkeypatch, service):
+    if not hasattr(service, "camera_group_manager"):  # no unchecked camera model: the gate lets the start pass
+        service.camera_group_manager = SimpleNamespace(unchecked_refusal=lambda *args: None)
     monkeypatch.setattr(routes, "get_freemocap_app", lambda: service)
     monkeypatch.setattr(routes, "logger", Mock())
     app = FastAPI()

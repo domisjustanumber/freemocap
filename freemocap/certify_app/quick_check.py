@@ -1,52 +1,53 @@
-"""The quick check of one EP on one GPU (F9): skellytracker's `certify("quick")` in a child process, one at a time.
+"""The certify checks of the app: one at a time, each in a child process (decision 9, F7 to F9).
 
-The child runs `certify("quick", progress, cancel, execution_providers=[key], device=device_key, pipeline=P)` with P the
-user's detector pipeline. Progress comes back through a queue, cancel is a `multiprocessing.Event`, and the latest
-complete progress message is the job state (decision 9). A check is refused while anything that does work runs
-(pipelines, recording, cameras, sync and export jobs), and every such start is refused while a check runs (F7, decision
-20, H1); both sides check and register under one lock (H2). Nothing is queued (F8).
-
-The job reuses the posthoc worker machinery (`BaseNode`, `WorkerRegistry`, `PipelineIPC`), as `SyncJob` does. The
-child must not be daemonic: `certify()` runs its probe and image run in `spawn` children of its own.
+A check is a job that the app gives: a module-level child function and its options. The start check and the full
+benchmark are the app's `CertifyApp.jobs` (`start_check.run_start_check` and `run_full_check` with the app's packages);
+an app can run its own job of one item too (freemocap: the quick check of one EP on one GPU, `CheckManager.start` with
+a `pair`). Progress comes back through a queue, cancel is a `multiprocessing.Event`, and the latest complete progress
+message is the job state (decision 9). A check is refused while anything that does work runs (the app's holds), and
+every such start is refused while a check runs (F7, decision 20, H1); both sides check and register under one lock (H2).
+Nothing is queued (F8). The child must not be daemonic: `certify()` runs its probe and image run in `spawn` children of
+its own.
 
 The full benchmark (fifth grilling, "Full benchmark") is the same job at level full: every package's `certify("full")`
-in the run order (`start_check.run_full_check`), started only once the start check passed, with the same refusals, crash
-record and cancel. Its progress has one row per EP and GPU (`_full_rows`) and a count of every package's finished checks.
+in the run order, started only once the start check passed, with the same refusals, crash record and cancel. Its
+progress has one row per package, or per group of its checks that the app names (`row_group`, `row_pair`), and a count
+of every package's finished checks.
+
+The app's own parts of the state (freemocap: skellytracker's EP items and its Auto choice) come from `read_status`,
+whose `items` and `auto` this module only passes on, and from the hooks that an app's subclass gives.
 """
 import logging
 import multiprocessing
 import multiprocessing.queues
 import multiprocessing.synchronize
 import os
-import socket
+import signal
+import sys
 import threading
 import time
+import uuid
 from collections.abc import Callable, Collection
 from contextlib import contextmanager
-from dataclasses import asdict, dataclass, field, replace
+from dataclasses import asdict, dataclass, field, fields, replace
 from multiprocessing.sharedctypes import Synchronized
 from queue import Empty
 
-from skellycam.core.ipc.process_management.managed_worker import WorkerMode
+from skellycam.core.ipc.process_management.managed_worker import ManagedWorker, WorkerMode
 from skellycam.core.ipc.process_management.worker_registry import WorkerRegistry
 
-from freemocap.core.pipeline.abcs.base_node_abc import BaseNode
-from freemocap.core.pipeline.abcs.pipeline_ipc import PipelineIPC
-from freemocap.core.streaming.message_model import (
-    CertificationAuto,
+from . import crash_record
+from .app import current
+from .state import (
     CertificationHost,
-    CertificationItem,
     CertificationPair,
-    CertificationResult,
     CertificationRun,
     CertificationRunRow,
-    CertificationSnapshot,
+    CertifyState,
     PendingReport,
     PipelineHold,
     StartCheckResult,
 )
-from freemocap.certify_app import crash_record
-from freemocap.certify_app.start_check import REPORTED_ONLY
 
 logger = logging.getLogger(__name__)
 
@@ -60,8 +61,11 @@ CANCEL_GRACE_SECONDS = 5.0  # a set cancel stops certify()'s own child within ab
 # cameras, as the camera count is not known here. The kill after it stays as the last resort; the owner decides it
 # (ADR-7RFY).
 CAMERA_CANCEL_GRACE_SECONDS = 38 + 14.5 * 8
-# The starts refused while the start check is required (claim kinds), with their words in the refusal.
-START_CHECK_GATED = {"cameras": "cameras", "realtime": "processing", "posthoc": "processing"}
+# The check child ends its check when the backend's heartbeat is older than this (the backend's own rule for its
+# children; the parent's death is seen at once, `_run`).
+BACKEND_HEARTBEAT_TIMEOUT_SECONDS = 300.0
+# On Windows a spawn child re-imports the module tree; a short wait before the start keeps spawns apart.
+SPAWN_STAGGER_SECONDS = 0.25 if sys.platform == "win32" else 0.0
 
 
 class StartRefused(Exception):
@@ -73,70 +77,34 @@ class StartRefused(Exception):
         self.detail = detail
 
 
-def refuse_unavailable_execution_provider(execution_provider: str | None, device_key: str | None) -> None:
-    """F4: refuse a run start on a chosen EP and GPU that skellytracker refuses (`EpUnavailableError`), with the EP key,
-    the device key of the refused GPU, its reason code and its check facts, so the UI can offer the quick check. Auto
-    (None) is not checked here: it runs only what can start. Nothing switches to CPU.
-
-    A refusal of the check rule names the GPU, also when no device was chosen; `reason_code` is that GPU's
-    (`DeviceCheck.reason_code`: the check rule's code, or the EP state's, e.g. `not-installed`), else the EP row's. An
-    unknown key is left to the run, as before.
-    """
-    if execution_provider in (None, "auto"):
-        return
-    from skellytracker.core import eps
-    from skellytracker.core.errors import EpRequestError, EpUnavailableError
-    try:
-        eps.check_start(execution_provider, device=device_key)
-    except EpRequestError:
-        return
-    except EpUnavailableError as error:
-        device_key = error.device_key or device_key
-        row = next((row for row in eps.status().eps if row.key == execution_provider), None)
-        check = next((check for check in row.checks if check.device_key == device_key), None) if row else None
-        raise StartRefused(409, {
-            "code": "execution-provider-unavailable", "message": error.message,
-            "execution_provider": execution_provider, "device_key": device_key,
-            "reason_code": error.reason_code or (check.reason_code if check else row.reason_code if row else None),
-            "check": None if check is None else {"certified": check.certified, "local_result": check.local_result,
-                                                 "local_cause": check.local_cause, "usable": check.usable}}) from None
+def _whole_package(package: str) -> Callable[[str], str]:
+    return lambda name: package
 
 
-def _what(pair: CertificationPair | None, items: tuple[CertificationItem, ...] = ()) -> str:
-    """The check in words: the EP and GPU by skellytracker's labels when its status has the pair, else by their keys."""
-    if pair is None:
-        return "the start check"
-    item = next((item for item in items
-                 if (item.execution_provider, item.device_key) == (pair.execution_provider, pair.device_key)), None)
-    return (f"the quick check of {item.label if item else pair.execution_provider} on "
-            f"{item and item.device_name or pair.device_key}")
+def _no_pair(name: str, package: str, items: tuple) -> tuple[str | None, str | None] | None:
+    return None
 
 
-def _full_rows(message: dict, items: tuple[CertificationItem, ...]) -> tuple[CertificationRunRow, ...]:
-    """A full benchmark's progress rows from one package's progress message: for skellytracker one per EP on a GPU and one
-    for the CPU, by the label before the first `:` of its check names; for freemocap one per check, its `posthoc:<label>`
-    rows named by skellytracker's label of the pair; one for any other package."""
+def _full_rows(message: dict, items: tuple, row_group: Callable = _whole_package,
+               row_pair: Callable = _no_pair) -> tuple[CertificationRunRow, ...]:
+    """A full benchmark's progress rows from one package's progress message: one per group of its check names that
+    `row_group(package)` gives (by default the whole package), each with the EP key and device key that `row_pair` gives
+    (None: no pair)."""
     package = str(message.get("package"))
     step = message.get("step") if message.get("state") == "running" and isinstance(message.get("step"), dict) else {}
-    group = (lambda name: name.split(":")[0]) if package == "skellytracker" else (lambda name: name) \
-        if package == "freemocap" else (lambda name: package)
+    group = row_group(package)
     groups: dict[str, list[dict]] = {}
     for row in message.get("checks") or ():
         if isinstance(row, dict) and isinstance(row.get("name"), str):
             groups.setdefault(group(row["name"]), []).append(row)
+    from .start_check import REPORTED_ONLY
     rows = []
     for name, checks in groups.items():
         results = [check.get("result") for check in checks]
         # the roll-up check of a pair: `<label>:pair` from report format 1.11.0, `<label>` before (skellycertify ADR-J96E)
         source = next((check for check in checks if check["name"] in (name, f"{name}:pair")), None)
         rollup = source and source.get("result")
-        pair = package == "skellytracker" or name.startswith("posthoc:")
-        label = name.split(":")[-1]
-        key, device_key = (label.split("@")[0], None) if pair else (None, None)
-        if pair and "@" in label:
-            from skellytracker.certification import check_label
-            device_key = next((item.device_key for item in items
-                               if item.execution_provider == key and check_label(key, item.device_key) == label), None)
+        key, device_key = row_pair(name, package, items) or (None, None)
         # partly-done: some of its checks ended and the rest come later in the run (the CPU's timings follow the pairs)
         state = "running" if isinstance(step.get("name"), str) and group(step["name"]) == name \
             else "done" if None not in results else "waiting" if set(results) == {None} else "partly-done"
@@ -179,17 +147,6 @@ def _counted(message: dict) -> tuple[int, int]:
     return sum(row.get("result") is not None for row in rows), len(rows)
 
 
-def _report_result(report: dict) -> tuple[str, str | None]:
-    """The EP check's result and reason: the one check whose name has no `:` (decision 9's reader rule), or from report
-    format 1.11.0 the one whose name ends with `:pair` (skellycertify ADR-J96E)."""
-    row = next((row for row in report.get("checks", ()) if ":" not in str(row.get("name"))
-                or str(row.get("name")).endswith(":pair")), None)
-    if row is None:
-        reasons = (report.get("evidence") or {}).get("reasons") or [None]
-        return "not-run", reasons[0]
-    return str(row.get("result")), row.get("reason")
-
-
 def _end_orphan() -> None:
     """The backend died: end now with certify()'s own children and write no report. The backend's crash record becomes
     the run's one report at the next launch; a cancel here would write a second, `cancelled` one. A running certify()
@@ -220,9 +177,26 @@ def _abandonable(certify, abandon: threading.Event, *running: threading.Event):
     return run
 
 
+def _backend_beats(heartbeat_timestamp, global_kill_flag: Synchronized) -> bool:
+    """The backend still beats: its heartbeat is at most `BACKEND_HEARTBEAT_TIMEOUT_SECONDS` old. When it is older,
+    the whole app ends, as each child of the backend does."""
+    since = time.perf_counter() - heartbeat_timestamp.value
+    if since <= BACKEND_HEARTBEAT_TIMEOUT_SECONDS:
+        return True
+    logger.error(f"Main process heartbeat timeout! Last heartbeat was {since:.1f}s ago "
+                 f"(timeout: {BACKEND_HEARTBEAT_TIMEOUT_SECONDS}s)")
+    global_kill_flag.value = True
+    os.kill(os.getpid(), signal.SIGTERM)
+    return False
+
+
 @dataclass
-class QuickCheckJob(BaseNode):
-    pair: CertificationPair | None = None  # None: the start check of every package (start_check.py)
+class CheckJob:
+    """One check in its child process: the job's progress and result queues, its cancel, and what the backend took."""
+    shutdown_self_flag: Synchronized = field(repr=False)
+    worker: ManagedWorker = field(repr=False)
+    owner_shutdown_flag: Synchronized | None = field(default=None, repr=False)
+    pair: CertificationPair | None = None  # None: the start check or the full benchmark of every package
     progress_subscription: multiprocessing.queues.Queue | None = None
     result_subscription: multiprocessing.queues.Queue | None = None
     cancel: multiprocessing.synchronize.Event | None = None
@@ -234,47 +208,37 @@ class QuickCheckJob(BaseNode):
     package: str | None = None  # the package of the newest progress message taken
 
     @classmethod
-    def create(cls, *, pair: CertificationPair | None, detector_type: str,
-               worker_registry: WorkerRegistry, global_kill_flag: Synchronized, certify=None, own_certify=None,
-               camera_certify=None, ui_remote: bool | None = None, blender_exe_path: str | None = None,
-               level: str = "quick", remove_data: bool = False) -> "QuickCheckJob":
-        """`certify`, `own_certify` and `camera_certify` replace `skellytracker.certify`, freemocap's own and
-        `skellycam.certify` in the child (module-level functions, for tests)."""
-        ipc = PipelineIPC.create(global_kill_flag=global_kill_flag, heartbeat_timestamp=worker_registry.heartbeat_timestamp)
+    def create(cls, *, pair: CertificationPair | None, level: str, target: Callable, options: dict,
+               worker_registry: WorkerRegistry, global_kill_flag: Synchronized) -> "CheckJob":
+        """`target(progress, cancel, wrap, **options)` runs in the child (a module-level function)."""
+        owner_shutdown_flag: Synchronized = multiprocessing.Value("b", False)
+        shutdown_self_flag: Synchronized = multiprocessing.Value("b", False)
         progress_queue: multiprocessing.queues.Queue = multiprocessing.Queue()
         result_queue: multiprocessing.queues.Queue = multiprocessing.Queue()
         cancel = multiprocessing.Event()
         # shortcut: the app's default start method (spawn on Windows and macOS, as decision 9 asks); Linux forks
         # until skellycam's ManagedProcess takes a context.
-        shutdown_self_flag, worker = cls._create_worker(
-            owner_shutdown_flag=ipc.pipeline_shutdown_flag, worker_mode=WorkerMode.PROCESS, target=cls._run,
-            name=f"QuickCheck-{ipc.pipeline_id}", worker_registry=worker_registry, log_queue=ipc.ws_queue, daemon=False,
-            kwargs=dict(ipc=ipc, execution_provider=pair and pair.execution_provider, device_key=pair and pair.device_key,
-                        detector_type=detector_type,
-                        progress_pub=progress_queue, result_pub=result_queue, cancel=cancel, certify=certify,
-                        own_certify=own_certify, camera_certify=camera_certify, ui_remote=ui_remote,
-                        blender_exe_path=blender_exe_path, level=level,
-                        remove_data=remove_data))
-        return cls(shutdown_self_flag=shutdown_self_flag, worker=worker, pair=pair, progress_subscription=progress_queue,
-                   result_subscription=result_queue, cancel=cancel, level=level)
+        worker = worker_registry.create_worker(
+            shutdown_flag=owner_shutdown_flag, worker_mode=WorkerMode.PROCESS, target=cls._run,
+            name=f"QuickCheck-{uuid.uuid4().hex[:6]}", log_queue=current().log_queue(), daemon=False,
+            kwargs=dict(target=target, options=options, progress_pub=progress_queue, result_pub=result_queue,
+                        cancel=cancel, shutdown_self_flag=shutdown_self_flag, owner_shutdown_flag=owner_shutdown_flag,
+                        global_kill_flag=global_kill_flag, heartbeat_timestamp=worker_registry.heartbeat_timestamp))
+        return cls(shutdown_self_flag=shutdown_self_flag, worker=worker, owner_shutdown_flag=owner_shutdown_flag,
+                   pair=pair, progress_subscription=progress_queue, result_subscription=result_queue, cancel=cancel,
+                   level=level)
 
     @staticmethod
-    def _run(*, ipc: PipelineIPC, execution_provider: str | None, device_key: str | None, detector_type: str,
-             progress_pub, result_pub, cancel, shutdown_self_flag: Synchronized,
-             certify=None, own_certify=None, camera_certify=None, ui_remote: bool | None = None,
-             blender_exe_path: str | None = None, level: str = "quick", remove_data: bool = False) -> None:
+    def _run(*, target: Callable, options: dict, progress_pub, result_pub, cancel, shutdown_self_flag: Synchronized,
+             owner_shutdown_flag: Synchronized, global_kill_flag: Synchronized, heartbeat_timestamp) -> None:
         # skellycam's camera processes refuse a fork, and a spawn child takes this method from its parent; this child
         # itself forks on Linux (see `create`)
         multiprocessing.set_start_method("spawn", force=True)
         abandon, running, cameras = threading.Event(), threading.Event(), threading.Event()  # cameras: skellycam's runs
-        from freemocap.certification import certify as freemocap_certify
-        own_certify = _abandonable(own_certify or freemocap_certify, abandon, running)
-        if certify is None:
-            from skellytracker import certify
-        certify = _abandonable(certify, abandon, running)
-        if camera_certify is None:
-            from skellycam import certify as camera_certify
-        camera_certify = _abandonable(camera_certify, abandon, running, cameras)
+
+        def wrap(certify, cameras_part: bool = False):
+            """A package's `certify` given `abandon`; `cameras_part`: it opens cameras, with their longer grace."""
+            return _abandonable(certify, abandon, running, *((cameras,) if cameras_part else ()))
 
         def watch() -> None:  # a stop or the backend's exit sets the cancel that certify() polls; its death abandons the run
             parent = multiprocessing.parent_process()
@@ -289,7 +253,9 @@ class QuickCheckJob(BaseNode):
                 grace = CAMERA_CANCEL_GRACE_SECONDS if cameras.is_set() else CANCEL_GRACE_SECONDS
                 if abandoned is not None and (not running.is_set() or time.monotonic() - abandoned > grace):
                     _end_orphan()
-                if not cancel.is_set() and (shutdown_self_flag.value or not ipc.should_continue):
+                go_on = not global_kill_flag.value and not owner_shutdown_flag.value \
+                    and _backend_beats(heartbeat_timestamp, global_kill_flag)
+                if not cancel.is_set() and (shutdown_self_flag.value or not go_on):
                     cancel.set()
                 time.sleep(0.2)
 
@@ -303,24 +269,35 @@ class QuickCheckJob(BaseNode):
             result_pub.put(result)
 
         try:
-            if level == "full":
-                from freemocap.certify_app.start_check import run_full_check
-                publish(run_full_check(progress_pub.put, cancel, remove_data=remove_data,
-                                       blender_exe_path=blender_exe_path, own_certify=own_certify, certify=certify,
-                                       camera_certify=camera_certify))
-                return
-            if execution_provider is None:
-                from freemocap.certify_app.start_check import run_start_check
-                publish(run_start_check(progress_pub.put, cancel, ui_remote=ui_remote, blender_exe_path=blender_exe_path,
-                                        own_certify=own_certify, certify=certify, camera_certify=camera_certify))
-                return
-            from freemocap.core.tracking.pipeline_runs import load_detector_pipeline
-            report = certify("quick", progress_pub.put, cancel, execution_providers=[execution_provider],
-                             device=device_key, pipeline=load_detector_pipeline(detector_type))
-            publish(_report_result(report))
+            publish(target(progress_pub.put, cancel, wrap, **options))
         except Exception as error:  # noqa: BLE001 - the class name only: an error text can hold a path
-            logger.exception("The quick check of %s on %s raised", execution_provider or "every package", device_key)
+            logger.exception("The check %s raised", getattr(target, "__name__", target))
             publish(("error", type(error).__name__))
+
+    @property
+    def is_alive(self) -> bool:
+        return self.worker.is_alive()
+
+    def start(self) -> None:
+        if self.worker.is_alive():
+            raise RuntimeError(f"the check worker '{self.worker.name}' is already running")
+        if SPAWN_STAGGER_SECONDS > 0:
+            time.sleep(SPAWN_STAGGER_SECONDS)
+        self.worker.start()
+
+    def shutdown(self) -> None:
+        """Signal the child to stop, then end it (SIGTERM, then SIGKILL), and let its queues go without a flush."""
+        self.worker.mark_stopping()
+        self.shutdown_self_flag.value = True
+        if self.worker.is_alive():
+            self.worker.terminate_gracefully()
+        else:
+            self.worker._reap()
+        for item in fields(self):  # an untimed atexit join of a queue of a dead child would hang the exit
+            value = getattr(self, item.name, None)
+            if hasattr(value, "close") and hasattr(value, "cancel_join_thread"):
+                value.close()
+                value.cancel_join_thread()
 
     def drain_progress(self) -> dict | None:
         """The newest of the waiting progress messages (each is the complete state of its package), or None; at level
@@ -336,7 +313,7 @@ class QuickCheckJob(BaseNode):
             if self.level == "full":
                 self.packages[latest.get("package")] = latest
 
-    def poll_result(self) -> tuple | None:  # (result, reason), or ("start", per-package rows)
+    def poll_result(self) -> tuple | None:  # (result, reason), or ("start" | "full", per-package rows)
         try:
             return self.result_subscription.get_nowait()
         except (Empty, OSError, ValueError):
@@ -366,32 +343,19 @@ class QuickCheckJob(BaseNode):
         self.shutdown()
 
 
-def status_parts(status, pending: list[dict]) -> tuple[CertificationHost, tuple[CertificationItem, ...],
-                                                       CertificationAuto, tuple[PendingReport, ...]]:
-    """The parts of the `certification` field that come from skellytracker's `eps.status()` and the hand-in list."""
-    host = CertificationHost(name=socket.gethostname(), os=status.host.os_label or status.host.os_name)
-    items = tuple(CertificationItem(execution_provider=row.key, label=row.label, device_key=check.device_key,
-                                    device_name=check.name, certified=check.certified, local_result=check.local_result,
-                                    local_cause=check.local_cause, usable=check.usable, reason_code=check.reason_code,
-                                    reason=row.reason)
-                  for row in status.eps for check in row.checks)
-    performance = status.performance
-    auto = CertificationAuto(execution_provider=performance.chosen.ep_key, device_key=performance.chosen.device_key,
-                             needs_check=tuple(CertificationPair(c.ep_key, c.device_key)
-                                               for c in performance.skipped if c.needs_check))
-    reports = tuple(PendingReport(report_id=row["report_id"], has_failure=bool(row["has_failure"])) for row in pending)
-    return host, items, auto, reports
+def read_shared_status() -> tuple:
+    """`(host, items, auto, pending reports)` with no item of the app's own: this host and the hand-in list."""
+    import socket
 
-
-def read_status_parts():
-    from freemocap.core.tracking.execution_providers import execution_provider_status
-    from freemocap.certify_app.relay import hand_in_reports
-    return status_parts(execution_provider_status(), hand_in_reports())  # freemocap's and skellytracker's
+    from .relay import hand_in_reports
+    host = CertificationHost(name=socket.gethostname(), os=str((current().host_block().get("os") or {}).get("label") or ""))
+    return host, (), None, tuple(PendingReport(report_id=row["report_id"], has_failure=bool(row["has_failure"]))
+                                 for row in hand_in_reports())
 
 
 @dataclass
-class QuickCheckManager:
-    """At most one quick check, its state and the cached skellytracker status for the `certification` field."""
+class CheckManager:
+    """At most one check, its state, and the cached status for the `certification` field."""
     global_kill_flag: Synchronized
     worker_registry: WorkerRegistry
     lock: threading.Lock = field(default_factory=threading.Lock)
@@ -399,13 +363,9 @@ class QuickCheckManager:
     # A threading lock: the check starts in a thread-pool route, the other starts on the event loop or in threads.
     admission_lock: threading.Lock = field(default_factory=threading.Lock)
     claims: list[PipelineHold] = field(default_factory=list)  # starts admitted and not yet returned
-    job: QuickCheckJob | None = None
+    job: CheckJob | None = None
     run: CertificationRun | None = None
-    last_result: CertificationResult | None = None
-    read_status: object = read_status_parts
-    certify: object = None  # tests only: a module-level stand-in for `skellytracker.certify`
-    own_certify: object = None  # tests only: a module-level stand-in for freemocap's own `certify`
-    camera_certify: object = None  # tests only: a module-level stand-in for `skellycam.certify`
+    read_status: object = read_shared_status  # `(host, items, auto, pending reports)`; items and auto are the app's
     start_results: tuple[StartCheckResult, ...] = ()  # how the last start check of this server session ended
     start_released: bool = False  # a start check ended other than by a cancel in this server session (decision 14)
     full_results: tuple[StartCheckResult, ...] = ()  # how the last full benchmark of this server session ended
@@ -414,7 +374,7 @@ class QuickCheckManager:
     read_full_needed: object = None  # tests: a stand-in for it with `full=True`; else `read_start_needed`'s answer
     _start_needed: bool | None = None  # None until the first status read: the gated starts are refused until then
     _required_run: bool = False  # the running start check started while required: the lock holds until its end or cancel
-    _full_needed: bool | None = None  # the same, but the recorded freemocap row must pass: the full benchmark's gate (Q79)
+    _full_needed: bool | None = None  # the same, but the recorded own row must pass: the full benchmark's gate (Q79)
     _parts: tuple | None = None
     _parts_read_at: float = 0.0
     heartbeat_seconds: float = HEARTBEAT_SECONDS  # tests: a short period
@@ -432,11 +392,48 @@ class QuickCheckManager:
         if record.get("level") == "full":
             self.full_results = (StartCheckResult(package, "fail", "crashed"),)
         elif isinstance(pair, dict):
-            self.last_result = CertificationResult(str(pair.get("execution_provider")), pair.get("device_key"), "fail",
-                                                   "crashed")
+            self.item_ended(CertificationPair(str(pair.get("execution_provider")), pair.get("device_key")),
+                            ("fail", "crashed"))
         else:
             self.start_results, self.start_released = (StartCheckResult(package, "fail", "crashed"),), True
         logger.warning("A certify check of %s crashed in the last server session; its report is kept", package)
+
+    # - The app's hooks: freemocap's subclass gives its EP and GPU parts -
+
+    def item_ended(self, pair: CertificationPair, result: tuple) -> None:
+        """A check of one item ended with `(result, reason)`; the app keeps it in its own state."""
+
+    def describe_item(self, pair: CertificationPair, items: tuple) -> str:
+        """The check of one item in words, for the start of a sentence after "the"."""
+        return f"the check of {pair.execution_provider}"
+
+    def item_job(self, pair: CertificationPair, options: dict) -> tuple[Callable, dict]:
+        """The child function and options of the check of one item."""
+        raise NotImplementedError("this app has no check of one item")
+
+    def job_options(self, level: str, options: dict) -> dict:
+        """The options of the app's job of a level (`CertifyApp.jobs`)."""
+        return options
+
+    def row_group(self, package: str) -> Callable[[str], str]:
+        """The row of a full benchmark that a check name of this package goes to (`_full_rows`)."""
+        return _whole_package(package)
+
+    def row_pair(self, name: str, package: str, items: tuple) -> tuple[str | None, str | None] | None:
+        """The EP key and device key of a full benchmark row, or None."""
+        return None
+
+    def refuse_for_claims(self, kind: str) -> None:
+        """Refuse a start of `kind` for a claim of the app's own kind."""
+
+    def hold_text(self, hold: PipelineHold) -> str:
+        return f"{hold.kind} {hold.id}"
+
+    # - The manager -
+
+    @property
+    def items(self) -> tuple:
+        return self._parts[1] if self._parts else ()
 
     @property
     def running(self) -> bool:
@@ -461,11 +458,12 @@ class QuickCheckManager:
     def refuse_pipeline_start(self, kind: str) -> None:
         """F7, H1: a start of work is refused while a check runs, and a camera or pipeline start while the start check is
         required. The refusal is this request's answer, not a stored gate."""
-        if kind in START_CHECK_GATED and self.start_required:
+        app = current()
+        if kind in app.gated_kinds and self.start_required:
             raise StartRefused(409, {
                 "code": "start-check-required",
-                "message": "FreeMoCap is still starting; try again in a moment." if self._start_needed is None
-                else f"FreeMoCap must finish its system checks before {START_CHECK_GATED[kind]} can start."})
+                "message": f"{app.display_name} is still starting; try again in a moment." if self._start_needed is None
+                else f"{app.display_name} must finish its system checks before {app.gated_kinds[kind]} can start."})
         run = self.run
         if kind == "detect" and (run is None or run.items):
             return  # only the start check and the full benchmark open the cameras, so only they refuse a Detect (ADR-D5NG)
@@ -477,34 +475,25 @@ class QuickCheckManager:
                            "check ends.",
                 "run": {"execution_provider": item and item.execution_provider, "device_key": item and item.device_key,
                         "done": run.done, "total": run.total}})
-        for hold in self.claims:  # an EP pack install or remove refuses every start too (F16, H1); see ep_packs.py
-            if hold.kind == "ep-pack":
-                raise StartRefused(409, {
-                    "code": "ep-pack-running", "execution_provider": hold.id,
-                    "message": f"An install or remove of the {self.ep_name(hold.id)} EP is running; the {kind} start was "
-                               "refused. "
-                               "Start again when it ends."})
+        self.refuse_for_claims(kind)
+
+    def _what(self, pair: CertificationPair | None) -> str:
+        return "the start check" if pair is None else self.describe_item(pair, self.items)
 
     def describe(self, pair: CertificationPair | None) -> str:
-        """`_what` with the labels of the cached status, capitalised for the start of a sentence."""
-        text = _what(pair, self._parts[1] if self._parts else ())
+        """The check in words, capitalised for the start of a sentence."""
+        text = self._what(pair)
         return text[0].upper() + text[1:]  # not str.capitalize(): it lowercases the labels
 
-    def ep_name(self, key: str) -> str:
-        """An EP's name by skellytracker's label in the cached status, else its key (owner, Q74)."""
-        return next((item.label for item in (self._parts[1] if self._parts else ()) if item.execution_provider == key
-                     and item.label), key)
-
     def held_text(self, held: tuple[PipelineHold, ...]) -> str:
-        """The running work in a refusal: an EP pack's by its EP's name (owner, Q74), any other by its kind and id."""
-        return ", ".join(f"the provider pack install or remove of {self.ep_name(hold.id)}" if hold.kind == "ep-pack"
-                         else f"{hold.kind} {hold.id}" for hold in held)
+        """The running work in a refusal, each by the app's words (`hold_text`)."""
+        return ", ".join(self.hold_text(hold) for hold in held)
 
     def describe_run(self, run: CertificationRun) -> str:
         return "The full benchmark" if run.level == "full" else self.describe(run.items[0] if run.items else None)
 
     def status_changed(self) -> None:
-        """Read skellytracker's status again at the next refresh (an EP pack install or remove ended)."""
+        """Read the status again at the next refresh (for example an EP pack install or remove ended)."""
         self._parts_read_at = float("-inf")
 
     def claim(self, kind: str) -> PipelineHold:
@@ -528,14 +517,14 @@ class QuickCheckManager:
         finally:
             self.release(claim)
 
-    def start(self, *, pair: CertificationPair | None, detector_type: str,
-              seconds_estimate: int | None, holds: Callable[[], tuple[PipelineHold, ...]],
-              ui_remote: bool | None = None, blender_exe_path: str | None = None, level: str = "quick",
-              remove_data: bool = False) -> CertificationRun:
+    def start(self, *, pair: CertificationPair | None = None, seconds_estimate: int | None,
+              holds: Callable[[], tuple[PipelineHold, ...]], level: str = "quick", **options) -> CertificationRun:
         """`holds` lists what runs (claims included); it is read under the admission lock and must not take it.
-        `pair` None starts the start check of every package; `level` full the full benchmark (`pair` None), with
-        `remove_data` the person's clean-up choice."""
+        `pair` None starts the start check of every package; `level` full the full benchmark (`pair` None). `options`
+        go to the job (freemocap: `blender_exe_path`, `ui_remote`, `remove_data`)."""
         what = "full benchmark" if level == "full" else "quick check"
+        target, options = self.item_job(pair, options) if pair is not None else (current().jobs[level],
+                                                                                 self.job_options(level, options))
         with self.lock:
             with self.admission_lock:
                 if self.run is not None:
@@ -562,11 +551,8 @@ class QuickCheckManager:
                 if level == "full":
                     self.full_rows = ()
             try:  # the spawn is outside the admission lock; the run set above refuses other starts meanwhile
-                job = QuickCheckJob.create(pair=pair, detector_type=detector_type,
-                                           worker_registry=self.worker_registry, global_kill_flag=self.global_kill_flag,
-                                           certify=self.certify, own_certify=self.own_certify,
-                                           camera_certify=self.camera_certify, ui_remote=ui_remote,
-                                           blender_exe_path=blender_exe_path, level=level, remove_data=remove_data)
+                job = CheckJob.create(pair=pair, level=level, target=target, options=options,
+                                      worker_registry=self.worker_registry, global_kill_flag=self.global_kill_flag)
                 job.start()
             except BaseException:
                 self.run = None
@@ -589,6 +575,9 @@ class QuickCheckManager:
                 self.run = replace(self.run, state="cancelling")  # the UI's lock of a full benchmark ends at once
             return self.run
 
+    def _rows(self, message: dict) -> tuple[CertificationRunRow, ...]:
+        return _full_rows(message, self.items, self.row_group, self.row_pair)
+
     def refresh(self) -> None:
         """Take the newest progress, reap an ended check, and re-read the store after a check and every few seconds."""
         ended = False
@@ -604,8 +593,7 @@ class QuickCheckManager:
                     if job.level == "full":  # every package so far, counted as their plans count
                         counts = [_counted(package) for package in job.packages.values()]
                         done, total = sum(done for done, _ in counts), sum(total for _, total in counts)
-                        rows = tuple(row for package in job.packages.values()
-                                     for row in _full_rows(package, self._parts[1] if self._parts else ()))
+                        rows = tuple(row for package in job.packages.values() for row in self._rows(package))
                     self.run = replace(self.run, state="cancelling" if job.cancel.is_set() else str(message.get("state")),
                                        done=done, total=total, package=message.get("package"), rows=rows)
                 if result is None and not job.is_alive:
@@ -616,21 +604,20 @@ class QuickCheckManager:
                     self.run, self._beat_at = replace(self.run, heartbeat=self.run.heartbeat + 1), time.monotonic()
                 if result is not None:
                     if job.pair is not None:
-                        self.last_result = CertificationResult(job.pair.execution_provider, job.pair.device_key, *result)
+                        self.item_ended(job.pair, result)
                     elif job.level == "full":  # ("full", per-package results), or a crash or error of the whole child
                         self.full_results = tuple(StartCheckResult(*row) for row in result[1]) if result[0] == "full" \
                             else (StartCheckResult(None, *result),)
                         crashed = result[0] == "crashed"  # after a crash the unfinished checks stay `not-run`
-                        self.full_rows = tuple(row for name, package in job.packages.items() for row in _full_rows(
-                            _ended(package, crashed, () if crashed else job.cancelled.get(name, ())),
-                            self._parts[1] if self._parts else ()))
+                        self.full_rows = tuple(row for name, package in job.packages.items() for row in self._rows(
+                            _ended(package, crashed, () if crashed else job.cancelled.get(name, ()))))
                     else:  # ("start", per-package results), or a crash or error of the whole child
                         self.start_results = tuple(StartCheckResult(*row) for row in result[1]) if result[0] == "start" \
                             else (StartCheckResult(None, *result),)
                         self.start_released |= all(row.reason != "cancelled" for row in self.start_results)
                     self.job, self.run, ended = None, None, True
                     logger.info("%s ended: %s (%d progress messages)", "The full benchmark" if job.level == "full"
-                                else _what(job.pair).capitalize(), result, job.progress_received)
+                                else self.describe(job.pair), result, job.progress_received)
         if ended:
             job.end()
             if result[0] == "crashed":  # the child died: the same record as after a crash of the app
@@ -639,32 +626,30 @@ class QuickCheckManager:
         if ended or self._parts is None or time.monotonic() - self._parts_read_at >= STATUS_REFRESH_SECONDS:
             try:
                 parts = self.read_status()
-                from freemocap.certify_app.start_check import start_check_needed
+                from .start_check import start_check_needed
                 needed = self.read_start_needed or start_check_needed
                 full = self.read_full_needed or (needed if self.read_start_needed else
                                                  lambda: start_check_needed(full=True))
                 self._start_needed = needed()
                 self._full_needed = self._start_needed or full()
             except Exception:  # noqa: BLE001 - the last good status stays; a broken store must not stop progress
-                logger.exception("skellytracker's EP status could not be read for the certification state")
+                logger.exception("The status could not be read for the certification state")
             else:
                 self._parts, self._parts_read_at = parts, time.monotonic()
 
-    def snapshot(self, holds: tuple[PipelineHold, ...]) -> CertificationSnapshot | None:
+    def shared_state(self, holds: tuple[PipelineHold, ...]) -> CertifyState | None:
+        """The shared part of the `certification` object, or None before the first status read."""
         parts = self._parts
         if parts is None:
             return None
-        host, items, auto, reports = parts
-        return CertificationSnapshot(host=host, run=self.run, last_result=self.last_result, items=items, auto=auto,
-                                     gpu_held_by=holds, pending_reports=reports,
-                                     start_required=self.start_required,
-                                     start_results=self.start_results, full_results=self.full_results,
-                                     full_rows=self.full_rows)
+        return CertifyState(host=parts[0], run=self.run, gpu_held_by=holds, pending_reports=parts[3],
+                            start_required=self.start_required, start_results=self.start_results,
+                            full_results=self.full_results, full_rows=self.full_rows)
 
     def shutdown(self) -> None:
         with self.lock:
             job, self.job, self.run = self.job, None, None
         if job is not None:
-            logger.info("Ending %s for the backend's exit", _what(job.pair))
+            logger.info("Ending %s for the backend's exit", self._what(job.pair))
             job.end()
             crash_record.remove()

@@ -1,6 +1,6 @@
 """freemocap's level full, the benchmark on the sample recording (fifth grilling, "Full benchmark"): its plan, its checks
 with stand-ins for the download, the post-hoc sessions and Blender, the clean-up rules, and the options that
-`run_full_check` passes. Nothing is downloaded and no session runs: the archive is a tiny recording made here."""
+`full_check_job` passes. Nothing is downloaded and no session runs: the archive is a tiny recording made here."""
 import hashlib
 import io
 import multiprocessing
@@ -13,8 +13,8 @@ import numpy as np
 import pytest
 
 from freemocap import certification
-from freemocap.certify_app import start_check
-from freemocap.certify_app.quick_check import _full_rows
+from freemocap.system.certify.checks import full_check_job
+from freemocap.system.certify.checks import full_rows as _full_rows
 from freemocap.tools.datasets.catalog import download as real_download  # before the guard and the stand-in wrap it
 
 PAIRS = [("fake-ep@10de-2484-0", "fake-ep", "gpu:10de:2484:0", "Fake EP"), ("cpu", "cpu", None, "CPU")]
@@ -214,9 +214,9 @@ def test_the_full_check_passes_the_test_media_folder_and_the_clean_up_choice_onl
     media = str(bench.media)
     for camera_result, result, removes in (("pass", "pass", True), ("pass", "fail", False), ("fail", "pass", False)):
         calls.clear()
-        start_check.run_full_check(lambda message: None, multiprocessing.Event(), remove_data=True, own_certify=own,
-                                   certify=tracker(result), camera_certify=camera(camera_result),
-                                   blender_exe_path="C:/chosen/blender.exe")
+        full_check_job(lambda message: None, multiprocessing.Event(), remove_data=True, own_certify=own,
+                       certify=tracker(result), camera_certify=camera(camera_result),
+                       blender_exe_path="C:/chosen/blender.exe")
         assert calls == [("skellycam", {"test_media_dir": media, "recording_folder": str(certify_folder()),
                                         "opencv_checks": certification.opencv_checks_requested()}),
                          ("skellytracker", {"test_media_dir": media}),  # the Blender path chosen in settings is freemocap's
@@ -235,14 +235,14 @@ def test_the_full_check_passes_the_test_media_folder_and_the_clean_up_choice_onl
                 "evidence": {"reasons": []}}
 
     calls.clear()
-    assert start_check.run_full_check(lambda message: None, multiprocessing.Event(), remove_data=True, own_certify=own,
-                                      certify=reported, camera_certify=camera()) == ("full", (
+    assert full_check_job(lambda message: None, multiprocessing.Event(), remove_data=True, own_certify=own,
+                          certify=reported, camera_certify=camera()) == ("full", (
         ("skellycam", "pass", None, ()), ("skellytracker", "pass", None, ("cpu:pipeline-6", "dml@1-2-0:jpeg", "dml@1-2-0:jpeg:gpu_decode.baseline_420")),
         ("freemocap", "pass", None, ())))
     assert calls[-1][0] == "freemocap" and calls[-1][1]["remove_data"] is True
     # a failed video check still fails the package, which then lists no check apart
-    assert start_check.run_full_check(lambda message: None, multiprocessing.Event(), remove_data=True, own_certify=own,
-                                      certify=video, camera_certify=camera())[1][1] == ("skellytracker", "fail", "dml@1-2-0:video", ())
+    assert full_check_job(lambda message: None, multiprocessing.Event(), remove_data=True, own_certify=own,
+                          certify=video, camera_certify=camera())[1][1] == ("skellytracker", "fail", "dml@1-2-0:video", ())
 
 
 class _Response:

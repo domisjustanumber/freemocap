@@ -105,10 +105,10 @@ The hand-in list, with the shapes of skellytracker's (`pending_reports`, `read_r
 keeps each report with a check that ended `pass` or `fail` in `<base data folder>/certify/reports/<id>.json`, and its
 hand-in state in `<base data folder>/certify/hand-in.json`. A new quick report deletes each older report of a pass that
 it repeats, when the person did not hand that report in. `package.commit`, `package.tree_modified` and
-`package.tree_rule` (the sha256 of the rule file of the commit) come from `report_file.source_read()`: the values that CI
+`package.tree_rule` (the sha256 of the rule file of the commit) come from `build_identity.source_read()`: the values that CI
 wrote (`tree_check` `build-file`), else git's in a source checkout under the shared tree rule (`git`; ADR-NAN5), with
 `details.tree_read`. An installed or frozen build has no check at run time yet (`none`). `package.dependencies` has one
-item for each sibling whose code the run loads (`report_file.SIBLINGS`, and at `full` the Blender add-on): git under
+item for each sibling whose code the run loads (`build_identity.SIBLINGS`, and at `full` the Blender add-on): git under
 the tree rule of the sibling when it is an editable checkout, else no commit and `tree_check` `none`. Until the commit of a freemocap build is on a pushed branch of
 freemocap's public repository (report format 9), the reviewer treats its module as a record only (`commit-not-public`).
 """
@@ -131,11 +131,25 @@ from pathlib import Path
 from queue import Empty, Queue
 
 import freemocap
+# The hand-in list is the shared store of freemocap/certify_app; `freemocap.pending_reports` and its kin stay here.
+from freemocap.certify_app.report_store import (  # noqa: F401
+    REPORT_ID,
+    REPORT_STATES,
+    SCHEMA_PREFIX,
+    keep_report,
+    mark_reports,
+    module_result,
+    pending_reports,
+    read_json as _read_json,
+    read_report,
+    reports_dir,
+    write_json as _write_json,
+)
+from freemocap.certify_app.start_check import OS_KEY  # noqa: E402 - format 1.13.0, 3.10
 
 logger = logging.getLogger(__name__)
 
 SCHEMA = "skellycertify.report/1.13.0-alpha.2"  # `summary`: the `component` items, and at `full` the `benchmark` items
-SCHEMA_PREFIX = "skellycertify.report/1."
 # The text for the person of each reason code of freemocap (format 1.12.0, 5.4): at most 200 characters, only the
 # characters of rule 18, and rule 17. `None` would mark a note for the team (no row in part 8); no code is one yet.
 REASON_TEXTS = {
@@ -153,8 +167,6 @@ REASON_TEXTS = {
     "test-media-missing": "The test frames file is missing or damaged.",
 }
 EXCEPTION_TEXT = "The check stopped with an error."  # the text of a code that is an exception class name (owner, Q325)
-REPORT_STATES = ("pending", "opened", "covered")  # as skellytracker's: `opened` = issue form opened, `covered` = an issue holds it
-REPORT_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,99}$")  # a safe file name only; ids are v4 UUIDs, never parsed
 QUICK_CHECKS = ("build-identity", "spawn-child", "bundle-imports", "data-folder", "posthoc-session", "realtime-session",
                 "preview-payload", "install-facts", "blender")
 FULL_CHECKS = ("data-folder", "recording")  # then one `posthoc:<label>` for each pair, then `blender`
@@ -197,7 +209,6 @@ PREVIEW_FRAMES = 10  # the frame sets of each case of `preview-payload`
 PREVIEW_LIMIT_MS = 33.33  # one frame period at 30 fps: a median above it gives `over-frame-period`
 SEMVER = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$")
 COMMIT = re.compile(r"^[0-9a-f]{40}$")
-OS_KEY = re.compile(r"^[a-z0-9][a-z0-9._-]{0,31}-[a-z0-9][a-z0-9._]{0,31}-(x86_64|arm64)$")  # format 1.13.0, 3.10
 # The failure facts (format 1.13.0, 5.9) that a check of freemocap writes: `error_numbers()` of a caught exception.
 # `record()` moves them from `numbers` to `facts` when the check fails (5.8 rule 9).
 FAILURE_FACTS = ("error", "hresult", "errno", "code")
@@ -966,19 +977,19 @@ def _identity(full: bool = False) -> tuple[dict, list[str], dict]:
     """`package` with `tree_check`, `tree_rule` and `dependencies` (format 1.11.0, 3.2), the reasons it gives
     (format 7.1 statement 3) and `details` with `tree_read` (ADR-NAN5). `full`: the run is at the level full, so the
     Blender add-on is a dependency too."""
-    from freemocap.certify_app import report_file
-    commit, modified, tree_rule, tree_read = report_file.source_read()
-    check = report_file.tree_check(modified, tree_read)
-    dependencies = [dict(item) for item in report_file.dependencies(
-        report_file.FULL_SIBLINGS if full else report_file.SIBLINGS)]
+    from freemocap.system.certify import build_identity
+    commit, modified, tree_rule, tree_read = build_identity.source_read()
+    check = build_identity.tree_check(modified, tree_read)
+    dependencies = [dict(item) for item in build_identity.dependencies(
+        build_identity.FULL_SIBLINGS if full else build_identity.SIBLINGS)]
     package = {"name": "freemocap", "version": freemocap.__version__, "commit": commit, "tree_modified": modified,
                "tree_check": check, "tree_rule": tree_rule, "dependencies": dependencies}
     reasons = [code for code, bad in (
         ("no-version", not SEMVER.match(str(package["version"]))),
         ("no-commit", not COMMIT.match(str(package["commit"]))),
         ("modified-tree", modified is not False),
-        ("tree-not-checked", modified is False and check not in report_file.PROVED),
-        ("dependency-modified", any(item["tree_modified"] is not False or item["tree_check"] not in report_file.PROVED
+        ("tree-not-checked", modified is False and check not in build_identity.PROVED),
+        ("dependency-modified", any(item["tree_modified"] is not False or item["tree_check"] not in build_identity.PROVED
                                     for item in dependencies))) if bad]
     return package, reasons, {"tree_read": tree_read}
 
@@ -1205,141 +1216,3 @@ def certify(level: str, progress=None, cancel=None, *, ui_remote: bool | None = 
         keep_report(report)
     send("done", None)
     return report
-
-
-def keep_report(report: dict) -> None:
-    """Keep a module report with a `pass` or `fail` check in freemocap's hand-in list, unchanged. skellycam's reports
-    are kept here too, until skellycam has its own store; a report with no `id` gets a new file name."""
-    if not any(isinstance(row, dict) and row.get("result") in ("pass", "fail") for row in report.get("checks") or ()):
-        return
-    try:
-        _write_json(reports_dir() / f"{report.get('id') or uuid.uuid4()}.json", report)
-        _prune_reports()
-    except OSError:  # a data folder that cannot be written is the `data-folder` check's result, not a crash
-        logger.warning("The certify report of %s could not be kept", (report.get("package") or {}).get("name"),
-                       exc_info=True)
-
-
-# - The hand-in list (the shapes of skellytracker's `pending_reports`, `read_report` and `mark_reports`) -
-
-# shortcut: a lock in this process only, while the start check's child prunes and the server may mark at once. Upgrade
-# to a file lock if that race ever matters (only an older pass that a newer pass repeats can be pruned then).
-_store_lock = threading.Lock()
-
-
-def reports_dir() -> Path:
-    from freemocap.system.default_paths import get_default_freemocap_base_folder_path
-    return Path(get_default_freemocap_base_folder_path()) / "certify" / "reports"
-
-
-def _marks_path() -> Path:
-    return reports_dir().parent / "hand-in.json"
-
-
-def _read_json(path: Path):
-    try:
-        return json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
-
-
-def _write_json(path: Path, value) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(path.name + ".tmp")
-    temporary.write_text(json.dumps(value, indent=1) + "\n", encoding="utf-8")
-    os.replace(temporary, path)
-
-
-def _marks() -> dict:
-    marks = _read_json(_marks_path())
-    return marks if isinstance(marks, dict) else {}
-
-
-def pending_reports(include_handed_in: bool = False) -> list[dict]:
-    """freemocap's reports that the person did not hand in, the oldest first; with `include_handed_in`, each report in
-    each state. Each row is `{"report_id", "package", "kind", "created_utc", "has_failure", "evidence_valid", "state",
-    "reference"}`; `package` is the report's own (a crash record keeps skellytracker's interrupted run here too)."""
-    marks, rows = _marks(), []
-    for path in sorted(reports_dir().glob("*.json")):
-        report = _read_json(path)
-        if not isinstance(report, dict) or not str(report.get("schema")).startswith(SCHEMA_PREFIX) or not REPORT_ID.match(path.stem):
-            continue
-        results = {check.get("result") for check in report.get("checks", ()) if isinstance(check, dict)}
-        if not results & {"pass", "fail"}:
-            continue
-        mark = marks.get(path.stem) if isinstance(marks.get(path.stem), dict) else {}
-        state = mark.get("state") if mark.get("state") in REPORT_STATES else "pending"
-        if state == "pending" or include_handed_in:
-            rows.append({"report_id": path.stem, "package": str((report.get("package") or {}).get("name") or "freemocap"),
-                         "kind": report.get("kind"), "created_utc": report.get("created_utc"),
-                         "has_failure": "fail" in results, "evidence_valid": bool((report.get("evidence") or {}).get("valid")),
-                         "state": state, "reference": mark.get("reference") if state != "pending" else None})
-    return sorted(rows, key=lambda row: (row["created_utc"] or "", row["report_id"]))
-
-
-def read_report(report_id: str) -> dict:
-    """The module report of a row of `pending_reports()`, unchanged. An id that is not a report here raises `ValueError`."""
-    report = _read_json(reports_dir() / f"{report_id}.json") if REPORT_ID.match(str(report_id)) else None
-    if not isinstance(report, dict) or not str(report.get("schema")).startswith(SCHEMA_PREFIX):
-        raise ValueError(f"{report_id!r} is not a report of this host")
-    return report
-
-
-def mark_reports(report_ids, state: str, *, reference: str | None = None) -> None:
-    """Set the hand-in state: `covered` (an issue holds them, `reference` its address), `opened` (the person saved the
-    file and opened the issue form) or `pending` ("Not sent": back in the list, no reference). An unknown state, an id
-    that is not a report here, or a reference with `pending` raises `ValueError` and changes nothing."""
-    if isinstance(report_ids, str):
-        raise ValueError("report_ids is a list of report ids")
-    if state not in REPORT_STATES:
-        raise ValueError(f"the state must be one of {', '.join(REPORT_STATES)}, not {state!r}")
-    if state == "pending" and reference is not None:
-        raise ValueError("a pending report has no reference")
-    ids = list(dict.fromkeys(report_ids))
-    for report_id in ids:
-        read_report(report_id)
-    with _store_lock:
-        marks = _marks()
-        for report_id in ids:
-            if state == "pending":
-                marks.pop(report_id, None)
-            else:
-                marks[report_id] = {"state": state, "reference": reference}
-        _write_json(_marks_path(), marks)
-
-
-def _prune_reports() -> None:
-    """Delete each older quick report of a pass whose passed checks newer passes repeat (as skellytracker's). A report
-    stays when it has a failed check, when the person handed it in, or when it is not of the level `quick`."""
-    with _store_lock:
-        marks, found = _marks(), []
-        for path in reports_dir().glob("*.json"):
-            report = _read_json(path)
-            if not isinstance(report, dict) or not str(report.get("schema")).startswith(SCHEMA_PREFIX) \
-                    or path.stem in marks or report.get("kind") != "quick":
-                continue
-            checks = [check for check in report.get("checks", ()) if isinstance(check, dict)]
-            passed = {check.get("name") for check in checks if check.get("result") == "pass"}
-            if passed and not any(check.get("result") == "fail" for check in checks):
-                found.append((str(report.get("created_utc") or ""), path.stem, path, passed))
-        newer: set = set()
-        for _, _, path, passed in sorted(found, key=lambda item: item[:2], reverse=True):
-            if passed <= newer:
-                try:
-                    path.unlink()
-                except OSError:
-                    pass
-            newer |= passed
-
-
-def module_result(report: dict) -> tuple[str, str | None]:
-    """A module report's result by the section rule (any fail, else any pass, else record-only, else not-run); a
-    cancelled run is `not-run`. The reason is the first failed check's name, or the reason code of a run that did not run."""
-    reasons = (report.get("evidence") or {}).get("reasons") or []
-    if "cancelled" in reasons or not report.get("checks"):
-        return "not-run", "cancelled" if "cancelled" in reasons else "no-check"
-    for result in ("fail", "pass", "record-only", "not-run"):
-        row = next((row for row in report.get("checks", ()) if row.get("result") == result), None)
-        if row is not None:
-            return result, row.get("name") if result == "fail" else row.get("reason") if result == "not-run" else None
-    return "not-run", None  # rows with no result: not a report of this format

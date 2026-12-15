@@ -25,8 +25,9 @@ from freemocap.core.tasks.mocap.mocap_task_config import PosthocMocapPipelineCon
 from freemocap.core.streaming.message_model import (
     AppStateMessage, CertificationPair, CertificationRun, PipelineHold, encode_message,
 )
-from freemocap.certify_app import quick_check
-from freemocap.certify_app.quick_check import QuickCheckManager, StartRefused, status_parts
+from freemocap.certify_app.quick_check import StartRefused
+from freemocap.system.certify import checks
+from freemocap.system.certify.checks import QuickCheckManager, status_parts
 
 EP, DEVICE = "fake-ep", "gpu:10de:2484:0"
 LABEL = "fake-ep@10de-2484-0"
@@ -133,7 +134,7 @@ def test_the_result_of_a_pair_comes_from_its_roll_up_check_by_the_old_and_the_ne
     (skellycertify ADR-J96E). The other checks of the pair do not give the result."""
     report = {"checks": [{"name": f"{LABEL}:probe", "result": "pass", "reason": None},
                          {"name": name, "result": "fail", "reason": "video-failed"}]}
-    assert quick_check._report_result(report) == ("fail", "video-failed")
+    assert checks._report_result(report) == ("fail", "video-failed")
 
 
 def test_cancel_stops_the_check_and_its_report_says_cancelled(manager):
@@ -474,7 +475,9 @@ def route_client(monkeypatch):
                 "details": {"checks": [LABEL], "execution_providers": [EP], "not_run": plans["not_run"]}}
 
     monkeypatch.setattr(skellytracker, "certify_plan", certify_plan)
+    from freemocap.api.http.certify.ep_check_router import ep_check_router
     app = FastAPI()
+    app.include_router(ep_check_router)
     app.include_router(module.quick_check_router)
     return TestClient(app), application, started, plans
 
@@ -530,9 +533,9 @@ def _refusing_eps(monkeypatch):
 
 def test_a_refused_ep_and_gpu_carries_the_ep_device_and_reason_code(monkeypatch):
     _refusing_eps(monkeypatch)
-    quick_check.refuse_unavailable_execution_provider(None, None)  # Auto runs only what can start
+    checks.refuse_unavailable_execution_provider(None, None)  # Auto runs only what can start
     with pytest.raises(StartRefused) as refused:
-        quick_check.refuse_unavailable_execution_provider(EP, DEVICE)
+        checks.refuse_unavailable_execution_provider(EP, DEVICE)
     assert refused.value.detail == {
         "code": "execution-provider-unavailable",
         "message": f"The EP '{EP}' cannot run on 'GPU': no quick check passed.",
@@ -540,7 +543,7 @@ def test_a_refused_ep_and_gpu_carries_the_ep_device_and_reason_code(monkeypatch)
         "check": {"certified": False, "local_result": None, "local_cause": None, "usable": False}}
     assert "skellytracker-eps" not in str(refused.value.detail)  # the CLI hint stays out of the UI
     with pytest.raises(StartRefused) as refused:  # no device chosen: the refusal names the GPU the run would take
-        quick_check.refuse_unavailable_execution_provider(EP, None)
+        checks.refuse_unavailable_execution_provider(EP, None)
     assert refused.value.detail["device_key"] == DEVICE and refused.value.detail["check"]["usable"] is False
 
 

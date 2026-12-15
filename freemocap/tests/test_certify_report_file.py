@@ -21,6 +21,7 @@ from types import SimpleNamespace
 import pytest
 
 from freemocap.certify_app import report_file
+from freemocap.system.certify import build_identity
 from freemocap.certify_app.report_file import ReportFileError, build_report_file, clean_note, privacy_rule, scrub_note
 
 FIXTURES = Path(__file__).parent / "fixtures" / "certify"
@@ -451,7 +452,7 @@ def test_the_relay_validator_accepts_the_built_file():
     _, data = _sample("valid.md")
     module = copy.deepcopy(data["modules"][0])
     module["created_utc"] = "2026-11-21T00:00:00Z"
-    _, body = build_report_file([data["modules"][0], module], "two runs | `ticks`", report_file.app_block())
+    _, body = build_report_file([data["modules"][0], module], "two runs | `ticks`", build_identity.app_block())
     assert _relay_verdict(body) == {"rule": 0}
     assert _relay_verdict(body.replace(b"Windows 11 Home 26H2", b"C:\\\\Us" b"ers\\\\x"))["rule"] == 1
 
@@ -490,14 +491,14 @@ def test_freemocaps_own_modules_obey_the_privacy_rules_and_the_relay_validator_b
     monkeypatch.setattr(certification, "_benchmark", lambda *args: ("pass", None, {"frames": 300, "stages": {
         "graph.load_and_track": {"total_s": 24.6, "ms_per_frame": 82.0, "fps": 12.2}}}))
     monkeypatch.setattr(certification, "_blender_path", lambda path: None)
-    monkeypatch.setattr(report_file, "source_read", lambda: ("a" * 40, False, "c" * 64, "git"))
-    monkeypatch.setattr(report_file, "dependencies", lambda names: [
+    monkeypatch.setattr(build_identity, "source_read", lambda: ("a" * 40, False, "c" * 64, "git"))
+    monkeypatch.setattr(build_identity, "dependencies", lambda names: [
         {"name": name, "version": "1.0.0", "commit": "b" * 40, "tree_modified": False, "tree_check": "git"} for name in names])
     quick, full = certification.certify("quick", ui_remote=False, setups=[]), certification.certify("full")
     assert quick["details"] == full["details"] == {"tree_read": "git"}
     # format 1.11.0, 3.2: the Blender add-on runs in Blender only for the export of the level full
-    assert [item["name"] for item in quick["package"]["dependencies"]] == list(report_file.SIBLINGS)
-    assert [item["name"] for item in full["package"]["dependencies"]] == list(report_file.FULL_SIBLINGS)
+    assert [item["name"] for item in quick["package"]["dependencies"]] == list(build_identity.SIBLINGS)
+    assert [item["name"] for item in full["package"]["dependencies"]] == list(build_identity.FULL_SIBLINGS)
     assert quick["package"]["tree_check"] == "git" and quick["package"]["tree_rule"] == "c" * 64
     # format 1.8.0, 2.6: freemocap has no setup check, so each plan has an empty `setups` list whatever the option
     assert certification.certify_plan("quick", setups=["lamp"])["setups"] == []
@@ -509,7 +510,7 @@ def test_freemocaps_own_modules_obey_the_privacy_rules_and_the_relay_validator_b
                                 "ms_per_frame": 82.0, "fps": 12.2}]
     _, data = _sample("valid-quick.md")
     # build_report_file applies freemocap's Python copy of privacy rules 1 to 11 and raises on a break
-    _, body = build_report_file([quick, full, *data["modules"]], "freemocap and skellytracker", report_file.app_block())
+    _, body = build_report_file([quick, full, *data["modules"]], "freemocap and skellytracker", build_identity.app_block())
     built = json.loads(body.decode("utf-8").split("```json\n")[1].rsplit("```", 1)[0])
     assert built["schema"] == "skellycertify.report/1.13.0-alpha.2" and built["modules"][:2] == [quick, full]
     assert quick["schema"] == full["schema"] == "skellycertify.report/1.13.0-alpha.2"
@@ -700,7 +701,7 @@ def test_private_data_in_a_skellycam_report_refuses_the_file_or_passes_through_u
     report = _with(path, value)
     if rule:
         with pytest.raises(ReportFileError) as refused:
-            build_report_file([report], None, report_file.app_block())
+            build_report_file([report], None, build_identity.app_block())
         where = re.sub(r"\.(\d+)", r"[\1]", path)
         if isinstance(rule, int):  # a sentence that names the report, the place and the kind, never the value
             assert (refused.value.code, refused.value.rule) == ("privacy-rule", rule)
@@ -711,7 +712,7 @@ def test_private_data_in_a_skellycam_report_refuses_the_file_or_passes_through_u
         assert refused.value.code == "private-data" and value not in refused.value.detail
         assert refused.value.detail.startswith(f"The skellycam report holds {rule} at {where}. ")
         return
-    _, body = build_report_file([report], None, report_file.app_block())
+    _, body = build_report_file([report], None, build_identity.app_block())
     assert json.loads(body.decode("utf-8").split("```json\n")[1].rsplit("```", 1)[0])["modules"][0] == report
     if RELAY_SRC.is_dir() and shutil.which("node") is not None:
         assert _relay_verdict(body) == {"rule": 0}  # the relay files it as a public issue too
@@ -753,8 +754,8 @@ def test_the_shareable_file_leaves_out_each_refused_report_and_builds_from_the_o
     guard_report = _with("summary.2.name", "Webcam of fakeuser")
     good = copy.deepcopy(SKELLYCAM_QUICK)
     name, body, left_out = report_file.build_shareable_report_file([rule_report, good, guard_report], None,
-                                                                   report_file.app_block())
-    assert (name, body) == build_report_file([good], None, report_file.app_block())
+                                                                   build_identity.app_block())
+    assert (name, body) == build_report_file([good], None, build_identity.app_block())
     assert [(index, error.code, error.rule) for index, error in left_out] == [(0, "privacy-rule", 5), (2, "private-data", None)]
     assert left_out[0][1].detail == ("The skellycam report holds an email address at details.cameras[1].contact. The relay "
                                      "does not accept it (privacy rule 5), so the report stays on this system.")
@@ -831,7 +832,7 @@ def _checkout(tmp_path, monkeypatch) -> Path:
     for args in (("init", "-q"), ("add", "."),
                  ("-c", "user.name=test", "-c", "user.email=test@example.com", "commit", "-q", "-m", "one")):
         subprocess.run(["git", *args], cwd=tmp_path, check=True, capture_output=True)
-    monkeypatch.setattr(report_file, "freemocap", SimpleNamespace(__file__=str(package / "__init__.py"), __version__="2.0.0"))
+    monkeypatch.setattr(build_identity, "freemocap", SimpleNamespace(__file__=str(package / "__init__.py"), __version__="2.0.0"))
     return package
 
 
@@ -841,17 +842,17 @@ def test_a_checkout_gives_its_commit_and_its_tree_state_by_the_shared_rule(tmp_p
     counts, as a change to a tracked file does."""
     package = _checkout(tmp_path, monkeypatch)
     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=tmp_path, check=True, capture_output=True, text=True).stdout.strip()
-    assert report_file.source_read.__wrapped__() == (head, False, RULE_SHA, "git")
+    assert build_identity.source_read.__wrapped__() == (head, False, RULE_SHA, "git")
     (package / "new.py").write_text("y = 2\n", encoding="utf-8")
-    assert report_file.source_read.__wrapped__() == (head, True, RULE_SHA, "git")
+    assert build_identity.source_read.__wrapped__() == (head, True, RULE_SHA, "git")
     (package / "new.py").unlink()
     (package / "__init__.py").write_text("x = 2\n", encoding="utf-8")
-    assert report_file.source_read.__wrapped__() == (head, True, RULE_SHA, "git")
-    report_file.source_read.cache_clear()
+    assert build_identity.source_read.__wrapped__() == (head, True, RULE_SHA, "git")
+    build_identity.source_read.cache_clear()
     try:
-        assert report_file.source_identity() == (head, True)
+        assert build_identity.source_identity() == (head, True)
     finally:
-        report_file.source_read.cache_clear()
+        build_identity.source_read.cache_clear()
 
 
 def test_no_checkout_a_frozen_app_and_a_ci_build_never_call_git(tmp_path, monkeypatch):
@@ -859,15 +860,15 @@ def test_no_checkout_a_frozen_app_and_a_ci_build_never_call_git(tmp_path, monkey
     gives the values that CI wrote in `build_info.py`, no rule and `build-file`. None of the three calls git."""
     package = tmp_path / "freemocap"
     package.mkdir()
-    monkeypatch.setattr(report_file, "freemocap", type("M", (), {"__file__": str(package / "__init__.py")}))
-    monkeypatch.setattr(report_file.source_tree, "read", lambda root: pytest.fail("git was called"))
-    assert report_file.source_read.__wrapped__() == (None, None, None, "build-file")
+    monkeypatch.setattr(build_identity, "freemocap", type("M", (), {"__file__": str(package / "__init__.py")}))
+    monkeypatch.setattr(build_identity.source_tree, "read", lambda root: pytest.fail("git was called"))
+    assert build_identity.source_read.__wrapped__() == (None, None, None, "build-file")
     (tmp_path / ".git").mkdir()
-    monkeypatch.setattr(report_file.sys, "frozen", True, raising=False)
-    assert report_file.source_read.__wrapped__() == (None, None, None, "build-file")
-    monkeypatch.setattr(report_file, "BUILD_GIT_SHA", "a" * 40)
-    monkeypatch.setattr(report_file, "BUILD_TREE_MODIFIED", False)
-    assert report_file.source_read.__wrapped__() == ("a" * 40, False, None, "build-file")
+    monkeypatch.setattr(build_identity.sys, "frozen", True, raising=False)
+    assert build_identity.source_read.__wrapped__() == (None, None, None, "build-file")
+    monkeypatch.setattr(build_identity, "BUILD_GIT_SHA", "a" * 40)
+    monkeypatch.setattr(build_identity, "BUILD_TREE_MODIFIED", False)
+    assert build_identity.source_read.__wrapped__() == ("a" * 40, False, None, "build-file")
 
 
 CLEAN = {"name": "skellycam", "version": "1.0.0", "commit": "b" * 40, "tree_modified": False, "tree_check": "git"}
@@ -891,8 +892,8 @@ def test_the_build_identity_reasons_and_details_follow_the_source_read(monkeypat
     `false` with such a check gives `dependency-modified`."""
     from freemocap import certification
 
-    monkeypatch.setattr(report_file, "source_read", lambda: read)
-    monkeypatch.setattr(report_file, "dependencies", lambda names: [dependency])
+    monkeypatch.setattr(build_identity, "source_read", lambda: read)
+    monkeypatch.setattr(build_identity, "dependencies", lambda names: [dependency])
     monkeypatch.setattr(certification.freemocap, "__version__", "2.0.0")
     package, found, details = certification._identity()
     assert (package["commit"], package["tree_modified"], package["tree_rule"], found) == (*read[:3], reasons)
@@ -904,18 +905,18 @@ def test_a_sibling_is_read_by_git_only_when_it_is_an_editable_checkout(tmp_path,
     app gets no commit and `tree_check` `none`."""
     direct = {"url": tmp_path.as_uri(), "dir_info": {"editable": True}}
     distribution = SimpleNamespace(version="1.2.3", read_text=lambda name: json.dumps(direct))
-    monkeypatch.setattr(report_file.importlib.metadata, "distribution", lambda name: distribution)
+    monkeypatch.setattr(build_identity.importlib.metadata, "distribution", lambda name: distribution)
     seen = []
-    monkeypatch.setattr(report_file.source_tree, "read", lambda root: seen.append(root) or ("b" * 40, False, None, "git"))
-    assert report_file._dependency("skellycam") == {"name": "skellycam", "version": "1.2.3", "commit": "b" * 40,
+    monkeypatch.setattr(build_identity.source_tree, "read", lambda root: seen.append(root) or ("b" * 40, False, None, "git"))
+    assert build_identity._dependency("skellycam") == {"name": "skellycam", "version": "1.2.3", "commit": "b" * 40,
                                                     "tree_modified": False, "tree_check": "git"}
     assert seen == [tmp_path]
     none = {"name": "skellycam", "version": "1.2.3", "commit": None, "tree_modified": None, "tree_check": "none"}
-    monkeypatch.setattr(report_file.sys, "frozen", True, raising=False)
-    assert report_file._dependency("skellycam") == none
-    monkeypatch.delattr(report_file.sys, "frozen")
+    monkeypatch.setattr(build_identity.sys, "frozen", True, raising=False)
+    assert build_identity._dependency("skellycam") == none
+    monkeypatch.delattr(build_identity.sys, "frozen")
     direct["dir_info"] = {}
-    assert report_file._dependency("skellycam") == none and seen == [tmp_path]
+    assert build_identity._dependency("skellycam") == none and seen == [tmp_path]
 
 
 @pytest.mark.parametrize("version, expected", [("2.0.0a6", "2.0.0-a.6"), ("1.2.3rc1", "1.2.3-rc.1"),
@@ -923,4 +924,4 @@ def test_a_sibling_is_read_by_git_only_when_it_is_an_editable_checkout(tmp_path,
                                                ("0.1.0", "0.1.0"), ("1.2", "1.2")])
 def test_a_dependency_version_is_in_the_semver_form(version, expected):
     """`package.dependencies[].version` has the meaning of `package.version`, which is SemVer (format 3.2)."""
-    assert report_file._semver(version) == expected
+    assert build_identity._semver(version) == expected

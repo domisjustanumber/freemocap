@@ -680,56 +680,17 @@ class RealtimePipelineSnapshot:
     """`cameras_changed` when a camera change stopped the pipeline (not a failure), with the same lifetime as `error`."""
 
 
-@dataclass(frozen=True, slots=True)
-class CertificationHost:
-    name: str = ""
-    os: str = ""
-    """skellytracker's OS label of the backend host, for example "Windows 11 Home 26H2"."""
-
-
-@dataclass(frozen=True, slots=True)
-class CertificationPair:
-    """One EP on one GPU, by skellytracker's EP key and device key (None: the EP selects no GPU)."""
-    execution_provider: str = ""
-    device_key: str | None = None
-
-
-@dataclass(frozen=True, slots=True)
-class CertificationRunRow:
-    """One row of a full benchmark's progress: an EP on a GPU, or the CPU, by skellytracker's check label (`name`, with
-    its EP key and device key), or one other package as a whole. `state` is waiting, running, partly-done (some of its
-    checks ended, the rest come later in the run) or done; `result` is the row's result once done (its EP check's, else
-    by the section rule of its checks); `reason` is `cancelled` for a check that a cancel stopped, else the reason that its progress gave (freemocap's), or null."""
-    name: str = ""
-    package: str = ""
-    execution_provider: str | None = None
-    device_key: str | None = None
-    state: str = "waiting"
-    result: str | None = None
-    reason: str | None = None
-
-
-@dataclass(frozen=True, slots=True)
-class CertificationRun:
-    """The running check: skellytracker's latest progress, checks done of total, and the plan's one-off estimate."""
-    level: str = "quick"
-    """quick (one EP on one GPU, or the start check) or full (the full benchmark of every package)."""
-    items: tuple[CertificationPair, ...] = ()
-    state: str = "starting"
-    """The package's progress state: starting, running, cleaning-up or done; cancelling once a cancel was asked."""
-    done: int = 0
-    """Checks done: of the running package, or at level full of every package so far."""
-    total: int | None = None
-    """None until the first progress message."""
-    seconds_estimate: int | None = None
-    package: str | None = None
-    """The package whose checks run now (a start check runs freemocap's, then skellytracker's); None until the first
-    progress message. A start check has no `items`."""
-    rows: tuple[CertificationRunRow, ...] = ()
-    """Level full only: one row per EP and GPU of every package so far, in the run's order."""
-    heartbeat: int = 0
-    """Counts up every 30 s while the check's process is alive: each new value is a "still running" signal, also while
-    no progress comes (ADR-X57J)."""
+# The shared part of the certification state is the folder's (freemocap/certify_app/state.py); its names stay here.
+from freemocap.certify_app.state import (  # noqa: E402, F401
+    CertificationHost,
+    CertificationPair,
+    CertificationRun,
+    CertificationRunRow,
+    PendingReport,
+    PipelineHold,
+    StartCheckCamera,
+    StartCheckResult,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -740,33 +701,6 @@ class CertificationResult:
     device_key: str | None = None
     result: str = ""
     reason: str | None = None
-
-
-@dataclass(frozen=True, slots=True)
-class StartCheckCamera:
-    """A camera of skellycam that is not usable, as the start check's skellycam row shows it (ADR-3BJ7): its model name
-    from skellycam's summary item and its reason code (`start_check.camera_presentation`; None when it has none). The
-    UI words the code."""
-    name: str = ""
-    reason: str | None = None
-
-
-@dataclass(frozen=True, slots=True)
-class StartCheckResult:
-    """How one package's part of the last start check of this server session ended: `pass`, `fail`, `record-only` or
-    `not-run` (a cancel gives `cancelled`) by the section rule of its report, `error` (`reason` is the exception class),
-    or, with no package, `crashed` / `error` of the whole check. `reason` of a fail is the first failed check's name.
-    At level full, `reported_only` names the failed checks that do not change `result` (JPEG checks and timings, owner
-    Q62): when they are the only failed checks, `result` is that of the other checks. `camera_outcome` (`pass`,
-    `warning` or `fail`) and `cameras`: how the dialog shows skellycam's cameras, with each camera that is not usable
-    (`start_check.camera_presentation`); None and empty when the row shows its result as before. `result` stays the
-    report's."""
-    package: str | None = None
-    result: str = ""
-    reason: str | None = None
-    reported_only: tuple[str, ...] = ()
-    camera_outcome: str | None = None
-    cameras: tuple[StartCheckCamera, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -792,21 +726,6 @@ class CertificationAuto:
     execution_provider: str = ""
     device_key: str | None = None
     needs_check: tuple[CertificationPair, ...] = ()
-
-
-@dataclass(frozen=True, slots=True)
-class PipelineHold:
-    """Running work that refuses a quick check (the class name is historical): `kind` is realtime, recording, cameras,
-    posthoc, sync, export or ep-pack (an EP install or remove; `id` is its EP key); `id` is its id, or `starting`
-    while its start is admitted."""
-    kind: str = ""
-    id: str = ""
-
-
-@dataclass(frozen=True, slots=True)
-class PendingReport:
-    report_id: str = ""
-    has_failure: bool = False
 
 
 @dataclass(frozen=True, slots=True)

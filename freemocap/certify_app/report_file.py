@@ -3,7 +3,7 @@ section 4).
 
 `build_report_file()` is pure: the same module reports, note and app block give the same bytes, so the file the
 person views is the file that is sent. It refuses a file that breaks privacy rules 1 to 11 of section 6, the rules
-the relay checks, and a file that `private_value()`, freemocap's second guard, refuses (ADR-7E3C); `scrub_note()`
+the relay checks, and a file that `private_value()`, the second guard, refuses (ADR-7E3C); `scrub_note()`
 applies rules 12 and 13 to the person's note before the file is built, and `clean_note()` (rules 18 and 20) cleans
 whatever note reaches `build_report_file()`. At hand-in, `build_shareable_report_file()` leaves out each module report
 that these checks refuse alone and builds the file from the others (ADR-4ZPY).
@@ -17,31 +17,20 @@ and the JSON block holds each report as its package wrote it.
 """
 
 import getpass
-import importlib.metadata
 import importlib.util
 import json
 import re
 import socket
-import sys
 import textwrap
 import unicodedata
-from concurrent.futures import ThreadPoolExecutor
 from functools import cache
 from pathlib import Path
 
-import freemocap
-from freemocap.build_info import BUILD_GIT_SHA, BUILD_TREE_MODIFIED
-from freemocap.system.certify import source_tree
+from .app import current
 
 SCHEMA = "skellycertify.report/1.13.0-alpha.2"  # the file declares the format of its Markdown layout (spec 4.1, 4.2)
 NOTE_MAX_CHARS = 2000
 DISK_KINDS = {"nvme": "NVMe", "ssd": "SSD", "hdd": "HDD", "usb": "USB disk", "network": "network disk"}  # format 1.13.0, 4.2
-COMMIT = re.compile(r"^[0-9a-f]{40}$")
-# The siblings whose code a certify run of freemocap loads (report format 1.11.0, 3.2 `dependencies`); the Blender
-# add-on runs in Blender only for the export of the level full. freemocap-stream is in this repository.
-SIBLINGS = ("skellycam", "skellyforge", "skellylogs", "skellytracker")
-FULL_SIBLINGS = (*SIBLINGS, "freemocap_blender_addon")
-PROVED = ("git", "record", "manifest")  # the values of `tree_check` that prove a `false` in this run (format 7.1)
 CREATED_UTC = re.compile(r"^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})Z$")
 
 # Privacy rules 1 to 11 (report-format.md section 6), as skellycertify relay/src/privacy.js checks them.
@@ -64,7 +53,7 @@ LINK_RE = re.compile(r"://|www\.", re.ASCII | re.IGNORECASE)
 MARKUP_RE = re.compile(r"(\])(?=[(:])|(:)(?=//)|(www)(?=\.)", re.ASCII | re.IGNORECASE)  # rule 17 less `<`
 IPV4_PART = r"(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)"
 IPV4_RE = re.compile(rf"\b(?:{IPV4_PART}\.){{3}}{IPV4_PART}\b", re.ASCII)
-# freemocap's second guard (ADR-7E3C): private values of a module report that rules 1 to 11 let through.
+# the second guard (ADR-7E3C): private values of a module report that rules 1 to 11 let through.
 DEVICE_ID_RE = re.compile(r"\b[A-Z0-9]+\\(?:VID|VEN)_[0-9A-F]{4}[^\\\s]*\\\S", re.ASCII | re.IGNORECASE)
 LOCATION_RE = re.compile(r"\b(?:PCIROOT|USBROOT|ACPI)\(", re.ASCII | re.IGNORECASE)
 HOME_RE = re.compile(r"/(?:home|users|root)/", re.ASCII | re.IGNORECASE)
@@ -85,73 +74,6 @@ class ReportFileError(ValueError):
         self.code = code
         self.detail = detail
         self.rule = rule
-
-
-@cache
-def source_read() -> tuple[str | None, bool | None, str | None, str]:
-    """(commit, tree_modified, tree_rule, tree_read) of freemocap (ADR-NAN5): the values CI wrote in `build_info.py`
-    (`build-file`, no rule); else, when frozen or with no `.git` beside the package folder, no values (`build-file`);
-    else `source_tree.read()` of the checkout, the shared tree rule of `certify-tree-rule.toml`. Read once."""
-    if COMMIT.match(BUILD_GIT_SHA):
-        return BUILD_GIT_SHA, BUILD_TREE_MODIFIED, None, "build-file"
-    root = Path(freemocap.__file__).resolve().parents[1]
-    if getattr(sys, "frozen", False) or not (root / ".git").exists():
-        return None, None, None, "build-file"
-    return source_tree.read(root)
-
-
-def tree_check(modified: bool | None, tree_read: str) -> str:
-    """`package.tree_check` (report format 1.11.0, 3.2): `git` for a read under the tree rule, `build-file` for a value
-    that only the build wrote, else `none`. An installed or frozen build has no check at run time yet."""
-    if tree_read == "git":
-        return "git"
-    return "build-file" if tree_read == "build-file" and modified is not None else "none"
-
-
-def _semver(version: str) -> str:
-    """The SemVer form of a distribution version: `2.0.0a6` gives `2.0.0-a.6`. Any other form stays as it is."""
-    match = re.fullmatch(r"(\d+\.\d+\.\d+)(?:[.-]?(a|b|rc|dev)\.?(\d+))?", version)
-    return version if match is None or match[2] is None else f"{match[1]}-{match[2]}.{match[3]}"
-
-
-def _dependency(name: str) -> dict:
-    """One item of `package.dependencies`: git under the tree rule of the sibling when it is an editable checkout, else
-    no commit and no check."""
-    item = {"name": name, "version": None, "commit": None, "tree_modified": None, "tree_check": "none"}
-    try:
-        distribution = importlib.metadata.distribution(name)
-        item["version"] = _semver(distribution.version)
-        direct = json.loads(distribution.read_text("direct_url.json") or "{}")
-    except (importlib.metadata.PackageNotFoundError, ValueError):
-        return item
-    if getattr(sys, "frozen", False) or not (direct.get("dir_info") or {}).get("editable") \
-            or not str(direct.get("url", "")).startswith("file:"):
-        return item
-    try:
-        root = Path.from_uri(direct["url"])
-    except ValueError:
-        return item
-    item["commit"], item["tree_modified"], _, tree_read = source_tree.read(root)
-    item["tree_check"] = tree_check(item["tree_modified"], tree_read)
-    return item
-
-
-@cache
-def dependencies(names: tuple[str, ...] = SIBLINGS) -> list[dict]:
-    """`package.dependencies` of freemocap: one item for each sibling, read at the same time. Read once."""
-    with ThreadPoolExecutor(max_workers=len(names)) as pool:
-        return list(pool.map(_dependency, names))
-
-
-def source_identity() -> tuple[str | None, bool | None]:
-    """(commit, tree_modified) of `source_read()`."""
-    return source_read()[:2]
-
-
-@cache
-def app_block() -> dict:
-    """`app` of the report file: freemocap's version and its commit from `source_identity()`."""
-    return {"name": "freemocap", "version": freemocap.__version__, "commit": source_identity()[0]}
 
 
 def _host_names() -> list[str]:
@@ -177,7 +99,7 @@ def scrub_note(note: str | None) -> str | None:
 
 
 def _private_kind():
-    """The test of freemocap's second guard (ADR-7E3C): `kind(text, key)` gives the kind of private value in `text`, or
+    """The test of the second guard (ADR-7E3C): `kind(text, key)` gives the kind of private value in `text`, or
     None."""
     names = [rf"(?<!\w){re.escape(name)}(?!\w)" if len(name) < NAME_INSIDE_MIN else re.escape(name)
              for name in _host_names() if name.lower() not in NOT_PRIVATE_NAMES]
@@ -207,7 +129,7 @@ def _report_name(module: object, index: int) -> str:
 
 
 def private_value(modules: list[dict]) -> str | None:
-    """The sentence for the first key or string value of a module report that freemocap's second guard refuses, or None
+    """The sentence for the first key or string value of a module report that the second guard refuses, or None
     (ADR-7E3C). It refuses this host's user or host name (case ignored; also inside a longer word when the name has at
     least `NAME_INSIDE_MIN` characters, else as a whole word; never a name of `NOT_PRIVATE_NAMES`), a Windows device
     instance id with its instance part, a device location path, a home folder path in any case, and an IPv4 address
@@ -231,7 +153,7 @@ def private_value(modules: list[dict]) -> str | None:
 
     for index, module in enumerate(modules):
         if hit := walk(module, "", ""):
-            return (f"{_report_name(module, index)} holds {hit[1]} at {hit[0]}. FreeMoCap does not share it, because "
+            return (f"{_report_name(module, index)} holds {hit[1]} at {hit[0]}. {current().display_name} does not share it, because "
                     "the report becomes a public issue. The report stays on this system.")
     return None
 
@@ -381,7 +303,7 @@ COMMON_TEXTS = {"timed-out": "The check took longer than its time limit.", "cras
 NO_TEXT = "did not pass a check"  # a code with no text (format 1.12.0, 4.2 part 8)
 TEXT_MAX_CHARS = 200
 TEAM_NOTE = "A note for the team"  # a text cell that starts so marks the code as a note for the team (as 5.3 does)
-EXCEPTION_CODE = re.compile(r"^[A-Z][A-Za-z0-9_]*$")  # an exception class name as the code; freemocap's codes are lower case
+EXCEPTION_CODE = re.compile(r"^[A-Z][A-Za-z0-9_]*$")  # an exception class name as the code; the app's codes are lower case
 PACKAGE_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")  # a top-level import name: `find_spec` runs no package code
 
 
@@ -418,12 +340,12 @@ def code_texts(path: Path) -> dict[str, str | None]:
 
 @cache
 def package_texts(name: str) -> dict[str, str | None]:
-    """The texts of the package that owns a code: freemocap's `REASON_TEXTS`, else the package's own
-    `<package folder>/REASON_CODES.md` (skellytracker, skellycam). Read once, so the file the person views is the file
-    that is sent. A package that is not installed, or a list with no texts yet, gives `{}`."""
-    if name == "freemocap":
-        from freemocap.certification import REASON_TEXTS
-        return {code: text for code, text in REASON_TEXTS.items() if text is None or text_ok(text)}
+    """The texts of the package that owns a code: the app's own texts (`CertifyApp.own_reason_texts`), else the
+    package's own `<package folder>/REASON_CODES.md` (skellytracker, skellycam). Read once, so the file the person views
+    is the file that is sent. A package that is not installed, or a list with no texts yet, gives `{}`."""
+    app = current()
+    if name == app.name:
+        return {code: text for code, text in app.own_reason_texts.items() if text is None or text_ok(text)}
     if not PACKAGE_NAME.match(name):
         return {}
     try:
@@ -436,18 +358,18 @@ def package_texts(name: str) -> dict[str, str | None]:
 
 def reason_text(package: object, code: object) -> str | None:
     """The `Reason` cell of part 8 (format 1.12.0): the text of a common code (5.3), else the text of the package that
-    owns the code (5.4), else `NO_TEXT`; `None` for a note for the team (no row). freemocap writes `reason-lost` into
-    the report of another package (`crash_record.py`), so freemocap's text applies to it. An exception class name as a
-    code of freemocap has freemocap's `EXCEPTION_TEXT` (owner, Q325)."""
+    owns the code (5.4), else `NO_TEXT`; `None` for a note for the team (no row). The app writes `reason-lost` into
+    the report of another package (`crash_record.py`), so the app's text applies to it. An exception class name as a
+    code of the app has the app's `exception_text` (owner, Q325)."""
     if code in COMMON_TEXTS:
         return COMMON_TEXTS[code]
-    owner = "freemocap" if code == "reason-lost" else package
+    app = current()
+    owner = app.name if code == "reason-lost" else package
     texts = package_texts(owner) if isinstance(owner, str) else {}
     if code in texts:
         return texts[code]
-    if owner == "freemocap" and isinstance(code, str) and EXCEPTION_CODE.match(code):
-        from freemocap.certification import EXCEPTION_TEXT
-        return EXCEPTION_TEXT
+    if owner == app.name and isinstance(code, str) and EXCEPTION_CODE.match(code):
+        return app.exception_text
     return NO_TEXT
 
 

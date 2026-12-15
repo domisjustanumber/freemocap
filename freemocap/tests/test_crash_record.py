@@ -12,7 +12,8 @@ from skellycam.core.ipc.process_management.worker_registry import WorkerRegistry
 from freemocap import certification
 from freemocap.core.streaming.message_model import CertificationPair, CertificationResult, StartCheckResult
 from freemocap.certify_app import crash_record, start_check
-from freemocap.certify_app.quick_check import QuickCheckManager
+from freemocap.system.certify import checks
+from freemocap.system.certify.checks import QuickCheckManager
 from freemocap.certify_app.relay import report_file_for
 
 EP, DEVICE = "fake-ep", "gpu:10de:2484:0"
@@ -40,7 +41,7 @@ def certify_crash(level, progress, cancel, **options):
 @pytest.fixture
 def failures(monkeypatch):
     calls = []
-    monkeypatch.setattr(crash_record, "record_provider_failure", lambda check: calls.append(check))
+    monkeypatch.setattr(checks, "record_provider_failure", lambda check: calls.append(check))
     yield calls
     crash_record.remove()
     start_check.record_path().unlink(missing_ok=True)
@@ -229,9 +230,9 @@ def test_a_crashed_gpu_check_is_skellytrackers_failed_quick_check_of_that_pair(m
             raise ValueError(execution_provider)
         stored.append((execution_provider, device_key))
     monkeypatch.setattr(tracker, "record_failed_pair", record_failed_pair)
-    crash_record.record_provider_failure("cpu:video")  # no pair: nothing stored
-    crash_record.record_provider_failure("posthoc-session")
-    crash_record.record_provider_failure("fake-ep@10de-2484-0:video")
-    crash_record.record_provider_failure("fake-ep@10de-9999-0")  # a GPU this system does not have
-    crash_record.record_provider_failure("gone@10de-2204-0")  # skellytracker refuses it; logged, not raised
+    checks.record_provider_failure("cpu:video")  # no pair: nothing stored
+    checks.record_provider_failure("posthoc-session")
+    checks.record_provider_failure("fake-ep@10de-2484-0:video")
+    checks.record_provider_failure("fake-ep@10de-9999-0")  # a GPU this system does not have
+    checks.record_provider_failure("gone@10de-2204-0")  # skellytracker refuses it; logged, not raised
     assert stored == [("fake-ep", "gpu:10de:2484:0")]

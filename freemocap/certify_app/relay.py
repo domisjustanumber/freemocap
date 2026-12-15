@@ -11,9 +11,10 @@ the file (ADR-4ZPY) is not in the outbox entry, so no answer marks it: it stays 
 switched off (`GET /health` gives `enabled: false`, or the POST answers `relay-off`) is `HandInError("relay-off")`:
 the issue form at once, no new outbox copy, and no retry counted.
 
-The hand-in list merges every package's reports: freemocap's own (`freemocap.certification`) and skellytracker's,
-which keep the same states. One file may hold modules of both packages, each unchanged; each mark goes to the store
-that holds the report. Report ids are opaque v4 UUIDs, unique across both stores.
+The hand-in list merges every package's reports: the app's own (`report_store`) and those of each store that the app
+gives (freemocap: skellytracker's), which keep the same states. One file may hold modules of several packages, each
+unchanged; each mark goes to the store that holds the report. Report ids are opaque v4 UUIDs, unique across the stores.
+The relay address, its environment variable and the repository of its issues are app values (`CertifyApp`).
 """
 
 import hashlib
@@ -24,20 +25,17 @@ import re
 import threading
 from pathlib import Path
 
-import requests
+import httpx
 
-from freemocap.certify_app.report_file import ReportFileError, app_block, build_shareable_report_file, incomplete, scrub_note
-from freemocap.system.default_paths import get_default_freemocap_base_folder_path
+from . import report_store
+from .app import certify_folder, current
+from .report_file import ReportFileError, build_shareable_report_file, incomplete, scrub_note
 
 logger = logging.getLogger(__name__)
 
-RELAY_URL = "https://skellycertify-relay.dom-dd0.workers.dev"  # R5: empty means relay off, issue form only
-RELAY_URL_ENV_VAR = "FREEMOCAP_CERTIFY_RELAY_URL"
-RELAY_REPOSITORY = "domisjustanumber/skellycertify"
 RELAY_MAX_BYTES = 262_144
 MAX_FAILED_ATTEMPTS = 4  # the first send and 3 retries (R1)
 TIMEOUT_SECONDS = (5, 30)  # connect, read
-ISSUE_URL = re.compile(rf"^https://github\.com/{re.escape(RELAY_REPOSITORY)}/issues/([1-9][0-9]{{0,9}})$")
 ERROR_CODE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
 DETAIL_MAX_CHARS = 200
@@ -56,17 +54,22 @@ class HandInError(Exception):
 
 
 def relay_url() -> str:
-    """The relay address: the environment variable when it is set (also to empty), else the constant."""
-    return os.environ.get(RELAY_URL_ENV_VAR, RELAY_URL).strip().rstrip("/")
+    """The relay address: the app's environment variable when it is set (also to empty), else the app's address."""
+    app = current()
+    return os.environ.get(app.relay_url_env_var, app.relay_url).strip().rstrip("/")
+
+
+def _issue_url() -> re.Pattern:
+    return re.compile(rf"^https://github\.com/{re.escape(current().relay_repository)}/issues/([1-9][0-9]{{0,9}})$")
 
 
 def issue_url_or_none(value: object) -> str | None:
     """`value` when it is the https address of an issue of the relay's repository on github.com, else None."""
-    return value if isinstance(value, str) and ISSUE_URL.match(value) else None
+    return value if isinstance(value, str) and _issue_url().match(value) else None
 
 
-def certify_folder() -> Path:
-    return Path(get_default_freemocap_base_folder_path()) / "certify"
+def _timeout() -> httpx.Timeout:
+    return httpx.Timeout(TIMEOUT_SECONDS[1], connect=TIMEOUT_SECONDS[0])
 
 
 def outbox_folder() -> Path:
@@ -74,11 +77,10 @@ def outbox_folder() -> Path:
 
 
 def _stores() -> dict:
-    """The packages whose reports this host hands in, each with `pending_reports`, `read_report` and `mark_reports`."""
-    import skellytracker
-
-    from freemocap import certification
-    return {"freemocap": certification, "skellytracker": skellytracker}
+    """The packages whose reports this host hands in, each with `pending_reports`, `read_report` and `mark_reports`:
+    the app's own store first, then each store that the app gives."""
+    app = current()
+    return {app.name: report_store, **app.stores()}
 
 
 def hand_in_reports(include_handed_in: bool = False) -> list[dict]:
@@ -125,7 +127,7 @@ def report_file_for(report_ids: list[str], note: str | None) -> tuple[str, bytes
         modules.append((str(module.get("created_utc") or ""), report_id, module))
     # The relay finds duplicates by the file's SHA-256: the same reports give the same bytes in any caller order.
     modules.sort(key=lambda row: row[:2])
-    name, body, left_out = build_shareable_report_file([row[2] for row in modules], scrub_note(note), app_block())
+    name, body, left_out = build_shareable_report_file([row[2] for row in modules], scrub_note(note), current().app_block())
     return name, body, [{"report_id": modules[index][1], "code": error.code, "rule": error.rule, "detail": error.detail}
                         for index, error in left_out]
 
@@ -187,7 +189,7 @@ def outbox_entries() -> list[dict]:
     return sorted(entries, key=lambda entry: (entry["file_name"], entry["sha256"]))
 
 
-def _relay_error(response: requests.Response) -> dict:
+def _relay_error(response: httpx.Response) -> dict:
     """The relay's `{error, retry, detail}` as plain data; a body that is not that shape is a `bad-response` to retry."""
     try:
         body = response.json()
@@ -205,13 +207,13 @@ def _switched_off(url: str) -> bool:
     """True only when the relay's `GET /health` answers `enabled: false`. An unreachable relay or an unclear answer
     is not "off": the send goes ahead and a failure counts as today."""
     try:
-        body = requests.get(f"{url}/health", timeout=TIMEOUT_SECONDS, allow_redirects=False).json()
-    except (requests.RequestException, ValueError):
+        body = httpx.get(f"{url}/health", timeout=_timeout(), follow_redirects=False).json()
+    except (httpx.HTTPError, ValueError):
         return False
     return isinstance(body, dict) and body.get("enabled") is False
 
 
-def _accepted(response: requests.Response) -> dict | None:
+def _accepted(response: httpx.Response) -> dict | None:
     """The relay's 200 body when its issue address is an issue of the expected repository, else None."""
     try:
         body = response.json()
@@ -221,7 +223,7 @@ def _accepted(response: requests.Response) -> dict | None:
         return None
     url = issue_url_or_none(body.get("issue_url"))
     number = body.get("issue_number")
-    if url is None or type(number) is not int or number != int(ISSUE_URL.match(url).group(1)):
+    if url is None or type(number) is not int or number != int(_issue_url().match(url).group(1)):
         return None
     return {"issue_url": url, "issue_number": body["issue_number"], "duplicate": body.get("duplicate") is True}
 
@@ -244,9 +246,9 @@ def send_entry(sha256: str) -> dict:
             raise HandInError("relay-off", RELAY_OFF_DETAIL)
         body = (outbox_folder() / f"{sha256}.md").read_bytes()
         try:
-            response = requests.post(f"{url}/reports", data=body, timeout=TIMEOUT_SECONDS, allow_redirects=False,
-                                     headers={"Content-Type": "text/markdown; charset=utf-8"})
-        except requests.RequestException as error:
+            response = httpx.post(f"{url}/reports", content=body, timeout=_timeout(), follow_redirects=False,
+                                  headers={"Content-Type": "text/markdown; charset=utf-8"})
+        except httpx.HTTPError as error:
             failure = {"status": None, "error": "network", "retry": True, "detail": type(error).__name__}
         else:
             accepted = _accepted(response) if response.status_code == 200 else None

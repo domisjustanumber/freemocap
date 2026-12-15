@@ -7,10 +7,11 @@ in any ordinary way. A file found at launch, or left by a certify child that die
 interrupted run (report format 2.5): the running check `fail` with `crashed`, each finished check with its result (the
 progress holds no reasons: a `fail` or `not-run` gets `reason-lost`), each other check `not-run` with `interrupted`. The
 crashed check has the exit code of the certify child in `facts.exit_code` when it is known (format 1.13.0, 5.9). It
-joins freemocap's hand-in list. At level quick a crashed check of an EP on a GPU is stored as skellytracker's failed
-quick check of that pair, so Auto never chooses it; at level full only a crashed probe or video check is. A start check
-that crashed, in any package's part, is a finished start check: it is recorded in `start-check.json` for this platform,
-so it is not asked for again on this platform (ADR-KW7P). Nothing runs again by itself.
+joins the app's hand-in list. The app does its own work after the crash (`CertifyApp.on_crash`; freemocap: at level
+quick a crashed check of an EP on a GPU is stored as skellytracker's failed quick check of that pair, so Auto never
+chooses it; at level full only a crashed probe or video check is). A start check that crashed, in any package's part,
+is a finished start check: it is recorded in `start-check.json` for this platform, so it is not asked for again on this
+platform (ADR-KW7P). Nothing runs again by itself.
 """
 import json
 import logging
@@ -18,20 +19,22 @@ import time
 import uuid
 from pathlib import Path
 
+from .app import certify_folder, current
+from .report_file import SCHEMA
+from .report_store import read_json, reports_dir, write_json
+
 logger = logging.getLogger(__name__)
 
 REASON_LOST = "reason-lost"
 
 
 def path() -> Path:
-    from freemocap.certify_app.relay import certify_folder
     return certify_folder() / "running-check.json"
 
 
 def write(record: dict) -> None:
-    from freemocap.certification import _write_json
     try:
-        _write_json(path(), record)
+        write_json(path(), record)
     except OSError:  # an unwritable data folder must not stop the check; only the crash record is lost
         logger.warning("The crash record of the running check could not be written", exc_info=True)
 
@@ -58,15 +61,13 @@ def remove() -> None:
 
 def read() -> dict | None:
     """The record of a run that did not end, or None (no file, or a file that `remove()` marked as ended)."""
-    from freemocap.certification import _read_json
-    record = _read_json(path())
+    record = read_json(path())
     return record if isinstance(record, dict) and not record.get("ended") else None
 
 
 def interrupted_report(record: dict, exit_code: int | None = None) -> tuple[dict | None, str | None]:
     """The module report of the interrupted run (None when no check was listed yet), and the crashed check's name."""
-    from freemocap import certification
-    from freemocap.certify_app.start_check import version_set
+    app = current()
     message = record.get("message") if isinstance(record.get("message"), dict) else {}
     rows = [row for row in message.get("checks") or () if isinstance(row, dict) and isinstance(row.get("name"), str)]
     step = message.get("step") if message.get("state") == "running" and isinstance(message.get("step"), dict) else {}
@@ -83,50 +84,32 @@ def interrupted_report(record: dict, exit_code: int | None = None) -> tuple[dict
                            **({"facts": {"exit_code": exit_code}} if exit_code is not None else {})})  # format 1.13.0, 5.9
         else:
             checks.append({"name": row["name"], "result": "not-run", "reason": "interrupted"})
-    name = message.get("package") or "freemocap"
-    media = certification.interrupted_media(checks) if name == "freemocap" else []
+    name = message.get("package") or app.name
+    media = app.interrupted_media(checks) if name == app.name else []
     details = None
-    if name == "freemocap":
-        package, reasons, details = certification._identity(record.get("level") == "full")
+    if name == app.name:
+        package, reasons, details = app.own_identity(record.get("level") == "full")
     else:  # the package's own commit and tree state are not in its progress
-        package, reasons = ({"name": name, "version": version_set().get(name), "commit": None, "tree_modified": None},
+        package, reasons = ({"name": name, "version": app.versions().get(name), "commit": None, "tree_modified": None},
                             ["no-commit", "modified-tree"])
-    return {"schema": certification.SCHEMA, "id": str(uuid.uuid4()), "package": package, "kind": record.get("level"),
-            "created_utc": record.get("created_utc"), "host": certification._host(), "checks": checks,
+    return {"schema": SCHEMA, "id": str(uuid.uuid4()), "package": package, "kind": record.get("level"),
+            "created_utc": record.get("created_utc"), "host": app.host_block(), "checks": checks,
             **({"test_media": media} if media else {}), **({"details": details} if details else {}), "evidence": {"valid": False, "reasons": [*reasons, "interrupted"]}}, crashed
 
 
-def record_provider_failure(check: str) -> None:
-    """Store a crashed check of an EP on a GPU (`<ep>@<device>` or one of its `:` parts) as the failed quick check of
-    that pair, by skellytracker's own writer; the CPU and freemocap's checks have no pair."""
-    label = check.split(":")[0]
-    if "@" not in label:
-        return
-    key = label.split("@")[0]
-    from skellytracker.certification import check_label, record_failed_pair
-    from skellytracker.core.system.host import gpu_device_keys, probe_host
-    for device_key, _ in gpu_device_keys(probe_host()):
-        if check_label(key, device_key) == label:
-            try:
-                record_failed_pair(key, device_key)
-            except ValueError:  # an EP or GPU this system no longer has (removed since the crash): nothing to store
-                logger.warning("The crashed check %s names no EP and GPU of this system", check)
-
-
 def recover(record: dict, exit_code: int | None = None) -> str | None:
-    """Keep the interrupted run's report and, at level quick, the crashed pair's failure; return the crashed package.
-    It never raises: a crash record must not stop the app."""
+    """Keep the interrupted run's report, give the crash to the app (`on_crash`), and return the crashed package. It
+    never raises: a crash record must not stop the app."""
     try:
         report, crashed = interrupted_report(record, exit_code)
         if report is not None:
-            from freemocap.certification import _write_json, reports_dir
-            _write_json(reports_dir() / f"{report['id']}.json", report)
-        # At level full only a crashed probe or video check fails its pair, as a failure of either does (fifth grilling).
-        if crashed is not None and (record.get("level") == "quick" or crashed.endswith((":probe", ":video"))):
-            record_provider_failure(crashed)
+            write_json(reports_dir() / f"{report['id']}.json", report)
+        on_crash = current().on_crash
+        if on_crash is not None:
+            on_crash(record, crashed)
         message = record.get("message") if isinstance(record.get("message"), dict) else {}
         if record.get("level") == "quick" and record.get("pair") is None:  # the start check: a crash counts as finished
-            from freemocap.certify_app.start_check import record_finished
+            from .start_check import record_finished
             record_finished([(message.get("package"), "fail", "crashed")])
     except Exception:  # noqa: BLE001
         logger.exception("The crash record of a certify run could not be kept")

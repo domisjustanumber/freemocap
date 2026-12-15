@@ -29,10 +29,11 @@ const config: PlaywrightTestConfig = {
     forbidOnly: !!process.env.CI,
     /* Retry on CI only */
     retries: process.env.CI ? 2 : 0,
-    /* Opt out of parallel tests on CI. */
-    workers: process.env.CI ? 1 : undefined,
-    /* Reporter to use. See https://playwright.dev/docs/test-reporters */
-    reporter: "html",
+    /* Opt out of parallel tests on CI. Locally half of the logical cores: as fast as 8 and faster than 4 workers on a
+       28-thread machine, and fewer workers on a smaller machine (ADR-GXZ9). */
+    workers: process.env.CI ? 1 : "50%",
+    /* A failed run ends by itself: the html report does not open. The JSON has the time of each test. */
+    reporter: [["list"], ["html", {open: "never"}], ["json", {outputFile: "../.test-artifacts/e2e-results/results.json"}]],
     /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
     use: {
         // Allow an already-installed browser in isolated worktrees.

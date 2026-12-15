@@ -382,8 +382,8 @@ Origin: [ADR-7RFY](../../decisions/entries/7RFY-skellycam-checkout-and-its-certi
    ([Busy rule and locks](#busy-rule-and-locks) item 1). freemocap closes no camera by itself.
 2. **A hung camera.** The start check and the full benchmark refuse with 409 `camera-not-responding` and `camera_ids`
    while `camera_group_manager.hung_camera_ids` of skellycam is not empty. The refusal is in the two start routes of
-   `freemocap/certify_app/quick_check_router.py`, not in `pipeline_holds`. The text is "A camera stopped
-   responding (<ids>). Replug it. If the check is still refused, start FreeMoCap again." freemocap reads the field in
+   `freemocap/certify_app/quick_check_router.py`, not in `pipeline_holds`. The text is "The <check> cannot start: a
+   camera stopped responding (<ids>). Replug it. If the <check> is still refused, start FreeMoCap again." freemocap reads the field in
    one function and never changes it. The field is not a decided field of the host API of skellycam. A test fails
    when skellycam removes or renames it.
    A wedged camera also refuses the check, after this refusal, with 409 `camera-wedged` and `camera_ids`
@@ -393,7 +393,9 @@ Origin: [ADR-7RFY](../../decisions/entries/7RFY-skellycam-checkout-and-its-certi
    cameras of the open groups in `to_state_dict()` with the state `failed` or `dead`. It does not read
    `removed_failed` or `removed_statuses`, and it changes nothing. The shared folder gets the value through
    `CertifyApp.wedged_cameras` (`{camera_id: (name, code)}`). The text names each camera by its name, never by its
-   `camera_id`: "Camera <name> (<code>) stopped sending images. Replug it, turn it on again, then start the check."
+   `camera_id`: "The <check> cannot start: camera <name> (<code>) stopped sending images. Replug it, turn it on again,
+   then start the <check> again." `<check>` is "quick check" or "full benchmark". The dialog shows a server refusal
+   alone, with no lead-in, so each refusal names the check that cannot start (owner, 2026-12-15).
    A camera with no known name is "a camera". The name of a camera of a closed group comes from
    `FreemocapApplication.camera_names`, which `to_state_dict()` of the app fills from the configs of the open groups.
    This is a stop-gap: a failed then unselected camera gives `pipelines-running` while its group is listed. When

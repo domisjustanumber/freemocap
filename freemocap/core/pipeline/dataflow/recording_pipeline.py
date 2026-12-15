@@ -50,7 +50,7 @@ from freemocap.core.tasks.mocap.mocap_task_config import PosthocMocapPipelineCon
 from freemocap.core.tasks.triangulation.helpers.reprojection_diagnostics import NamedReprojectionDiagnostics
 from freemocap.core.tracking.board_selection import CharucoBoardMode
 from freemocap.core.tracking.pipeline_runs import PERSON_NODE, RTMW_NODE, detector_model_name
-from freemocap.core.tracking.tracker_definitions import MEDIAPIPE_WHOLEBODY_DEFINITION
+from freemocap.core.tracking.tracker_definitions import SAVED_TRACKER_NAMES
 from freemocap.core.types.channel_kind import ChannelKind
 from freemocap.system.recording_structure.recording_structure import RecordingStructure
 
@@ -102,7 +102,7 @@ def build_recording_pipeline(*, sources: RecordingVideoSources, recording: Recor
         bundles += (build_charuco_board_bundle(board=board),)
     # The models that run, as skellytracker's pipeline file sets them; freemocap sets no model and no size.
     rtmw = config.detector_type == "rtmpose"
-    tracker_source = f"keypoint_model:{detector_model_name('rtmpose', RTMW_NODE, config.rtmpose_pipeline) if rtmw else MEDIAPIPE_WHOLEBODY_DEFINITION.name}"
+    tracker_source = f"keypoint_model:{detector_model_name('rtmpose', RTMW_NODE, config.rtmpose_pipeline) if rtmw else SAVED_TRACKER_NAMES['mediapipe']}"
     detector_source = f"object_detector:{detector_model_name('rtmpose', PERSON_NODE, config.rtmpose_pipeline)}" if rtmw else None
     timing = RecordingGroupTiming(cameras={source.camera_id: source.camera_timing for source in sources.camera_sources},
                                   synchronized=sources.group_timing)

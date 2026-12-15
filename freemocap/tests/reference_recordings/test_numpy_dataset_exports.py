@@ -18,6 +18,7 @@ from freemocap.tools.datasets.catalog import TEST_DATA
 from freemocap.tools.datasets.workflow import checked_ready
 
 
+@pytest.mark.e2e  # reference data that no CI job prepares: not in the fast tier (ADR-7C82)
 def test_reference_numpy_channels_fit_evidence_and_definitions(tmp_path):
     if not os.environ.get('FREEMOCAP_PROVENANCE_PREPARED_ROOT'):
         pytest.skip('Set the prepared reference-data root')

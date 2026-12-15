@@ -382,10 +382,8 @@ def extract_roration_translation_vectors(
                             "estimate_pose_rows should have been run before merging, "
                             "or pass board and cameras as arguments."
                         )
-                    from freemocap.core.tasks.calibration.charuco_board.charuco_board_ops import estimate_pose_points
-                    rvec, tvec = estimate_pose_points(board, cameras[camera_index], r["corners"], r["ids"])
-                    r["rvec"] = rvec
-                    r["tvec"] = tvec
+                    from freemocap.core.tasks.calibration.charuco_board.charuco_board_ops import estimate_pose_rows
+                    estimate_pose_rows(board, cameras[camera_index], [r])
 
                 if r["rvec"] is None or r["tvec"] is None:
                     continue

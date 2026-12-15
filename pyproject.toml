@@ -152,6 +152,7 @@ dev = [
     "pytest>=8.4.0",
     "pytest-asyncio>=1.0.0",
     "pytest-timeout>=2.0.0",
+    "pytest-xdist==3.9.0",  # the fast suite runs in parallel (AGENTS.md section 3)
     "httpx==0.28.1",  # the skellycam pin
     "pyinstaller==6.22.3",  # the skellytracker pin
     "ruff>=0.9.0",
@@ -174,13 +175,19 @@ dev = [
 # A bare `pytest` runs the backend tests, the tools tests and the doc checks in tools/tests/.
 testpaths = ["freemocap/tests", "tools"]
 asyncio_mode = "auto"
-log_cli = true
+# A marker that is not in `markers` fails the run (ADR-7C82).
+addopts = "--strict-markers"
+# A hung test fails after 2 min; the e2e workflow gives --timeout=300 (ADR-7C82).
+timeout = 120
+# No live log by default: `-o log_cli=true` shows it at this level (ADR-7C82).
+log_cli = false
 log_cli_level = "INFO"
 log_cli_format = "%(asctime)s [%(levelname)s] %(name)s: %(message)s"
 log_cli_date_format = "%H:%M:%S"
 markers = [
     "e2e: end-to-end tests that run real pipelines against on-disk test data (freemocap_test_data)",
     "slow: slow tests (e.g. realtime full-skeleton RTMPose inference over all frames)",
+    "integration: child processes, real sockets, real git or real model runs on bundled data",
 ]
 
 

@@ -76,8 +76,8 @@ for how `process_batch` works internally.
 So the frontend can render keypoints and skeleton connections without hardcoding
 any tracker's layout, the backend sends a **tracker-schema handshake** on connect.
 Each active tracker is described by a `TrackerDefinition`
-(`core/tracking/tracker_definitions.py` — e.g. `RTMPOSE_WHOLEBODY_DEFINITION`,
-`MEDIAPIPE_WHOLEBODY_DEFINITION`), carrying its `tracked_points` and `connections`.
+(`core/tracking/tracker_definitions.py` — `tracker_definition("rtmpose")`,
+`tracker_definition("mediapipe")`), carrying its `tracked_points` and `connections`.
 These are sent as a `TrackerSchemasMessage` over the WebSocket. See the
 [API Boundary](./api-boundary.mdx) page for the message shape.
 

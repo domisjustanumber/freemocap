@@ -14,6 +14,7 @@ import unittest
 from unittest.mock import patch
 
 import numpy as np
+import pytest
 import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
@@ -29,6 +30,7 @@ from freemocap.tools.datasets.catalog import TEST_DATA
 from freemocap.tools.datasets.preparation import file_digest, validate_parquet
 
 
+@pytest.mark.e2e  # reference data that no CI job prepares: not in the fast tier (ADR-7C82)
 @unittest.skipUnless(os.environ.get("FREEMOCAP_PROVENANCE_PREPARED_ROOT"), "Set the prepared reference-data root")
 class TensorConsumerTests(unittest.TestCase):
     @classmethod

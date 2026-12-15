@@ -62,6 +62,7 @@ def reference_publication_inputs():
     return structure, original_digest, inputs
 
 
+@pytest.mark.e2e  # reference data that no CI job prepares: not in the fast tier (ADR-7C82)
 @pytest.mark.skipif(not os.environ.get('FREEMOCAP_PROVENANCE_PREPARED_ROOT'), reason='Set prepared reference-data root')
 def test_reference_boxes_and_timestamps_are_exact_through_dense_column_publication():
     structure, original_digest, inputs = reference_publication_inputs()

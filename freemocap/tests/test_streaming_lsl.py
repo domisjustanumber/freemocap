@@ -371,6 +371,7 @@ async def test_shared_manager_lsl_idle_start_scoped_failure_and_cleanup():
         await manager.aclose()
 
 
+@pytest.mark.e2e  # reference data that no CI job prepares: not in the fast tier (ADR-7C82)
 @pytest.mark.skipif(not os.environ.get('FREEMOCAP_LSL_REFERENCE_PARQUET'),
                    reason='Set FREEMOCAP_LSL_REFERENCE_PARQUET for independent reference-data evidence')
 def test_reference_recording_numeric_values_and_sample_grid():
@@ -406,6 +407,7 @@ def test_reference_recording_numeric_values_and_sample_grid():
     emitter.close()
 
 
+@pytest.mark.e2e  # reference data that no CI job prepares: not in the fast tier (ADR-7C82)
 @pytest.mark.skipif(os.environ.get('FREEMOCAP_LSL_LOOPBACK') != '1',
                    reason='Explicit opt-in for real local LSL sockets')
 def test_real_lsl_loopback_preserves_delayed_capture_timestamp_and_provenance():
@@ -461,6 +463,7 @@ def test_real_lsl_loopback_preserves_delayed_capture_timestamp_and_provenance():
         emitter.close()
 
 
+@pytest.mark.e2e  # reference data that no CI job prepares: not in the fast tier (ADR-7C82)
 @pytest.mark.skipif(os.environ.get('FREEMOCAP_LSL_LOOPBACK') != '1'
                    or not os.environ.get('FREEMOCAP_LSL_REFERENCE_PARQUET'),
                    reason='Explicit opt-in and reference path required for real LSL replay')

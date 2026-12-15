@@ -5,11 +5,11 @@ import sys
 
 from freemocap.core.tasks.mocap.tracker_mappings import tracker_keypoint_names
 from freemocap.core.tracking.pipeline_runs import detector_connections, detector_point_names
-from freemocap.core.tracking.tracker_definitions import RTMPOSE_WHOLEBODY_DEFINITION
+from freemocap.core.tracking.tracker_definitions import tracker_definition
 
 
 def test_the_definition_keeps_its_saved_name_and_takes_the_run_names_and_edges():
-    definition = RTMPOSE_WHOLEBODY_DEFINITION
+    definition = tracker_definition('rtmpose')
     assert definition.name == 'rtmpose_wholebody'
     assert definition.tracked_points == detector_point_names('rtmpose')
     assert definition.connections == detector_connections('rtmpose')

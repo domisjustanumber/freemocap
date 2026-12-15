@@ -482,6 +482,7 @@ def test_pixel_reconstruction_is_not_interpreted_as_millimeters(human):
         VmcProjector(VmcConfig()).project(frame, sample.source_timestamp_ns)
 
 
+@pytest.mark.e2e  # reference data that no CI job prepares: not in the fast tier (ADR-7C82)
 @pytest.mark.parametrize("recording_id", ["freemocap_test_data", "freemocap_sample_data"])
 def test_reference_recording_pose_replay(human, recording_id):
     """Existing stored channels, no reconstruction or timestamp regeneration."""

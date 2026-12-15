@@ -69,8 +69,13 @@ Run it again in each clone after `.pre-commit-config.yaml` changes.
 Use `uv run` for project commands.
 Do not depend on an activated virtual environment.
 
-Run `uv run pytest freemocap/tests -m "not e2e and not slow"`.
+Run `uv run pytest freemocap/tests -m "not e2e and not slow" -n auto`.
 These tests must pass.
+Run the `e2e` and `slow` tests serially: add `-p no:xdist`
+([ADR-7C82](decisions/entries/7C82-parallel-fast-suite-with-pytest-xdist.md)).
+A test that needs reference data that no CI job prepares has the `e2e` marker. It does not skip in the fast tier.
+`pyproject.toml` sets `--strict-markers`, a timeout of 120 s for each test and no live log. Add `-o log_cli=true` to
+see the live log.
 After a change of skellycam or skellytracker, they must pass before a certify run and before a push of freemocap
 ([ADR-D2VX](decisions/entries/D2VX-skellytracker-from-the-working-checkout.md)).
 Run `uv run pytest tools/tests` to run only the doc checks.

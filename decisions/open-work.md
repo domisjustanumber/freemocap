@@ -170,8 +170,9 @@ records.
   window with a real download. A Windows ML install, cancel and remove on Windows 11 with an AMD GPU. A real crash.
   The manual checklists of the checkpoint. A shutdown measurement with cameras, to set `SHUTDOWN_GRACE_MS`
   ([ADR-FS1H](entries/FS1H-exit-notice-and-shutdown.md)).
-- **Lock key** ([ADR-KW7P](entries/KW7P-start-check-lock-by-platform-and-one-record-at-the-end.md)). `platform_key()`
-  calls the shared function of skellycam when it exists. An old Linux record with `-` in `VERSION_ID` locks one time.
+- **Lock key** ([ADR-KW7P](entries/KW7P-start-check-lock-by-platform-and-one-record-at-the-end.md), [ADR-QF5F](entries/QF5F-start-check-platform-from-skellycam-platform-key.md)). An old Linux record with
+  `-` in `VERSION_ID` locks one time. [NV] on Linux and macOS: the lock key of skellycam equals `host.os.key` of the
+  report writer.
 - **The optional parts of format 1.13.0** ([ADR-H29J](entries/H29J-freemocap-writes-certify-report-format-1-13-0-alpha-2.md)).
   freemocap does not write `host.recording_disk` (a measured write speed of the recording folder), the `platform`
   item, `certify-templates.toml` with its CI check, or `facts.exit_code` for a crash of a spawn child of a check. The

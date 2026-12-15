@@ -22,10 +22,10 @@ def _versions() -> dict:
 
 @cache  # read every few seconds by the status refresh; it does not change while the backend runs
 def _platform_key() -> str | None:
-    """This system's platform: `host.os.key` of report format 3.10, or None when a part is not known. The one call site
-    of the key: it becomes skellycam's shared platform function when that exists."""
-    from freemocap.certification import _host
-    return _host()["os"]["key"]
+    """This system's platform: `host.os.key` of report format 3.10 from skellycam's shared function (ADR-QF5F), or None
+    when a part is not known. The one call site of the key."""
+    import skellycam
+    return skellycam.platform_key()
 
 
 def _data_folder():

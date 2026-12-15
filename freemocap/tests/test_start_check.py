@@ -247,7 +247,8 @@ FINISHED = [("skellycam", "pass", None), ("freemocap", "fail", "data-folder"), (
 
 
 def test_a_finished_start_check_on_this_platform_stops_the_start_check_for_each_version(base, monkeypatch):
-    """ADR-KW7P: the record of a finished check, pass or fail, counts for its platform; the versions are a fact only."""
+    """ADR-KW7P: the record of a finished check, pass or fail, counts for its platform; the versions are a fact only.
+    ADR-QF5F: the key of skellycam's `platform_key()` equals `host.os.key` of the report writer on this system."""
     assert start_check.start_check_needed()
     start_check.record_finished(FINISHED)
     assert not start_check.start_check_needed()

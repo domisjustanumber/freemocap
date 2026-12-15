@@ -107,8 +107,8 @@ Origin: [ADR-YZC3](../../decisions/entries/YZC3-start-check-required-run-and-loc
 
 0. **Platform.** The platform is `host.os.key` of report format 3.10, for example `windows-11-x86_64`. A regular
    system update keeps the platform. A new main OS version or another processor type is a new platform. The function
-   `platform_key()` in `freemocap/certify_app/start_check.py` gives it. For freemocap it reads the key from `_host()`, the same
-   function that the report writer uses. The versions of the packages are not part of the rule ([ADR-KW7P](../../decisions/entries/KW7P-start-check-lock-by-platform-and-one-record-at-the-end.md)).
+   `platform_key()` in `freemocap/certify_app/start_check.py` gives it. For freemocap it calls `skellycam.platform_key()` (skellycam
+   ADR-99EA, [ADR-QF5F](../../decisions/entries/QF5F-start-check-platform-from-skellycam-platform-key.md)). The versions of the packages are not part of the rule ([ADR-KW7P](../../decisions/entries/KW7P-start-check-lock-by-platform-and-one-record-at-the-end.md)).
 1. **Reviewed OS row.** A reviewed row says "this platform is certified for freemocap". The rows are the Python
    value `reviewed_rows` in `freemocap/certify_values.py`, so a frozen build needs no data file. A
    row is `{"platform": <host.os.key>, "kind": "full", "issue", "reviewed"}`. A row with another `kind` does not

@@ -27,7 +27,9 @@ Run the commands of this module in `freemocap-ui/`.
 Run `npm install` before the first build or test.
 Run the tests with `npm run test`.
 Run the type check with `npx tsc --noEmit`.
-Run the tests of the player copy with `npm run test:player`.
+Run the Playwright tests with `npm run e2e` (see [Playwright tests](#playwright-tests)).
+Run the tests of the player copy with `npm run test:player` after each `uv run python tools/player_copy.py pull`.
+The copy changes only then, and skellycam runs the same tests, so a routine test run does not include them.
 `src/certify-app/` is the shared certify folder that skellycam copies. Its files import only each other, the shared
 style files of `tools/style_copy.py`, `react`, `react-dom` and `clsx`. The app gives its values through
 `src/components/certification/certify-app-values.tsx`. Its tests are in `src/certify-app-tests/`
@@ -69,6 +71,41 @@ A file is named `<name>-<platform>.png`.
 Do not use one set for two systems, because the text renders differently on each OS.
 Make or refresh a set only on its own system
 ([ADR-4BG5](decisions/entries/4BG5-one-harness-baseline-set-for-each-system.md)).
+
+### Playwright tests
+
+`npm run e2e` builds `dist/` and then runs `playwright.config.ts` with one worker for each two logical cores (`50%`).
+`e2e/tracker-modal-host.spec.ts` reads the CSS of that build.
+Do not run the routine Playwright tests with one worker
+([ADR-GXZ9](decisions/entries/GXZ9-parallel-playwright-run-and-lighter-ui-tests.md)).
+The run prints a list. It does not open the html report. `../.test-artifacts/e2e-results/results.json` has the time of
+each test.
+`playwright.config.ts` skips these specs. Each one runs with its own command:
+
+| Spec | Command | Reason |
+|---|---|---|
+| `e2e/ui-refactor-baseline.spec.ts`, `e2e/ui-refactor-surfaces.spec.ts` | `npm run test:harness` | They compare the screens with the baselines, with one worker. |
+| `e2e/jpeg-throughput.spec.ts` | `npm run test:bench` | It is a benchmark. It prints numbers and has no assertion. |
+
+Write a test of a pure function as a node test in `src/` that `npm run test` runs, not as a Playwright spec. An example
+is `src/components/mocap-setup/reference-transform.test.ts`.
+
+These rules apply to a spec:
+
+- Do not call `test.use({channel})` in a spec. A worker option in a spec makes a separate worker group, and the tests
+  of that group start late. Set the browser channel with `FREEMOCAP_TEST_BROWSER_CHANNEL`. `playwright.config.ts` reads
+  it.
+- To open the whole app from source, open a page on `appUrl()` of `e2e/fixtures/app-server.ts`. It is one Vite server
+  for each worker, with a Vite cache for each worker. Do not start a Vite server of the whole app in a test.
+- The Electron window of a test shows off-screen and does not take the focus (`tools/media-electron.ts`,
+  `tools/take-electron.ts`). Do not hide it. A hidden window paints no frames, and each click then waits for a stable
+  element.
+- When each test of a file builds the same bundle, use `buildOnce` of `e2e/fixtures/bundle-once.ts`. Do not use it
+  when a plugin reads a value of one test.
+- With the fake clock, use `fastForward` when only the passing of time is important. Use `runFor` only when each timer
+  and each animation frame must run. The silence watchdog takes a tick more than 2 s late as a frozen page, so pass a
+  long silence in steps of 1 s (`e2e/connection-loss.spec.ts`).
+- Start one Python process for all the Python checks of one test.
 
 ## UI rules
 

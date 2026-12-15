@@ -1,0 +1,113 @@
+# The template file of the reason codes of freemocap (skellyspecs certify-reports/failure-text.md,
+# format 1.13.0 5.4 and 5.10).
+#
+# Each code that freemocap writes has an entry: its meaning, its text for the person and the
+# sentences of a failure issue. The text of each entry is equal to `REASON_TEXTS` of
+# freemocap/certification.py (freemocap/tests/test_certify_failure_facts.py). `over-frame-period`
+# has only the result `record-only`, so it needs no sentences (format 1.0.0-alpha.2). The common
+# codes of format 5.3, for example `crashed` and `raised`, are in common-templates.toml of skellyspecs. The workflow
+# certify-templates.yml runs the checker of skellyspecs on this file.
+
+format = "skellycertify.templates/1.0.0-alpha.2"
+package = "freemocap"
+names = [
+  "FreeMoCap",
+  "Build identity",
+  "Child process",
+  "Bundle imports",
+  "Data folder",
+  "Post-hoc session",
+  "Realtime session",
+  "Preview payload",
+  "Install facts",
+  "Sample recording",
+  "Blender",
+]
+
+[checks]
+"build-identity" = "build identity"
+"spawn-child" = "helper process"
+"bundle-imports" = "bundle import"
+"data-folder" = "data folder"
+"posthoc-session" = "post-hoc session"
+"realtime-session" = "realtime session"
+"preview-payload" = "preview payload"
+"install-facts" = "install facts"
+"blender" = "Blender"
+"recording" = "sample recording"
+"posthoc:<label>" = "post-hoc benchmark"
+
+[codes.spawn-failed]
+meaning = "The helper process of spawn-child gave no answer, so the later checks did not run."
+results = ["not-run"]
+text = "The app did not start its helper process, so the next checks did not run."
+
+[codes.import-failed]
+meaning = "A module of the bundle did not import in the helper process."
+results = ["fail"]
+text = "A part of the app did not load."
+summary = "A part of {package} does not load in its helper process on {os_name}. The next checks of the app can fail too."
+affects.all = "This failure occurs on all systems with this OS that were checked so far."
+fix.none = "Install the app again. If the failure stays, wait for a release with a fix."
+
+[codes.session-failed]
+meaning = "The post-hoc session ended before it was complete, or the realtime session stopped while it ran."
+results = ["fail"]
+text = "A test session of the app did not finish."
+summary = "The {check_text} check of {package} does not finish on {os_name}. Recordings can stop before they are complete."
+affects.all = "This failure occurs on all systems with this OS that were checked so far."
+fix.none = "No workaround is known. Wait for a release with a fix."
+
+[codes.untracked]
+meaning = "The realtime session tracked no frame after frame 0 of the test frames."
+results = ["fail"]
+text = "The live tracking test did not track the test frames."
+summary = "The realtime session of {package} tracks no test frame on {os_name}. Live tracking does not work."
+affects.all = "This failure occurs on all systems with this OS that were checked so far."
+fix.none = "Use post-hoc processing of a recording. Live tracking is not available."
+
+[codes.over-frame-period]
+meaning = "The median build time of the preview payload of one frame set is above one frame period at 30 fps."
+results = ["record-only"]
+text = "The camera preview took longer to make than one frame at 30 fps."
+
+[codes.bad-hash]
+meaning = "The SHA-256 of the sample recording archive is not the expected value."
+results = ["fail"]
+text = "The sample recording that the app downloaded was damaged. Run the check again."
+summary = "The sample recording of {package} is damaged on this system. The full benchmark does not run."
+affects.all = "This failure is in one file. It does not depend on the driver."
+fix.none = "Delete the sample recording from the test media folder. Then run the check again."
+
+[codes.recording-missing]
+meaning = "The sample recording was not ready, so the post-hoc benchmarks and the Blender export did not run."
+results = ["not-run"]
+text = "The sample recording was not ready, so this check did not run."
+
+[codes.ep-not-passed]
+meaning = "The status of skellytracker does not call the EP on that GPU usable after its checks of this run."
+results = ["not-run"]
+text = "The tracker checks did not pass on this GPU, so this check did not run."
+
+[codes.not-installed]
+meaning = "No Blender executable was found. The benchmark never installs Blender."
+results = ["not-run"]
+text = "Blender is not installed."
+
+[codes.reason-lost]
+meaning = "In the report of an interrupted run, a check that ended before the crash. The progress kept its result and not its reason."
+results = ["fail", "not-run"]
+text = "The app stopped before the run ended, so the reason is not known."
+summary = "The {check_text} check of {package} fails on {os_name}. The app stopped before it wrote the reason."
+affects.all = "The reason is not known, so the systems that it affects are not known."
+fix.none = "Run the check again to get the reason."
+
+[codes.models-missing]
+meaning = "A model file of the tracker is not on this system, so the session check did not run."
+results = ["not-run"]
+text = "A tracker model file is not on this system."
+
+[codes.test-media-missing]
+meaning = "The test frames file of skellytracker is absent or its SHA-256 is wrong."
+results = ["not-run"]
+text = "The test frames file is missing or damaged."

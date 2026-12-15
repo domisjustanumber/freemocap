@@ -76,15 +76,18 @@ def test_the_quick_level_runs_its_nine_checks_in_order_and_obeys_the_report_form
     assert rows["install-facts"]["result"] == "record-only" and rows["install-facts"]["numbers"]["ui_remote"] is False
     assert rows["preview-payload"]["result"] == "record-only" and rows["preview-payload"]["numbers"]["frame_sets"] == 10
     assert rows["build-identity"]["result"] in ("pass", "record-only")
-    assert report["schema"] == "skellycertify.report/1.13.0-alpha.2" and report["kind"] == "quick"
+    assert report["schema"] == certification.SCHEMA and report["kind"] == "quick"
     # format 1.6.0, 3.3: null while skellytracker's GPU query at the pin gives no shared memory
     assert all(gpu["shared_memory_bytes"] is None or gpu["shared_memory_bytes"] >= 0 for gpu in report["host"]["gpus"])
     # format 1.5.0: one `component` item for each check that ran, named as its check's `module`; format 1.6.0: a Blender
     # that is not installed is `skipped` with `not-installed`
-    assert report["summary"] == [{"group": "component", "name": row["module"], "device": None, "result": row["result"]}
-                                 for row in report["checks"] if row["result"] != "not-run"] + [
+    # format 1.13.0, 3.7: first the `platform` item, here `partial` as the stand-in realtime session did not run
+    assert report["summary"] == [{"group": "platform", "name": "FreeMoCap", "device": None, "result": "partial"}] + [
+        {"group": "component", "name": row["module"], "device": None, "result": row["result"]}
+        for row in report["checks"] if row["result"] != "not-run"] + [
         {"group": "component", "name": "Blender", "device": None, "result": "skipped", "reason": "not-installed"}]
-    assert [item["name"] for item in report["summary"]][:4] == ["Build identity", "Child process", "Bundle imports", "Data folder"]
+    assert [item["name"] for item in report["summary"]][:5] == [
+        "FreeMoCap", "Build identity", "Child process", "Bundle imports", "Data folder"]
     assert report["package"]["name"] == "freemocap" and re.fullmatch(r"[0-9a-f-]{36}", report["id"])
     assert report["evidence"]["valid"] is (not report["evidence"]["reasons"])
     assert messages[0]["state"] == "starting" and messages[-1]["state"] == "done" and messages[-1]["done"] == 9
@@ -102,7 +105,7 @@ def test_a_cancel_makes_every_check_not_run_and_the_run_not_a_pass(base, no_blen
 
 
 def test_a_spawn_child_with_no_answer_stops_the_rest(base, no_blender, monkeypatch):
-    monkeypatch.setattr(certification, "_spawn_imports", lambda cancelled: (None, "crashed"))
+    monkeypatch.setattr(certification, "_spawn_imports", lambda cancelled, facts=None: (None, "crashed"))
     rows = {row["name"]: row for row in certification.certify("quick")["checks"]}
     assert (rows["spawn-child"]["result"], rows["spawn-child"]["reason"]) == ("fail", "crashed")
     assert {(rows[name]["result"], rows[name]["reason"]) for name in certification.QUICK_CHECKS[2:]} == {("not-run", "spawn-failed")}
@@ -119,13 +122,15 @@ def test_the_blender_check_uses_the_chosen_path_else_the_best_guess(tmp_path, mo
     assert certification._blender(lambda: False)[:2] == ("not-run", "not-installed")  # no path chosen and no guess
 
 
-def test_a_data_folder_that_cannot_be_written_fails_with_the_class_name(tmp_path, monkeypatch):
+def test_a_data_folder_that_cannot_be_written_fails_with_raised_and_the_class_name_as_a_fact(tmp_path, monkeypatch):
+    """Format 1.13.0, 5.8 rule 9: `raised`, and the class name, the errno and the stage in `facts`."""
     blocked = tmp_path / "a-file"
     blocked.write_text("")
     monkeypatch.setenv("FREEMOCAP_BASE_FOLDER", str(blocked))
-    result, reason, numbers = certification._data_folder()
-    # format 1.13.0: the facts of the error, which `record()` moves to `facts` of the failed check (5.8 rule 9)
-    assert result == "fail" and re.fullmatch(r"[A-Za-z]+Error", reason) and numbers["error"] == reason
+    result, reason, numbers, facts = certification._data_folder()
+    assert (result, reason, numbers) == ("fail", "raised", {})
+    assert re.fullmatch(r"[A-Za-z]+Error", facts["error"]) and isinstance(facts["errno"], int)
+    assert facts["stage"] == "mkdir" and facts["stage"] in certification.DATA_FOLDER_STAGES
 
 
 def test_the_quick_plan_counts_its_nine_checks_and_a_bad_level_raises(base):
@@ -143,7 +148,7 @@ def test_the_preview_payload_check_records_both_cases_and_a_slow_build_does_not_
     """`preview-payload`: the real payload builder on the stand-in ring, upright and rotated, with the ms and the bytes of
     one frame set. A time above the limit gives `over-frame-period`, and the result stays `record-only`."""
     media = []
-    result, reason, numbers = certification._preview_payload(media)
+    result, reason, numbers = certification._preview_payload(media)[:3]
     assert result == "record-only" and reason in (None, "over-frame-period")
     assert media == [certification._frames_media(None)]
     assert numbers["frame_sets"] == certification.PREVIEW_FRAMES and numbers["limit_ms"] == certification.PREVIEW_LIMIT_MS
@@ -174,7 +179,7 @@ def _keep(created: str, results: dict, kind: str = "quick") -> str:
 
 def test_own_reports_are_kept_with_the_hand_in_states_and_not_sent_makes_them_pending(base, no_blender, no_sessions,
                                                                                      monkeypatch):
-    monkeypatch.setattr(certification, "_spawn_imports", lambda cancelled: ({"failed": ["cv2-ImportError"], "from_bundle": None}, None))
+    monkeypatch.setattr(certification, "_spawn_imports", lambda cancelled, facts=None: ({"failed": ["cv2"], "errors": [{"error": "ImportError"}], "from_bundle": None}, None))
     failed = certification.certify("quick")
     [row] = certification.pending_reports()
     assert row == {"report_id": failed["id"], "package": "freemocap", "kind": "quick", "created_utc": failed["created_utc"], "has_failure": True,
@@ -216,7 +221,7 @@ def test_a_new_quick_pass_prunes_older_passes_not_handed_in(base):
 
 
 def test_each_quick_pass_of_certify_replaces_the_one_before(base, no_blender, no_sessions, monkeypatch):
-    monkeypatch.setattr(certification, "_spawn_imports", lambda cancelled: PASSED)
+    monkeypatch.setattr(certification, "_spawn_imports", lambda cancelled, facts=None: PASSED)
     certification.certify("quick")
     certification.certify("quick")
     assert len(certification.pending_reports()) == 1
@@ -226,7 +231,7 @@ def test_a_data_folder_that_cannot_be_written_still_gives_the_report(tmp_path, n
     blocked = tmp_path / "a-file"
     blocked.write_text("")
     monkeypatch.setenv("FREEMOCAP_BASE_FOLDER", str(blocked))
-    monkeypatch.setattr(certification, "_spawn_imports", lambda cancelled: PASSED)
+    monkeypatch.setattr(certification, "_spawn_imports", lambda cancelled, facts=None: PASSED)
     report = certification.certify("quick")
     assert {row["name"]: row["result"] for row in report["checks"]}["data-folder"] == "fail"
 

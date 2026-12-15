@@ -16,7 +16,7 @@ import httpx
 import pytest
 import skellytracker
 
-from freemocap.certify_app import relay
+from freemocap.certify_app import relay, report_file
 from freemocap.certify_app.app import current
 from freemocap.certify_app.relay import HandInError
 
@@ -517,7 +517,7 @@ def test_the_hand_in_list_and_the_file_merge_both_packages_and_keep_each_module(
         ("skellytracker", ID_1), ("freemocap", OWN), ("skellytracker", ID_2)]
     _, body, _ = relay.report_file_for([OWN, ID_1], None)
     data = json.loads(body.decode("utf-8").split("```json\n")[1].rsplit("```", 1)[0])
-    assert data["schema"] == "skellycertify.report/1.13.0-alpha.2" and data["modules"] == [MODULE, own_report]
+    assert data["schema"] == report_file.SCHEMA and data["modules"] == [MODULE, own_report]
     assert "| freemocap | | The check stopped with an error. |" in body.decode("utf-8")
 
 

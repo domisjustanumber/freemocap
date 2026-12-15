@@ -398,7 +398,11 @@ Origin: [ADR-7RFY](../../decisions/entries/7RFY-skellycam-checkout-and-its-certi
    `CertifyApp.wedged_cameras` (`{camera_id: (name, code)}`). The text names each camera by its name, never by its
    `camera_id`: "The <check> cannot start: camera <name> (<code>) stopped sending images. Replug it, turn it on again,
    then start the <check> again." `<check>` is "quick check" or "full benchmark". The dialog shows a server refusal
-   alone, with no lead-in, so each refusal names the check that cannot start (owner, 2026-12-15).
+   alone, with no lead-in, so each refusal names the check that cannot start (owner, 2026-12-15). When a camera has a
+   code of skellycam's `CUT_CODES` (`camera-close-cut`, `not-killed`: its process could not be closed), the text names
+   only those cameras: "The <check> cannot start: camera <name> (<code>) could not be closed. Restart the computer, then
+   start the <check> again." A restart of the computer also frees the other cameras (owner, 2026-12-15). The shared
+   router keeps a copy of the two codes (`CLOSE_FAILED_CODES`); a freemocap test checks it against skellycam.
    The name is the name that `wedged_camera_ids()` gives. When it is empty, the name comes from
    `FreemocapApplication.camera_names`, which `to_state_dict()` of the app fills from the configs of the open groups.
    A name equal to the default name `Camera-<camera_id>` holds the id, so it is no name. A camera with no known name

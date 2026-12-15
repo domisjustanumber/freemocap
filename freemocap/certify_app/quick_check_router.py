@@ -63,19 +63,29 @@ def _refuse_hung_cameras(what: str) -> None:
                        f"{what} is still refused, start {current().display_name} again."})
 
 
+# skellycam's CUT_CODES (failure_codes.py): the camera's process could not be closed or killed, so only a restart of the
+# computer frees it. A copy, so that the shared folder imports no app; freemocap's test checks it against skellycam.
+CLOSE_FAILED_CODES = ("camera-close-cut", "not-killed")
+
+
 def _refuse_wedged_cameras(what: str) -> None:
     """Refuse the start check and the full benchmark while a camera is wedged (`CertifyApp.wedged_cameras`): the
     check's detection would open it again. Read only. The answer names each camera by its name, never by its id, and
     says first which check (`what`) cannot start: the dialog shows the server's sentence alone."""
     wedged = sorted((str(camera_id), name, code) for camera_id, (name, code) in current().wedged_cameras().items())
     if wedged:
-        labels = [f"{f'camera {name}' if name else 'a camera'} ({code})" for _, name, code in wedged]
+        # A camera whose process could not be closed needs a restart of the computer, which also frees the others:
+        # then the answer names only those cameras.
+        cut = [camera for camera in wedged if camera[2] in CLOSE_FAILED_CODES]
+        labels = [f"{f'camera {name}' if name else 'a camera'} ({code})" for _, name, code in cut or wedged]
         one = len(labels) == 1
         named = labels[0] if one else ", ".join(labels[:-1]) + " and " + labels[-1]
+        message = (f"The {what} cannot start: {named} could not be closed. Restart the computer, then start the {what} "
+                   f"again.") if cut else (
+            f"The {what} cannot start: {named} stopped sending images. Replug {'it' if one else 'them'}, "
+            f"turn {'it' if one else 'them'} on again, then start the {what} again.")
         raise HTTPException(status_code=409, detail={
-            "code": "camera-wedged", "camera_ids": [camera_id for camera_id, _, _ in wedged],
-            "message": f"The {what} cannot start: {named} stopped sending images. Replug {'it' if one else 'them'}, "
-                       f"turn {'it' if one else 'them'} on again, then start the {what} again."})
+            "code": "camera-wedged", "camera_ids": [camera_id for camera_id, _, _ in wedged], "message": message})
 camera_starts_admitted = _admission(lambda request: next(
     (kind for path, kind in _CAMERA_STARTS.items() if request.url.path.endswith(path)), None))
 

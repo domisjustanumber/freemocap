@@ -854,6 +854,9 @@ def test_skellycams_manager_still_gives_the_camera_values_that_refuse_the_check(
     application = SimpleNamespace(camera_group_manager=manager, camera_names={})
     monkeypatch.setattr("freemocap.app.freemocap_application.get_freemocap_app", lambda: application)
     assert _wedged_cameras() == {"cam-1": ("Kiyo Pro", "stalled")}, "a failure that does not block is not a wedge"
+    from skellycam.core.camera.capture.failure_codes import CUT_CODES
+    from freemocap.certify_app.quick_check_router import CLOSE_FAILED_CODES
+    assert set(CLOSE_FAILED_CODES) == set(CUT_CODES), "the shared router's copy of skellycam's close-failed codes"
 
 
 def _camera_app(wedged=None, names=None):
@@ -963,6 +966,12 @@ def test_the_start_check_routes_give_each_packages_plan_and_start_or_refuse(monk
     assert (both["code"], both["camera_ids"], both["message"]) == ("camera-wedged", ["cam-2", "cam-3"],
         "The quick check cannot start: camera Kiyo Pro (stalled) and a camera (hung) stopped sending images. Replug "
         "them, turn them on again, then start the quick check again."), "the open group's camera is named, not only pipelines-running"
+    failures["cam-4"] = {"code": "not-killed", "name": "C930e"}  # its process could not be killed: only a restart helps
+    cut = client.post("/certify/start_check").json()["detail"]
+    assert (cut["code"], cut["camera_ids"], cut["message"]) == ("camera-wedged", ["cam-2", "cam-3", "cam-4"],
+        "The quick check cannot start: camera C930e (not-killed) could not be closed. Restart the computer, then start "
+        "the quick check again."), "a restart frees each camera, so the answer names only the one that needs it"
+    del failures["cam-4"]
     assert started == []
     failures.clear()  # a replug and a new apply clear skellycam's failures
     application.holds = ()

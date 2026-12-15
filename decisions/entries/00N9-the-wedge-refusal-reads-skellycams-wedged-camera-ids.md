@@ -20,7 +20,11 @@ states it.
 3. The name of a camera is the name that `wedged_camera_ids()` gives. When that name is empty, the name is the name in
    `FreemocapApplication.camera_names`, else "". A name equal to the default name `Camera-<camera_id>` is "", because
    it holds the `camera_id`. `camera_names` stays for this fallback. The texts stay as in ADR-3MS7 item 4.
-4. The text shows the code as skellycam gives it. freemocap adds no text for a code here.
+4. The text shows the code as skellycam gives it. When a wedged camera has a code of `CUT_CODES`, the refusal names
+   only those cameras and says: "The <check> cannot start: camera <name> (<code>) could not be closed. Restart the
+   computer, then start the <check> again." Else the text stays as in ADR-3MS7 item 4. `CLOSE_FAILED_CODES` of
+   `freemocap/certify_app/quick_check_router.py` is a copy of `CUT_CODES`. The camera table of the UI gives the
+   owner's text for `camera-close-cut` and `not-killed` (owner, 2026-12-15).
 
 ## Reason
 
@@ -36,7 +40,9 @@ states it.
 - `test_skellycams_manager_still_gives_the_camera_values_that_refuse_the_check` in
   `freemocap/tests/test_start_check.py` calls `wedged_camera_ids()` on the real skellycam class. A change of the
   function name or of its shape fails that test, not the product.
-- The refusal text shows `camera-close-cut` and `not-killed` as codes. The owner decides the text of `not-killed`.
+- A replug does not free a camera whose process cannot be closed or killed. A restart of the computer does.
+- `test_skellycams_manager_still_gives_the_camera_values_that_refuse_the_check` also fails when `CLOSE_FAILED_CODES`
+  is not equal to skellycam's `CUT_CODES`. The shared folder cannot import skellycam's constant, so it keeps a copy.
 
 ## Evidence
 

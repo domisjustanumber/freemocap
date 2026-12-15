@@ -156,6 +156,7 @@ dev = [
     "pytest>=8.4.0",
     "pytest-asyncio>=1.0.0",
     "pytest-timeout>=2.0.0",
+    "pytest-xdist==3.9.0",  # the fast suite runs in parallel (AGENTS.md section 3)
     "httpx==0.28.1",  # the skellycam pin
     "pyinstaller==6.22.3",  # the skellytracker pin
     "ruff>=0.9.0",

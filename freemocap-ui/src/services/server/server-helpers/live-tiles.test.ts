@@ -123,7 +123,7 @@ test('a turned camera draws its upright overlay unstretched, a layer toggle redr
     assert.deepEqual(calls.find(call => call.name === 'setTransform' && call.args[0] === 0.5)!.args, [0.5, 0, 0, 0.5, 0, 0]);
     assert.deepEqual(nose(), [[360, 640]], 'scale 1: the tile was not turned again (90 degrees would give x 640)');
     assert.deepEqual(tiles.getDisplaySizes(), {portrait: {width: 360, height: 640}});
-    assert.equal(tiles.getStatsText('portrait'), '1 keypoints · 0 landmarks · frame 1', 'the statistics of the drawn overlay');
+    assert.equal(tiles.getStatsText('portrait'), '1 keypoints · frame 1', 'the statistics of the drawn overlay');
     assert.ok(!calls.some(call => call.name === 'fillText' && /keypoints/.test(String(call.args[0]))), 'no statistics box on the image');
 
     calls.length = 0;
@@ -142,7 +142,7 @@ test('a turned camera draws its upright overlay unstretched, a layer toggle redr
     assert.equal(calls.filter(call => call.name === 'arc' || call.name === 'fillText').length, 0,
         'a frame with no observation draws no detections of an earlier frame');
     assert.equal(tiles.getStatsText('portrait'), null, 'no statistics line for a frame with no observation');
-    assert.equal(overlayStatsText({keypoints: 133, landmarks: 0}, 42), '133 keypoints · 0 landmarks · frame 42');
+    assert.equal(overlayStatsText({keypoints: 133}, 42), '133 keypoints · frame 42');
     tile.close();
 });
 
@@ -162,7 +162,7 @@ test('the charuco line gives the board size and the seen inner corners while the
         names: ['CharucoCorner-0', 'CharucoCorner-1'], columns: ['x', 'y', 'visibility'], data: Float32Array.from([1, 1, 1, NaN, NaN, NaN])});
     draw!(ctx, {data: value, width: 100, height: 100});
     assert.equal(tiles.getCharucoText('a', board), 'Charuco 5x3 · 1 of 8 inner corners');
-    assert.equal(tiles.getStatsText('a'), '1 keypoints · 0 landmarks · frame 3', 'the board points are not in the keypoints');
+    assert.equal(tiles.getStatsText('a'), '1 keypoints · frame 3', 'the board points are not in the keypoints');
     draw!(ctx, {data: observation('a', 4, 100, 100, 1, 1), width: 100, height: 100});
     assert.equal(tiles.getCharucoText('a', board), null, 'no charuco block: no charuco line');
     assert.equal(tiles.getCharucoText('b', board), null, 'no tile: no charuco line');

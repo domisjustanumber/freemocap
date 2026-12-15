@@ -334,15 +334,11 @@
   color: var(--color-info-text);
 }
 
-/* A run-wide notice over the graph: the plan cannot be built, or the server rejects these settings. */
+/* A run-wide notice above the graph: the plan cannot be built, or the server rejects these settings. */
 .mp-graph-notice {
-  position: absolute;
-  left: 50%;
-  top: 16px;
-  z-index: var(--z-float);
-  transform: translateX(-50%);
+  align-self: center;
   max-width: 70%;
-  margin: 0;
+  margin: 8px 8px 0;
 }
 
 .mp-section-title[aria-expanded="true"] .settings-section-chevron {

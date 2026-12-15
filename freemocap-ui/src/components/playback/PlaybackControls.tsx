@@ -7,7 +7,7 @@ import type { PlaybackSettings } from "./SyncedVideoPlayer";
 import { useTranslation } from "react-i18next";
 import IconButton from "@/components/ui-components/IconButton";
 import ButtonSm from "@/components/ui-components/ButtonSm";
-import PromptTooltip from "@/components/ui-components/PromptTooltip";
+import Callout from "@/components/ui-components/Callout";
 import { useDismissibleTooltip } from "@/hooks/useDismissibleTooltip";
 import SubactionHeader from "@/components/ui-components/SubactionHeader";
 import ToggleComponent from "@/components/ui-components/ToggleComponent";
@@ -159,6 +159,12 @@ export const PlaybackControls: React.FC<PlaybackControlsProps> = ({
 
     return (
         <div className="playback-controls bg-dark br-2 flex flex-row flex-wrap row-reverse justify-center gap-2 p-2 m-1 mt-0">
+            {/* In the flow on its own line above the controls: a floating notice covered the camera tiles. */}
+            {syncInfoOpen && (
+                <Callout tone="warning" title="Recording Playback Timing Issue" onDismiss={dismissSyncInfo} className="w-full">
+                    <p>{t("syncInfoTitle")}</p>
+                </Callout>
+            )}
             {/* Timeline Scrubber */}
             <div className="playback-timeline-scrubber flex flex-row items-center">
                 <div className="playback-timeline-track flex-1 bg-middark relative"
@@ -317,15 +323,7 @@ export const PlaybackControls: React.FC<PlaybackControlsProps> = ({
 
                 {/* Info & Settings Group */}
                 <div className="playback-controls-group-info-settings flex items-center gap-1 flow-row p-1 bg-middark br-2">
-                    <div className="flex pos-rel items-center onclick-tooltip-wrapper">
-                        <PromptTooltip
-                            show={syncInfoOpen}
-                            title="Recording Playback Timing Issue"
-                            text={t("syncInfoTitle")}
-                            position="pos-top"
-                            variant="warning"
-                            onClose={dismissSyncInfo}
-                        />
+                    <div className="flex pos-rel items-center">
                         <IconButton
                             icon="warning-icon"
                             onClick={() => (syncInfoOpen ? dismissSyncInfo() : openSyncInfo())}

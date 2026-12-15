@@ -142,8 +142,7 @@ export default function PipelineProgressSnackbar() {
     const containerStyle: React.CSSProperties = dragPos
         ? {left: dragPos.left, bottom: dragPos.bottom, width: size.width, height: collapsed ? 'auto' : size.height,
             maxHeight: `calc(100dvh - ${dragPos.bottom + 12}px)`, maxWidth: 'calc(100vw - 24px)'}
-        : {width: size.width, height: collapsed ? 'auto' : size.height,
-            maxHeight: 'calc(100dvh - 48px)', maxWidth: 'calc(100vw - 48px)'};
+        : {width: size.width, height: collapsed ? 'auto' : size.height, maxWidth: 'calc(100vw - 48px)'};
 
     return (
         <div

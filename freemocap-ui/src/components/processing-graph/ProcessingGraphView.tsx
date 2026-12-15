@@ -288,11 +288,13 @@ export default function ProcessingGraphView<Id extends string>({graph, sections,
     }, [focus?.id, focus?.explain]);
 
     const byId = new Map<string, ProcessingSection<Id>>(sections.map(section => [section.id, section]));
-    return <div ref={canvasRef} className={`pg-canvas${dragging ? ' dragging' : ''}${focus?.explain ? ' explaining' : ''}`} onWheel={onWheel}
-        onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}
-        onKeyDown={event => {if (event.key === 'Escape' && focus) onFocus(null);}} aria-label="Processing graph. Drag to pan, scroll to zoom.">
+    // The notices stand in the flow above the canvas: on the canvas, the wires and the nodes ran under them.
+    return <div className="pg-view">
         {'error' in graph && <p role="alert" className="pg-notice warn">{graph.error}</p>}
         {notice}
+        <div ref={canvasRef} className={`pg-canvas${dragging ? ' dragging' : ''}${focus?.explain ? ' explaining' : ''}`} onWheel={onWheel}
+        onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}
+        onKeyDown={event => {if (event.key === 'Escape' && focus) onFocus(null);}} aria-label="Processing graph. Drag to pan, scroll to zoom.">
         {layout && 'nodes' in graph && size.w > 0 && <div className={`pg-world${animate ? ' animate' : ''}`}
             style={{width: layout.width, height: layout.height, transform: `scale(${cam.z}) translate(${-cam.x}px, ${-cam.y}px)`}}>
             <svg className="pg-wires" width={layout.width} height={layout.height} aria-hidden="true">
@@ -314,6 +316,7 @@ export default function ProcessingGraphView<Id extends string>({graph, sections,
             <span>{Math.round(cam.z * 100)}%</span>
             <ButtonSm text="+" ariaLabel="Zoom in" buttonType="quaternary" onClick={() => zoomAbout(cam.z * 1.2, size.w / 2, size.h / 2)}/>
             <ButtonSm text="Fit all" buttonType="quaternary" onClick={() => {onFocus(null); setCamera(null);}}/>
+        </div>
         </div>
     </div>;
 }

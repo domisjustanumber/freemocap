@@ -142,22 +142,22 @@ export default function PipelineGroupCard({
     <div
       className={`progress-container flex flex-col gap-2 text-white br-2 m-1 bg-dark pipeline-group-card ${borderClass} ${opacityClass}`.trim()}
     >
-      <div className="flex flex-row items-center mb-1">
+      <div className="flex flex-row items-center gap-2 mb-1">
         {typeConfig && (
           // The type's colour comes from PIPELINE_TYPE_CONFIG at run time.
           <span
-            className="chip outline pipeline-group-card__type-badge"
+            className="chip outline"
             style={{color: typeConfig.color, borderColor: `color-mix(in srgb, ${typeConfig.color} 40%, transparent)`}}
           >
             {typeConfig.label}
           </span>
         )}
-        <p className="text md flex-1 flex min-w-0 m-0 truncate">
+        <p className="text md flex-1 min-w-0 m-0 truncate">
           <span className="">Pipeline: </span>
           <span className="pipeline-group-card__bold">{pipelineId}</span>
         </p>
 
-        
+
         <div className="flex flex-row gap-2 items-center">
             <p className="text bg text-white flex-shrink-0 m-0 mr-2">
           {group.isFailed ? "Failed" : group.isComplete ? "Complete 100%" : group.isActive ? "Running" : "Stopped"}

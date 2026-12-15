@@ -19,8 +19,8 @@ interface LiveTile {
 }
 
 /** The statistics line of the camera view for one drawn overlay. */
-export const overlayStatsText = ({keypoints, landmarks}: Pick<OverlayCounts, 'keypoints' | 'landmarks'>, frameNumber: number): string =>
-    `${keypoints} keypoints · ${landmarks} landmarks · frame ${frameNumber}`;
+export const overlayStatsText = ({keypoints}: Pick<OverlayCounts, 'keypoints'>, frameNumber: number): string =>
+    `${keypoints} keypoints · frame ${frameNumber}`;
 
 /** The charuco line of the camera view. `board` is the board of the applied real-time config; without it (a page
  *  that opened while the pipeline already ran), the line gives no size and no total. */

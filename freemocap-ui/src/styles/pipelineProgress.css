@@ -75,11 +75,29 @@
    SNACKBAR CONTAINER
    ========================= */
 
+/* Until it is dragged, the card stands above the bottom bar of the window and covers none of it: the playback
+   controls when the page shows them, else the console. With no such bar, the insets put it in the window corner. */
+.console-area {
+  anchor-name: --progress-card-floor;
+}
+
+body:has(.playback-controls) .console-area {
+  anchor-name: none;
+}
+
+.playback-controls {
+  anchor-name: --progress-card-floor;
+}
+
 .snackbar-container {
   position: fixed;
+  position-anchor: --progress-card-floor;
+  position-area: top span-all;
+  justify-self: end;
   width: 280px;
   bottom: 24px;
   right: 24px;
+  max-height: calc(100% - 48px);
   z-index: var(--z-tooltip);
 }
 
@@ -124,7 +142,7 @@
    ========================= */
 
 .pipeline-group-card {
-  
+
   padding: 8px;
   border-radius: 4px;
 }
@@ -147,11 +165,6 @@
 
 .pipeline-group-card__label-row {
   margin-bottom: 2px;
-}
-
-/* The pipeline type chip (shared .chip) before the pipeline id. */
-.pipeline-group-card__type-badge {
-  margin-right: 6px;
 }
 
 .pipeline-group-card__bold {

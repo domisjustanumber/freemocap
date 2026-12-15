@@ -5,8 +5,8 @@
 // `SkeletonOverlayRenderer.draw` draws in the draw callback of the tile, on the main thread, with the scale
 // `info.width / image_width` and `info.height / image_height`. It has no canvas and draws no image. A frame with no
 // observation draws no overlay. The skeleton toggle redraws each tile with its current image. The renderer draws no
-// statistics box, in the live preview and in the playback of a take, and `draw` returns the counts of the keypoints
-// and landmarks that it drew (ADR-PKC9).
+// statistics box, in the live preview and in the playback of a take (ADR-PKC9), and `draw` returns the count of the
+// keypoints that it drew. It does not count the landmarks (ADR-H19E).
 // The points of the charuco detector (the detection layer with tracker id `charuco`) are not skeleton keypoints: they
 // do not count in `keypoints`. `charucoCorners` counts the seen "CharucoCorner-<n>" rows of that layer (a finite x and
 // y; the "ArucoMarkerCorner-..." rows do not count). It is null when the frame has no charuco layer (ADR-6GRW).
@@ -47,7 +47,7 @@ test('camera renderer reads declared columns, reuses prepared indices, and prese
         appendOverlay(value, {cameraId: 'camera', frameNumber: 8, layer: OverlayLayer.BOXES, names: ['body', 'body/right_hand', 'body/left_hand'],
             columns: ['detector_ran', 'confidence', 'y2', 'x2', 'y1', 'x1'],
             data: new Float32Array([1, 0.75, 40, 30, 20, 10, 0, 0.5, 80, 70, 60, 50, 1, NaN, NaN, NaN, NaN, NaN])});
-        assert.deepEqual(renderer.draw(context, value, 100, 100), {keypoints: 2, landmarks: 2, charucoCorners: null}, 'the counts of the drawn points');
+        assert.deepEqual(renderer.draw(context, value, 100, 100), {keypoints: 2, charucoCorners: null}, 'the count of the drawn keypoints');
         // The tile draws the image and owns the canvas: one frame is the overlay calls only, in one save/restore.
         assert.equal(calls[0].name, 'save'); assert.equal(calls.at(-1)!.name, 'restore');
         assert.equal(calls.filter(call => ['drawImage', 'clearRect', 'transferToImageBitmap'].includes(call.name)).length, 0);
@@ -148,11 +148,11 @@ test('the charuco points count on the charuco line and not as keypoints (ADR-6GR
     appendOverlay(value, {cameraId: 'camera', frameNumber: 8, layer: OverlayLayer.DETECTIONS, trackerId: 'charuco',
         names: ['CharucoCorner-0', 'CharucoCorner-1', 'CharucoCorner-2', 'ArucoMarkerCorner-0-0'], columns: ['x', 'y', 'visibility'],
         data: new Float32Array([1, 2, 1, NaN, NaN, NaN, 5, 6, 1, 7, 8, 1])});
-    assert.deepEqual(new SkeletonOverlayRenderer().draw(context, value, 100, 100), {keypoints: 2, landmarks: 0, charucoCorners: 2},
+    assert.deepEqual(new SkeletonOverlayRenderer().draw(context, value, 100, 100), {keypoints: 2, charucoCorners: 2},
         'two seen inner corners; the marker corner and the board points are not keypoints');
     const unseen = observation();
     appendOverlay(unseen, {cameraId: 'camera', frameNumber: 8, layer: OverlayLayer.DETECTIONS, trackerId: 'charuco',
         names: ['CharucoCorner-0'], columns: ['x', 'y', 'visibility'], data: new Float32Array([NaN, NaN, NaN])});
-    assert.deepEqual(new SkeletonOverlayRenderer().draw(context, unseen, 100, 100), {keypoints: 0, landmarks: 0, charucoCorners: 0},
+    assert.deepEqual(new SkeletonOverlayRenderer().draw(context, unseen, 100, 100), {keypoints: 0, charucoCorners: 0},
         'a charuco block with no seen corner gives 0, not null');
 });

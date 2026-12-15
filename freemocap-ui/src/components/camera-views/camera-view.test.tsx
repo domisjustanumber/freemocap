@@ -1,8 +1,8 @@
 // The texts of a live camera view (ADR-PKC9):
 // - The box of the camera view, at its bottom left, outside the zoom, holds the statistics on a line above the camera
-//   line: "N keypoints · N landmarks · frame N" (`overlayStatsText`). The font and the size are those of the camera line
-//   (10 px, `--font-mono`). The line shows while the tile draws an observation. It updates with the rates, one time
-//   each second, with no React render.
+//   line: "N keypoints · frame N" (`overlayStatsText`). It has no landmark count (ADR-H19E). The font and the size
+//   are those of the camera line (10 px, `--font-mono`). The line shows while the tile draws an observation. It
+//   updates with the rates, one time each second, with no React render.
 // - The charuco line is above the statistics line, in the same box, font and size. It shows while the tile draws a
 //   block of the charuco detector, and it updates with the statistics (ADR-6GRW).
 // - `cameraLabel` (`src/store/slices/cameras/cameras-types.ts`) gives "Cam <index>". The camera line of the live view

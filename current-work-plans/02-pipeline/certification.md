@@ -139,7 +139,7 @@ Origin: [ADR-YZC3](../../decisions/entries/YZC3-start-check-required-run-and-loc
 ## Level quick: the checks of freemocap
 
 Origin: [ADR-6YY0](../../decisions/entries/6YY0-quick-level-budget-session-checks-and-preview-payload.md) items 3 to
-5 and 9, [ADR-YZC3](../../decisions/entries/YZC3-start-check-required-run-and-lock.md) item 8,
+5 and 9, [ADR-YZC3](../../decisions/entries/YZC3-start-check-required-run-and-lock.md) item 8, [ADR-4MF1](../../decisions/entries/4MF1-owner-answers-to-the-certification-questions.md) item 2,
 [ADR-H059](../../decisions/entries/H059-full-benchmark-stages-order-measures-and-row-count.md) item 6,
 [ADR-RCP7](../../decisions/entries/RCP7-quick-level-target-time-and-no-skipped-check.md).
 
@@ -156,7 +156,9 @@ Origin: [ADR-6YY0](../../decisions/entries/6YY0-quick-level-budget-session-check
    the bundled frames fed through a stand-in camera group (`freemocap/system/certify/stand_in_cameras.py`). The copy
    starts with `--certify-realtime`, which `run_main` of `freemocap/__main__.py` reads before a server starts. The
    copy starts no HTTP server, opens no port and no camera, starts no Electron and reads no app settings. The guard
-   of `PubSubTopicManager.create` stays.
+   of `PubSubTopicManager.create` stays. The check passes when `REALTIME_TRACKED` (3) frames after frame 0 are
+   tracked. One or two tracked frames give `fail` with `untracked`. The check tracks in 2D only and reads no
+   calibration (`calibration_cleared`).
 4. **Preview payload.** `preview-payload` runs the preview payload builder of the app (`encode_group_payload` in
    `freemocap/core/pipeline/realtime/frame_rings.py`) on `PREVIEW_FRAMES` (10) frame sets of the stand-in camera
    group, read from its ring. It runs two cases: `upright` (the JPEG goes through) and `rotated` (90 degrees: decode,
@@ -489,7 +491,8 @@ Origin: [ADR-8BP8](../../decisions/entries/8BP8-report-file-and-format-1-10-0.md
    the `app` block. Several modules of one package and modules of several packages can be in one file. The modules
    are in the order of `created_utc`, then of report id, so the same reports give the same bytes. The file is kept
    under `<base data folder>/certify/` when the user accepts it ("send" or "opened").
-4. **Time.** The file name and the header take the earliest `created_utc` of the reports.
+4. **Time.** The file name and the header take the earliest `created_utc` of the reports. The skellycertify spec can
+   change this rule later ([ADR-4MF1](../../decisions/entries/4MF1-owner-answers-to-the-certification-questions.md) item 6).
 5. **Parts.** The Markdown part follows section 4.2 of the spec. A summary table has rows only for a failed section
    (for a failed check when a module has no sections). A file with no failed row has no table. The benchmark table
    has the header `| GPU | Module | Stage | ms/frame set | Frame sets/s |`. The JSON block holds each check. Each item
@@ -577,7 +580,7 @@ Origin: [ADR-8BP8](../../decisions/entries/8BP8-report-file-and-format-1-10-0.md
 
 Origin: [ADR-5XXN](../../decisions/entries/5XXN-hand-in-relay-and-test-mode.md),
 [ADR-5BZG](../../decisions/entries/5BZG-hand-in-offered-file-network-fallback-first-send-and-public-fork.md) items 1
-to 3, [ADR-4ZPY](../../decisions/entries/4ZPY-hand-in-leaves-out-a-refused-report.md) items 2 and 3,
+to 3, [ADR-4ZPY](../../decisions/entries/4ZPY-hand-in-leaves-out-a-refused-report.md) items 2 and 3, [ADR-4MF1](../../decisions/entries/4MF1-owner-answers-to-the-certification-questions.md) item 10,
 [ADR-7RFY](../../decisions/entries/7RFY-skellycam-checkout-and-its-certify-in-the-start-check.md) item 12,
 [ADR-D2XS](../../decisions/entries/D2XS-certification-dialog-footer-view-reports-under-the-list-and-the-owner-texts.md).
 
@@ -591,7 +594,10 @@ to 3, [ADR-4ZPY](../../decisions/entries/4ZPY-hand-in-leaves-out-a-refused-repor
 3. **One file in each step.** The view, the send, the outbox entry, the retry and the issue form use the same file.
    `report_file_for` in `freemocap/certify_app/relay.py` gives the left-out reports. The outbox entry holds only
    the ids of the reports in the file. A relay 200 marks only these reports `covered`, and "opened" marks only these
-   reports. A left-out report stays `pending`.
+   reports. A left-out report stays `pending`. When the person accepts the file ("send" or "opened"), each report
+   left out of it goes in `<base data folder>/certify/left-out.json`. Then `pending_reports` of the `certification`
+   state does not hold it: the button suffix and the count do not show it, and a later hand-in does not leave it out
+   again. Its file stays in its store, and `GET /certify/hand_in` still lists it.
 4. **The person is told.** The answer of `POST /certify/hand_in/file` has `left_out`: `report_id`, `code`
    (`privacy-rule` or `private-data`), `rule` and `detail`. The dialog and the report pop-up show "Left out of this
    report file: " and the detail. The file holds no reason.
@@ -762,7 +768,9 @@ Origin: [ADR-NG3E](../../decisions/entries/NG3E-user-facing-wording-of-certifica
    - the sentences of the common codes: they are the sentences of the report format (item 3);
    - the row words "Partly done", "Failed" for a crashed check and "Skipped" for a Blender that is not installed;
    - the texts of the Certification dialog that the owner wrote (item 7);
-   - the words "Pass", "Warning" and "Fail" and the camera reason texts (item 15).
+   - the words "Pass", "Warning" and "Fail" and the camera reason texts (item 15);
+   - the reason sentences of item 3 (`REASON_TEXT` of `freemocap-ui/src/certify-app/texts.ts`) and of the EP pack
+     codes (`EP_PACK_REASON_TEXT` of `freemocap-ui/src/services/server/execution-providers.ts`) ([ADR-4MF1](../../decisions/entries/4MF1-owner-answers-to-the-certification-questions.md) item 1).
 5. **Button.** The "Certification" button is in the main navigation strip, right after the Streaming and Playback
    tabs (`src/certify-app/CertificationDialog.tsx`, `src/layout/BasePanelLayout.tsx` of `freemocap-ui`).
    It is always visible and never disabled, and its label is fixed. A suffix comes from the current server state:
@@ -986,7 +994,8 @@ Origin: [ADR-WP3Z](../../decisions/entries/WP3Z-shared-test-media-folder.md),
 9. **Record in the report.** The module of freemocap lists each test file that its checks used, with the SHA-256 of
    the bytes and the size. `quick_frames.zip` (`bundled`, or `shared` when the shared folder holds it) is listed when
    a session check ran on the frames. `freemocap_sample_data.zip` (`shared`) is listed when `recording` checked the
-   SHA-256 of the archive.
+   SHA-256 of the archive. The report of an interrupted run lists no frames for a cancelled session check, because its
+   progress does not tell if the session had started ([ADR-4MF1](../../decisions/entries/4MF1-owner-answers-to-the-certification-questions.md) item 4).
 
 ## Shared certify folders
 
@@ -1021,9 +1030,22 @@ Origin: [ADR-3EPR](../../decisions/entries/3EPR-shared-certify-folders-that-skel
 ## Tests
 
 Origin: [ADR-5XXN](../../decisions/entries/5XXN-hand-in-relay-and-test-mode.md) item 10,
-[ADR-7RFY](../../decisions/entries/7RFY-skellycam-checkout-and-its-certify-in-the-start-check.md) item 14.
+[ADR-7RFY](../../decisions/entries/7RFY-skellycam-checkout-and-its-certify-in-the-start-check.md) item 14,
+[ADR-ENY6](../../decisions/entries/ENY6-test-isolation-for-certification.md).
 
 1. **Relay.** `freemocap/tests/conftest.py` sets `FREEMOCAP_CERTIFY_RELAY_URL` to empty for each test. Tests use a
    fake relay on `127.0.0.1` only.
 2. **skellycam.** No test calls the real `skellycam.certify` or `skellycam.certify_plan`. An autouse fixture of
    `freemocap/tests/conftest.py` gives each test a stand-in that refuses, also in the child of a certify job.
+3. **Scratch stores.** `freemocap/tests/conftest.py` points the EP store, the EP cache, the base data folder and
+   `FREEMOCAP_TEST_MEDIA_DIR` at temporary folders for the whole run (`_isolate_user_folders`). A test must not write
+   the real stores or the real test media folder.
+4. **No download.** In the fast suite the real `catalog.download` raises, unless the test replaces it or
+   `requests.get` (`no_real_download`). A test that reaches the full level of freemocap gives the child a stand-in
+   for `certify`. No test runs the real full level of skellytracker.
+5. **No EP pack change.** No test installs or removes an EP pack. In the fast suite the lowest real calls of
+   skellytracker that change the system raise, unless the test replaces them or a call above them
+   (`no_real_ep_pack_change`): `windows_ml._ensure_ready`, `windows_ml._remove_appx`, `installer._install_pack` and
+   `installer._trash`. The tests replace `install()` and `remove()` of skellytracker with stand-ins.
+6. **No real camera.** The realtime quick check uses the stand-in camera group. No test opens a real camera
+   (`no_real_camera_certify`, item 2).

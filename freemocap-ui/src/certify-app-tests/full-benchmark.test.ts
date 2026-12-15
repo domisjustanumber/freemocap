@@ -148,9 +148,9 @@ test('freemocap\'s check names and the reason codes of its benchmark read as wor
     assert.deepEqual(['bad-hash', 'recording-missing', 'ep-not-passed', 'not-installed', 'cancelled', 'interrupted', 'reason-lost',
         'dml@1-2-0:video'].map(code => checkText(code)), [
         'the sample recording is not the expected file, so it was not used', 'the sample recording was not ready, so it did not run',
-        'its execution provider did not pass its checks on this system in this run', 'it is not installed on this system',
+        'its GPU provider did not pass its own check in this run', 'it is not installed on this system',
         'The run was cancelled before this check ended.', 'The run stopped before it ended.',
-        'it ended before the run was interrupted, and its reason was not kept', 'dml@1-2-0:video']);
+        'its result was kept, but its reason was lost when the run stopped', 'dml@1-2-0:video']);
     assert.deepEqual([{name: 'recording', package: 'freemocap', state: 'done'}, {name: 'blender', package: 'freemocap', state: 'waiting'},
         ...rows].map(row => fullRowName(row, label(items))), ['Sample recording download and preparation', 'Blender export', 'DirectML on GPU A']);
     assert.deepEqual(fullResultLines([{package: 'freemocap', result: 'fail', reason: 'posthoc:dml@1-2-0'},

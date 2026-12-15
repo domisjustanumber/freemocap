@@ -199,6 +199,22 @@ def test_backend_shutdown_ends_the_check_and_its_process(manager):
     assert not worker.is_alive() and not manager.running and manager.run is None
 
 
+def test_the_run_refuses_new_work_until_the_exit_has_ended_the_check(manager, monkeypatch):
+    """The child can hold the cameras until `job.end()` returns (up to its grace), so the run stays set until then."""
+    _start(manager, certify_until_cancelled)
+    job, seen = manager.job, []
+    end = job.end
+
+    def end_and_look():
+        seen.append(manager.run is not None)
+        with pytest.raises(StartRefused):
+            manager.refuse_pipeline_start("cameras")
+        end()
+    monkeypatch.setattr(job, "end", end_and_look)
+    manager.shutdown()
+    assert seen == [True] and manager.run is None
+
+
 # - The busy rule: no check while other work runs, and every start of work is refused while a check runs -
 
 def test_a_check_is_refused_while_a_pipeline_runs_and_names_it(manager):

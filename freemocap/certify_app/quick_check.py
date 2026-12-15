@@ -649,8 +649,10 @@ class CheckManager:
 
     def shutdown(self) -> None:
         with self.lock:
-            job, self.job, self.run = self.job, None, None
+            job, self.job = self.job, None  # refresh() does not reap the job that the exit ends
         if job is not None:
             logger.info("Ending %s for the backend's exit", self._what(job.pair))
             job.end()
             crash_record.remove()
+        with self.lock:  # the run refuses an apply and a Detect until the child, which can hold the cameras, has ended
+            self.run = None

@@ -40,7 +40,7 @@ from freemocap.core.streaming.pipeline_timing_relay import PipelineTimingRelay
 from freemocap.core.streaming.message_model import PipelineHold
 from freemocap.core.tracking.model_download import ModelDownloadManager
 from freemocap.system.certify.ep_packs import EpPackManager
-from freemocap.system.certify.quick_check import QuickCheckManager, refuse_unavailable_execution_provider
+from freemocap.certify_app.quick_check import QuickCheckManager, refuse_unavailable_execution_provider
 
 logger = logging.getLogger(__name__)
 

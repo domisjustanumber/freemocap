@@ -16,7 +16,7 @@ from freemocap.api.http.recordings.recording_access import RecordingReadRoute
 from freemocap.core.recording.exports.catalog import export_options
 from freemocap.core.recording.recording_access import RecordingBusyError
 from .export_jobs import create_job, run_job, job_state, cancel_job
-from freemocap.api.http.certify.quick_check_router import admitted
+from freemocap.certify_app.quick_check_router import admitted
 
 exports_router = APIRouter(prefix='/exports', tags=['Recording exports'],
                           include_in_schema=False, deprecated=True, route_class=RecordingReadRoute)

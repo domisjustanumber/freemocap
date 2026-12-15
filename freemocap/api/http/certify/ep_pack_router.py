@@ -8,7 +8,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from freemocap.core.streaming.message_model import EpPackRun
-from freemocap.system.certify.quick_check import StartRefused
+from freemocap.certify_app.quick_check import StartRefused
 
 ep_pack_router = APIRouter(prefix="/certify", tags=["Certification"])
 

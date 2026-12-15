@@ -96,7 +96,7 @@ def no_real_camera_certify(monkeypatch):
     refusing stand-in when the test gave no `camera_certify`. shortcut: a process that a test starts itself, which then
     creates a job, must pass its own stand-in (see `backend_that_dies` of test_full_benchmark.py)."""
     import skellycam
-    from freemocap.system.certify.quick_check import QuickCheckJob
+    from freemocap.certify_app.quick_check import QuickCheckJob
     monkeypatch.setattr(skellycam, "certify", camera_certify_refused)
     monkeypatch.setattr(skellycam, "certify_plan", camera_certify_refused)
     create = QuickCheckJob.create.__func__

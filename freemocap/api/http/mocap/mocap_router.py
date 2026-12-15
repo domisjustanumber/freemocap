@@ -19,8 +19,8 @@ from skelly_synchronize.core.config import synced_video_filename
 from skelly_synchronize.core.models import SyncMethod, SyncRequest, SyncResult, VideoBackendKind
 
 from freemocap.app.freemocap_application import get_freemocap_app
-from freemocap.system.certify.quick_check import StartRefused
-from freemocap.api.http.certify.quick_check_router import admitted
+from freemocap.certify_app.quick_check import StartRefused
+from freemocap.certify_app.quick_check_router import admitted
 from freemocap.core.tasks.mocap.mocap_task_config import PosthocMocapPipelineConfig
 from freemocap.system.default_paths import FREEMOCAP_TEST_DATA_EXAMPLE, default_recording_name, get_default_freemocap_recordings_path
 

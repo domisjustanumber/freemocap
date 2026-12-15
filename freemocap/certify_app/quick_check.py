@@ -45,8 +45,8 @@ from freemocap.core.streaming.message_model import (
     PipelineHold,
     StartCheckResult,
 )
-from freemocap.system.certify import crash_record
-from freemocap.system.certify.start_check import REPORTED_ONLY
+from freemocap.certify_app import crash_record
+from freemocap.certify_app.start_check import REPORTED_ONLY
 
 logger = logging.getLogger(__name__)
 
@@ -304,13 +304,13 @@ class QuickCheckJob(BaseNode):
 
         try:
             if level == "full":
-                from freemocap.system.certify.start_check import run_full_check
+                from freemocap.certify_app.start_check import run_full_check
                 publish(run_full_check(progress_pub.put, cancel, remove_data=remove_data,
                                        blender_exe_path=blender_exe_path, own_certify=own_certify, certify=certify,
                                        camera_certify=camera_certify))
                 return
             if execution_provider is None:
-                from freemocap.system.certify.start_check import run_start_check
+                from freemocap.certify_app.start_check import run_start_check
                 publish(run_start_check(progress_pub.put, cancel, ui_remote=ui_remote, blender_exe_path=blender_exe_path,
                                         own_certify=own_certify, certify=certify, camera_certify=camera_certify))
                 return
@@ -385,7 +385,7 @@ def status_parts(status, pending: list[dict]) -> tuple[CertificationHost, tuple[
 
 def read_status_parts():
     from freemocap.core.tracking.execution_providers import execution_provider_status
-    from freemocap.system.certify.relay import hand_in_reports
+    from freemocap.certify_app.relay import hand_in_reports
     return status_parts(execution_provider_status(), hand_in_reports())  # freemocap's and skellytracker's
 
 
@@ -639,7 +639,7 @@ class QuickCheckManager:
         if ended or self._parts is None or time.monotonic() - self._parts_read_at >= STATUS_REFRESH_SECONDS:
             try:
                 parts = self.read_status()
-                from freemocap.system.certify.start_check import start_check_needed
+                from freemocap.certify_app.start_check import start_check_needed
                 needed = self.read_start_needed or start_check_needed
                 full = self.read_full_needed or (needed if self.read_start_needed else
                                                  lambda: start_check_needed(full=True))

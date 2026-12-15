@@ -67,7 +67,7 @@ def version_set() -> dict:
 
 
 def record_path() -> Path:
-    from freemocap.system.certify.relay import certify_folder
+    from freemocap.certify_app.relay import certify_folder
     return certify_folder() / "start-check.json"
 
 
@@ -184,7 +184,7 @@ def run_start_check(progress, cancel, *, ui_remote: bool | None, blender_exe_pat
     file when the folder does not hold it (format 2.8). skellycam's test takes go to `<base data folder>/certify`. A run
     with no `cancelled` row is recorded at its end (`record_finished`), whatever its results."""
     from freemocap.certification import certify as freemocap_certify, keep_report, module_result
-    from freemocap.system.certify.relay import certify_folder
+    from freemocap.certify_app.relay import certify_folder
     from freemocap.system.default_paths import get_test_media_dir
     media = get_test_media_dir()
     results = []
@@ -253,7 +253,7 @@ def run_full_check(progress, cancel, *, remove_data: bool, blender_exe_path: str
     freemocap's Blender export (None: the best guess). skellycam's run gets `opencv_checks=opencv_checks_requested()`, as
     its plan does (ADR-Z7EQ)."""
     from freemocap.certification import certify as freemocap_certify, certify_plan, keep_report, opencv_checks_requested
-    from freemocap.system.certify.relay import certify_folder
+    from freemocap.certify_app.relay import certify_folder
     from freemocap.system.default_paths import get_test_media_dir
     media = get_test_media_dir()
 

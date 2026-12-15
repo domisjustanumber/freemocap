@@ -20,8 +20,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from freemocap.system.certify import report_file
-from freemocap.system.certify.report_file import ReportFileError, build_report_file, clean_note, privacy_rule, scrub_note
+from freemocap.certify_app import report_file
+from freemocap.certify_app.report_file import ReportFileError, build_report_file, clean_note, privacy_rule, scrub_note
 
 FIXTURES = Path(__file__).parent / "fixtures" / "certify"
 RULE_SHA = hashlib.sha256((Path(__file__).resolve().parents[2] / "certify-tree-rule.toml").read_bytes()).hexdigest()
@@ -615,7 +615,7 @@ def test_a_kept_skellycam_report_reaches_the_hand_in_list_and_the_built_file(tmp
     import skellytracker
 
     from freemocap import certification
-    from freemocap.system.certify import relay
+    from freemocap.certify_app import relay
 
     monkeypatch.setenv("FREEMOCAP_BASE_FOLDER", str(tmp_path))
     monkeypatch.setattr(skellytracker, "pending_reports", lambda include_handed_in=False: [])

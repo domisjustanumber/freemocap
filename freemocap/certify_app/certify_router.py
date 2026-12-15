@@ -9,9 +9,9 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from freemocap.system.certify import relay
-from freemocap.system.certify.relay import HandInError
-from freemocap.system.certify.report_file import ReportFileError
+from freemocap.certify_app import relay
+from freemocap.certify_app.relay import HandInError
+from freemocap.certify_app.report_file import ReportFileError
 
 certify_router = APIRouter(prefix="/certify", tags=["Certification"])
 

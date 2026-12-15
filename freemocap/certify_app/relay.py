@@ -26,7 +26,7 @@ from pathlib import Path
 
 import requests
 
-from freemocap.system.certify.report_file import ReportFileError, app_block, build_shareable_report_file, incomplete, scrub_note
+from freemocap.certify_app.report_file import ReportFileError, app_block, build_shareable_report_file, incomplete, scrub_note
 from freemocap.system.default_paths import get_default_freemocap_base_folder_path
 
 logger = logging.getLogger(__name__)

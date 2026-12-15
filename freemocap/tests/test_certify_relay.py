@@ -17,8 +17,8 @@ import requests
 import skellytracker
 import urllib3.util.connection
 
-from freemocap.system.certify import relay
-from freemocap.system.certify.relay import HandInError
+from freemocap.certify_app import relay
+from freemocap.certify_app.relay import HandInError
 
 MODULE = {"schema": "skellycertify.report/1.0.0",
           "package": {"name": "skellytracker", "version": "2.0.0", "commit": None, "tree_modified": None},
@@ -276,7 +276,7 @@ def test_the_send_route_answers_relay_off_as_409(fake_relay):
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
 
-    from freemocap.api.http.certify.certify_router import certify_router
+    from freemocap.certify_app.certify_router import certify_router
 
     app = FastAPI()
     app.include_router(certify_router)
@@ -317,7 +317,7 @@ def test_the_routes_view_send_and_list_the_hand_in(fake_relay, monkeypatch):
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
 
-    from freemocap.api.http.certify.certify_router import certify_router
+    from freemocap.certify_app.certify_router import certify_router
 
     app = FastAPI()
     app.include_router(certify_router)
@@ -352,7 +352,7 @@ def test_a_refused_report_is_left_out_stays_pending_and_is_never_marked(fake_rel
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
 
-    from freemocap.api.http.certify.certify_router import certify_router
+    from freemocap.certify_app.certify_router import certify_router
 
     store = {ID_1: dict(MODULE), ID_2: dict(MODULE, created_utc="2026-11-20T10:00:00Z"),
              ID_9: dict(MODULE, created_utc="2026-11-19T09:00:00Z", host={"os": {"name": "Windows"}, "hostname": "x"})}
@@ -400,7 +400,7 @@ def test_not_sent_with_an_unknown_id_changes_nothing_and_the_route_lists_the_sta
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
 
-    from freemocap.api.http.certify.certify_router import certify_router
+    from freemocap.certify_app.certify_router import certify_router
 
     fake_relay.answer(429, {"error": "busy", "retry": True, "detail": "the relay is busy"})
     relay.send_report(*_viewed()[:3])
@@ -482,7 +482,7 @@ def test_the_route_lists_each_reports_package(own_report):
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
 
-    from freemocap.api.http.certify.certify_router import certify_router
+    from freemocap.certify_app.certify_router import certify_router
 
     app = FastAPI()
     app.include_router(certify_router)

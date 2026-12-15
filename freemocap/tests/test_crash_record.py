@@ -11,9 +11,9 @@ from skellycam.core.ipc.process_management.worker_registry import WorkerRegistry
 
 from freemocap import certification
 from freemocap.core.streaming.message_model import CertificationPair, CertificationResult, StartCheckResult
-from freemocap.system.certify import crash_record, start_check
-from freemocap.system.certify.quick_check import QuickCheckManager
-from freemocap.system.certify.relay import report_file_for
+from freemocap.certify_app import crash_record, start_check
+from freemocap.certify_app.quick_check import QuickCheckManager
+from freemocap.certify_app.relay import report_file_for
 
 EP, DEVICE = "fake-ep", "gpu:10de:2484:0"
 LABEL = "fake-ep@10de-2484-0"

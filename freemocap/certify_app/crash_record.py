@@ -24,7 +24,7 @@ REASON_LOST = "reason-lost"
 
 
 def path() -> Path:
-    from freemocap.system.certify.relay import certify_folder
+    from freemocap.certify_app.relay import certify_folder
     return certify_folder() / "running-check.json"
 
 
@@ -66,7 +66,7 @@ def read() -> dict | None:
 def interrupted_report(record: dict, exit_code: int | None = None) -> tuple[dict | None, str | None]:
     """The module report of the interrupted run (None when no check was listed yet), and the crashed check's name."""
     from freemocap import certification
-    from freemocap.system.certify.start_check import version_set
+    from freemocap.certify_app.start_check import version_set
     message = record.get("message") if isinstance(record.get("message"), dict) else {}
     rows = [row for row in message.get("checks") or () if isinstance(row, dict) and isinstance(row.get("name"), str)]
     step = message.get("step") if message.get("state") == "running" and isinstance(message.get("step"), dict) else {}
@@ -126,7 +126,7 @@ def recover(record: dict, exit_code: int | None = None) -> str | None:
             record_provider_failure(crashed)
         message = record.get("message") if isinstance(record.get("message"), dict) else {}
         if record.get("level") == "quick" and record.get("pair") is None:  # the start check: a crash counts as finished
-            from freemocap.system.certify.start_check import record_finished
+            from freemocap.certify_app.start_check import record_finished
             record_finished([(message.get("package"), "fail", "crashed")])
     except Exception:  # noqa: BLE001
         logger.exception("The crash record of a certify run could not be kept")

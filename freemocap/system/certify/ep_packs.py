@@ -14,7 +14,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 
 from freemocap.core.streaming.message_model import CertificationSnapshot, EpPackResult, EpPackRun, PipelineHold
-from freemocap.system.certify.quick_check import QuickCheckManager, StartRefused
+from freemocap.certify_app.quick_check import QuickCheckManager, StartRefused
 
 logger = logging.getLogger(__name__)
 

@@ -15,8 +15,8 @@ from skellycam.core.ipc.process_management.worker_registry import WorkerRegistry
 
 from freemocap.core.streaming.message_model import CertificationHost, PipelineHold
 from freemocap import certification
-from freemocap.system.certify import start_check
-from freemocap.system.certify.quick_check import QuickCheckManager, StartRefused
+from freemocap.certify_app import start_check
+from freemocap.certify_app.quick_check import QuickCheckManager, StartRefused
 
 PATH = re.compile(r"(?:\b[A-Za-z]:[\\/]|\\\\[^\\\s]|/(?:home|Users|root)/|~[\\/])")  # privacy rule 1
 
@@ -677,7 +677,7 @@ def test_the_dialog_shows_each_camera_that_is_not_usable_as_a_warning_or_a_fail(
 def test_the_codes_that_are_notes_for_the_team_are_the_same_in_the_ui():
     """The report pop-up reads the same codes (`CAMERA_INFO_CODES` of `report-markdown.ts`; owner, Q314)."""
     from pathlib import Path
-    text = (Path(__file__).parents[2] / "freemocap-ui/src/services/server/report-markdown.ts").read_text(encoding="utf-8")
+    text = (Path(__file__).parents[2] / "freemocap-ui/src/certify-app/report-markdown.ts").read_text(encoding="utf-8")
     listed = re.search(r"CAMERA_INFO_CODES: ReadonlySet<string> = new Set\(\[([^\]]*)\]", text).group(1)
     assert set(re.findall(r"'([a-z-]+)'", listed)) == start_check.INFO_CODES
 
@@ -806,7 +806,7 @@ def test_camera_and_pipeline_starts_are_admitted_once_the_start_check_is_not_req
 
 def test_the_camera_connect_route_is_refused_while_the_start_check_is_required_and_detect_stays_open(base, monkeypatch):
     from fastapi import APIRouter
-    from freemocap.api.http.certify.quick_check_router import camera_starts_admitted
+    from freemocap.certify_app.quick_check_router import camera_starts_admitted
     manager = _manager(own_pass)
     manager.refresh()
     monkeypatch.setattr("freemocap.app.freemocap_application.get_freemocap_app", lambda: SimpleNamespace(quick_checks=manager))
@@ -835,7 +835,7 @@ def test_skellycams_manager_still_has_the_hung_camera_field_that_refuses_the_che
 
 def test_a_camera_detect_is_refused_only_while_a_check_that_opens_the_cameras_runs(base, monkeypatch):
     from fastapi import APIRouter
-    from freemocap.api.http.certify.quick_check_router import camera_starts_admitted
+    from freemocap.certify_app.quick_check_router import camera_starts_admitted
     from freemocap.core.streaming.message_model import CertificationPair, CertificationRun
     manager = _manager(own_pass, needed=False)
     manager.refresh()
@@ -861,7 +861,7 @@ def test_a_camera_detect_is_refused_only_while_a_check_that_opens_the_cameras_ru
 def test_the_start_check_routes_give_each_packages_plan_and_start_or_refuse(monkeypatch):
     import skellycam
     import skellytracker
-    from freemocap.api.http.certify import quick_check_router as module
+    from freemocap.certify_app import quick_check_router as module
     monkeypatch.setattr(skellycam, "certify_plan", lambda level: {  # a stand-in: the real plan lists the cameras
         "package": "skellycam", "kind": level, "seconds_estimate": 30, "total": 4, "risks": [], "downloads": [],
         "system_changes": [], "questions": [], "details": {"checks": ["detect", CAMERA_FAIL]}})

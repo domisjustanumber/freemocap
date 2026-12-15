@@ -25,8 +25,8 @@ from freemocap.core.tasks.mocap.mocap_task_config import PosthocMocapPipelineCon
 from freemocap.core.streaming.message_model import (
     AppStateMessage, CertificationPair, CertificationRun, PipelineHold, encode_message,
 )
-from freemocap.system.certify import quick_check
-from freemocap.system.certify.quick_check import QuickCheckManager, StartRefused, status_parts
+from freemocap.certify_app import quick_check
+from freemocap.certify_app.quick_check import QuickCheckManager, StartRefused, status_parts
 
 EP, DEVICE = "fake-ep", "gpu:10de:2484:0"
 LABEL = "fake-ep@10de-2484-0"
@@ -338,7 +338,7 @@ def test_the_routes_that_start_other_work_refuse_while_a_check_runs_and_stop_rou
     from fastapi import APIRouter
     from skellycam.api.http.cameras.camera_router import camera_router
     from freemocap.api.http.blender.blender_router import blender_router
-    from freemocap.api.http.certify.quick_check_router import _CAMERA_STARTS, camera_starts_admitted
+    from freemocap.certify_app.quick_check_router import _CAMERA_STARTS, camera_starts_admitted
     from freemocap.api.http.mocap.mocap_router import mocap_router
     from freemocap.api.http.posthoc.exports_router import exports_router
     from freemocap.api.http.recording_import.import_router import import_router
@@ -446,7 +446,7 @@ def test_an_app_state_without_certification_still_encodes():
 @pytest.fixture
 def route_client(monkeypatch):
     import skellytracker
-    from freemocap.api.http.certify import quick_check_router as module
+    from freemocap.certify_app import quick_check_router as module
     started = []
     checks = _checks()
 

@@ -19,7 +19,7 @@ from freemocap.core.streaming.message_model import (
 )
 from freemocap.system.certify import ep_packs
 from freemocap.system.certify.ep_packs import EpPackManager
-from freemocap.system.certify.quick_check import QuickCheckManager, StartRefused
+from freemocap.certify_app.quick_check import QuickCheckManager, StartRefused
 
 KEY = "amdgpu"
 

@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 
 from freemocap.core.pipeline.realtime.camera_node_config import CameraNodeConfig
 from freemocap.core.streaming.message_model import CertificationPair, CertificationRun
-from freemocap.system.certify.quick_check import StartRefused
+from freemocap.certify_app.quick_check import StartRefused
 
 quick_check_router = APIRouter(prefix="/certify", tags=["Certification"])
 

@@ -13,8 +13,8 @@ import numpy as np
 import pytest
 
 from freemocap import certification
-from freemocap.system.certify import start_check
-from freemocap.system.certify.quick_check import _full_rows
+from freemocap.certify_app import start_check
+from freemocap.certify_app.quick_check import _full_rows
 from freemocap.tools.datasets.catalog import download as real_download  # before the guard and the stand-in wrap it
 
 PAIRS = [("fake-ep@10de-2484-0", "fake-ep", "gpu:10de:2484:0", "Fake EP"), ("cpu", "cpu", None, "CPU")]
@@ -192,7 +192,7 @@ def test_the_benchmark_session_reads_the_post_hoc_timings_as_the_dataset_tools_d
 
 
 def test_the_full_check_passes_the_test_media_folder_and_the_clean_up_choice_only_after_earlier_success(bench):
-    from freemocap.system.certify.relay import certify_folder
+    from freemocap.certify_app.relay import certify_folder
     calls = []
 
     def camera(result="pass"):  # skellycam's level full runs first (ADR-7RFY); a stand-in, so that no camera opens

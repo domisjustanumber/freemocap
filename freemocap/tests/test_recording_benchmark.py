@@ -114,7 +114,8 @@ def test_a_successful_run_benchmarks_the_usable_pairs_and_removes_only_what_it_d
     [(label, key, device, frames, files)] = bench.sessions
     assert (label, key, device, frames) == ("cpu", "cpu", None, [3, 3, 3])  # the cut recording, in the sample's codec
     assert files == ["freemocap_sample_data_camera_calibration.toml", "synchronized_videos"]
-    assert report["summary"] == [{"group": "component", "name": "Data folder", "device": None, "result": "pass"},
+    assert report["summary"] == [{"group": "platform", "name": "FreeMoCap", "device": None, "result": "pass"},
+                                 {"group": "component", "name": "Data folder", "device": None, "result": "pass"},
                                  {"group": "component", "name": "Sample recording", "device": None, "result": "pass"},
                                  {"group": "component", "name": "Blender", "device": None, "result": "skipped",
                                   "reason": "not-installed"},
@@ -288,7 +289,9 @@ def test_a_download_that_breaks_or_is_cancelled_keeps_no_partial_file_and_remove
     assert time.monotonic() - started < 5, "a cancel during the download ends the run promptly"
     results = [(row["name"], row["result"], row["reason"]) for row in report["checks"]]
     if ending == "broken":
-        assert results == [("data-folder", "pass", None), ("recording", "fail", "ConnectionError"),
+        # format 1.13.0, 5.8 rule 9: the class name is the fact `error`, with the step that raised as `stage`
+        assert report["checks"][1]["facts"] == {"error": "ConnectionError", "stage": "download"}
+        assert results == [("data-folder", "pass", None), ("recording", "fail", "raised"),
                            ("posthoc:fake-ep@10de-2484-0", "not-run", "recording-missing"),
                            ("posthoc:cpu", "not-run", "recording-missing"), ("blender", "not-run", "not-installed")]
     else:

@@ -1,8 +1,8 @@
-"""The certify report file against skellycertify's contract (report format 1.13.0-alpha.2, section 4).
+"""The certify report file against skellycertify's contract (report format 1.13.0-alpha.3, section 4).
 
 `fixtures/certify/valid.md`, `valid-quick.md` and `refused-privacy.md` are copies of skellycertify `relay/samples/` at
 `9e6d575` (format 1.4.0, unchanged at `0966552`, format 1.5.0, and at `ba9a071`, format 1.6.0); `build_report_file`
-reproduces the two valid files byte for byte but for the file's schema id, which is now 1.13.0-alpha.2, the layout of the
+reproduces the two valid files byte for byte but for the file's schema id, which is now 1.13.0-alpha.3, the layout of the
 data block of 1.10.0, which puts each check on one line, and the part 8 table of 1.12.0 (`_as_built_now`). `valid-component.md` is freemocap's own: the
 writer built it (format 1.10.0) from a freemocap module with `component` items (Blender `skipped` with
 `not-installed`), `seconds` and a `test_media` list, and the first skellytracker module of `valid-quick.md`.
@@ -89,7 +89,7 @@ def _module(name="skellytracker", created="2026-11-20T00:25:51Z", checks=(), sum
 
 
 def _as_built_now(sample: str) -> str:
-    """A 1.4.0 sample as the writer builds it now: the file's own schema id is 1.13.0-alpha.2, each module keeps its own, the
+    """A 1.4.0 sample as the writer builds it now: the file's own schema id is 1.13.0-alpha.3, each module keeps its own, the
     benchmark table has the header of 1.10.0, each item of the `checks` list of a module is on one line of the
     data block (format 1.10.0, 4.2), and part 8 has the table of 1.12.0 (skellytracker's codes have no text yet, so
     its two rows of one module are one row)."""
@@ -457,14 +457,14 @@ def test_the_relay_validator_accepts_the_built_file():
     assert _relay_verdict(body.replace(b"Windows 11 Home 26H2", b"C:\\\\Us" b"ers\\\\x"))["rule"] == 1
 
 
-def test_modules_with_ids_pass_through_unchanged_in_a_file_that_declares_1_13_0_alpha_2():
+def test_modules_with_ids_pass_through_unchanged_in_a_file_that_declares_the_current_format():
     sample, data = _sample("valid-quick.md")  # two quick reports of one package, each with a v4 UUID id
     modules = copy.deepcopy(data["modules"])
     _, body = build_report_file(modules, data["note"], data["app"])
     text = body.decode("utf-8")
     assert text == _as_built_now(sample)  # its "Checks that did not pass:" table included
     built = json.loads(text.split("```json\n")[1].rsplit("```", 1)[0])
-    assert built["schema"] == "skellycertify.report/1.13.0-alpha.2" and built["modules"] == data["modules"]
+    assert built["schema"] == report_file.SCHEMA and built["modules"] == data["modules"]
     if RELAY_SRC.is_dir() and shutil.which("node") is not None:
         assert _relay_verdict(body) == {"rule": 0}
         bad_id = body.replace(b"3f2b8c1e-9a4d-4e7b-b6a1-0c5d2e8f7a90", b"quick-20261119T100000Z")
@@ -477,7 +477,7 @@ def test_freemocaps_own_modules_obey_the_privacy_rules_and_the_relay_validator_b
     from freemocap import certification
 
     monkeypatch.setenv("FREEMOCAP_BASE_FOLDER", str(tmp_path))
-    monkeypatch.setattr(certification, "_spawn_imports", lambda cancelled: ({"failed": [], "from_bundle": None}, None))
+    monkeypatch.setattr(certification, "_spawn_imports", lambda cancelled, facts=None: ({"failed": [], "from_bundle": None}, None))
     monkeypatch.setattr(certification, "_posthoc", lambda cancelled, cleanup, media, test_media_dir: (
         "pass", None, {"frames": 3, "execution_providers": {"person": "cpu", "wholebody": "cpu"}, "seconds": 8.5}))
     monkeypatch.setattr(certification, "_realtime", lambda cancelled, media, test_media_dir: ("pass", None, {
@@ -486,7 +486,7 @@ def test_freemocaps_own_modules_obey_the_privacy_rules_and_the_relay_validator_b
         "record-only", None, {"found": True, "version_major": 5, "version_minor": 2, "version_patch": 3}))
     # the level full with stand-ins for its recording, its pairs, its post-hoc session and Blender: nothing downloads
     monkeypatch.setattr(certification, "_pairs", lambda: [("cpu", "cpu", None, "CPU")])
-    monkeypatch.setattr(certification, "_recording", lambda cancelled, folder, media: ("pass", None, {"downloaded": False}, tmp_path))
+    monkeypatch.setattr(certification, "_recording", lambda cancelled, folder, media: ("pass", None, {"downloaded": False}, tmp_path, None))
     monkeypatch.setattr(certification, "_usable_labels", lambda: {"cpu"})
     monkeypatch.setattr(certification, "_benchmark", lambda *args: ("pass", None, {"frames": 300, "stages": {
         "graph.load_and_track": {"total_s": 24.6, "ms_per_frame": 82.0, "fps": 12.2}}}))
@@ -502,7 +502,9 @@ def test_freemocaps_own_modules_obey_the_privacy_rules_and_the_relay_validator_b
     assert quick["package"]["tree_check"] == "git" and quick["package"]["tree_rule"] == "c" * 64
     # format 1.8.0, 2.6: freemocap has no setup check, so each plan has an empty `setups` list whatever the option
     assert certification.certify_plan("quick", setups=["lamp"])["setups"] == []
-    assert full["summary"] == [{"group": "component", "name": "Data folder", "device": None, "result": "pass"},
+    # format 1.13.0, 3.7: the `platform` item first; at `full` only `data-folder` of its checks runs
+    assert full["summary"] == [{"group": "platform", "name": "FreeMoCap", "device": None, "result": "pass"},
+                               {"group": "component", "name": "Data folder", "device": None, "result": "pass"},
                                {"group": "component", "name": "Sample recording", "device": None, "result": "pass"},
                                {"group": "component", "name": "Blender", "device": None, "result": "skipped",
                                 "reason": "not-installed"},
@@ -512,13 +514,13 @@ def test_freemocaps_own_modules_obey_the_privacy_rules_and_the_relay_validator_b
     # build_report_file applies freemocap's Python copy of privacy rules 1 to 11 and raises on a break
     _, body = build_report_file([quick, full, *data["modules"]], "freemocap and skellytracker", build_identity.app_block())
     built = json.loads(body.decode("utf-8").split("```json\n")[1].rsplit("```", 1)[0])
-    assert built["schema"] == "skellycertify.report/1.13.0-alpha.2" and built["modules"][:2] == [quick, full]
-    assert quick["schema"] == full["schema"] == "skellycertify.report/1.13.0-alpha.2"
+    assert built["schema"] == report_file.SCHEMA and built["modules"][:2] == [quick, full]
+    assert quick["schema"] == full["schema"] == certification.SCHEMA == "skellycertify.report/1.13.0-alpha.3"
     # format 1.10.0, 3.1: the length of each whole run, a number of 0 or more, directly after `created_utc`
     assert all(isinstance(report["seconds"], float) and report["seconds"] >= 0 for report in (quick, full))
     assert list(quick)[list(quick).index("created_utc") + 1] == "seconds"
     head = _head(body)
-    assert "| - | CPU | tracking | 82.0 | 12.2 |\n\n| Module | Result |\n|---|---|\n| Build identity |" in head
+    assert "| - | CPU | tracking | 82.0 | 12.2 |\n\n| Module | Result |\n|---|---|\n| FreeMoCap | pass |\n| Build identity |" in head
     assert "| Blender | record |" in head and "| Blender | skipped (not installed) |" in head  # quick: found; full: not
     assert head.count("| Data folder | pass |") == 2
     if RELAY_SRC.is_dir() and shutil.which("node") is not None:
@@ -782,7 +784,7 @@ def test_freemocaps_host_gives_each_memory_value_rounded_down_to_a_whole_mib(mon
                           driver_version="610.88", driver_stack="nvidia", vram_total_bytes=8589934592 + 1048575,
                           shared_memory_bytes=None)
     host = SimpleNamespace(os_name="Windows", os_release="11", os_version="10.0.26300", os_build=26300,
-                           os_label="Windows 11 Home 26H2", arch="AMD64", cpu_name="AMD Ryzen 7 7700X",
+                           os_label="Windows 11 Home 26H2", arch="AMD64", native_arch="AMD64", cpu_name="AMD Ryzen 7 7700X",
                            memory_total_bytes=68388003840, gpus=[gpu, SimpleNamespace(**{**vars(gpu), "shared_memory_bytes": 17000000000})])
     monkeypatch.setattr("skellytracker.core.system.host.probe_host", lambda: host)
     found = certification._host()

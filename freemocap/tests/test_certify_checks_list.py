@@ -5,8 +5,9 @@ The tests check these rules:
 - The key `certify_spec` of the table `[check_other_systems]` of `kit.toml` in the repository root names the list.
   The list is one YAML file.
 - Its top-level key `checks` holds a block list of entries. Each entry has `name` (text) and `level` (a list of
-  `quick`, `full` or both, with no repeat). An entry can also have `device_classes` (a list of text). The names are
-  unique.
+  `quick`, `full` or both, with no repeat). An entry can also have `device_classes` (a list of text), `failure_facts`
+  (format 1.13.0, 5.7: a list of fact keys, with no repeat) and `stages` (a list of the words of its fact `stage`).
+  The names are unique.
 - A placeholder is a lower-case word in `<` and `>`. It matches one or more characters of `[A-Za-z0-9_.:@-]`. A name
   with each placeholder replaced matches the check name pattern of report-format.md 3.4. A name must not be one
   placeholder alone.
@@ -15,7 +16,7 @@ The tests check these rules:
 - Each check name that a run writes matches an entry of the list.
 - The module docstring of `freemocap/certification.py` names each check of the list in a code span.
 - Each entry has `failure_facts` (format 1.13.0, 5.7): a list of the facts that freemocap writes, the facts of a caught
-  exception (`certification.FAILURE_FACTS`) and `exit_code`. When the skellyspecs checkout is beside freemocap, each is
+  exception (`certification.FAILURE_FACTS`), `stage` and `exit_code`. When the skellyspecs checkout is beside freemocap, each is
   a fact of its word list `certify-reports/failure-facts.toml` (5.9). A failed check of a run writes only the facts of
   its entry (`test_certification_sessions.py`).
 """
@@ -34,8 +35,9 @@ ROOT = Path(__file__).resolve().parents[2]
 CHECK_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,127}$")  # report-format.md 3.4
 PLACEHOLDER = re.compile(r"<[a-z]+>")
 LEVELS = {"quick", "full"}
-WRITTEN_FACTS = {*certification.FAILURE_FACTS, "exit_code"}  # `exit_code`: the crashed check of an interrupted run
+WRITTEN_FACTS = {*certification.FAILURE_FACTS, "stage", "exit_code"}  # `exit_code`: a crashed child or interrupted run
 FACTS_LIST = ROOT.parent / "skellyspecs" / "certify-reports" / "failure-facts.toml"
+WORD = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$")  # a word of a fact (format 1.13.0, 5.9)
 
 
 def _entries() -> list[dict]:
@@ -59,6 +61,10 @@ def test_each_entry_has_the_form_of_the_list() -> None:
         assert isinstance(level, list) and level and set(level) <= LEVELS and len(set(level)) == len(level), entry
         classes = entry.get("device_classes", [])
         assert isinstance(classes, list) and all(isinstance(item, str) for item in classes), entry
+        for key in ("failure_facts", "stages"):
+            words = entry.get(key, [])
+            assert isinstance(words, list) and all(isinstance(item, str) and WORD.match(item) for item in words), entry
+            assert len(set(words)) == len(words), entry
         names.append(entry["name"])
     assert len(names) == len(set(names)), "each name is in the list one time"
 

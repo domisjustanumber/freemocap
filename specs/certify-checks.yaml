@@ -2,9 +2,11 @@
 # (report-format.md 5.7). `certify_spec` of kit.toml names this file. The docstring of
 # freemocap/certification.py tells what each check does.
 # freemocap/tests/test_certify_checks_list.py keeps this list equal to the checks of the code.
-# `failure_facts` (report-format.md 5.7 and 5.9, format 1.13.0) lists the facts that a `fail` of the check can write
-# in `facts`: `error`, `hresult`, `errno` and `code` of a caught exception, and `exit_code` of the certify child in
-# the report of an interrupted run, where each check can be the crashed one.
+# `failure_facts` (report-format.md 5.7 and 5.9, format 1.13.0) lists the facts that the check can write in `facts`
+# when it fails, or (from 1.13.0-alpha.3) when it has a reason: `error`, `hresult`, `errno` and `code` of a caught
+# exception, `stage`, and `exit_code` of a child process that crashed or of the certify child in the report of an
+# interrupted run, where each check can be the crashed one. `stages` is a key of freemocap: the words of the fact
+# `stage` of the check.
 checks:
   - name: build-identity
     level: [quick]
@@ -14,10 +16,12 @@ checks:
     failure_facts: [exit_code]
   - name: bundle-imports
     level: [quick]
-    failure_facts: [exit_code]
+    failure_facts: [error, hresult, errno, code, stage, exit_code]
+    stages: [numpy, cv2, pyarrow, av, scipy, numba, skellyforge, skellytracker, onnxruntime]
   - name: data-folder
     level: [quick, full]
-    failure_facts: [error, hresult, errno, code, exit_code]
+    failure_facts: [error, hresult, errno, code, stage, exit_code]
+    stages: [mkdir, write, read, remove, disk-usage]
   - name: posthoc-session
     level: [quick]
     failure_facts: [error, hresult, errno, code, exit_code]
@@ -26,7 +30,7 @@ checks:
     failure_facts: [error, hresult, errno, code, exit_code]
   - name: preview-payload
     level: [quick]
-    failure_facts: [exit_code]
+    failure_facts: [error, hresult, errno, code, exit_code]
   - name: install-facts
     level: [quick]
     failure_facts: [exit_code]
@@ -35,7 +39,8 @@ checks:
     failure_facts: [error, hresult, errno, code, exit_code]
   - name: recording
     level: [full]
-    failure_facts: [error, hresult, errno, code, exit_code]
+    failure_facts: [error, hresult, errno, code, stage, exit_code]
+    stages: [download, extract, cut]
   - name: posthoc:<label>
     level: [full]
     failure_facts: [error, hresult, errno, code, exit_code]

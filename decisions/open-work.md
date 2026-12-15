@@ -9,8 +9,7 @@ task. Delete an item when its work is done. The PR that closes an item records t
   `StartRecordingRequest` in `../skellycam/skellycam/api/http/cameras/camera_router.py` gives a
   user-folder path. `openapi.json` holds a redacted copy; a refresh keeps each existing example. Give the example
   a fixed `~/skellycam_data/...` string in skellycam.
-- **Kit units that wait for the owner** ([ADR-J18H](entries/J18H-kit-adoption-with-kit-sync-and-kit-toml.md)).
-  `[sync] skip` of `kit.toml` holds `tools/check_other_systems.py` with its test and its hook block. The owner decides.
+- **An example of the kit** ([ADR-J18H](entries/J18H-kit-adoption-with-kit-sync-and-kit-toml.md)).
   The kit skill `verify-on-other-systems` gives the skellycam check name `<label>:usb3-trial` as its example; a
   kit change can make the example a placeholder.
 - **The older `pre-commit-hooks`.** `.pre-commit-config.yaml` keeps `check-yaml` and `trailing-whitespace` from
@@ -177,8 +176,7 @@ records.
   freemocap does not write `host.recording_disk` (a measured write speed of the recording folder), the `platform`
   item, `certify-templates.toml` with its CI check, or `facts.exit_code` for a crash of a spawn child of a check. The
   relay refuses a `platform` item today. [NV] on Linux and macOS: the OS key and `distro`.
-- **Requests to other sessions.** skellycertify: the section 9 row of freemocap must name `freemocap.certify` and the
-  option `blender_exe_path`. skellytracker: the install state of a field-test pack; a public record of the test media
+- **Requests to other sessions.** skellytracker: the install state of a field-test pack; a public record of the test media
   (freemocap uses `frames_record`); public calls for the internals that freemocap imports
   (`core.eps.certification`, `core.eps.evidence.gpu_id`, `core.system.host`, `core.eps.install` and `remove`).
 - **Intel Mac.** The owner left it out of the PR to `development`

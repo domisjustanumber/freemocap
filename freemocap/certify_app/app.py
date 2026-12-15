@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
 
-INTERFACE_VERSION = 2  # a change of `CertifyApp` or of a public function of the folder changes it
+INTERFACE_VERSION = 3  # a change of `CertifyApp` or of a public function of the folder changes it
 
 
 class ReportStore(Protocol):
@@ -98,6 +98,15 @@ class CertifyApp:
     on_crash: Callable[[dict, str | None], None] | None = None
     """`on_crash(record, crashed check)`: the app's own work after a crash of a check child (freemocap: the failed EP
     pair)."""
+    unchecked_cameras: Callable[[], list[dict]] = lambda: []
+    """Each unchecked camera model of the last detection: `{device, product, name, label, camera_ids, not_now}`
+    (skellycam's `unchecked_models()`). Read at each state snapshot, so it must do no I/O. Default: none."""
+    cameras_checked: Callable[[dict], None] | None = None
+    """`cameras_checked(end)`: once after each run with a camera part ends (start check, full benchmark, camera only),
+    before a camera can open again. `end` has `wedged_ids` (the camera ids that certify left wedged, or None when it
+    gave none), `wedged_labels` (the labels of its `release:<label>` rows of `camera-wedged`), `selected` (the camera
+    labels of the run; None: each camera) and `stopped_badly`. freemocap: mark the cameras again and hold the wedged
+    ones. It runs off the event loop."""
 
 
 _app: CertifyApp | None = None

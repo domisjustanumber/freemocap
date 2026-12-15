@@ -134,6 +134,9 @@ export interface DetectCamerasResponse {
 export interface CamerasConnectOrUpdateRequest {
     camera_configs: Record<string, CameraConfig>;
     retry_camera_ids: string[];  // only these failed or dead cameras open again
+    // The answer "Not now" to the pop-up of an unchecked camera model: these models open with no check (ADR-E9BT).
+    unchecked?: 'not-now';
+    not_now_models?: {device: string; product: string | null}[];
 }
 
 export interface ConnectCamerasResponse {

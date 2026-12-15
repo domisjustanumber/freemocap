@@ -7,17 +7,18 @@ import {serverUrls} from "@/services";
 import {PipelineApplyResponse, RealtimePipelineConfig} from "@/store/slices/realtime/realtime-types";
 import {selectCalibrationConfig, selectLoadedCalibration} from "@/store/slices/calibration/calibration-slice";
 import {loadRealtimeCalibrationDefault} from '@/store/slices/calibration/calibration-thunks';
-import {getDetailedErrorMessage} from '@/store/slices/thunk-helpers';
+import {getDetailedErrorMessage, refusalError, serializeRefusal} from '@/store/slices/thunk-helpers';
 import {realtimePipelineSettings} from './realtime-settings';
 import {checkStartupStopped} from '@/services/server/startup-stopped';
 
 export const applyRealtimePipeline = createAsyncThunk<
     PipelineApplyResponse,
-    RealtimePipelineConfig,
+    // notNowModels: the answer "Not now" of the pop-up of an unchecked camera model, for these models (ADR-E9BT).
+    RealtimePipelineConfig & {notNowModels?: {device: string; product: string | null}[]},
     { state: RootState }
 >(
     'realtime/apply',
-    async (realtimeConfig, {getState, dispatch}) => {
+    async ({notNowModels = [], ...realtimeConfig}, {getState, dispatch}) => {
         if (getState().calibration.loadRequestId) throw new Error('Wait for the selected calibration to finish loading.');
         // While the server reports a clear, send no calibration; the server keeps the clear (ADR-3C92).
         const cleared = getState().calibration.serverCalibrationCleared;
@@ -74,15 +75,18 @@ export const applyRealtimePipeline = createAsyncThunk<
                 realtimeConfig: configWithBoard,
                 cameraConfigs,
                 realtimeCameraIds,
+                ...(notNowModels.length ? {unchecked: 'not-now' as const, not_now_models: notNowModels} : {}),
             }});
 
         if (!response.ok) {
             await checkStartupStopped(response);
-            throw new Error(`Failed to apply realtime: ${await getDetailedErrorMessage(response)}`);
+            const answer = await response.clone().json().catch(() => null);
+            throw refusalError(`Failed to apply realtime: ${await getDetailedErrorMessage(response)}`, answer);
         }
 
         return response.json() as Promise<PipelineApplyResponse>;
-    }
+    },
+    {serializeError: serializeRefusal}
 );
 
 export const closePipeline = createAsyncThunk<void, void, { state: RootState }>(

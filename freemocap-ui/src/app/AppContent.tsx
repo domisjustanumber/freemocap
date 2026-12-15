@@ -15,6 +15,7 @@ import { SettingsModal } from "@/components/ui-components/SettingsModal";
 import { CertificationDialog } from "@/certify-app/CertificationDialog";
 import { appLocked } from "@/certify-app/full-benchmark";
 import { FreemocapCertifyApp } from "@/components/certification/certify-app-values";
+import { UncheckedCameraPrompt } from "@/components/certification/UncheckedCameraPrompt";
 import { TutorialProvider, TourController } from "@/components/tutorial";
 
 const WELCOME_SESSION_KEY = 'freemocap.welcomeShown';
@@ -72,6 +73,7 @@ export const AppContent = function () {
                             <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />
                         </div>
                         <CertificationDialog open={certificationOpen || locked} onClose={closeCertification} required={locked} />
+                        <UncheckedCameraPrompt />
                         <TourController />
                     </PlaybackProvider>
                 </TutorialProvider>

@@ -82,7 +82,7 @@ def run_transition(output_directory, recording_info, calibration, execution_prov
             calibration_directory = output_directory / 'data' / 'calibrations'
             calibration_directory.mkdir(exist_ok=True)
             shutil.copyfile(calibration, calibration_directory / 'last_successful_camera_calibration.toml')
-            api.request('POST', '/skellycam/camera/group/apply', {'camera_configs': configs})
+            api.apply_cameras(configs)
             with StreamClient(api.server_url) as stream:
                 stream.request_image_sizes(configs)
                 original, report['phases']['raw_before'] = capture_phase(stream, output_directory, 'raw_before', False)

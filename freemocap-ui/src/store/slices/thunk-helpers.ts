@@ -1,6 +1,28 @@
 /**
  * Shared utilities for async thunks that call the backend HTTP API.
  */
+import {miniSerializeError, type SerializedError} from '@reduxjs/toolkit';
+
+/** A model of the 409 `camera-unchecked` of skellycam's gate: `{device, product, name, camera_ids}`. */
+export interface UncheckedCameraModel {device: string; product?: string | null; name?: string; camera_ids?: string[]}
+
+/** A rejected thunk's error, with the models of a 409 `camera-unchecked` (ADR-E9BT). */
+export type ThunkError = SerializedError & {models?: UncheckedCameraModel[]};
+
+/** The error of a refused request: the server's sentence, its `code`, and the `models` of a 409 `camera-unchecked`. */
+export function refusalError(message: string, answer: unknown): Error & {code?: string; models?: UncheckedCameraModel[]} {
+    const detail = (answer as {detail?: {code?: unknown; models?: unknown}} | null)?.detail;
+    return Object.assign(new Error(message), {
+        code: typeof detail?.code === 'string' ? detail.code : undefined,
+        ...(detail?.code === 'camera-unchecked' && Array.isArray(detail.models) ? {models: detail.models as UncheckedCameraModel[]} : {}),
+    });
+}
+
+/** `serializeError` of a thunk whose refusal can carry the models of a 409 `camera-unchecked`. */
+export const serializeRefusal = (error: unknown): ThunkError => {
+    const models = (error as {models?: UncheckedCameraModel[]} | null)?.models;
+    return {...miniSerializeError(error), ...(models ? {models} : {})};
+};
 
 export function describeError(details: unknown): string {
     if (typeof details === 'string') return details;

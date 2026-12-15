@@ -4,7 +4,7 @@ from typing import Literal
 from fastapi import APIRouter, Body, HTTPException, status
 from freemocap.certify_app.quick_check import StartRefused
 from pydantic import BaseModel, ConfigDict, Field
-from skellycam.core.camera_group.camera_group import CameraConfigs
+from skellycam.core.camera_group.camera_group import CameraConfigs, RequestRefused
 from skellycam.core.types.type_overloads import CameraGroupIdString, CameraIdString
 
 from freemocap.app.freemocap_application import RealtimeStartupConfigurationError, RealtimeStartupStopped, get_freemocap_app
@@ -116,6 +116,12 @@ def set_calibration_clear(request: CalibrationClear) -> CalibrationClear:
     return CalibrationClear(cleared=app.calibration_cleared)
 
 
+class NotNowCameraModel(BaseModel):
+    """A camera model of the 409 `camera-unchecked`: its USB id `vvvv:pppp` and its product text."""
+    device: str
+    product: str | None = None
+
+
 class RealtimePipelineConnectRequest(BaseModel):
     camera_configs: CameraConfigs|None = Field(default=None,
                                                alias="cameraConfigs",
@@ -131,6 +137,10 @@ class RealtimePipelineConnectRequest(BaseModel):
         alias="realtimeConfig",
         examples=[RealtimePipelineConfig()],
     )
+    unchecked: Literal["not-now"] | None = Field(default=None, description=(
+        "Only 'not-now': the models of not_now_models open with no certify check, until the server restarts."))
+    not_now_models: list[NotNowCameraModel] = Field(default_factory=list, description=(
+        "With unchecked 'not-now': the models of the 409 'camera-unchecked' that the user lets open now."))
 
 class RealtimePipelineCreateResponse(BaseModel):
     resolved_config: RealtimePipelineConfig
@@ -187,9 +197,18 @@ async def pipeline_apply_endpoint(
         if camera_configs is None or len(camera_configs) == 0:
             raise StartRefused(409, {"code": "no-camera-configs", "message": "No valid camera configs found in request or current server state"})
 
+        # The gate of an unchecked camera model (ADR-E9BT): refuse before the start begins; the gate inside the
+        # camera create is the guard against a race.
+        not_now_models = [model.model_dump() for model in request.not_now_models]
+        refusal = app.camera_group_manager.unchecked_refusal(camera_configs, request.unchecked, not_now_models)
+        if refusal is not None:
+            raise StartRefused(409, refusal)
+
         pipeline = await app.create_or_update_realtime_pipeline(pipeline_config=request.realtime_config,
                                                                                 camera_configs=camera_configs,
-                                                                                realtime_camera_ids=request.realtime_camera_ids,)
+                                                                                realtime_camera_ids=request.realtime_camera_ids,
+                                                                                unchecked=request.unchecked,
+                                                                                not_now_models=not_now_models)
         response = RealtimePipelineCreateResponse.from_pipeline(pipeline=pipeline)
         logger.api("Applied realtime pipeline %s to camera group %s", response.pipeline_id, response.camera_group_id)
         return response
@@ -201,6 +220,8 @@ async def pipeline_apply_endpoint(
         raise HTTPException(status_code=409, detail=str(error)) from error
     except RealtimeStartupStopped as error:
         raise HTTPException(status_code=409, detail={"code": "startup_stopped", "message": str(error)}) from error
+    except RequestRefused as error:  # skellycam refused the camera change, for example its gate in a race
+        raise HTTPException(status_code=error.status_code, detail=error.detail) from error
     except Exception as e:
         logger.error(f"Error when processing `pipeline/connect` request: {type(e).__name__} - {e}")
         logger.exception(e)

@@ -135,6 +135,15 @@ def no_real_camera_certify(monkeypatch):
     monkeypatch.setattr(CheckJob, "create", classmethod(guarded))
 
 
+
+@pytest.fixture(autouse=True)
+def no_unchecked_camera_models(monkeypatch):
+    """Each state snapshot reads the unchecked camera models of the app (ADR-E9BT). freemocap reads them from the camera
+    manager of the running app, which a test has not. Here the app lists none, unless the test gives its own value."""
+    import dataclasses
+    from freemocap.certify_app import app as certify_app
+    monkeypatch.setattr(certify_app, "_app", dataclasses.replace(certify_app.current(), unchecked_cameras=lambda: []))
+
 def pytest_sessionfinish(session, exitstatus):
     """Prevent leftover multiprocessing.Queue feeder threads from hanging exit.
 

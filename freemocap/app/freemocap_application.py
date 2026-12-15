@@ -8,6 +8,7 @@ import logging
 import multiprocessing
 import asyncio
 from freemocap.core.recording.recording_access import RecordingAccess
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from multiprocessing.sharedctypes import Synchronized
 
@@ -114,6 +115,10 @@ class FreemocapApplication:
 
         inference_service = InferenceService(worker_registry=worker_registry)
         inference_service.start()
+        camera_group_manager = get_or_create_camera_group_manager(app=fastapi_app)
+        # The gate of an unchecked camera model (skellycam's certify gate, host-api 6b; ADR-E9BT): its 409
+        # `camera-unchecked` opens the pop-up of the UI. It is off by default; a certify child keeps it off.
+        camera_group_manager.ask_unchecked = True
         return cls(
             inference_service=inference_service,
             global_kill_flag=global_kill_flag,
@@ -130,7 +135,7 @@ class FreemocapApplication:
                 global_kill_flag=global_kill_flag,
                 worker_registry=worker_registry,
             ),
-            camera_group_manager=get_or_create_camera_group_manager(app=fastapi_app),
+            camera_group_manager=camera_group_manager,
             quick_checks=QuickCheckManager(global_kill_flag=global_kill_flag, worker_registry=worker_registry),
         )
 
@@ -183,15 +188,22 @@ class FreemocapApplication:
             camera_configs: CameraConfigs,
             pipeline_config: RealtimePipelineConfig,
             realtime_camera_ids: list[CameraIdString] | None = None,
+            unchecked: str | None = None,
+            not_now_models: Sequence[dict] = (),
     ) -> RealtimePipeline:
+        """`unchecked` ("not-now") and `not_now_models` (`{device, product}`): the answer to the pop-up of an
+        unchecked camera model, for skellycam's gate."""
         with self.quick_checks.admit("realtime"):
-            return await self._create_or_update_realtime_pipeline(camera_configs, pipeline_config, realtime_camera_ids)
+            return await self._create_or_update_realtime_pipeline(camera_configs, pipeline_config, realtime_camera_ids,
+                                                                  unchecked, not_now_models)
 
     async def _create_or_update_realtime_pipeline(
             self,
             camera_configs: CameraConfigs,
             pipeline_config: RealtimePipelineConfig,
             realtime_camera_ids: list[CameraIdString] | None,
+            unchecked: str | None = None,
+            not_now_models: Sequence[dict] = (),
     ) -> RealtimePipeline:
         node = pipeline_config.skeleton_inference_node_config
         if pipeline_config.camera_node_config.skeleton_tracking_enabled and not node.legacy_tracker_benchmark:  # Deleted at skellytracker stage 2.4 (legacy tracker benchmark): keep only the first condition.
@@ -207,7 +219,7 @@ class FreemocapApplication:
             self._startup_pipeline_owned = False
             operation = asyncio.create_task(self._apply_realtime_pipeline(
                 camera_configs=camera_configs, pipeline_config=pipeline_config,
-                realtime_camera_ids=realtime_camera_ids,
+                realtime_camera_ids=realtime_camera_ids, unchecked=unchecked, not_now_models=not_now_models,
             ))
             self._realtime_startup_operation = operation
             try:
@@ -271,12 +283,12 @@ class FreemocapApplication:
 
     async def _apply_realtime_pipeline(
         self, *, camera_configs: CameraConfigs, pipeline_config: RealtimePipelineConfig,
-        realtime_camera_ids: list[CameraIdString] | None,
+        realtime_camera_ids: list[CameraIdString] | None, unchecked: str | None = None, not_now_models: Sequence[dict] = (),
     ) -> RealtimePipeline:
         try:
             return await self._apply_realtime_pipeline_steps(
                 camera_configs=camera_configs, pipeline_config=pipeline_config,
-                realtime_camera_ids=realtime_camera_ids,
+                realtime_camera_ids=realtime_camera_ids, unchecked=unchecked, not_now_models=not_now_models,
             )
         except RealtimeStartupStopped:
             self.startup_status.stopped(
@@ -289,7 +301,7 @@ class FreemocapApplication:
 
     async def _apply_realtime_pipeline_steps(
         self, *, camera_configs: CameraConfigs, pipeline_config: RealtimePipelineConfig,
-        realtime_camera_ids: list[CameraIdString] | None,
+        realtime_camera_ids: list[CameraIdString] | None, unchecked: str | None = None, not_now_models: Sequence[dict] = (),
     ) -> RealtimePipeline:
         for pipeline in list(self.realtime_pipeline_manager.pipelines.values()):
             self._check_startup_stop()
@@ -307,7 +319,7 @@ class FreemocapApplication:
         self._check_startup_stop()
         self.startup_status.phase("starting_cameras")
         camera_group, failures, warnings = await self.camera_group_manager.create_or_update_camera_group(
-            camera_configs=camera_configs,
+            camera_configs=camera_configs, unchecked=unchecked, not_now_models=not_now_models,
         )
         if failures or warnings:  # the UI shows them from each camera's status in the app state
             logger.warning(f"Camera group started with failures {failures} and warnings {warnings}")

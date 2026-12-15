@@ -218,7 +218,7 @@ def test_the_full_check_passes_the_test_media_folder_and_the_clean_up_choice_onl
                        certify=tracker(result), camera_certify=camera(camera_result),
                        blender_exe_path="C:/chosen/blender.exe")
         assert calls == [("skellycam", {"test_media_dir": media, "recording_folder": str(certify_folder()),
-                                        "opencv_checks": certification.opencv_checks_requested()}),
+                                        "opencv_checks": certification.opencv_checks_requested(), "wedged_out": set()}),
                          ("skellytracker", {"test_media_dir": media}),  # the Blender path chosen in settings is freemocap's
                          ("freemocap", {"test_media_dir": media, "blender_exe_path": "C:/chosen/blender.exe",
                                         "remove_data": removes})]
@@ -236,7 +236,7 @@ def test_the_full_check_passes_the_test_media_folder_and_the_clean_up_choice_onl
 
     calls.clear()
     assert full_check_job(lambda message: None, multiprocessing.Event(), remove_data=True, own_certify=own,
-                          certify=reported, camera_certify=camera()) == ("full", (
+                          certify=reported, camera_certify=camera())[:2] == ("full", (
         ("skellycam", "pass", None, ()), ("skellytracker", "pass", None, ("cpu:pipeline-6", "dml@1-2-0:jpeg", "dml@1-2-0:jpeg:gpu_decode.baseline_420")),
         ("freemocap", "pass", None, ())))
     assert calls[-1][0] == "freemocap" and calls[-1][1]["remove_data"] is True

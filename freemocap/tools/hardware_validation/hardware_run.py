@@ -96,7 +96,7 @@ def run_baseline(output_directory: Path, selected_ids: tuple[str, ...] | None = 
                 for config in configs.values():
                     config['exposure'] = exposure
             report['requested_configs'] = configs
-            created = api.request('POST', '/skellycam/camera/group/apply', {'camera_configs': configs})
+            created = api.apply_cameras(configs)
             report['camera_group'] = created
             with StreamClient(api.server_url) as stream:
                 stream.wait_for_state()

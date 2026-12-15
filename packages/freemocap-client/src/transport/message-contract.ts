@@ -286,7 +286,8 @@ const StartCheckResultSchema = z.object({
   reason: z.string().optional(),
   reported_only: z.array(z.string()).optional(),
   camera_outcome: z.string().optional(),
-  cameras: z.array(z.object({name: z.string(), reason: z.string().optional()})).optional(),
+  // `label`: the certify label of a camera that the check left wedged.
+  cameras: z.array(z.object({name: z.string(), reason: z.string().optional(), label: z.string().optional()})).optional(),
 });
 
 const CertificationPairSchema = z.object({
@@ -319,6 +320,8 @@ export const CertificationSchema = z.object({
     rows: z.array(CertificationRunRowSchema).optional(),
     // Counts up every 30 s while the check's process is alive: a "still running" signal (ADR-X57J).
     heartbeat: z.number().int().optional(),
+    // Only the camera part runs ("Check now" of the pop-up of an unchecked camera model).
+    cameras_only: z.boolean().optional(),
   }).optional(),
   last_result: CertificationPairSchema.extend({
     result: z.string(),
@@ -351,6 +354,18 @@ export const CertificationSchema = z.object({
   full_results: z.array(StartCheckResultSchema).optional(),
   // The last full benchmark's rows as it ended (each done), until the next one starts.
   full_rows: z.array(CertificationRunRowSchema).optional(),
+  // Each detected camera model with no certify row on this system (skellycam's `unchecked_models()`); `not_now`: the
+  // person answered "Not now" for it in this server session.
+  unchecked_cameras: z.array(z.object({
+    device: z.string(),
+    product: z.string().optional(),
+    name: z.string(),
+    label: z.string(),
+    camera_ids: z.array(z.string()),
+    not_now: z.boolean(),
+  })).optional(),
+  // How the last camera-only check ("Check now") of this server session ended.
+  camera_results: z.array(StartCheckResultSchema).optional(),
   gpu_held_by: z.array(z.object({ kind: z.string(), id: z.string() })),
   pending_reports: z.array(z.object({ report_id: z.string(), has_failure: z.boolean() })),
   // A Windows ML EP install or remove (F15 step 5): `fraction` is Windows ML's 0 to 1, absent before its first value.

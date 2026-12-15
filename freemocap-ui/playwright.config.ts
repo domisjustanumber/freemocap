@@ -11,8 +11,9 @@ import type {PlaywrightTestConfig} from "@playwright/test";
  */
 const config: PlaywrightTestConfig = {
     testDir: "./e2e",
-    // It needs the UI server that playwright.harness.config.ts starts: run it with `npm run test:harness`.
-    testIgnore: ["**/ui-refactor-surfaces.spec.ts"],
+    // `npm run test:harness` runs the ui-refactor specs (ui-refactor-surfaces needs its UI server).
+    // `npm run test:bench` runs the benchmarks: they print numbers and have no assertion.
+    testIgnore: ["**/ui-refactor-*.spec.ts", "**/jpeg-throughput.spec.ts"],
     /* Maximum time one test can run for. */
     timeout: 30 * 1000,
     expect: {

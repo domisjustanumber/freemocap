@@ -33,6 +33,7 @@
     "test:harness": "playwright test --config playwright.harness.config.ts",
     "pretest:standard": "vite build --mode=test",
     "test:standard": "playwright test --config playwright.standard.config.ts",
+    "test:bench": "playwright test --config playwright.bench.config.ts",
     "test": "npm run test:sdk"
   },
   "dependencies": {

@@ -5432,6 +5432,26 @@
             "title": "Carry Failures",
             "description": "For a request that makes a group: each selected camera that was failed or dead in the group that the last close ended joins the new group in that state, with its failure and no process, unless retry_camera_ids names it. The server decides from its own memory of that group.",
             "default": false
+          },
+          "unchecked": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unchecked",
+            "description": "Only 'not-now': the models of not_now_models open with no certify check, until the server restarts. Each other value gets 422."
+          },
+          "not_now_models": {
+            "items": {
+              "$ref": "#/components/schemas/NotNowModel"
+            },
+            "type": "array",
+            "title": "Not Now Models",
+            "description": "With unchecked 'not-now': the models of the 409 'camera-unchecked' that the user lets open now."
           }
         },
         "type": "object",
@@ -7875,6 +7895,14 @@
             "type": "array",
             "title": "Risks",
             "description": "One fixed sentence for each thing the run can do to a device; empty at quick."
+          },
+          "unchecked": {
+            "items": {
+              "$ref": "#/components/schemas/UncheckedPlanCamera"
+            },
+            "type": "array",
+            "title": "Unchecked",
+            "description": "skellycam: each detected camera model with no certify row on this system (`details.unchecked`)."
           }
         },
         "type": "object",
@@ -8878,6 +8906,27 @@
                 "use_centralized_inference": true
               }
             ]
+          },
+          "unchecked": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "not-now"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unchecked",
+            "description": "Only 'not-now': the models of not_now_models open with no certify check, until the server restarts."
+          },
+          "not_now_models": {
+            "items": {
+              "$ref": "#/components/schemas/NotNowCameraModel"
+            },
+            "type": "array",
+            "title": "Not Now Models",
+            "description": "With unchecked 'not-now': the models of the 409 'camera-unchecked' that the user lets open now."
           }
         },
         "type": "object",
@@ -12518,6 +12567,12 @@
             "type": "array",
             "title": "Rows",
             "description": "Level full only: one row per EP and GPU."
+          },
+          "cameras_only": {
+            "type": "boolean",
+            "title": "Cameras Only",
+            "description": "Only the camera part runs (\"Check now\").",
+            "default": false
           }
         },
         "type": "object",
@@ -12669,6 +12724,27 @@
             ],
             "title": "Blenderexepath",
             "description": "The Blender path chosen in Blender settings; null uses freemocap's best guess."
+          },
+          "cameras": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cameras",
+            "description": "The certify labels of the cameras to check; null: each camera; empty: no camera."
+          },
+          "only_cameras": {
+            "type": "boolean",
+            "title": "Only Cameras",
+            "description": "Run only the camera part, for \"Check now\" of an unchecked camera model: its result is `camera_results`, and it writes no start check record.",
+            "default": false
           }
         },
         "type": "object",
@@ -13149,6 +13225,76 @@
           "complete"
         ],
         "title": "ModelFilesPlan"
+      },
+      "NotNowCameraModel": {
+        "properties": {
+          "device": {
+            "type": "string",
+            "title": "Device"
+          },
+          "product": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product"
+          }
+        },
+        "type": "object",
+        "required": [
+          "device"
+        ],
+        "title": "NotNowCameraModel",
+        "description": "A camera model of the 409 `camera-unchecked`: its USB id `vvvv:pppp` and its product text."
+      },
+      "NotNowModel": {
+        "properties": {
+          "device": {
+            "type": "string",
+            "title": "Device"
+          },
+          "product": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product"
+          }
+        },
+        "type": "object",
+        "required": [
+          "device"
+        ],
+        "title": "NotNowModel",
+        "description": "A camera model of certify.md 2.5: the USB id `vvvv:pppp` and the product text."
+      },
+      "UncheckedPlanCamera": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "description": "The certify label of one camera of the model: the `cameras` field of a start takes it."
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "name"
+        ],
+        "title": "UncheckedPlanCamera",
+        "description": "A camera model that the plan checks because no certify row covers it on this system."
       }
     }
   },

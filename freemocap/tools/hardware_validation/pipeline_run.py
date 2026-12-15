@@ -54,7 +54,7 @@ def run_pipeline(output_directory: Path, calibration_path: Path, recording_info_
             report['calibration_path'] = str(calibration_path.resolve())
             report['camera_configs'] = configs
             save_json(output_directory / 'requested-camera-configs.json', configs)
-            api.request('POST', '/skellycam/camera/group/apply', {'camera_configs': configs})
+            api.apply_cameras(configs)
             board = tomllib.loads(calibration_path.read_text(encoding='utf-8')).get('metadata', {}).get('board')
             # Construct once so Tracker's derived recipe uses the calibrated board.
             configuration = RealtimePipelineConfig(

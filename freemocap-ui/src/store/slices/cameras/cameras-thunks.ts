@@ -13,7 +13,7 @@ import {
     DetectCamerasResponse,
 } from './cameras-types';
 import {selectSelectedCameraConfigs} from './cameras-selectors';
-import {describeError} from '@/store/slices/thunk-helpers';
+import {describeError, refusalError, serializeRefusal} from '@/store/slices/thunk-helpers';
 import {
     loadPersistedCameraSettings,
     PersistedCameraSettingsMap,
@@ -119,11 +119,12 @@ export const detectCameras = createAsyncThunk<
 export const camerasConnectOrUpdate = createAsyncThunk<
     ConnectCamerasResponse,
     // retryFailed: a user's update reopens each ticked failed camera; an automatic apply never does (skellycam ADR-Z7F3).
-    { retryFailed?: boolean } | undefined,
+    // notNowModels: the answer "Not now" of the pop-up of an unchecked camera model, for these models (ADR-E9BT).
+    { retryFailed?: boolean; notNowModels?: {device: string; product: string | null}[] } | undefined,
     { state: RootState }
 >(
     'cameras/connect',
-    async ({ retryFailed = true } = {}, { getState, dispatch }) => {
+    async ({ retryFailed = true, notNowModels = [] } = {}, { getState, dispatch }) => {
         const state = getState();
         const selectedConfigs = selectSelectedCameraConfigs(state);
         const groupConfigs: Record<string, CameraConfig> = Object.assign({}, ...state.connection.cameraGroups
@@ -147,7 +148,8 @@ export const camerasConnectOrUpdate = createAsyncThunk<
             ? state.cameras.cameras.filter(cam => cam.selected && cam.connectionStatus === 'error').map(cam => cam.id)
             : [];
 
-        const request: CamerasConnectOrUpdateRequest = { camera_configs: cameraConfigs, retry_camera_ids: retryIds };
+        const request: CamerasConnectOrUpdateRequest = { camera_configs: cameraConfigs, retry_camera_ids: retryIds,
+            ...(notNowModels.length ? { unchecked: 'not-now' as const, not_now_models: notNowModels } : {}) };
 
         // Optimistically flip RECOMMEND → MANUAL before the request goes out so
         // the UI clears immediately and the listener won't queue another call.
@@ -172,14 +174,15 @@ export const camerasConnectOrUpdate = createAsyncThunk<
         }
 
         if (!response.ok) {
-            // A refusal's detail can be an object with the server's sentence in `message` and its `code`.
+            // A refusal's detail can be an object with the server's sentence in `message`, its `code` and, for the
+            // gate of an unchecked camera model, its `models`.
             const answer = await response.json();
-            throw Object.assign(new Error(describeError(answer) || 'Failed to connect to cameras'),
-                {code: typeof answer?.detail?.code === 'string' ? answer.detail.code : undefined});
+            throw refusalError(describeError(answer) || 'Failed to connect to cameras', answer);
         }
 
         return response.json() as Promise<ConnectCamerasResponse>;
-    }
+    },
+    { serializeError: serializeRefusal }
 );
 
 

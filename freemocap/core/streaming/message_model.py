@@ -690,6 +690,7 @@ from freemocap.certify_app.state import (  # noqa: E402, F401
     PipelineHold,
     StartCheckCamera,
     StartCheckResult,
+    UncheckedCamera,
 )
 
 
@@ -771,6 +772,10 @@ class CertificationSnapshot:
     """The rows of the last full benchmark of this server session as it ended (each done), until the next one starts."""
     pack_run: EpPackRun | None = None
     last_pack_result: EpPackResult | None = None
+    unchecked_cameras: tuple[UncheckedCamera, ...] = ()
+    """Each unchecked camera model of the last detection: the pop-up of an unchecked camera model and the button mark."""
+    camera_results: tuple[StartCheckResult, ...] = ()
+    """How the last camera-only check ("Check now") of this server session ended."""
 
 
 @dataclass(frozen=True, slots=True)

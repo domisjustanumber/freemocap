@@ -393,7 +393,7 @@ CAMERA_FAIL = "cam.media-foundation.046d-085c.0:rate"
 def camera_quick(level, progress, cancel, **options):
     """skellycam's quick check, which runs first: a stand-in, so that no test opens a camera (ADR-7RFY). Its report has no
     `id`, as skellycam's own reports."""
-    assert level == "quick" and set(options) == {"test_media_dir", "recording_folder", "abandon"}
+    assert level == "quick" and set(options) >= {"test_media_dir", "recording_folder", "abandon"}
     progress({"package": "skellycam", "kind": level, "state": "running", "step": {"section": None, "name": "detect"},
               "checks": [{"section": None, "name": "detect", "result": None}], "done": 0, "total": 2, "seconds_left": None})
     return {"schema": "skellycertify.report/1.7.0", "kind": level, "created_utc": "2026-12-04T10:00:00Z", "host": {},
@@ -432,7 +432,8 @@ def test_the_start_check_passes_the_test_media_folder_to_each_package_and_writes
 
     start_check_job(lambda message: None, multiprocessing.Event(), ui_remote=False, own_certify=own,
                     certify=tracker, camera_certify=camera)
-    assert calls == [("skellycam", {"test_media_dir": str(media), "recording_folder": str(base / "certify")}),
+    assert calls == [("skellycam", {"cameras": None, "test_media_dir": str(media), "recording_folder": str(base / "certify"),
+                                    "wedged_out": set()}),
                      ("freemocap", {"ui_remote": False, "blender_exe_path": None, "test_media_dir": str(media)}),
                      ("skellytracker", {"test_media_dir": str(media)})]
     assert not media.exists(), "the quick level writes nothing in the shared folder"
@@ -599,7 +600,7 @@ def test_a_run_whose_freemocap_part_raises_or_has_no_check_is_a_finished_run(bas
     """ADR-KW7P: any result counts when no row is `cancelled`; this closes the owner question Q80."""
     rows = (("skellycam", "pass", None), row, ("skellytracker", "pass", None))
     assert start_check_job(lambda message: None, multiprocessing.Event(), ui_remote=False, own_certify=own,
-                           certify=_tracker_pass, camera_certify=_camera_pass) == ("start", rows)
+                           certify=_tracker_pass, camera_certify=_camera_pass)[:2] == ("start", rows)
     assert json.loads(start_check.record_path().read_text(encoding="utf-8"))["results"] == [list(row) for row in rows]
     assert not start_check.start_check_needed() and start_check.start_check_needed(full=True)
 
@@ -608,7 +609,7 @@ def test_a_run_with_a_cancelled_row_writes_no_record(base):
     cancel = multiprocessing.Event()
     cancel.set()
     assert start_check_job(lambda message: None, cancel, ui_remote=False, own_certify=own_pass,
-                           certify=_tracker_pass, camera_certify=_camera_pass) == ("start", (
+                           certify=_tracker_pass, camera_certify=_camera_pass)[:2] == ("start", (
         ("skellycam", "pass", None), ("freemocap", "not-run", "cancelled"), ("skellytracker", "not-run", "cancelled")))
     assert not start_check.record_path().exists() and start_check.start_check_needed()
 
@@ -636,7 +637,7 @@ def test_skellycam_that_raises_is_an_error_row_and_the_other_packages_still_run(
     def tracker(level, progress, cancel, **options):
         return {"checks": [{"name": "cpu:video", "result": "pass"}], "evidence": {"reasons": []}}
     assert start_check_job(lambda message: None, multiprocessing.Event(), ui_remote=False, own_certify=own_pass,
-                           certify=tracker, camera_certify=camera_raises) == ("start", (
+                           certify=tracker, camera_certify=camera_raises)[:2] == ("start", (
         ("skellycam", "error", "OSError"), ("freemocap", "pass", None), ("skellytracker", "pass", None)))
     assert json.loads(start_check.record_path().read_text(encoding="utf-8"))["results"][0] == ["skellycam", "error", "OSError"]
 
@@ -910,7 +911,7 @@ def test_the_start_check_routes_give_each_packages_plan_and_start_or_refuse(monk
     import skellycam
     import skellytracker
     from freemocap.certify_app import quick_check_router as module
-    monkeypatch.setattr(skellycam, "certify_plan", lambda level: {  # a stand-in: the real plan lists the cameras
+    monkeypatch.setattr(skellycam, "certify_plan", lambda level, cameras=None: {  # a stand-in: the real plan lists the cameras
         "package": "skellycam", "kind": level, "seconds_estimate": 30, "total": 4, "risks": [], "downloads": [],
         "system_changes": [], "questions": [], "details": {"checks": ["detect", CAMERA_FAIL]}})
     monkeypatch.setattr(skellytracker, "certify_plan", lambda level: {

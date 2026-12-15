@@ -76,9 +76,9 @@ def _has_checks() -> bool:
     return has_checks()
 
 
-def _plans(level: str, blender_exe_path: str | None = None, **_) -> tuple:
+def _plans(level: str, blender_exe_path: str | None = None, cameras: list[str] | None = None, **_) -> tuple:
     from freemocap.system.certify.checks import plans
-    return plans(level, blender_exe_path)
+    return plans(level, blender_exe_path, cameras)
 
 
 def _app():
@@ -99,6 +99,27 @@ def _wedged_cameras() -> dict:
         name = camera["name"] or app.camera_names.get(camera_id, "")
         found[str(camera_id)] = ("" if name == f"Camera-{camera_id}" else name, camera["code"])  # the default holds the id
     return found
+
+
+def _unchecked_cameras() -> list:
+    """Each unchecked camera model of skellycam's last detection (`unchecked_models()`): it reads no device."""
+    return _app().camera_group_manager.unchecked_models()
+
+
+def _cameras_checked(end: dict) -> None:
+    """After a run with a camera part (ADR-E9BT): mark the detected cameras again from the record, then hold each
+    camera that the run left wedged: the ids that certify gave, else the cameras of the wedged labels by skellycam's
+    rule (a); after a run that stopped badly also each camera of the checked models (`selected`; None: each camera).
+    It runs in the thread of the check's refresh, off the event loop: `camera_ids_for_labels` runs a child on Windows.
+    While it runs the check's `run` is still set, so each camera apply and each Detect is refused."""
+    manager = _app().camera_group_manager
+    manager.refresh_checked()
+    held = set(end["wedged_ids"]) if end["wedged_ids"] is not None else (
+        manager.camera_ids_for_labels(end["wedged_labels"]) if end["wedged_labels"] else set())
+    if end["stopped_badly"] and end["selected"] != []:
+        held |= manager.camera_ids_for_labels(end["selected"])
+    if held:
+        manager.hold_hung(held)
 
 
 def _log_queue():
@@ -122,7 +143,7 @@ def certify_app() -> CertifyApp:
         relay_url_env_var="FREEMOCAP_CERTIFY_RELAY_URL", relay_repository="domisjustanumber/skellycertify",
         has_checks=_has_checks, jobs={"quick": start_check_job, "full": full_check_job}, plans=_plans,
         manager=lambda: _app().quick_checks, holds=lambda: _app().pipeline_holds(), hung_cameras=_hung_cameras,
-        wedged_cameras=_wedged_cameras,
+        wedged_cameras=_wedged_cameras, unchecked_cameras=_unchecked_cameras, cameras_checked=_cameras_checked,
         log_queue=_log_queue,
         # Decision 12: the reviewed rows "this platform is certified for freemocap", each from a `full` report reviewed
         # on an issue: {"platform": "<host.os.key>", "kind": "full", "issue", "reviewed"}. None is reviewed yet.

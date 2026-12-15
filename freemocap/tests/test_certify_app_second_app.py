@@ -39,6 +39,9 @@ def passes(level, progress, cancel, earlier):
             "checks": [{"name": "detect", "result": "pass"}], "evidence": {"valid": True, "reasons": []}}
 
 
+FLAG = multiprocessing.Value("b", False, lock=False)  # skellycam's kill flag has no lock: beartype must take it
+
+
 @pytest.fixture
 def camapp(tmp_path, monkeypatch):
     """CamApp's values, as `skellycam.certify_values.certify_app()` would give them; `values` changes one."""
@@ -70,7 +73,7 @@ def camapp(tmp_path, monkeypatch):
 
 def test_the_start_check_of_a_second_app_is_recorded_under_its_name_platform_and_folder(camapp):
     assert start_check.start_check_needed() is True
-    assert camapp_job(lambda message: None, threading.Event(), None) == ("start", (("camapp", "pass", None),))
+    assert camapp_job(lambda message: None, threading.Event(), None)[:2] == ("start", (("camapp", "pass", None),))
     record = json.loads((camapp.folder / "certify" / "start-check.json").read_text(encoding="utf-8"))
     assert (record["platform"], record["results"], record["versions"]) == (KEY, [["camapp", "pass", None]],
                                                                           {"camapp": "1.0.0"})
@@ -156,3 +159,27 @@ def test_the_shared_state_has_the_field_names_and_types_of_freemocaps_certificat
     assert to_plain(state)["gpu_held_by"] == [{"kind": "cameras", "id": "c1"}]
     whole = CertificationSnapshot(**{name: getattr(state, name) for name in shared})
     assert {name: value for name, value in to_plain(whole).items() if name in shared} == to_plain(state)
+
+
+def wedges(level, progress, cancel, earlier):
+    return {**passes(level, progress, cancel, earlier), "cleanup": [
+        {"name": "release:cam.v4l2.046d-085c.0", "result": "fail", "reason": "camera-wedged", "module": "C922"}]}
+
+
+def test_check_now_of_a_second_app_writes_no_record_and_lists_its_models_and_its_wedged_cameras(camapp):
+    """ADR-E9BT: CamApp's unchecked models in the state, its camera-only run, and its end hook."""
+    model = {"device": "046d:085c", "product": None, "name": "C922", "label": "cam.v4l2.046d-085c.0",
+             "camera_ids": ["c"], "not_now": False}
+    ended = []
+    camapp.replace(unchecked_cameras=lambda: [model], cameras_checked=ended.append)
+    held = {"c"}
+    result = start_check.run_start_check(None, threading.Event(), (
+        start_check.PackageRun("camapp", wedges, keep_report=True, cameras=True, wedged_out=held),), only_cameras=True)
+    assert not (camapp.folder / "certify" / "start-check.json").exists()
+    assert result[2] == {"wedged_ids": ["c"], "wedged_labels": ["cam.v4l2.046d-085c.0"], "stopped_badly": False}
+    manager = CheckManager(global_kill_flag=FLAG, worker_registry=WorkerRegistry(global_kill_flag=FLAG, worker_mode=WorkerMode.PROCESS),
+                           read_status=lambda: (CertificationHost(), (), None, ()), read_start_needed=lambda: False)
+    manager.refresh()
+    assert to_plain(manager.shared_state(()))["unchecked_cameras"] == [model]
+    CheckManager._cameras_checked(["cam.v4l2.046d-085c.0"], result)
+    assert ended == [{**result[2], "selected": ["cam.v4l2.046d-085c.0"]}]

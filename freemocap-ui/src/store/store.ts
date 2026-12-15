@@ -4,6 +4,7 @@ import {calibrationSelectionListenerMiddleware} from './calibration-selection-li
 import {recordingListListenerMiddleware} from "@/store/recording-list-listener";
 import {persistenceListenerMiddleware} from "@/store/persistence-listener";
 import {legacyExecutionProviderListenerMiddleware} from "@/store/legacy-execution-provider-listener";
+import {certifyUncheckedListenerMiddleware} from "@/store/certify-unchecked-listener";
 import {cameraSlice} from "@/store/slices/cameras";
 import {recordingSlice} from "@/store/slices/recording";
 import {videosSlice} from "@/store/slices/videos";
@@ -30,7 +31,8 @@ export const store = configureStore({
             .concat(calibrationSelectionListenerMiddleware.middleware)
             .concat(recordingListListenerMiddleware.middleware)
             .concat(persistenceListenerMiddleware.middleware)
-            .concat(legacyExecutionProviderListenerMiddleware.middleware),
+            .concat(legacyExecutionProviderListenerMiddleware.middleware)
+            .concat(certifyUncheckedListenerMiddleware.middleware),
     reducer: {
         cameras: cameraSlice.reducer,
         recording: recordingSlice.reducer,

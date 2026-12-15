@@ -35,7 +35,7 @@ class SuiteRunner:
         self.configs = {}
 
     def apply_configs(self, configs: dict) -> dict:
-        response = self.api.request('POST', '/skellycam/camera/group/apply', {'camera_configs': configs}, timeout_seconds=45.0)
+        response = self.api.apply_cameras(configs, timeout_seconds=45.0)
         self.configs = response['camera_configs']
         return response
 

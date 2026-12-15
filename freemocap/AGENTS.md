@@ -27,3 +27,7 @@ Run the fast backend tests with `uv run pytest freemocap/tests -m "not e2e and n
 The `e2e` and `slow` tests need the test recording at `FREEMOCAP_TEST_DATA_PATH`.
 Run the linter with `uv run ruff check freemocap/`.
 `workload.backend` of a hardware validation report must stay `"python"`, and a run writes to `<output>/python/`.
+`certify_app/` is the shared certify folder that skellycam copies. Its modules use relative imports, and they import
+only the standard library, `fastapi`, `pydantic`, `httpx`, `psutil` and `skellycam`. Give each other part through
+`certify_values.py`. Keep the parts of freemocap only in `system/certify/` and `api/http/certify/`
+([ADR-3EPR](../decisions/entries/3EPR-shared-certify-folders-that-skellycam-copies.md)).

@@ -28,6 +28,10 @@ Run `npm install` before the first build or test.
 Run the tests with `npm run test`.
 Run the type check with `npx tsc --noEmit`.
 Run the tests of the player copy with `npm run test:player`.
+`src/certify-app/` is the shared certify folder that skellycam copies. Its files import only each other, the shared
+style files of `tools/style_copy.py`, `react`, `react-dom` and `clsx`. The app gives its values through
+`src/components/certification/certify-app-values.tsx`. Its tests are in `src/certify-app-tests/`
+([ADR-3EPR](../decisions/entries/3EPR-shared-certify-folders-that-skellycam-copies.md)).
 Do each manual UI check yourself: drive the UI with Playwright, then report what you saw.
 Ask the user only for the part that Playwright cannot do, for example a check that needs a person in view of a camera.
 A Playwright test must send no request outside its own servers.

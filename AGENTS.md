@@ -304,6 +304,10 @@ The one exception is the folder `freemocap-ui/src/player/`. It is a copy of `ske
 ([ADR-42TW](decisions/entries/42TW-freemocap-ui-takes-the-skellycam-player-as-a-checked-copy.md)).
 `tools/player_copy.py` keeps it equal to skellycam. Do not edit a file in it.
 A change goes to skellycam first. Then run `uv run python tools/player_copy.py pull`.
+In the other direction, skellycam takes a checked copy of the two certify folders `freemocap/certify_app/` and
+`freemocap-ui/src/certify-app/` of freemocap. This copy is an exception in the rules of skellycam. freemocap owns the
+original and keeps only the boundary tests of the folders
+([ADR-3EPR](decisions/entries/3EPR-shared-certify-folders-that-skellycam-copies.md)).
 A change of the rules needs one PR in each repository.
 Cite the mirror entry of the other repository, for example skellycertify ADR-0001 or
 skellytracker ADR-2XW6.

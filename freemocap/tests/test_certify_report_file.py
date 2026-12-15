@@ -214,10 +214,10 @@ def test_each_reason_code_of_freemocap_has_a_text_that_part_8_can_show():
     assert not report_file.text_ok("x" * 201) and not report_file.text_ok("a <b>") and not report_file.text_ok("a\nb")
 
 
-SPEC = Path(__file__).resolve().parents[3] / "skellycertify" / "report-format.md"
+SPEC = Path(__file__).resolve().parents[3] / "skellyspecs" / "certify-reports" / "report-format.md"
 
 
-@pytest.mark.skipif(not SPEC.is_file(), reason="needs the skellycertify checkout beside freemocap")
+@pytest.mark.skipif(not SPEC.is_file(), reason="needs the skellyspecs checkout beside freemocap")
 def test_the_common_texts_are_the_texts_of_the_contract():
     """`COMMON_TEXTS` is a copy of the table of texts of 5.3 of report-format.md (format 1.12.0)."""
     table = SPEC.read_text(encoding="utf-8").split("| Code | Text for the person |")[1].split("\n\n")[0]

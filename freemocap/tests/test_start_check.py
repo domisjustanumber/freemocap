@@ -935,7 +935,8 @@ def test_the_start_check_routes_give_each_packages_plan_and_start_or_refuse(monk
     application.camera_group_manager.hung_camera_ids.add(2)
     hung = client.post("/certify/start_check")
     assert (hung.status_code, hung.json()["detail"]) == (409, {"code": "camera-not-responding", "camera_ids": ["2"],
-        "message": "A camera stopped responding (2). Replug it. If the check is still refused, start FreeMoCap again."})
+        "message": "The quick check cannot start: a camera stopped responding (2). Replug it. If the quick check is still "
+        "refused, start FreeMoCap again."})
     assert application.camera_group_manager.hung_camera_ids == {2}, "read only: skellycam owns the set"
     application.camera_group_manager.hung_camera_ids.clear()
     closed = application.camera_group_manager.closed_failures
@@ -943,19 +944,21 @@ def test_the_start_check_routes_give_each_packages_plan_and_start_or_refuse(monk
     application.camera_names["cam-1"] = "Kiyo Pro"
     wedged = client.post("/certify/start_check")
     assert (wedged.status_code, wedged.json()["detail"]) == (409, {"code": "camera-wedged", "camera_ids": ["cam-1"],
-        "message": "Camera Kiyo Pro (stalled) stopped sending images. Replug it, turn it on again, then start the check."})
+        "message": "The quick check cannot start: camera Kiyo Pro (stalled) stopped sending images. Replug it, turn it on "
+        "again, then start the quick check again."})
     assert closed == {"cam-1": ("dead", {"code": "stalled"})}, "read only: skellycam owns the failures"
     application.camera_names.clear()  # a camera that no open group showed: no name, and never its id
     assert client.post("/certify/start_check").json()["detail"]["message"] == (
-        "A camera (stalled) stopped sending images. Replug it, turn it on again, then start the check.")
+        "The quick check cannot start: a camera (stalled) stopped sending images. Replug it, turn it on again, then start "
+        "the quick check again.")
     closed["cam-1"] = ("failed", {"code": "camera-in-use"})  # not a wedge: no refusal
     closed["cam-3"] = ("dead", {"code": "hung"})
     groups["g"] = _group("cam-2", "dead", {"code": "stalled"}, "Kiyo Pro")
     application.holds = (PipelineHold("cameras", "g"),)
     both = client.post("/certify/start_check").json()["detail"]
     assert (both["code"], both["camera_ids"], both["message"]) == ("camera-wedged", ["cam-2", "cam-3"],
-        "Camera Kiyo Pro (stalled) and a camera (hung) stopped sending images. Replug them, turn them on again, then "
-        "start the check."), "the open group's camera is named, not only pipelines-running"
+        "The quick check cannot start: camera Kiyo Pro (stalled) and a camera (hung) stopped sending images. Replug "
+        "them, turn them on again, then start the quick check again."), "the open group's camera is named, not only pipelines-running"
     assert started == []
     groups.clear()  # a replug and a new apply clear skellycam's failures
     closed.clear()

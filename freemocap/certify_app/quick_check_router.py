@@ -51,7 +51,7 @@ _CAMERA_STARTS = {"/camera/group/apply": "cameras", "/camera/group/all/record/st
                   "/camera/detect": "detect"}
 
 
-def _refuse_hung_cameras() -> None:
+def _refuse_hung_cameras(what: str) -> None:
     """ADR-D5NG: refuse the start check and the full benchmark while skellycam keeps a camera whose mode read hung. The only
     read of `hung_camera_ids` (`CertifyApp.hung_cameras`), a plain field of skellycam's manager and not a decided host
     API field: read, never set."""
@@ -59,13 +59,14 @@ def _refuse_hung_cameras() -> None:
     if hung:
         raise HTTPException(status_code=409, detail={
             "code": "camera-not-responding", "camera_ids": hung,
-            "message": f"A camera stopped responding ({', '.join(hung)}). Replug it. If the check is still refused, "
-                       f"start {current().display_name} again."})
+            "message": f"The {what} cannot start: a camera stopped responding ({', '.join(hung)}). Replug it. If the "
+                       f"{what} is still refused, start {current().display_name} again."})
 
 
-def _refuse_wedged_cameras() -> None:
+def _refuse_wedged_cameras(what: str) -> None:
     """Refuse the start check and the full benchmark while a camera is wedged (`CertifyApp.wedged_cameras`): the
-    check's detection would open it again. Read only. The answer names each camera by its name, never by its id."""
+    check's detection would open it again. Read only. The answer names each camera by its name, never by its id, and
+    says first which check (`what`) cannot start: the dialog shows the server's sentence alone."""
     wedged = sorted((str(camera_id), name, code) for camera_id, (name, code) in current().wedged_cameras().items())
     if wedged:
         labels = [f"{f'camera {name}' if name else 'a camera'} ({code})" for _, name, code in wedged]
@@ -73,8 +74,8 @@ def _refuse_wedged_cameras() -> None:
         named = labels[0] if one else ", ".join(labels[:-1]) + " and " + labels[-1]
         raise HTTPException(status_code=409, detail={
             "code": "camera-wedged", "camera_ids": [camera_id for camera_id, _, _ in wedged],
-            "message": f"{named[0].upper()}{named[1:]} stopped sending images. Replug {'it' if one else 'them'}, turn "
-                       f"{'it' if one else 'them'} on again, then start the check."})
+            "message": f"The {what} cannot start: {named} stopped sending images. Replug {'it' if one else 'them'}, "
+                       f"turn {'it' if one else 'them'} on again, then start the {what} again."})
 camera_starts_admitted = _admission(lambda request: next(
     (kind for path, kind in _CAMERA_STARTS.items() if request.url.path.endswith(path)), None))
 
@@ -176,8 +177,8 @@ def start_start_check(request: Request, body: StartCheckRequest | None = None) -
     seconds = sum(plan.seconds_estimate for plan in _plans())
     client = request.client.host if request.client else None
     app = current()
-    _refuse_hung_cameras()
-    _refuse_wedged_cameras()
+    _refuse_hung_cameras("quick check")
+    _refuse_wedged_cameras("quick check")
     try:
         run = app.manager().start(pair=None, seconds_estimate=seconds, holds=app.holds,
                                   blender_exe_path=body.blender_exe_path if body else None,
@@ -221,8 +222,8 @@ def start_full_benchmark(body: FullBenchmarkRequest) -> QuickCheckRunState:
         raise HTTPException(status_code=409, detail={
             "code": "downloads-changed", "message": f"The full benchmark now needs a download you did not agree to "
                                                    f"({', '.join(unlisted)}); check the downloads and start again."})
-    _refuse_hung_cameras()
-    _refuse_wedged_cameras()
+    _refuse_hung_cameras("full benchmark")
+    _refuse_wedged_cameras("full benchmark")
     try:
         run = app.manager().start(pair=None, seconds_estimate=sum(plan["seconds_estimate"] for plan in plans),
                                   holds=app.holds, level="full", remove_data=body.remove_data,

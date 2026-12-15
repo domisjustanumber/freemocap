@@ -67,6 +67,8 @@ NumPy <2 and protobuf <5 requirements conflict with the current dependency set
 [@mediapipe01021Intel; @mediapipe01021Requirements; @mediapipe01021Pose].
 Intel uses ONNX Runtime 1.23.2, Numba 0.62.1, and NumPy 2.2.6; the typing package
 matches that NumPy minor version [@numba062IntelMac; @numpyTypingCompat].
+Intel also stays on OpenCV below 4.13, whose Intel wheels need macOS 14, so the
+Intel build keeps its macOS 13 floor [@opencvContribMacWheels].
 Other platforms retain their existing constraints.
 
 For a local Intel app, from this repository root with the CPU environment and

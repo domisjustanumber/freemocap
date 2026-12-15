@@ -12,6 +12,8 @@ test('every text of the certify screens names the app that gives its name, and n
     assert.ok(!/freemocap/i.test(skellycam), skellycam.match(/.*freemocap.*/i)?.[0]);
     assert.match(skellycam, /Certify SkellyCam on this system/);
     assert.match(skellycam, /skellycam's own checks/);
+    assert.ok(!/execution provider/.test(skellycam), 'the default optional line names no GPU execution provider');
+    assert.equal(certifyTexts('SkellyCam', 'Its own line.').startCheck.optional, 'Its own line.');
     const texts = certifyTexts('SkellyCam');
     assert.equal(texts.sendAndOpenLabel(2), 'Send reports and open SkellyCam');
     assert.equal(texts.cameraReasons['no-permission'], 'SkellyCam has no camera permission');

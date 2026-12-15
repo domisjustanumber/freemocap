@@ -26,6 +26,7 @@ export function FreemocapCertifyApp({children}: {children: React.ReactNode}) {
         serverKey: `${endpoint}:${serverPid}:${isConnected}`, connected: isConnected, remote: !isLocalHost(serverUrls.getHost()),
         certification, startOptions: {blenderExePath}, onOpen: openCertification,
         pairLabel: pair => pairLabel(pair, certification?.items),
+        startCheckOptional: "The cameras, freemocap's own checks and every GPU execution provider that has no reviewed result on this system.",
     }), [endpoint, serverPid, isConnected, certification, blenderExePath]);
     return <CertifyAppProvider value={value}>{children}</CertifyAppProvider>;
 }

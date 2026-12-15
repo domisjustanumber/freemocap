@@ -50,8 +50,8 @@ const link = (url: string, text: string) => <a href={url} target="_blank" rel="n
  * no line gates a request.
  */
 export function CertificationDialog({open, onClose, required = false}: {open: boolean; onClose: () => void; required?: boolean}) {
-    const {appName, connected: isConnected, certification, httpBase, serverKey, extraSections} = useCertifyApp();
-    const texts = certifyTexts(appName);
+    const {appName, connected: isConnected, certification, httpBase, serverKey, extraSections, startCheckOptional} = useCertifyApp();
+    const texts = certifyTexts(appName, startCheckOptional);
     const alarm = useCheckWatch(certification?.run, isConnected);
     const handIn = useHandIn(httpBase, serverKey, open, certification);
     const {list, view, message} = handIn;

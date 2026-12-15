@@ -60,7 +60,7 @@ def camapp(tmp_path, monkeypatch):
         stores=lambda: {}, relay_url="", relay_url_env_var="CAMAPP_CERTIFY_RELAY_URL",
         relay_repository="example/camapp-reports", has_checks=lambda: True, jobs={"quick": camapp_job},
         plans=lambda level, **options: (PLAN,), manager=lambda: manager, holds=lambda: manager.holds,
-        hung_cameras=lambda: [], lock_condition=lambda: cameras["detected"])
+        hung_cameras=lambda: [], wedged_cameras=lambda: {}, lock_condition=lambda: cameras["detected"])
     monkeypatch.setattr(app_module, "_app", values)
     monkeypatch.delenv("CAMAPP_CERTIFY_RELAY_URL", raising=False)
     return SimpleNamespace(values=values, cameras=cameras, manager=manager, folder=tmp_path,
@@ -132,6 +132,9 @@ def test_the_routes_give_the_apps_plans_and_start_its_job(camapp):
     camapp.replace(hung_cameras=lambda: ["2"])
     answer = client.post("/certify/start_check")
     assert answer.status_code == 409 and answer.json()["detail"]["message"].endswith("start CamApp again.")
+    camapp.replace(hung_cameras=lambda: [], wedged_cameras=lambda: {"7": ("", "hung")})
+    answer = client.post("/certify/start_check")
+    assert answer.status_code == 409 and answer.json()["detail"]["code"] == "camera-wedged"
 
 
 def test_the_shared_state_has_the_field_names_and_types_of_freemocaps_certification_object():

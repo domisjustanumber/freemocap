@@ -7944,7 +7944,7 @@ export interface operations {
                     "application/json": components["schemas"]["QuickCheckRunState"];
                 };
             };
-            /** @description `pipelines-running` (with `gpu_held_by`: any work, not only pipelines), `quick-check-running` or `camera-not-responding` (with `camera_ids`) */
+            /** @description `pipelines-running` (with `gpu_held_by`: any work, not only pipelines), `quick-check-running`, `camera-not-responding` or `camera-wedged` (with `camera_ids`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -8402,7 +8402,7 @@ export interface operations {
                     "application/json": components["schemas"]["QuickCheckRunState"];
                 };
             };
-            /** @description `downloads-changed`, `start-check-not-passed`, `pipelines-running` (with `gpu_held_by`), `quick-check-running` or `camera-not-responding` (with `camera_ids`) */
+            /** @description `downloads-changed`, `start-check-not-passed`, `pipelines-running` (with `gpu_held_by`), `quick-check-running`, `camera-not-responding` or `camera-wedged` (with `camera_ids`) */
             409: {
                 headers: {
                     [name: string]: unknown;

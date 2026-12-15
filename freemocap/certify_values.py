@@ -77,6 +77,24 @@ def _hung_cameras() -> list:
     return list(_app().camera_group_manager.hung_camera_ids)
 
 
+def _wedged_cameras() -> dict:
+    """`{camera_id: (name, code)}`: each camera of a closed group (`closed_failures`) or of an open group
+    (`to_state_dict()`, state failed or dead) with a failure code of `WEDGE_CODES`. Read only."""
+    # shortcut: reads to_state_dict() and closed_failures only, so a failed then unselected camera gives
+    # pipelines-running while its group is listed; use wedged_camera_ids() when skellycam has it.
+    from skellycam.core.camera.capture.failure_codes import WEDGE_CODES
+    app = _app()
+    manager = app.camera_group_manager
+    failures = {camera_id: failure for camera_id, (_, failure) in list(manager.closed_failures.items())}
+    names = dict(app.camera_names)
+    for group in manager.to_state_dict()["camera_groups"].values():
+        names |= {camera_id: config["camera_name"] for camera_id, config in group["configs"].items()}
+        failures |= {camera_id: camera["status"]["failure"] for camera_id, camera in group["cameras"].items()
+                     if camera["status"]["state"] in ("failed", "dead")}
+    return {str(camera_id): (names.get(camera_id, ""), failure["code"]) for camera_id, failure in failures.items()
+            if (failure or {}).get("code") in WEDGE_CODES}
+
+
 def _log_queue():
     from skellylogs import get_websocket_log_queue
     return get_websocket_log_queue()
@@ -98,6 +116,7 @@ def certify_app() -> CertifyApp:
         relay_url_env_var="FREEMOCAP_CERTIFY_RELAY_URL", relay_repository="domisjustanumber/skellycertify",
         has_checks=_has_checks, jobs={"quick": start_check_job, "full": full_check_job}, plans=_plans,
         manager=lambda: _app().quick_checks, holds=lambda: _app().pipeline_holds(), hung_cameras=_hung_cameras,
+        wedged_cameras=_wedged_cameras,
         log_queue=_log_queue,
         # Decision 12: the reviewed rows "this platform is certified for freemocap", each from a `full` report reviewed
         # on an issue: {"platform": "<host.os.key>", "kind": "full", "issue", "reviewed"}. None is reviewed yet.

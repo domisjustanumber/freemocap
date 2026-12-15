@@ -394,8 +394,9 @@ def test_the_full_benchmark_routes_give_the_plans_in_run_order_and_start_with_th
         started.append(kwargs)
         return CertificationRun(level=kwargs["level"], seconds_estimate=kwargs["seconds_estimate"])
 
-    application = SimpleNamespace(holds=(), quick_checks=SimpleNamespace(start=start),
-                                  camera_group_manager=SimpleNamespace(hung_camera_ids=set()))
+    application = SimpleNamespace(holds=(), quick_checks=SimpleNamespace(start=start), camera_names={"cam-1": "Kiyo Pro"},
+                                  camera_group_manager=SimpleNamespace(hung_camera_ids=set(), closed_failures={},
+                                                                       to_state_dict=lambda: {"camera_groups": {}}))
     application.pipeline_holds = lambda: application.holds
     monkeypatch.setattr("freemocap.app.freemocap_application.get_freemocap_app", lambda: application)
     app = FastAPI()
@@ -417,6 +418,11 @@ def test_the_full_benchmark_routes_give_the_plans_in_run_order_and_start_with_th
     hung = client.post("/certify/full_benchmark", json={"remove_data": True, "downloads": consented})
     assert hung.status_code == 409 and hung.json()["detail"]["code"] == "camera-not-responding"
     application.camera_group_manager.hung_camera_ids.clear()  # the camera was unplugged: the refusal ends
+    application.camera_group_manager.closed_failures["cam-1"] = ("dead", {"code": "stalled"})
+    wedged = client.post("/certify/full_benchmark", json={"remove_data": True, "downloads": consented})
+    assert (wedged.status_code, wedged.json()["detail"]["code"], wedged.json()["detail"]["camera_ids"]) == (
+        409, "camera-wedged", ["cam-1"]) and "Kiyo Pro" in wedged.json()["detail"]["message"] and started == []
+    application.camera_group_manager.closed_failures.clear()  # a replug and a new apply: the refusal ends
     # The consent step listed only skellytracker's download (the sample archive was there then): nothing downloads unasked.
     changed = client.post("/certify/full_benchmark", json={"remove_data": True, "downloads": [download["name"]]})
     assert (changed.status_code, changed.json()["detail"]) == (409, {"code": "downloads-changed", "message":

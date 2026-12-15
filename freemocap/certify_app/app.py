@@ -16,7 +16,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
 
-INTERFACE_VERSION = 1  # a change of `CertifyApp` or of a public function of the folder changes it
+INTERFACE_VERSION = 2  # a change of `CertifyApp` or of a public function of the folder changes it
 
 
 class ReportStore(Protocol):
@@ -79,6 +79,10 @@ class CertifyApp:
     """What work runs now (`PipelineHold`): a check is refused while any runs."""
     hung_cameras: Callable[[], list]
     """The camera ids whose mode read hung (skellycam's `hung_camera_ids`): a check that opens cameras is refused."""
+    wedged_cameras: Callable[[], Mapping[str, tuple[str, str]]]
+    """`{camera_id: (name, code)}` of each camera with a failure code of skellycam's `WEDGE_CODES` (stalled, hung,
+    device-removed, process-ended): a check that opens cameras is refused. The name is empty when the app does not know
+    it."""
     log_queue: Callable[[], Any] = lambda: None
     """The queue that a check child sends its log records to, or None."""
     reviewed_rows: tuple[dict, ...] = ()

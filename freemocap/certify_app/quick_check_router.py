@@ -61,6 +61,20 @@ def _refuse_hung_cameras() -> None:
             "code": "camera-not-responding", "camera_ids": hung,
             "message": f"A camera stopped responding ({', '.join(hung)}). Replug it. If the check is still refused, "
                        f"start {current().display_name} again."})
+
+
+def _refuse_wedged_cameras() -> None:
+    """Refuse the start check and the full benchmark while a camera is wedged (`CertifyApp.wedged_cameras`): the
+    check's detection would open it again. Read only. The answer names each camera by its name, never by its id."""
+    wedged = sorted((str(camera_id), name, code) for camera_id, (name, code) in current().wedged_cameras().items())
+    if wedged:
+        labels = [f"{f'camera {name}' if name else 'a camera'} ({code})" for _, name, code in wedged]
+        one = len(labels) == 1
+        named = labels[0] if one else ", ".join(labels[:-1]) + " and " + labels[-1]
+        raise HTTPException(status_code=409, detail={
+            "code": "camera-wedged", "camera_ids": [camera_id for camera_id, _, _ in wedged],
+            "message": f"{named[0].upper()}{named[1:]} stopped sending images. Replug {'it' if one else 'them'}, turn "
+                       f"{'it' if one else 'them'} on again, then start the check."})
 camera_starts_admitted = _admission(lambda request: next(
     (kind for path, kind in _CAMERA_STARTS.items() if request.url.path.endswith(path)), None))
 
@@ -152,8 +166,8 @@ class StartCheckRequest(BaseModel):
 
 
 @quick_check_router.post("/start_check", status_code=202, responses={
-    409: {"description": "`pipelines-running` (with `gpu_held_by`: any work, not only pipelines), `quick-check-running` "
-                         "or `camera-not-responding` (with `camera_ids`)"}})
+    409: {"description": "`pipelines-running` (with `gpu_held_by`: any work, not only pipelines), `quick-check-running`"
+                         ", `camera-not-responding` or `camera-wedged` (with `camera_ids`)"}})
 def start_start_check(request: Request, body: StartCheckRequest | None = None) -> QuickCheckRunState:
     """Start the quick check of this machine: skellycam's camera check, freemocap's own checks, then skellytracker's
     quick check of every GPU EP with no reviewed row (field-test EPs included), in a child process. Refused like a quick check; stop it with
@@ -163,6 +177,7 @@ def start_start_check(request: Request, body: StartCheckRequest | None = None) -
     client = request.client.host if request.client else None
     app = current()
     _refuse_hung_cameras()
+    _refuse_wedged_cameras()
     try:
         run = app.manager().start(pair=None, seconds_estimate=seconds, holds=app.holds,
                                   blender_exe_path=body.blender_exe_path if body else None,
@@ -191,7 +206,7 @@ class FullBenchmarkRequest(BaseModel):
 
 @quick_check_router.post("/full_benchmark", status_code=202, responses={
     409: {"description": "`downloads-changed`, `start-check-not-passed`, `pipelines-running` (with `gpu_held_by`), "
-                         "`quick-check-running` or `camera-not-responding` (with `camera_ids`)"}})
+                         "`quick-check-running`, `camera-not-responding` or `camera-wedged` (with `camera_ids`)"}})
 def start_full_benchmark(body: FullBenchmarkRequest) -> QuickCheckRunState:
     """Start every package's level full in a child process, once the start check passed on this system. Refused like the
     start check, and every start of work is refused while it runs; stop it with `DELETE /certify/quick_check`. Follow it
@@ -207,6 +222,7 @@ def start_full_benchmark(body: FullBenchmarkRequest) -> QuickCheckRunState:
             "code": "downloads-changed", "message": f"The full benchmark now needs a download you did not agree to "
                                                    f"({', '.join(unlisted)}); check the downloads and start again."})
     _refuse_hung_cameras()
+    _refuse_wedged_cameras()
     try:
         run = app.manager().start(pair=None, seconds_estimate=sum(plan["seconds_estimate"] for plan in plans),
                                   holds=app.holds, level="full", remove_data=body.remove_data,

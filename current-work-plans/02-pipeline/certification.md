@@ -371,6 +371,7 @@ In this section, a check is an EP pair quick check, the start check or the full 
 
 Origin: [ADR-7RFY](../../decisions/entries/7RFY-skellycam-checkout-and-its-certify-in-the-start-check.md) items 7 and
 10, [ADR-D5NG](../../decisions/entries/D5NG-camera-safety-around-a-check.md) item 3,
+[ADR-3MS7](../../decisions/entries/3MS7-a-wedged-camera-refuses-the-check.md),
 [ADR-6YY0](../../decisions/entries/6YY0-quick-level-budget-session-checks-and-preview-payload.md) item 8,
 [ADR-FS03](../../decisions/entries/FS03-crash-record-and-incomplete-reports.md) item 6.
 
@@ -383,6 +384,19 @@ Origin: [ADR-7RFY](../../decisions/entries/7RFY-skellycam-checkout-and-its-certi
    responding (<ids>). Replug it. If the check is still refused, start FreeMoCap again." freemocap reads the field in
    one function and never changes it. The field is not a decided field of the host API of skellycam. A test fails
    when skellycam removes or renames it.
+   A wedged camera also refuses the check, after this refusal, with 409 `camera-wedged` and `camera_ids`
+   ([ADR-3MS7](../../decisions/entries/3MS7-a-wedged-camera-refuses-the-check.md)). A camera is wedged when its
+   failure code is in skellycam's `WEDGE_CODES` (`stalled`, `hung`, `device-removed`, `process-ended`).
+   `_wedged_cameras` of `freemocap/certify_values.py` reads only `closed_failures` of the camera group manager and the
+   cameras of the open groups in `to_state_dict()` with the state `failed` or `dead`. It does not read
+   `removed_failed` or `removed_statuses`, and it changes nothing. The shared folder gets the value through
+   `CertifyApp.wedged_cameras` (`{camera_id: (name, code)}`). The text names each camera by its name, never by its
+   `camera_id`: "Camera <name> (<code>) stopped sending images. Replug it, turn it on again, then start the check."
+   A camera with no known name is "a camera". The name of a camera of a closed group comes from
+   `FreemocapApplication.camera_names`, which `to_state_dict()` of the app fills from the configs of the open groups.
+   This is a stop-gap: a failed then unselected camera gives `pipelines-running` while its group is listed. When
+   skellycam gives `wedged_camera_ids()`, freemocap reads it and the `camera_names` map goes. The guard test fails
+   when skellycam removes or renames `closed_failures`.
 3. **Stop grace.** A stop or an abandon of a running part waits for `certify()` to return. In the part of skellycam it
    waits for `CAMERA_CANCEL_GRACE_SECONDS` at most (38 s + 14.5 s for each camera, sized for 8 cameras), in
    `freemocap/certify_app/quick_check.py`. The other parts keep the grace of 5 s (`CANCEL_GRACE_SECONDS`). After

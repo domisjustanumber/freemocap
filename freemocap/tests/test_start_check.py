@@ -10,6 +10,7 @@ from types import SimpleNamespace
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from skellycam.core.camera.capture.failure_codes import WEDGE_CODES
 from skellycam.core.ipc.process_management.managed_worker import WorkerMode
 from skellycam.core.ipc.process_management.worker_registry import WorkerRegistry
 
@@ -834,12 +835,41 @@ def test_the_camera_connect_route_is_refused_while_the_start_check_is_required_a
     assert manager.claims == []
 
 
-def test_skellycams_manager_still_has_the_hung_camera_field_that_refuses_the_check():
-    """`hung_camera_ids` is a plain field of skellycam's manager, not a decided host API field (ADR-D5NG): a rename
-    there must fail here, not silently end the refusal of the start check and the full benchmark."""
+def test_skellycams_manager_still_has_the_camera_fields_that_refuse_the_check():
+    """`hung_camera_ids` and `closed_failures` are plain fields of skellycam's manager, not decided host API fields
+    (ADR-D5NG): a rename there must fail here, not silently end the refusal of the start check and the full benchmark."""
     import dataclasses
     from skellycam.core.camera_group.camera_group_manager import CameraGroupManager
-    assert "hung_camera_ids" in {field.name for field in dataclasses.fields(CameraGroupManager)}
+    assert {"hung_camera_ids", "closed_failures"} <= {field.name for field in dataclasses.fields(CameraGroupManager)}
+    assert callable(CameraGroupManager.to_state_dict) and "stalled" in WEDGE_CODES
+
+
+def _camera_app(closed=None, groups=None, names=None):
+    """A stand-in of the application with skellycam's manager: its closed failures and its open groups."""
+    groups = {} if groups is None else groups
+    manager = SimpleNamespace(hung_camera_ids=set(), closed_failures={} if closed is None else closed,
+                              to_state_dict=lambda: {"camera_groups": groups})
+    return SimpleNamespace(camera_group_manager=manager, camera_names={} if names is None else names)
+
+
+def _group(camera_id, state, failure, name="C930e"):
+    return {"configs": {camera_id: {"camera_name": name}},
+            "cameras": {camera_id: {"status": {"state": state, "failure": failure}}}}
+
+
+@pytest.mark.parametrize(("closed", "groups", "wedged"), [
+    *[({"cam-1": ("dead", {"code": code})}, {}, {"cam-1": ("Kiyo Pro", code)}) for code in WEDGE_CODES],
+    ({"cam-1": ("failed", {"code": "camera-in-use"})}, {}, {}),  # a closed camera with a failure that is not a wedge
+    ({"cam-1": ("failed", None)}, {}, {}),
+    ({}, {"g": _group("cam-2", "dead", {"code": "stalled"})}, {"cam-2": ("C930e", "stalled")}),
+    ({}, {"g": _group("cam-2", "failed", {"code": "device-removed"})}, {"cam-2": ("C930e", "device-removed")}),
+    ({}, {"g": _group("cam-2", "ready", {"code": "stalled"})}, {}),  # a retry started it again: an old failure
+], ids=[*WEDGE_CODES, "not-a-wedge", "no-failure", "open-dead", "open-failed", "open-ready"])
+def test_the_wedged_cameras_come_from_the_closed_failures_and_the_open_groups(monkeypatch, closed, groups, wedged):
+    from freemocap.certify_values import _wedged_cameras
+    application = _camera_app(closed, groups, {"cam-1": "Kiyo Pro"})
+    monkeypatch.setattr("freemocap.app.freemocap_application.get_freemocap_app", lambda: application)
+    assert _wedged_cameras() == wedged
 
 
 def test_a_camera_detect_is_refused_only_while_a_check_that_opens_the_cameras_runs(base, monkeypatch):
@@ -886,8 +916,9 @@ def test_the_start_check_routes_give_each_packages_plan_and_start_or_refuse(monk
         from freemocap.core.streaming.message_model import CertificationRun
         return CertificationRun(seconds_estimate=kwargs["seconds_estimate"])
 
-    application = SimpleNamespace(holds=(), quick_checks=SimpleNamespace(start=start),
-                                  camera_group_manager=SimpleNamespace(hung_camera_ids=set()))
+    groups = {}
+    application = _camera_app(groups=groups)
+    application.holds, application.quick_checks = (), SimpleNamespace(start=start)
     application.pipeline_holds = lambda: application.holds
     monkeypatch.setattr("freemocap.app.freemocap_application.get_freemocap_app", lambda: application)
     app = FastAPI()
@@ -906,6 +937,28 @@ def test_the_start_check_routes_give_each_packages_plan_and_start_or_refuse(monk
         "message": "A camera stopped responding (2). Replug it. If the check is still refused, start FreeMoCap again."})
     assert application.camera_group_manager.hung_camera_ids == {2}, "read only: skellycam owns the set"
     application.camera_group_manager.hung_camera_ids.clear()
+    closed = application.camera_group_manager.closed_failures
+    closed["cam-1"] = ("dead", {"code": "stalled"})  # a camera stalled, then the person pressed Close
+    application.camera_names["cam-1"] = "Kiyo Pro"
+    wedged = client.post("/certify/start_check")
+    assert (wedged.status_code, wedged.json()["detail"]) == (409, {"code": "camera-wedged", "camera_ids": ["cam-1"],
+        "message": "Camera Kiyo Pro (stalled) stopped sending images. Replug it, turn it on again, then start the check."})
+    assert closed == {"cam-1": ("dead", {"code": "stalled"})}, "read only: skellycam owns the failures"
+    application.camera_names.clear()  # a camera that no open group showed: no name, and never its id
+    assert client.post("/certify/start_check").json()["detail"]["message"] == (
+        "A camera (stalled) stopped sending images. Replug it, turn it on again, then start the check.")
+    closed["cam-1"] = ("failed", {"code": "camera-in-use"})  # not a wedge: no refusal
+    closed["cam-3"] = ("dead", {"code": "hung"})
+    groups["g"] = _group("cam-2", "dead", {"code": "stalled"}, "Kiyo Pro")
+    application.holds = (PipelineHold("cameras", "g"),)
+    both = client.post("/certify/start_check").json()["detail"]
+    assert (both["code"], both["camera_ids"], both["message"]) == ("camera-wedged", ["cam-2", "cam-3"],
+        "Camera Kiyo Pro (stalled) and a camera (hung) stopped sending images. Replug them, turn them on again, then "
+        "start the check."), "the open group's camera is named, not only pipelines-running"
+    assert started == []
+    groups.clear()  # a replug and a new apply clear skellycam's failures
+    closed.clear()
+    application.holds = ()
     accepted = client.post("/certify/start_check")
     assert accepted.status_code == 202 and accepted.json()["items"] == []
     assert accepted.json()["seconds_estimate"] == 30 + certification.QUICK_TARGET_SECONDS + 90  # the plans' estimates

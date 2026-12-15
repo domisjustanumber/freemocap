@@ -138,6 +138,8 @@ records.
   - the owner decides the kill of the server after `CAMERA_CANCEL_GRACE_SECONDS`;
   - `hung_camera_ids` of skellycam is a candidate for its host API list; the owner decides
     ([ADR-D5NG](entries/D5NG-camera-safety-around-a-check.md));
+  - the wedge refusal reads `wedged_camera_ids()` when skellycam has it; then `camera_names` goes
+    ([ADR-3MS7](entries/3MS7-a-wedged-camera-refuses-the-check.md));
   - the certify child forks on Linux; only its children use `spawn` [NV].
 - **Passive record** (evidence from normal use). The owner wants it in the pre-release. freemocap's part (the opt-in
   question, the run at idle after a recording, the idle notice) waits until skellycertify defines the record and

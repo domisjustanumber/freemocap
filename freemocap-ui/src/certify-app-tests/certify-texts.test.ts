@@ -11,7 +11,7 @@ test('every text of the certify screens names the app that gives its name, and n
     const skellycam = all(certifyTexts('SkellyCam')).join('\n');
     assert.ok(!/freemocap/i.test(skellycam), skellycam.match(/.*freemocap.*/i)?.[0]);
     assert.match(skellycam, /Certify SkellyCam on this system/);
-    assert.match(skellycam, /skellycam's own checks/);
+    assert.match(skellycam, /Checks the cameras and runs SkellyCam's own checks/);
     assert.ok(!/execution provider/.test(skellycam), 'the default optional line names no GPU execution provider');
     assert.equal(certifyTexts('SkellyCam', 'Its own line.').startCheck.optional, 'Its own line.');
     const texts = certifyTexts('SkellyCam');

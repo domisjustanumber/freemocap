@@ -503,3 +503,81 @@ def test_the_installed_skellycam_has_the_calls_of_the_gate():
     assert "ask_unchecked" in CameraGroupManager.__dataclass_fields__
     assert callable(DeviceNotifier.start) and callable(DeviceNotifier.stop)
     assert RequestRefused(409, {"code": "camera-unchecked"}).detail == {"code": "camera-unchecked"}
+
+
+# - the server start and stop -
+
+async def test_the_lifespan_watches_the_devices_and_stops_the_watch_before_anything_closes(tmp_path, monkeypatch):
+    """The lifespan starts skellycam's `DeviceNotifier` with a callback to `device_changed(removed)`, and its stop is the
+    first step of the shutdown. A stand-in notifier: no device notification is registered."""
+    import asyncio
+    from unittest.mock import Mock
+    from freemocap.app import app as app_module
+    events = []
+
+    class StandInNotifier:
+        def __init__(self, on_change):
+            self.on_change = on_change
+            events.append("notifier-created")
+            notifiers.append(self)
+
+        def start(self):
+            events.append("notifier-started")
+            return True
+
+        def stop(self):
+            events.append("notifier-stopped")
+
+    async def collector(app):
+        try:
+            await asyncio.Event().wait()
+        except asyncio.CancelledError:
+            events.append("collector-cancelled")
+            raise
+
+    async def outputs_closed():
+        events.append("outputs-closed")
+
+    async def cameras_closed(app):
+        events.append("cameras-closed")
+
+    notifiers = []
+    cameras = SimpleNamespace(device_changed=lambda removed: events.append(("device-changed", removed)))
+    application = SimpleNamespace(camera_group_manager=cameras, streaming_outputs=SimpleNamespace(aclose=outputs_closed),
+                                  close=lambda: events.append("app-closed"))
+    for name, value in {"logger": Mock(), "build_tracked_skeletons": Mock(), "_log_system_info": Mock(),
+                        "get_default_freemocap_base_folder_path": lambda: str(tmp_path), "initialize_telemetry": Mock(),
+                        "start_outbox_retry": Mock(), "shutdown_telemetry": Mock(), "DeviceNotifier": StandInNotifier,
+                        "collect_task_progress": collector, "close_cameras_before_exit": cameras_closed,
+                        "get_freemocap_app": lambda: application}.items():
+        monkeypatch.setattr(app_module, name, value)
+    app = FastAPI()
+    app.state.global_kill_flag, app.state.fatal_error, app.state.port = SimpleNamespace(value=False), None, 0
+    async with app_module.app_lifespan(app=app):
+        await asyncio.sleep(0)  # the collector runs, so its cancel is an event
+        assert events == ["notifier-created", "notifier-started"]
+        notifiers[0].on_change(frozenset({"\\\\?\\usb#vid_feed"}))
+        assert events[-1] == ("device-changed", frozenset({"\\\\?\\usb#vid_feed"}))
+        events.clear()
+    assert events == ["notifier-stopped", "collector-cancelled", "outputs-closed", "cameras-closed", "app-closed"]
+
+
+def test_the_application_turns_on_skellycams_gate_of_an_unchecked_model(monkeypatch):
+    """`FreemocapApplication.create` sets `ask_unchecked` of the camera manager. Stand-in services: nothing starts."""
+    from unittest.mock import Mock
+    from freemocap.app import freemocap_application as application_module
+    cameras = SimpleNamespace(ask_unchecked=False)
+    for name in ("InferenceService", "RecordingAccess", "RealtimePipelineManager", "PosthocPipelineManager",
+                 "SyncJobManager", "QuickCheckManager"):
+        monkeypatch.setattr(application_module, name, Mock())
+    monkeypatch.setattr(application_module, "get_or_create_camera_group_manager", lambda app: cameras)
+    made = []
+
+    def stand_in_class(**fields):
+        made.append(fields)
+        return object.__new__(application_module.FreemocapApplication)
+
+    app = FastAPI()
+    app.state.global_kill_flag, app.state.worker_registry = FLAG, None
+    application_module.FreemocapApplication.create.__func__(stand_in_class, app)
+    assert cameras.ask_unchecked is True and made[0]["camera_group_manager"] is cameras

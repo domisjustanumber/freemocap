@@ -259,7 +259,7 @@ test('the check start sends one pair with the detector; a refusal is the server\
     ] as const) {
         assert.equal(await requestQuickCheck('http://server.invalid', pairKeys, detector, undefined, answer(Response.json({detail}, {status}))), message);
     }
-    assert.equal(await requestQuickCheck('http://server.invalid', pairKeys, detector, undefined, answer(new Response('', {status: 502}))), 'HTTP 502');
+    assert.equal(await requestQuickCheck('http://server.invalid', pairKeys, detector, undefined, answer(new Response('', {status: 502}))), 'Quick check could not start: HTTP 502');
     await requestQuickCheckCancel('http://server.invalid', answer(Response.json({run: null})));
     assert.deepEqual([requests.at(-1)?.url, requests.at(-1)?.method], ['http://server.invalid/freemocap/certify/quick_check', 'DELETE']);
 });

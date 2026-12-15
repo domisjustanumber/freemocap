@@ -67,7 +67,7 @@ export async function requestEpPack(baseUrl: string, action: EpPackAction, execu
         : await responses.remove_ep_pack_freemocap_certify_ep_pack_remove_post(body);
     if (response.ok) return null;
     const answer: unknown = await response.json().catch(() => null);
-    return describeError(answer) || `HTTP ${response.status}`;
+    return describeError(answer) || `${EP_PACK_TEXT.couldNotStart(action)}HTTP ${response.status}`;
 }
 
 /** Ask a running install to stop; the server's state shows when and how it ended. */

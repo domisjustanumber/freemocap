@@ -57,7 +57,7 @@ test('the start check\'s requests: the plan, an accepted start, and a refusal wi
     assert.deepEqual(await requestStartCheck('http://server.invalid/freemocap', answer(Response.json({detail: {code: 'pipelines-running',
         message: 'A quick check cannot start while other work runs: cameras g1. Stop it first.'}}, {status: 409}))),
     {code: 'pipelines-running', text: 'A quick check cannot start while other work runs: cameras g1. Stop it first.'});
-    assert.deepEqual(await requestStartCheck('http://server.invalid/freemocap', answer(new Response('oops', {status: 500}))), {code: undefined, text: 'HTTP 500'});
+    assert.deepEqual(await requestStartCheck('http://server.invalid/freemocap', answer(new Response('oops', {status: 500}))), {code: undefined, text: 'Quick check could not start: HTTP 500'});
     assert.deepEqual(calls.map(call => call.replace(/^(GET|POST) /, '')), Array(4).fill(0).map((_, index) =>
         `http://server.invalid/freemocap/certify/start_check${index ? '' : '/plan'}`));
 });

@@ -411,10 +411,10 @@ class QuickCheckManager:
     full_results: tuple[StartCheckResult, ...] = ()  # how the last full benchmark of this server session ended
     full_rows: tuple[CertificationRunRow, ...] = ()  # its rows as it ended, until the next one starts
     read_start_needed: object = None  # tests: a stand-in for `start_check.start_check_needed`
-    read_full_needed: object = None  # tests: a stand-in for it with `crash_skips=False`; else `read_start_needed`'s answer
+    read_full_needed: object = None  # tests: a stand-in for it with `full=True`; else `read_start_needed`'s answer
     _start_needed: bool | None = None  # None until the first status read: the gated starts are refused until then
     _required_run: bool = False  # the running start check started while required: the lock holds until its end or cancel
-    _full_needed: bool | None = None  # the same, but a crash marker is no pass: the full benchmark's gate (owner, Q79)
+    _full_needed: bool | None = None  # the same, but the recorded freemocap row must pass: the full benchmark's gate (Q79)
     _parts: tuple | None = None
     _parts_read_at: float = 0.0
     heartbeat_seconds: float = HEARTBEAT_SECONDS  # tests: a short period
@@ -451,8 +451,8 @@ class QuickCheckManager:
 
     @property
     def start_required(self) -> bool:
-        # freemocap's pass or marker is written mid-run (record_pass, record_crash), so the store alone would release
-        # the lock while skellytracker's part still runs
+        # the child writes the record at the run's end, before the backend reaps the run, so the store alone would
+        # release the lock a moment before the run ends
         run = self.run
         if self._required_run and run is not None and run.state != "cancelling":
             return True
@@ -642,7 +642,7 @@ class QuickCheckManager:
                 from freemocap.system.certify.start_check import start_check_needed
                 needed = self.read_start_needed or start_check_needed
                 full = self.read_full_needed or (needed if self.read_start_needed else
-                                                 lambda: start_check_needed(crash_skips=False))
+                                                 lambda: start_check_needed(full=True))
                 self._start_needed = needed()
                 self._full_needed = self._start_needed or full()
             except Exception:  # noqa: BLE001 - the last good status stays; a broken store must not stop progress

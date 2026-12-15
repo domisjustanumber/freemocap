@@ -258,8 +258,9 @@ def test_the_full_benchmark_is_refused_until_the_start_check_passed(base):
         manager.shutdown()
 
 
-def test_after_a_crash_marker_the_app_is_released_but_the_full_benchmark_is_refused(base):
-    """Owner, Q79: a crash marker skips the start check (Q59) but is no pass; the server refuses with its sentence."""
+def test_after_a_check_that_did_not_pass_the_app_is_released_but_the_full_benchmark_is_refused(base):
+    """Owner, Q79: a finished start check whose freemocap row did not pass releases the app but is no pass (ADR-KW7P);
+    the server refuses with its sentence."""
     manager = _manager(tracker_until_cancelled)
     manager.read_full_needed = lambda: True
     try:

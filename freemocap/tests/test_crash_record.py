@@ -145,13 +145,13 @@ def test_a_start_check_found_at_launch_releases_the_gated_starts(failures):
     report = _new_report(before)
     assert [check["result"] for check in report["checks"]] == ["pass", "fail", "not-run"]
     assert report["test_media"] == [certification._frames_media(None)]  # the crashed session had its frames (format 3.9)
-    # owner, Q59: not asked for again until a package version changes; the report stays in the hand-in list
+    # a finished start check on this platform, of any version (ADR-KW7P); the report stays in the hand-in list
     record = json.loads(start_check.record_path().read_text(encoding="utf-8"))
-    assert (record["versions"], record["crashed"]) == (start_check.version_set(), "posthoc-session")
-    assert start_check.start_check_needed() is False
+    assert (record["platform"], record["results"]) == (start_check.platform_key(), [["freemocap", "fail", "crashed"]])
+    assert start_check.start_check_needed() is False and start_check.start_check_needed(full=True) is start_check._has_checks()
     start_check.record_path().write_text(json.dumps({**record, "versions": {**record["versions"], "freemocap": "0.0.0"}}),
                                          encoding="utf-8")
-    assert start_check.start_check_needed() is start_check._has_checks()  # a new version set: asked for again
+    assert start_check.start_check_needed() is False, "a new version does not ask again"
 
 
 def test_a_held_record_is_removed_after_a_short_retry_or_else_marked_as_ended(tmp_path, monkeypatch):
@@ -201,12 +201,15 @@ CAMERA = {"package": "skellycam", "kind": "quick", "state": "running", "step": {
 
 
 @pytest.mark.parametrize("message", [RUNNING, CAMERA, None], ids=["skellytracker", "skellycam", "no-message"])
-def test_a_start_check_that_crashed_in_another_packages_part_is_asked_for_again(failures, message):
-    """skellycam runs first: a crash before any progress message is in its part, and writes no marker (ADR-7RFY)."""
+def test_a_start_check_that_crashed_in_another_packages_part_is_a_finished_one(failures, message):
+    """ADR-KW7P (owner, C5): a crash of the check child counts as finished in each package's part. skellycam runs
+    first: a crash before any progress message is in its part, and its package is not known."""
     before = _crashed_reports()
     crash_record.write({"level": "quick", "pair": None, "created_utc": "2026-11-20T10:00:00Z", "message": message})
     manager = _manager()
-    assert not start_check.record_path().exists()
+    record = json.loads(start_check.record_path().read_text(encoding="utf-8"))
+    assert record["results"] == [[message and message["package"], "fail", "crashed"]]
+    assert start_check.start_check_needed() is False
     assert manager.start_released and not manager.start_required
     if message is CAMERA:
         report = _new_report(before)

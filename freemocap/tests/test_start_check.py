@@ -1,5 +1,5 @@
-"""The start check (F15 step 4): freemocap's own quick checks, the record of a local pass and whether the UI needs the
-check, the start check job in a real spawn child with stand-ins for each package's `certify` (no camera opens), and its
+"""The start check (F15 step 4): freemocap's own quick checks, the record of a finished start check and whether the UI
+needs the check, the start check job in a real spawn child with stand-ins for each package's `certify` (no camera opens), and its
 routes."""
 import json
 import multiprocessing
@@ -232,36 +232,105 @@ def test_import_freemocap_loads_no_certification_and_the_two_names_resolve_lazil
 
 # - Whether the start check is needed -
 
-def test_a_local_pass_stops_the_start_check_until_a_version_changes(base, monkeypatch):
+OTHER = "ubuntu-26.04-arm64"  # a platform that is not this system's
+FINISHED = [("skellycam", "pass", None), ("freemocap", "fail", "data-folder"), ("skellytracker", "pass", None)]
+
+
+def test_a_finished_start_check_on_this_platform_stops_the_start_check_for_each_version(base, monkeypatch):
+    """ADR-KW7P: the record of a finished check, pass or fail, counts for its platform; the versions are a fact only."""
     assert start_check.start_check_needed()
-    start_check.record_pass({"checks": []})
+    start_check.record_finished(FINISHED)
     assert not start_check.start_check_needed()
-    assert json.loads((base / "certify" / "start-check.json").read_text())["versions"] == start_check.version_set()
+    record = json.loads((base / "certify" / "start-check.json").read_text(encoding="utf-8"))
+    assert record["format"] == 2 and record["platform"] == start_check.platform_key() == certification._host()["os"]["key"]
+    assert record["results"] == [list(row) for row in FINISHED] and record["versions"] == start_check.version_set()
     versions = start_check.version_set()
-    monkeypatch.setattr(start_check, "version_set", lambda: {**versions, "skellytracker": "9.9.9"})
-    assert start_check.start_check_needed()
+    monkeypatch.setattr(start_check, "version_set", lambda: {**versions, "skellytracker": "9.9.9", "freemocap": "9.9.9"})
+    assert not start_check.start_check_needed(), "a new version does not lock"
+    monkeypatch.setattr(start_check, "platform_key", lambda: OTHER)
+    assert start_check.start_check_needed(), "another platform locks"
 
 
-def test_a_crash_marker_skips_the_start_check_but_is_no_pass_for_the_full_benchmark(base, monkeypatch):
-    start_check.record_crash("posthoc-session")
-    assert not start_check.start_check_needed() and start_check.start_check_needed(crash_skips=False)  # owner, Q79
-    start_check.record_pass({"checks": []})  # a later pass overwrites the marker
-    assert not start_check.start_check_needed(crash_skips=False)
-    start_check.record_crash("posthoc-session")
-    monkeypatch.setattr(start_check, "REVIEWED_OS_ROWS", ({**start_check.os_key(), "kind": "full"},))
-    assert not start_check.start_check_needed(crash_skips=False), "a reviewed row still admits the full benchmark"
+def test_the_full_benchmark_needs_a_finished_check_on_this_platform_whose_freemocap_row_passed(base, monkeypatch):
+    """Owner, Q79 and ADR-KW7P: a finished check releases the app, but only one whose freemocap row passed, of any
+    version, admits the full benchmark; so do a reviewed row and "nothing to check"."""
+    start_check.record_finished(FINISHED)
+    assert not start_check.start_check_needed() and start_check.start_check_needed(full=True)
+    start_check.record_finished([("skellycam", "fail", "x"), ("freemocap", "pass", None), ("skellytracker", "fail", "y")])
+    assert not start_check.start_check_needed(full=True)
+    versions = start_check.version_set()
+    monkeypatch.setattr(start_check, "version_set", lambda: {**versions, "freemocap": "9.9.9"})
+    assert not start_check.start_check_needed(full=True), "any version"
+    start_check.record_finished([("skellytracker", "fail", "crashed")])  # a crash of the check child (crash_record)
+    assert not start_check.start_check_needed() and start_check.start_check_needed(full=True)
+    monkeypatch.setattr(start_check, "REVIEWED_OS_ROWS", ({"platform": start_check.platform_key(), "kind": "full"},))
+    assert not start_check.start_check_needed(full=True), "a reviewed row still admits the full benchmark"
     monkeypatch.setattr(start_check, "REVIEWED_OS_ROWS", ())
     monkeypatch.setattr(start_check, "_has_checks", lambda: False)
-    assert not start_check.start_check_needed(crash_skips=False), "so does nothing to check"
+    assert not start_check.start_check_needed(full=True), "so does nothing to check"
 
 
-def test_a_reviewed_row_for_this_machine_stops_the_start_check(base, monkeypatch):
-    key = start_check.os_key()
-    assert key["freemocap"].count(".") == 1 and key["build_family"]
-    monkeypatch.setattr(start_check, "REVIEWED_OS_ROWS", ({**key, "kind": "quick"},))
+def test_a_record_with_malformed_rows_is_read_without_an_error(base):
+    """A hand-edited record must not stop the status refresh, which would keep the app "still starting"."""
+    start_check.record_path().parent.mkdir(parents=True)
+    for results in ([{"freemocap": "pass"}, "freemocap", 7], {"freemocap": "pass"}, None):
+        start_check.record_path().write_text(json.dumps({"format": 2, "platform": "x", "results": results}), encoding="utf-8")
+        assert start_check.stored_record() == ("x", False)
+
+
+def test_a_reviewed_row_for_this_platform_stops_the_start_check(base, monkeypatch):
+    key = start_check.platform_key()
+    monkeypatch.setattr(start_check, "REVIEWED_OS_ROWS", ({"platform": key, "kind": "quick"},))
     assert start_check.start_check_needed(), "only a full report gives a reviewed row"
-    monkeypatch.setattr(start_check, "REVIEWED_OS_ROWS", ({**key, "kind": "full", "issue": 1, "reviewed": "2026-11-19"},))
+    monkeypatch.setattr(start_check, "REVIEWED_OS_ROWS", ({"platform": OTHER, "kind": "full"},))
+    assert start_check.start_check_needed(), "a row of another platform"
+    monkeypatch.setattr(start_check, "REVIEWED_OS_ROWS", ({"platform": key, "kind": "full", "issue": 1, "reviewed": "2026-11-19"},))
     assert not start_check.start_check_needed()
+    monkeypatch.setattr(start_check, "platform_key", lambda: None)
+    monkeypatch.setattr(start_check, "REVIEWED_OS_ROWS", ({"platform": None, "kind": "full"},))
+    assert start_check.start_check_needed(), "a null platform matches no reviewed row"
+
+
+def test_a_null_platform_is_recorded_as_null_and_does_not_lock_at_each_start(base, monkeypatch):
+    """Owner, C23: the writer cannot read a part of the platform (format 3.10)."""
+    monkeypatch.setattr(start_check, "platform_key", lambda: None)
+    assert start_check.start_check_needed()
+    start_check.record_finished(FINISHED)
+    assert json.loads(start_check.record_path().read_text(encoding="utf-8"))["platform"] is None
+    assert not start_check.start_check_needed()
+    monkeypatch.setattr(start_check, "platform_key", lambda: OTHER)
+    assert start_check.start_check_needed(), "a known platform is not the null one"
+
+
+@pytest.mark.parametrize(("os", "key"), [
+    ({"os_name": "Windows", "os_release": "11", "os_arch": "amd64", "build_family": "26300"}, "windows-11-x86_64"),
+    ({"os_name": "Windows", "os_release": "10", "os_arch": "amd64", "build_family": "22000"}, "windows-11-x86_64"),
+    ({"os_name": "Windows", "os_release": "10", "os_arch": "amd64", "build_family": "19045"}, "windows-10-x86_64"),
+    ({"os_name": "Windows", "os_release": "11", "os_arch": "arm64", "build_family": "26100"}, "windows-11-arm64"),
+    ({"os_name": "Darwin", "os_release": "24.1.0", "os_arch": "arm64", "build_family": "15"}, "macos-15-arm64"),
+    ({"os_name": "Linux", "os_release": "6.8.0-45-generic", "os_arch": "x86_64", "build_family": "ubuntu-24.04"},
+     "ubuntu-24.04-x86_64"),
+    ({"os_name": "Linux", "os_release": "6.8.0", "os_arch": "aarch64", "build_family": "arch-"}, "arch-rolling-arm64"),
+    ({"os_name": "Linux", "os_release": "6.8.0", "os_arch": "x86_64", "build_family": "opensuse-tumbleweed-20261201"},
+     "opensuse-tumbleweed-20261201-x86_64"),
+    ({"os_name": "Linux", "os_release": "6.8.0", "os_arch": "riscv64", "build_family": "debian-13"}, None),
+    ({"os_name": "Windows", "os_release": "11", "os_arch": "amd64", "build_family": "None"}, None),
+])
+@pytest.mark.parametrize("entry", [{"report": {"checks": []}}, {"crashed": "posthoc-session"}], ids=["pass", "marker"])
+def test_an_old_record_counts_for_the_same_platform(base, monkeypatch, os, key, entry):
+    """ADR-KW7P (owner, C3): a record written before format 2 (`versions`, `os`, and `report` or `crashed`) counts for
+    its platform, of any version; only its `report` (a freemocap pass) admits the full benchmark. A Windows feature
+    update or a Linux kernel update keeps the platform."""
+    old = {"versions": {"freemocap": "0.0.1", "skellycam": None, "skellytracker": "0.0.1"},
+           "os": {**os, "freemocap": "0.0"}, **entry}
+    start_check.record_path().parent.mkdir(parents=True)
+    start_check.record_path().write_text(json.dumps(old), encoding="utf-8")
+    assert start_check.stored_record() == (key, "report" in entry)
+    monkeypatch.setattr(start_check, "platform_key", lambda: key)
+    assert not start_check.start_check_needed()
+    assert start_check.start_check_needed(full=True) is ("crashed" in entry)
+    monkeypatch.setattr(start_check, "platform_key", lambda: OTHER)
+    assert start_check.start_check_needed()
 
 
 def test_the_start_check_is_not_needed_when_no_packages_quick_plan_has_a_check_to_run(base, monkeypatch):
@@ -390,8 +459,9 @@ def test_the_start_check_runs_each_package_records_freemocaps_pass_and_releases_
             ("skellycam", "fail", CAMERA_FAIL), ("freemocap", "pass", None), ("skellytracker", "fail", "dml@x-0:video")]
         assert not manager.snapshot(()).start_required, "a finished check releases the UI, pass or fail"
         assert manager.last_result is None, "the EP quick check's result stays as it was"
-        assert "crashed" not in json.loads((base / "certify" / "start-check.json").read_text(encoding="utf-8")), \
-            "skellycam's and skellytracker's failures write no freemocap marker (owner, Q80; ADR-7RFY)"
+        assert json.loads((base / "certify" / "start-check.json").read_text(encoding="utf-8"))["results"] == [
+            ["skellycam", "fail", CAMERA_FAIL], ["freemocap", "pass", None], ["skellytracker", "fail", "dml@x-0:video"]], \
+            "one record at the end, with each package's row (ADR-KW7P)"
         # skellycam keeps no reports: its report joins freemocap's hand-in list, unchanged, under a new file name
         (row,) = [row for row in certification.pending_reports() if row["package"] == "skellycam"]
         assert row["has_failure"] and certification.read_report(row["report_id"]) == camera_quick("quick", lambda m: None,
@@ -412,9 +482,17 @@ def tracker_until_released(level, progress, cancel, **options):
     return {"checks": [{"name": "cpu:video", "result": "pass", "reason": None}], "evidence": {"reasons": []}}
 
 
+def tracker_until_cancelled(level, progress, cancel, **options):
+    while not cancel.is_set():
+        progress({"package": "skellytracker", "kind": level, "state": "running", "step": None, "checks": [], "done": 2,
+                  "total": 11, "seconds_left": None})
+        time.sleep(0.1)
+    return {"checks": [{"name": "cpu:video", "result": "not-run", "reason": "cancelled"}], "evidence": {"reasons": ["cancelled"]}}
+
+
 @pytest.mark.parametrize("own", [own_pass, own_fail])
 def test_the_lock_and_the_refusal_hold_until_the_last_package_of_the_required_start_check_ends(base, own):
-    """freemocap's pass (or its marker) is written when its own part ends; that must not release a running check."""
+    """The record is written only when the whole run ends (ADR-KW7P), so freemocap's end releases nothing."""
     record = base / "certify" / "start-check.json"
     manager = _manager(own)
     manager.read_start_needed = lambda: not record.exists()  # the store, as `start_check_needed` reads it
@@ -423,13 +501,13 @@ def test_the_lock_and_the_refusal_hold_until_the_last_package_of_the_required_st
         manager.refresh()
         manager.start(pair=None, detector_type="rtmpose", seconds_estimate=60, holds=lambda: ())
         deadline = time.monotonic() + 60
-        while not (record.exists() and manager.run and manager.run.package == "skellytracker"):
+        while not (manager.run and manager.run.package == "skellytracker"):
             assert time.monotonic() < deadline and manager.running
             time.sleep(0.1)
             manager.refresh()
         manager.status_changed()
-        manager.refresh()  # the store now says "not needed"
-        assert manager.running and not manager._start_needed
+        manager.refresh()
+        assert manager.running and not record.exists(), "freemocap's part ended, the run did not"
         assert manager.snapshot(()).start_required, "skellytracker's part still runs"
         for kind in ("cameras", "realtime", "posthoc"):
             with pytest.raises(StartRefused) as refused:
@@ -440,62 +518,88 @@ def test_the_lock_and_the_refusal_hold_until_the_last_package_of_the_required_st
             assert time.monotonic() < deadline
             time.sleep(0.1)
             manager.refresh()
-        assert not manager.snapshot(()).start_required, "the whole start check ended"
+        assert record.exists() and not manager.snapshot(()).start_required, "the whole start check ended"
         manager.release(manager.claim("cameras"))
     finally:
         manager.shutdown()
 
 
-def test_a_cancel_of_the_required_start_check_releases_the_lock_at_once_when_freemocaps_part_passed(base):
+def test_a_cancel_in_the_last_package_writes_no_record_and_keeps_the_lock_also_when_freemocaps_part_passed(base):
+    """ADR-KW7P (owner, C4): only a run with no `cancelled` row counts."""
     record = base / "certify" / "start-check.json"
     manager = _manager(own_pass)
     manager.read_start_needed = lambda: not record.exists()
-    manager.certify = tracker_until_released
+    manager.certify = tracker_until_cancelled
     try:
         manager.refresh()
         manager.start(pair=None, detector_type="rtmpose", seconds_estimate=60, holds=lambda: ())
         deadline = time.monotonic() + 60
-        while not record.exists():
+        while not (manager.run and manager.run.package == "skellytracker"):
+            assert time.monotonic() < deadline and manager.running
+            time.sleep(0.1)
+            manager.refresh()
+        manager.cancel()
+        assert manager.running and manager.snapshot(()).start_required
+        while manager.running:
             assert time.monotonic() < deadline
             time.sleep(0.1)
-        manager.status_changed()
-        manager.refresh()
-        assert manager.snapshot(()).start_required
-        manager.cancel()
-        assert manager.running and not manager.snapshot(()).start_required, "the cancel unlocks before the reap"
+            manager.refresh()
+        assert [(row.package, row.result, row.reason) for row in manager.start_results][1:] == [
+            ("freemocap", "pass", None), ("skellytracker", "not-run", "cancelled")]
+        assert manager.snapshot(()).start_required and not record.exists()
     finally:
         manager.shutdown()
 
 
-def test_a_failed_freemocap_check_releases_the_ui_and_skips_the_start_check_for_this_version_set(base):
+def test_a_failed_freemocap_check_releases_the_ui_and_skips_the_start_check_on_this_platform(base):
     manager = _manager(own_fail)
     try:
         _run_to_end(manager)
         assert (manager.start_results[1].package, manager.start_results[1].result, manager.start_results[1].reason) == (
             "freemocap", "fail", "data-folder")
         assert not manager.snapshot(()).start_required
-        # owner, Q80: the marker of Q59, not a pass, so the start check is not asked again at the next launch
+        # a finished check, not a pass: not asked again at the next launch, but no gate of the full benchmark
         record = json.loads((base / "certify" / "start-check.json").read_text(encoding="utf-8"))
-        assert record["crashed"] == "data-folder" and "report" not in record
-        assert not start_check.start_check_needed() and start_check.start_check_needed(crash_skips=False)
+        assert record["results"][1] == ["freemocap", "fail", "data-folder"]
+        assert not start_check.start_check_needed() and start_check.start_check_needed(full=True)
     finally:
         manager.shutdown()
 
 
-def test_freemocaps_check_that_raises_writes_the_marker_as_a_failed_one(base):
-    """The coordinator's reading of Q80, for the owner to confirm: an `error` (an exception) is a `fail` here."""
-    def own_raises(level, progress, cancel, **options):
-        raise PermissionError("C:/private")
+def _tracker_pass(level, progress, cancel, **options):
+    return {"checks": [{"name": "cpu:video", "result": "pass"}], "evidence": {"reasons": []}}
 
-    def tracker(level, progress, cancel, **options):
-        return {"checks": [{"name": "cpu:video", "result": "pass"}], "evidence": {"reasons": []}}
-    assert start_check.run_start_check(lambda message: None, multiprocessing.Event(), ui_remote=False, own_certify=own_raises,
-                                       certify=tracker, camera_certify=lambda level, progress, cancel, **options: {
-                                           "checks": [{"name": "detect", "result": "pass"}]}) == ("start", (
-                                           ("skellycam", "pass", None), ("freemocap", "error", "PermissionError"),
-                                                                      ("skellytracker", "pass", None)))
-    assert json.loads(start_check.record_path().read_text(encoding="utf-8"))["crashed"] == "PermissionError"
-    assert not start_check.start_check_needed() and start_check.start_check_needed(crash_skips=False)
+
+def _camera_pass(level, progress, cancel, **options):
+    return {"checks": [{"name": "detect", "result": "pass"}]}
+
+
+def _own_raises(level, progress, cancel, **options):
+    raise PermissionError("C:/private")
+
+
+def _own_no_check(level, progress, cancel, **options):
+    return {"checks": [], "evidence": {"reasons": []}}
+
+
+@pytest.mark.parametrize(("own", "row"), [(_own_raises, ("freemocap", "error", "PermissionError")),
+                                          (_own_no_check, ("freemocap", "not-run", "no-check"))])
+def test_a_run_whose_freemocap_part_raises_or_has_no_check_is_a_finished_run(base, own, row):
+    """ADR-KW7P: any result counts when no row is `cancelled`; this closes the owner question Q80."""
+    rows = (("skellycam", "pass", None), row, ("skellytracker", "pass", None))
+    assert start_check.run_start_check(lambda message: None, multiprocessing.Event(), ui_remote=False, own_certify=own,
+                                       certify=_tracker_pass, camera_certify=_camera_pass) == ("start", rows)
+    assert json.loads(start_check.record_path().read_text(encoding="utf-8"))["results"] == [list(row) for row in rows]
+    assert not start_check.start_check_needed() and start_check.start_check_needed(full=True)
+
+
+def test_a_run_with_a_cancelled_row_writes_no_record(base):
+    cancel = multiprocessing.Event()
+    cancel.set()
+    assert start_check.run_start_check(lambda message: None, cancel, ui_remote=False, own_certify=own_pass,
+                                       certify=_tracker_pass, camera_certify=_camera_pass) == ("start", (
+        ("skellycam", "pass", None), ("freemocap", "not-run", "cancelled"), ("skellytracker", "not-run", "cancelled")))
+    assert not start_check.record_path().exists() and start_check.start_check_needed()
 
 
 @pytest.mark.parametrize(("camera", "own", "first"), [(camera_quick, own_until_cancelled, ("skellycam", "fail", CAMERA_FAIL)),
@@ -523,7 +627,7 @@ def test_skellycam_that_raises_is_an_error_row_and_the_other_packages_still_run(
     assert start_check.run_start_check(lambda message: None, multiprocessing.Event(), ui_remote=False, own_certify=own_pass,
                                        certify=tracker, camera_certify=camera_raises) == ("start", (
         ("skellycam", "error", "OSError"), ("freemocap", "pass", None), ("skellytracker", "pass", None)))
-    assert "crashed" not in json.loads(start_check.record_path().read_text(encoding="utf-8")), "it writes no marker"
+    assert json.loads(start_check.record_path().read_text(encoding="utf-8"))["results"][0] == ["skellycam", "error", "OSError"]
 
 
 C922, KIYO, USB = "Logitech C922", "Razer Kiyo Pro", "USB Camera"

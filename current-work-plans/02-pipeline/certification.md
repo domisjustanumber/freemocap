@@ -102,30 +102,39 @@ and 2, [ADR-RCP7](../../decisions/entries/RCP7-quick-level-target-time-and-no-sk
 
 Origin: [ADR-YZC3](../../decisions/entries/YZC3-start-check-required-run-and-lock.md) items 1 to 6 and 9,
 [ADR-6YY0](../../decisions/entries/6YY0-quick-level-budget-session-checks-and-preview-payload.md) item 6,
-[ADR-7RFY](../../decisions/entries/7RFY-skellycam-checkout-and-its-certify-in-the-start-check.md) item 6.
+[ADR-7RFY](../../decisions/entries/7RFY-skellycam-checkout-and-its-certify-in-the-start-check.md) item 6,
+[ADR-KW7P](../../decisions/entries/KW7P-start-check-lock-by-platform-and-one-record-at-the-end.md).
 
-1. **Reviewed OS row.** A reviewed row says "this OS is certified for freemocap". The rows are the Python constant
-   `REVIEWED_OS_ROWS` in `freemocap/system/certify/start_check.py`, so a frozen build needs no data file. The key is
-   `os_name`, `os_release`, `os_arch`, the build family (the Windows build, the macOS major, the Linux
-   `ID-VERSION_ID`), the freemocap major.minor and `kind: full`. A row also holds its issue number and review date. A
-   new freemocap minor version needs a new row.
-2. **Required.** The start check is required when no reviewed row matches and
-   `<base data folder>/certify/start-check.json` holds no record for the current version set (freemocap, skellycam,
-   skellytracker) and OS key. An unchecked GPU EP alone never makes it required.
+0. **Platform.** The platform is `host.os.key` of report format 3.10, for example `windows-11-x86_64`. A regular
+   system update keeps the platform. A new main OS version or another processor type is a new platform. The function
+   `platform_key()` in `freemocap/system/certify/start_check.py` gives it. It reads the key from `_host()`, the same
+   function that the report writer uses. The versions of the packages are not part of the rule ([ADR-KW7P](../../decisions/entries/KW7P-start-check-lock-by-platform-and-one-record-at-the-end.md)).
+1. **Reviewed OS row.** A reviewed row says "this platform is certified for freemocap". The rows are the Python
+   constant `REVIEWED_OS_ROWS` in `freemocap/system/certify/start_check.py`, so a frozen build needs no data file. A
+   row is `{"platform": <host.os.key>, "kind": "full", "issue", "reviewed"}`. A row with another `kind` does not
+   count. A `null` platform matches no row ([ADR-KW7P](../../decisions/entries/KW7P-start-check-lock-by-platform-and-one-record-at-the-end.md)).
+2. **Required.** The start check is required when no reviewed row matches this platform,
+   `<base data folder>/certify/start-check.json` holds no finished start check of this platform, and a package has a
+   check to run. A record of each version counts. A `null` platform matches a record of a `null` platform, so a
+   system with an unknown platform is not locked at each start ([ADR-KW7P](../../decisions/entries/KW7P-start-check-lock-by-platform-and-one-record-at-the-end.md)). An unchecked GPU EP alone never makes it
+   required.
 3. **What it runs.** One click starts it. The packages run in the order of
    [Levels and run order](#levels-and-run-order). The part of skellytracker checks each GPU EP pair with no reviewed
    pass in its bundled evidence, field-test EPs included, and only these pairs.
-4. **Record.** A freemocap pass is recorded with the version set. A crash in the own part of freemocap writes
-   `{"versions", "os", "crashed": <check>}`, and the start check is not asked again until a package version changes.
-   A freemocap module that ends `fail` writes the same marker with its first failed check. A later pass overwrites
-   the marker. A `fail`, an `error` or a crash in the part of skellytracker or skellycam writes nothing to
-   `start-check.json` and never keeps the app locked. A crash before the first progress message is in the part of
-   skellycam.
+4. **Record.** At the end of a start check with no `cancelled` row, the check child writes one record to
+   `start-check.json`: `{"format": 2, "platform", "finished_utc", "results": [[package, result, reason], ...],
+   "versions"}`. Each result of each package counts, `fail`, `error` and `not-run` included. `versions` is a fact
+   only. A new record replaces the old record. A crash of the check child, in the part of each package, counts as a
+   finished start check: `crash_record.recover` writes the record with the row `[package, "fail", "crashed"]`. A crash
+   before the first progress message is in the part of skellycam, and its package is `null`. One reader reads the
+   record and the older shape `{"versions", "os", "report" | "crashed"}`. It converts the old `os` to the platform:
+   Windows 11 when the build is 22000 or more, else Windows 10; the macOS major; the Linux `ID-VERSION_ID`; the arch
+   `amd64` to `x86_64` and `aarch64` to `arm64`. An old `report` is a freemocap pass ([ADR-KW7P](../../decisions/entries/KW7P-start-check-lock-by-platform-and-one-record-at-the-end.md)).
 5. **Lock.** See [The locks](#the-locks).
 6. **Release.** A start check that ends other than by a cancel releases the app for this server session. The dialog
-   then stays open, so that its results show. After a cancel, the app stays locked when the own part of freemocap had
-   not passed. A cancel in the part of skellycam skips the later packages, and the lock stays. A restart with no
-   record brings the lock back.
+   then stays open, so that its results show. After a cancel, the app stays locked, also when the own part of
+   freemocap passed, because a cancelled run writes no record ([ADR-KW7P](../../decisions/entries/KW7P-start-check-lock-by-platform-and-one-record-at-the-end.md)). A cancel in the part of skellycam skips the later
+   packages, and the lock stays. A restart with no record of this platform brings the lock back.
 
 ## Level quick: the checks of freemocap
 
@@ -200,16 +209,17 @@ system (skellytracker ADR-ER5X). The quick check of a pair is the only way in.
 
 Origin: [ADR-5ZRX](../../decisions/entries/5ZRX-full-benchmark-offer-consent-lock-and-clean-up.md),
 [ADR-H059](../../decisions/entries/H059-full-benchmark-stages-order-measures-and-row-count.md),
-[ADR-YZC3](../../decisions/entries/YZC3-start-check-required-run-and-lock.md) item 9, freemocap
+[ADR-YZC3](../../decisions/entries/YZC3-start-check-required-run-and-lock.md) item 9, [ADR-KW7P](../../decisions/entries/KW7P-start-check-lock-by-platform-and-one-record-at-the-end.md), freemocap
 [ADR-Z7EQ](../../freemocap/decisions/entries/Z7EQ-full-benchmark-requests-the-opencv-checks-on-macos-and-linux-only.md).
 
 1. **Name.** The button is "Run a full benchmark". It has the teal style of the other action buttons
    ([ADR-2CC2](../../decisions/entries/2CC2-run-quick-checks-button-rounded-estimates-and-run-a-full-benchmark.md)).
    It runs the full tests of each package.
 2. **Offer and gate.** The app offers the full benchmark only after the start check passed. It offers it also from
-   the Certification button. It is never required. A reviewed row, a recorded pass or "nothing to check" admit it. A
-   crash marker counts as no pass (`start_check_needed(crash_skips=False)`). `start_required` does not change for
-   this. The server refuses a start before that pass with `start-check-not-passed`.
+   the Certification button. It is never required. A reviewed row of this platform, "nothing to check", or the record
+   of a finished start check of this platform whose freemocap row is `pass`, of each version, admit it
+   (`start_check_needed(full=True)`, [ADR-KW7P](../../decisions/entries/KW7P-start-check-lock-by-platform-and-one-record-at-the-end.md)). `start_required` does not change for this. The server refuses a start
+   before that pass with `start-check-not-passed`.
 3. **Consent step.** Before the run, the dialog shows a consent step in line. It has a table of the downloads (name,
    source host, size and the total), the time estimate of each package, the checkbox "remove benchmark data after a
    successful run", on by default, and Start and Cancel. Nothing downloads before Start.
@@ -431,8 +441,8 @@ Origin: [ADR-FS03](../../decisions/entries/FS03-crash-record-and-incomplete-repo
 3. **Pair failure.** At level quick, a crashed check counts as failed for its provider and GPU only. At level full,
    only a crashed `:probe` or `:video` check fails its pair. freemocap writes the pair failure through the public
    `record_failed_pair` of skellytracker. An EP or GPU that the system no longer has is logged, not raised.
-4. **Start check.** A crash in the own part of freemocap during the start check writes the crash marker of
-   [Start check](#start-check) item 4.
+4. **Start check.** A crash during the start check, in the part of each package, writes the record of a finished
+   start check of [Start check](#start-check) item 4 ([ADR-KW7P](../../decisions/entries/KW7P-start-check-lock-by-platform-and-one-record-at-the-end.md)).
 5. **Incomplete report.** A cancelled or crashed run keeps its finished stages in a report that the user can share.
    The report is marked incomplete, and the other checks are "not run". The share list shows "incomplete" on its
    line.

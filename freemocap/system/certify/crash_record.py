@@ -9,8 +9,8 @@ progress holds no reasons: a `fail` or `not-run` gets `reason-lost`), each other
 crashed check has the exit code of the certify child in `facts.exit_code` when it is known (format 1.13.0, 5.9). It
 joins freemocap's hand-in list. At level quick a crashed check of an EP on a GPU is stored as skellytracker's failed
 quick check of that pair, so Auto never chooses it; at level full only a crashed probe or video check is. A start check
-that crashed in freemocap's own part is recorded in `start-check.json` for the current version set, so it is not asked
-for again until a package version changes (owner, Q59). Nothing runs again by itself.
+that crashed, in any package's part, is a finished start check: it is recorded in `start-check.json` for this platform,
+so it is not asked for again on this platform (ADR-KW7P). Nothing runs again by itself.
 """
 import json
 import logging
@@ -125,10 +125,9 @@ def recover(record: dict, exit_code: int | None = None) -> str | None:
         if crashed is not None and (record.get("level") == "quick" or crashed.endswith((":probe", ":video"))):
             record_provider_failure(crashed)
         message = record.get("message") if isinstance(record.get("message"), dict) else {}
-        # the start check, in freemocap's own part; with no message yet it was in skellycam's, which runs first
-        if record.get("level") == "quick" and record.get("pair") is None and message.get("package") == "freemocap":
-            from freemocap.system.certify.start_check import record_crash
-            record_crash(crashed)
+        if record.get("level") == "quick" and record.get("pair") is None:  # the start check: a crash counts as finished
+            from freemocap.system.certify.start_check import record_finished
+            record_finished([(message.get("package"), "fail", "crashed")])
     except Exception:  # noqa: BLE001
         logger.exception("The crash record of a certify run could not be kept")
     message = record.get("message")

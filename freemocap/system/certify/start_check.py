@@ -1,23 +1,23 @@
-"""The start check (decisions 12 to 15 and 17): every package's quick check of this machine, and whether the UI needs it.
+"""The start check (decisions 12 to 15 and 17; ADR-KW7P): every package's quick check of this machine, and whether the UI needs it.
 
-The UI needs it while freemocap's OS-level item has no reviewed row and no local quick pass for the current version set
-(freemocap, skellycam, skellytracker), some package's quick plan has a check to run (report format 2.6: `total` above 0),
-and no start check finished in this server session (decision 14: any finished check, pass or fail, releases the UI; a
-cancel does not). Only freemocap's item counts; skellycam's and skellytracker's results never keep the UI locked, and
-GPU EPs never do (decision 15).
+The UI needs it while no reviewed row covers this platform, no finished start check is recorded for this platform (the
+versions take no part), some package's quick plan has a check to run (report format 2.6: `total` above 0), and no start
+check finished in this server session (decision 14: any finished check, pass or fail, releases the UI; a cancel does
+not). The platform is `host.os.key` of report format 3.10, for example `windows-11-x86_64` (`platform_key`).
 
 `run_start_check` runs in the quick check's spawn child: skellycam's `certify("quick")` (it opens each detected camera
 and records a test take), freemocap's own checks, then skellytracker's `certify("quick")` with no EP named (every GPU EP
-with no reviewed row, the field-test ones included: a pass is their opt-in, decision 17). A pass of freemocap's checks is
-recorded under `<base data folder>/certify/start-check.json`, and so is a start check that crashed in freemocap's own
-part (`crash_record.recover`). `run_full_check` runs the full benchmark in the same child, every package's level full in
-turn. skellycam keeps no reports, so freemocap keeps them in its hand-in list (`keep_report`).
+with no reviewed row, the field-test ones included: a pass is their opt-in, decision 17). At its end, when no row is
+`cancelled`, it writes one record under `<base data folder>/certify/start-check.json`; a crash of the check child, in
+any package's part, writes one too (`crash_record.recover`). `run_full_check` runs the full benchmark in the same child,
+every package's level full in turn. skellycam keeps no reports, so freemocap keeps them in its hand-in list
+(`keep_report`).
 """
 import importlib.metadata
 import json
 import logging
-import platform
 import re
+import time
 from functools import cache
 from pathlib import Path
 
@@ -25,28 +25,35 @@ import freemocap
 
 logger = logging.getLogger(__name__)
 
-# Decision 12: the reviewed rows "this OS is certified for freemocap", each from a `full` report reviewed on an issue:
-# {"os_name", "os_release", "os_arch", "build_family", "freemocap": "<major>.<minor>", "kind": "full", "issue", "reviewed"}.
-# A new freemocap minor or OS build family needs a new row. None is reviewed yet.
+# Decision 12: the reviewed rows "this platform is certified for freemocap", each from a `full` report reviewed on an
+# issue: {"platform": "<host.os.key>", "kind": "full", "issue", "reviewed"}. None is reviewed yet.
 REVIEWED_OS_ROWS: tuple[dict, ...] = ()
-KEY_FIELDS = ("os_name", "os_release", "os_arch", "build_family", "freemocap")
+RECORD_FORMAT = 2
 
 
-@cache  # read every few seconds by the status refresh; neither changes while the backend runs
-def os_key() -> dict:
-    """The key of a reviewed row for this machine and freemocap version. The build family is the Windows build (one per
-    feature update), the macOS major version, or the Linux distribution and version."""
-    from skellytracker.core.system.host import probe_host
-    host = probe_host()
-    if host.os_name == "Linux":
-        release = platform.freedesktop_os_release()
-        family = f"{release.get('ID', 'linux')}-{release.get('VERSION_ID', '')}"
-    elif host.os_name == "Darwin":
-        family = str(host.os_build or "").split(".")[0]
-    else:
-        family = str(host.os_build)
-    return {"os_name": host.os_name, "os_release": host.os_release, "os_arch": host.arch.lower(), "build_family": family,
-            "freemocap": ".".join(freemocap.__version__.split(".")[:2])}
+@cache  # read every few seconds by the status refresh; it does not change while the backend runs
+def platform_key() -> str | None:
+    """This system's platform: `host.os.key` of report format 3.10, or None when a part is not known. The one call site
+    of the key: it becomes skellycam's shared platform function when that exists."""
+    from freemocap.certification import _host
+    return _host()["os"]["key"]
+
+
+def _old_platform(os: dict) -> str | None:
+    """The platform of a record written before format 2 (`os` = `os_name`, `os_release`, `os_arch`, `build_family`,
+    `freemocap`), by the rule of `host.os.key`: Windows 11 from build 22000, the macOS major, the Linux `ID-VERSION_ID`."""
+    from freemocap.certification import OS_KEY
+    arch = str(os.get("os_arch") or "").lower()
+    arch = {"amd64": "x86_64", "x64": "x86_64", "aarch64": "arm64"}.get(arch, arch)
+    family = str(os.get("build_family") or "")
+    if os.get("os_name") == "Windows":
+        key = f"windows-{'11' if int(family) >= 22000 else '10'}-{arch}" if family.isdigit() else ""
+    elif os.get("os_name") == "Darwin":
+        key = f"macos-{family}-{arch}"
+    else:  # shortcut: a VERSION_ID with "-" splits at its last "-", so that record locks once; exact if one is seen
+        distro, _, version = family.rpartition("-")
+        key = f"{distro.lower()}-{(version or 'rolling').lower()}-{arch}"
+    return key if OS_KEY.match(key) else None
 
 
 @cache
@@ -77,41 +84,50 @@ def _has_checks() -> bool:
         return True
 
 
-def start_check_needed(*, crash_skips: bool = True) -> bool:
-    """No reviewed row matches this machine, no local pass was recorded for the current version set, and some package's
-    quick plan has a check to run. A crash marker for the current version set (`record_crash`) counts as a pass only
-    with `crash_skips`: it skips the start check, but the full benchmark needs a real pass (owner, Q79)."""
-    key = os_key()
-    if any(row.get("kind") == "full" and all(row.get(name) == key[name] for name in KEY_FIELDS) for row in REVIEWED_OS_ROWS):
-        return False
+def stored_record() -> tuple[str | None, bool] | None:
+    """`(platform, freemocap passed)` of the recorded start check, or None. One reader for both shapes: format 2
+    (`platform`, `results`) and the older one (`os`, and `report` for a pass or `crashed`)."""
     try:
         record = json.loads(record_path().read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        record = None
-    if isinstance(record, dict) and record.get("versions") == version_set() and (crash_skips or "crashed" not in record):
+        return None
+    if not isinstance(record, dict):
+        return None
+    if record.get("format") == RECORD_FORMAT:
+        rows = record.get("results") if isinstance(record.get("results"), list) else ()
+        return record.get("platform"), any(isinstance(row, list) and row[:2] == ["freemocap", "pass"] for row in rows)
+    return (_old_platform(record["os"]), "report" in record) if isinstance(record.get("os"), dict) else None
+
+
+def start_check_needed(*, full: bool = False) -> bool:
+    """No reviewed row covers this platform, no finished start check is recorded for it (any versions), and some
+    package's quick plan has a check to run. With `full` (the full benchmark's gate, owner Q79): the recorded check
+    counts only when its freemocap row passed. A None platform never matches a reviewed row, but it matches a record of
+    a None platform, so it does not lock at each start."""
+    key = platform_key()
+    if key is not None and any(row.get("kind") == "full" and row.get("platform") == key for row in REVIEWED_OS_ROWS):
+        return False
+    stored = stored_record()
+    if stored is not None and stored[0] == key and (stored[1] or not full):
         return False
     return _has_checks()
 
 
-def record_pass(report: dict) -> None:
-    """Keep freemocap's passed module report with the version set and the OS key (decision 13)."""
-    _write_record({"report": report})
-
-
-def record_crash(check: str | None) -> None:
-    """A start check that crashed in freemocap's own part (owner, Q59), or whose freemocap check failed or crashed in a
-    run that ended normally (owner, Q80; also when freemocap's `certify()` raised: `check` is then the exception's class
-    name), is not asked for again until a package version changes; its report stays in
-    the hand-in list, the Certification button still runs the check and a later pass overwrites the marker."""
-    _write_record({"crashed": check})
-
-
-def _write_record(entry: dict) -> None:
+def record_finished(results) -> None:
+    """Keep a start check that ended with no `cancelled` row, or whose check child crashed: this platform, each row's
+    `(package, result, reason)` and, as a fact only, the version set. It replaces the record before it. An unwritable
+    data folder loses only the record."""
     path = record_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(".tmp")
-    temporary.write_text(json.dumps({"versions": version_set(), "os": os_key(), **entry}, indent=1), encoding="utf-8")
-    temporary.replace(path)
+    record = {"format": RECORD_FORMAT, "platform": platform_key(),
+              "finished_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+              "results": [list(row[:3]) for row in results], "versions": version_set()}
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        temporary = path.with_suffix(".tmp")
+        temporary.write_text(json.dumps(record, indent=1), encoding="utf-8")
+        temporary.replace(path)
+    except OSError:
+        logger.warning("The record of the finished start check could not be written", exc_info=True)
 
 
 # Owner, Q314: reason codes that are notes for the FreeMoCap team only. A camera whose only non-pass checks carry them
@@ -165,13 +181,14 @@ def run_start_check(progress, cancel, *, ui_remote: bool | None, blender_exe_pat
     `((), outcome, cameras)` when the dialog shows its cameras (`camera_presentation`). A module that raises is
     `error` with the exception class name; after a cancel the next module is `not-run` with `cancelled`. Each gets the
     shared test media folder; the quick level downloads and writes nothing in it, and skellytracker reads its own frames
-    file when the folder does not hold it (format 2.8). skellycam's test takes go to `<base data folder>/certify`."""
+    file when the folder does not hold it (format 2.8). skellycam's test takes go to `<base data folder>/certify`. A run
+    with no `cancelled` row is recorded at its end (`record_finished`), whatever its results."""
     from freemocap.certification import certify as freemocap_certify, keep_report, module_result
     from freemocap.system.certify.relay import certify_folder
     from freemocap.system.default_paths import get_test_media_dir
     media = get_test_media_dir()
     results = []
-    try:  # skellycam's result writes no marker and keeps no lock, as skellytracker's (ADR-7RFY)
+    try:
         if camera_certify is None:
             from skellycam import certify as camera_certify
         report = camera_certify("quick", progress, cancel, test_media_dir=media, recording_folder=str(certify_folder()))
@@ -187,16 +204,10 @@ def run_start_check(progress, cancel, *, ui_remote: bool | None, blender_exe_pat
         try:
             report = (own_certify or freemocap_certify)("quick", progress, cancel, ui_remote=ui_remote,
                                                      blender_exe_path=blender_exe_path, test_media_dir=media)
-            own = module_result(report)
-            results.append(("freemocap", *own))
-            if own[0] == "pass":
-                record_pass(report)
-            elif own[0] == "fail":  # its first failed check (owner, Q80); the other packages' failures write no marker
-                record_crash(own[1])
+            results.append(("freemocap", *module_result(report)))
         except Exception as error:  # noqa: BLE001 - the class name only: an error text can hold a path
             logger.exception("freemocap's own quick check raised")
             results.append(("freemocap", "error", type(error).__name__))
-            record_crash(type(error).__name__)  # as a `fail` (coordinator's reading of Q80)
     if cancel.is_set():
         results.append(("skellytracker", "not-run", "cancelled"))
     else:
@@ -207,6 +218,8 @@ def run_start_check(progress, cancel, *, ui_remote: bool | None, blender_exe_pat
         except Exception as error:  # noqa: BLE001
             logger.exception("skellytracker's quick check raised")
             results.append(("skellytracker", "error", type(error).__name__))
+    if all(row[2] != "cancelled" for row in results):  # a finished run, whatever its results
+        record_finished(results)
     return "start", tuple(results)
 
 

@@ -48,9 +48,6 @@ records.
   `reason-lost`, `realtime-session`, `package-not-removed`, `package-name-mismatch`,
   `package-unknown`, `record-refused`, `thread-not-started` and `package-in-use`
   ([ADR-NG3E](entries/NG3E-user-facing-wording-of-certification.md)).
-- **Q80, `error`.** A start check whose freemocap `certify()` raises (`error`) writes the crash marker like a `fail`,
-  with the exception class as `crashed` (the coordinator's reading, built in `e9576021`). The owner must confirm
-  it ([ADR-YZC3](entries/YZC3-start-check-required-run-and-lock.md) item 4).
 - **The realtime check.** Three questions ([ADR-6YY0](entries/6YY0-quick-level-budget-session-checks-and-preview-payload.md)): is
   `REALTIME_TRACKED` 3 enough "run"? Can the aggregator read the latest calibration file of the person in the
   check? Is the wording of its reason sentence right?
@@ -172,6 +169,8 @@ records.
   window with a real download. A Windows ML install, cancel and remove on Windows 11 with an AMD GPU. A real crash.
   The manual checklists of the checkpoint. A shutdown measurement with cameras, to set `SHUTDOWN_GRACE_MS`
   ([ADR-FS1H](entries/FS1H-exit-notice-and-shutdown.md)).
+- **Lock key** ([ADR-KW7P](entries/KW7P-start-check-lock-by-platform-and-one-record-at-the-end.md)). `platform_key()`
+  calls the shared function of skellycam when it exists. An old Linux record with `-` in `VERSION_ID` locks one time.
 - **The optional parts of format 1.13.0** ([ADR-H29J](entries/H29J-freemocap-writes-certify-report-format-1-13-0-alpha-2.md)).
   freemocap does not write `host.recording_disk` (a measured write speed of the recording folder), the `platform`
   item, `certify-templates.toml` with its CI check, or `facts.exit_code` for a crash of a spawn child of a check. The

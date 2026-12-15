@@ -3,8 +3,6 @@ import {build} from 'esbuild';
 import {resolve} from 'node:path';
 import {readFile, readdir} from 'node:fs/promises';
 
-test.use({channel: process.env.PLAYWRIGHT_CHANNEL || undefined});
-
 test('streaming toolbar opens a centered tracker dialog and restores the actual host after dismissal', async ({page}, info) => {
     test.setTimeout(60000);
     page.on('pageerror', error => {throw error;});

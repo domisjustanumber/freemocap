@@ -12,8 +12,6 @@ import {test, expect, type Page} from './fixtures/network-guard';
 import {build} from 'esbuild';
 import path from 'node:path';
 
-test.use({channel: process.env.PLAYWRIGHT_CHANNEL});
-
 async function openPage(page: Page): Promise<string[]> {
     const errors: string[] = [];
     page.on('pageerror', error => {errors.push(error.message);});

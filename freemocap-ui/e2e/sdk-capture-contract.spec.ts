@@ -2,8 +2,6 @@ import {test, expect} from './fixtures/network-guard';
 import {build} from 'esbuild';
 import path from 'node:path';
 
-test.use({channel: process.env.PLAYWRIGHT_CHANNEL});
-
 test('SDK preserves distinct calibration capture, stop and processing request contracts', async ({page}) => {
     const requests: {path: string; body: Record<string, unknown>}[] = [];
     await page.route('http://localhost:53117/**', async route => {

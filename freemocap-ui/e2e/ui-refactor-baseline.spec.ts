@@ -4,8 +4,6 @@ import path from 'node:path';
 import fs from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 
-test.use({channel: process.env.PLAYWRIGHT_CHANNEL});
-
 test('Mocap modal visual sections and complete processing request', async ({page},info) => {
     page.on('pageerror', error => {throw error;});
     await page.setViewportSize({width:1280,height:720});

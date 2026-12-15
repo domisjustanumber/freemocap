@@ -3,8 +3,6 @@ import {build} from 'esbuild';
 import path from 'node:path';
 import {calibrationFixture} from './fixtures/calibration';
 
-test.use({channel: process.env.PLAYWRIGHT_CHANNEL});
-
 test('displayed calibration owns recording and live requests, including clearing and load races', async ({page}) => {
     page.on('pageerror', error => {throw error;});
     const requests: {config?: {calibrationTomlPath: string | null}; mocapTaskConfig?: {calibrationTomlPath: string | null}; realtimeConfig?: {

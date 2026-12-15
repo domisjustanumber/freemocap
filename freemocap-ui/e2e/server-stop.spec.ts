@@ -2,8 +2,6 @@ import {test, expect, allowPort, type Page} from './fixtures/network-guard';
 import {build} from 'esbuild';
 import path from 'node:path';
 
-test.use({channel: process.env.PLAYWRIGHT_CHANNEL});
-
 async function mountPanel(page: Page, electron: boolean, owned: boolean, port = 54329): Promise<void> {
     await page.setContent('<div id="root"></div>');
     await page.evaluate(({electron, owned, port}) => {

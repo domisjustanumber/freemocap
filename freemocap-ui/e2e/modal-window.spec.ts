@@ -2,8 +2,6 @@ import {test, expect} from './fixtures/network-guard';
 import {build} from 'esbuild';
 import path from 'node:path';
 
-test.use({channel: process.env.PLAYWRIGHT_CHANNEL});
-
 test('modal drag, edge resize, maximize and restore work in StrictMode', async ({page}) => {
     const bundle = await build({
         stdin: {contents: `import React from 'react'; import {createRoot} from 'react-dom/client'; import ModalWindowControls from './src/components/ui-components/ModalWindowControls'; createRoot(document.getElementById('root')).render(<React.StrictMode><div style={{position:'fixed',left:100,top:100,width:500,height:400}}><ModalWindowControls title="Test modal"/><div>Content</div></div></React.StrictMode>);`, resolveDir: path.resolve('.'), loader: 'tsx'},

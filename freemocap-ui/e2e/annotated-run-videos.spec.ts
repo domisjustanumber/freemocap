@@ -11,8 +11,6 @@ import {test, expect, type Page} from './fixtures/network-guard';
 import {build} from 'esbuild';
 import path from 'node:path';
 
-test.use({channel: process.env.PLAYWRIGHT_CHANNEL});
-
 const SERVER = 'http://localhost:53117';
 const timeline = (camera: string) => ({sensor_group: 'cameras', source: camera, frame_numbers: [0, 1, 2], timestamps_s: [0, 0.04, 0.07]});
 const files = {

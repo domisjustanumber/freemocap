@@ -28,8 +28,6 @@ import {test, expect, type Page} from './fixtures/network-guard';
 import {build} from 'esbuild';
 import path from 'node:path';
 
-test.use({channel: process.env.PLAYWRIGHT_CHANNEL});
-
 const SERVER = 'http://localhost:53117';
 const TAKE = {base_directory: 'C:/recordings', recording_name: 'take', full_path: 'C:/recordings/take'};
 const FIRST = '10000000-0000-4000-8000-000000000001';

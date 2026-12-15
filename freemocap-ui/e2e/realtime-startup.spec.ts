@@ -3,8 +3,6 @@ import {build} from 'esbuild';
 import {resolve} from 'node:path';
 import {execFileSync} from 'node:child_process';
 
-test.use({channel: process.env.PLAYWRIGHT_CHANNEL || undefined});
-
 async function mountPipeline(page: Page) {
     // Isolated page: every request is intercepted, including calibration and cameras.
     await page.route('**/*', route => route.fulfill({contentType: 'text/html', body: '<div id="root"></div>'}));

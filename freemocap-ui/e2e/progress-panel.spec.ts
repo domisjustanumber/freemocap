@@ -2,8 +2,6 @@ import {test, expect} from './fixtures/network-guard';
 import {build} from 'esbuild';
 import path from 'node:path';
 
-test.use({channel: process.env.PLAYWRIGHT_CHANNEL});
-
 test('progress panel stays bounded and clearing real cards survives new tasks', async ({page}) => {
     page.on('pageerror', error => {throw error;});
     await page.setViewportSize({width: 1000, height: 700});

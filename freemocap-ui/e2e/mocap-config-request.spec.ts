@@ -2,8 +2,6 @@ import {test, expect} from './fixtures/network-guard';
 import {build} from 'esbuild';
 import path from 'node:path';
 
-test.use({channel: process.env.PLAYWRIGHT_CHANNEL});
-
 test('Mocap requests keep person alignment and custom transforms independent of board alignment', async ({page}) => {
     page.on('pageerror', error => {throw error;});
     const requests: {mocapTaskConfig: {

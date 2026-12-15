@@ -3,8 +3,6 @@ import {build} from 'esbuild';
 import path from 'node:path';
 import {calibrationFixture} from './fixtures/calibration';
 
-test.use({channel: process.env.PLAYWRIGHT_CHANNEL});
-
 async function mount(page: Page, beforeContent?: (path: string) => Promise<void>): Promise<void> {
     page.on('pageerror', error => {throw error;});
     await page.route('**/calibration/content?*', async route => {

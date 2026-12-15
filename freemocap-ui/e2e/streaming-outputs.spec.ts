@@ -1,12 +1,12 @@
 import {test, expect, type Page} from './fixtures/network-guard';
-import {build} from 'esbuild';
+import {buildOnce} from './fixtures/bundle-once';
 import path from 'node:path';
 const capabilities = [{protocol:'vmc',available:true,overflow_policy:'latest',config_schema:{properties:{host:{type:'string',default:'127.0.0.1'},port:{type:'integer',default:39539},model_id:{type:'string',default:'standard_human'}}}}, {protocol:'lsl',available:false,unavailable_reason:'LSL runtime missing',config_schema:{}}];
 const output = {id:'out-a',protocol:'vmc',status:'idle',pipeline_id:'source-a',config:{},queue_capacity:8,overflow_policy:'latest',frames_emitted:0,source_frame_gaps:0,queue_dropped_frames:0,queue_overflows:0};
 async function mount(page:Page) {
  await page.route('http://localhost:53117/',route=>route.fulfill({contentType:'text/html',body:'<div id="root"></div>'}));
  await page.goto('http://localhost:53117/');
- const bundle=await build({stdin:{contents:`
+ const bundle=await buildOnce({stdin:{contents:`
  import React from 'react';import {createRoot} from 'react-dom/client';
  import {Provider} from 'react-redux';import {configureStore} from '@reduxjs/toolkit';
  const store=configureStore({reducer:(state={connection:{isConnected:true,serverPid:1,realtimePipelines:[]}},action)=>action.type==='test/server'?{connection:{...state.connection,serverPid:2}}:state});

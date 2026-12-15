@@ -1,5 +1,5 @@
 import {test, expect} from './fixtures/network-guard';
-import {build} from 'esbuild';
+import {buildOnce} from './fixtures/bundle-once';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 
@@ -7,7 +7,7 @@ test.use({viewport: {width: 800, height: 600}});
 
 test.beforeEach(async ({page}) => {
     const root = process.cwd();
-    const bundle = await build({bundle: true, write: false, format: 'iife', platform: 'browser',
+    const bundle = await buildOnce({bundle: true, write: false, format: 'iife', platform: 'browser',
         absWorkingDir: root, alias: {'@': resolve(root, 'src')},
         stdin: {resolveDir: root, loader: 'tsx', contents: `
             import React from 'react'; import {createRoot} from 'react-dom/client';

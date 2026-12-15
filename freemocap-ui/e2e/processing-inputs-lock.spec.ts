@@ -25,7 +25,7 @@
 // `has_3d_data` false, with the visible reason "Needs 3D data: process the recording with a calibration first". The
 // server refuses such an export at once with the same words.
 import {test, expect, type Page} from './fixtures/network-guard';
-import {build} from 'esbuild';
+import {buildOnce} from './fixtures/bundle-once';
 import path from 'node:path';
 
 const SERVER = 'http://localhost:53117';
@@ -54,7 +54,7 @@ async function mountWindow(page: Page, processAnswer: {status?: number; json: un
     });
     await page.route(`${SERVER}/`, route => route.fulfill({contentType: 'text/html', body: '<main id="root"></main>'}));
     await page.goto(`${SERVER}/`);
-    const bundle = await build({
+    const bundle = await buildOnce({
         stdin: {resolveDir: path.resolve('.'), loader: 'tsx', contents: `
             import './src/styles/App.css';
             import React from 'react';

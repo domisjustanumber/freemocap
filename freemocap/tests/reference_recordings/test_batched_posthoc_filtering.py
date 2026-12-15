@@ -35,6 +35,7 @@ def sample_filter_inputs():
     return structure, values
 
 
+@pytest.mark.e2e  # reference data that no CI job prepares: not in the fast tier (ADR-7C82)
 @pytest.mark.skipif(not os.environ.get('FREEMOCAP_PROVENANCE_PREPARED_ROOT'), reason='Set the prepared reference-data root')
 def test_full_rate_sample_filter_matches_scalar_calculation_without_changing_source():
     structure, channels = sample_filter_inputs()

@@ -10,7 +10,7 @@ from freemocap.tests.recording_datasets import synchronized_video_directory
 from freemocap.tests.pipelines.mocks.mock_camera_group import MockCameraGroup
 
 
-@pytest.mark.parametrize('dataset', ['freemocap_test_data', 'freemocap_sample_data'])
+@pytest.mark.parametrize('dataset', ['freemocap_test_data', pytest.param('freemocap_sample_data', marks=pytest.mark.e2e)])  # ADR-7C82
 def test_camera_replay_preserves_recording_intervals(dataset):
     ready = prepared_root() / dataset / 'ready.json'
     if not ready.exists():

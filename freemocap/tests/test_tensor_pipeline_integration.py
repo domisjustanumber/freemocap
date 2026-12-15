@@ -11,6 +11,7 @@ import tempfile
 import unittest
 
 import numpy as np
+import pytest
 from skellytracker.core.data_primitives.keypoints import Keypoints
 from skellyforge.core.skeleton.pose.hydration_batch import LandmarkPoseGeometry
 
@@ -71,6 +72,7 @@ class TrackerTensorTests(unittest.TestCase):
         self.assertNotIn("entry_presence", [item.metadata_name for item in tensor.companion_tensors])
 
 
+@pytest.mark.e2e  # reference data that no CI job prepares: not in the fast tier (ADR-7C82)
 @unittest.skipUnless(os.environ.get("FREEMOCAP_PROVENANCE_PREPARED_ROOT"), "Set the prepared reference-data root")
 class ForgeTensorTests(unittest.TestCase):
     def test_reference_landmarks_recover_dense_poses_with_declared_status(self):

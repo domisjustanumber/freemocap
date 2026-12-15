@@ -89,7 +89,7 @@ def assert_saved_weighted_geometry(*, bundle, fit, mapped, landmarks, origins, r
                         recovered.origins[selected[:, anchor], anchor], atol=1e-8, rtol=0.)
 
 
-@pytest.mark.parametrize('dataset', ['freemocap_test_data', 'freemocap_sample_data'])
+@pytest.mark.parametrize('dataset', ['freemocap_test_data', pytest.param('freemocap_sample_data', marks=pytest.mark.e2e)])  # ADR-7C82
 def test_saved_reference_preserves_three_trajectories(tmp_path, dataset):
     root = Path(os.environ.get('FREEMOCAP_PROVENANCE_PREPARED_ROOT', Path.home() / 'freemocap_data/testing/prepared'))
     source = root / dataset / 'current/recordings' / dataset / f'{dataset}_data.parquet'

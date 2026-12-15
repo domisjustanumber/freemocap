@@ -1,9 +1,17 @@
 /* Processing graph (design canvas boards 14-17): stage nodes with sockets, real settings, progress and saved files,
    wired by the data they pass. Node row heights come from stage-layout.ts so sockets and wires line up. */
 
-.pg-canvas {
+.pg-view {
   position: absolute;
   inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.pg-canvas {
+  position: relative;
+  flex: 1;
+  min-height: 0;
   overflow: hidden;
   cursor: grab;
   touch-action: none;
@@ -475,13 +483,9 @@ fieldset.pg-node-settings:disabled :is(input, summary, .settings-group-heading) 
 }
 
 .pg-notice {
-  position: absolute;
-  left: 50%;
-  top: 16px;
-  z-index: var(--z-float);
-  transform: translateX(-50%);
+  align-self: center;
   max-width: 70%;
-  margin: 0;
+  margin: 8px 8px 0;
   padding: 6px 14px;
   border-radius: 8px;
   border: 1px solid var(--color-bg-tertiary);

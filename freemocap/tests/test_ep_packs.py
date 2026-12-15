@@ -162,7 +162,7 @@ def test_refusals_name_the_provider_pack_and_its_ep_by_name():
     with pytest.raises(StartRefused) as busy:
         manager.start("remove", KEY, _holds(manager, PipelineHold("cameras", "g1")))
     assert busy.value.detail["message"] == ("The provider pack remove of AMD GPU cannot start while other work runs: "
-                                            "cameras g1. Stop it first.")
+                                            "the open cameras (press Close to turn them off). Stop it first.")
 
 
 def test_shutdown_cancels_a_running_install():

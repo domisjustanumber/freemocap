@@ -192,6 +192,16 @@ def test_one_check_at_a_time(manager):
     assert again.value.detail["code"] == "quick-check-running"
 
 
+def test_an_open_camera_group_is_named_by_what_the_person_does_and_not_by_its_id(manager):
+    """The refusal tells the person to press Close; two open groups give the text once."""
+    held = (PipelineHold("cameras", "3f2a"), PipelineHold("cameras", "9c1d"))
+    with pytest.raises(StartRefused) as refused:
+        manager.start(pair=None, detector_type="rtmpose", seconds_estimate=1, holds=lambda: held)
+    assert refused.value.detail["code"] == "pipelines-running"
+    assert refused.value.detail["message"] == ("The quick check cannot start while other work runs: the open cameras "
+                                               "(press Close to turn them off). Stop it first.")
+
+
 def test_backend_shutdown_ends_the_check_and_its_process(manager):
     _start(manager, certify_until_cancelled)
     worker = manager.job.worker

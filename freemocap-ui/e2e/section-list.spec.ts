@@ -5,8 +5,6 @@ import {test, expect} from './fixtures/network-guard';
 import {build} from 'esbuild';
 import {resolve} from 'node:path';
 
-test.use({channel: process.env.PLAYWRIGHT_CHANNEL || undefined});
-
 test('a click in the outline folds out and scrolls to the section, and the marked link follows the scroll', async ({page}) => {
     page.on('pageerror', error => {throw error;});
     // Every request is intercepted; this test cannot contact the user's server.

@@ -3,8 +3,6 @@ import {build} from 'esbuild';
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
 
-test.use({channel: process.env.PLAYWRIGHT_CHANNEL});
-
 test('backend diagnostic frame is self-contained and resets on disconnect', async ({page}) => {
     page.on('pageerror', error => {throw error;});
     const bytes = [...await readFile('e2e/fixtures/diagnostics.bin')];

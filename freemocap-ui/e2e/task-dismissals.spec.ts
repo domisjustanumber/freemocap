@@ -2,8 +2,6 @@ import {test, expect} from './fixtures/network-guard';
 import {build} from 'esbuild';
 import path from 'node:path';
 
-test.use({channel: process.env.PLAYWRIGHT_CHANNEL});
-
 test('task dismissals survive a client reload and new server snapshots', async ({page}) => {
     page.on('pageerror', error => {throw error;});
     await page.route('http://localhost:53117/', route => route.fulfill({contentType: 'text/html', body: '<output id="result"></output>'}));

@@ -2,8 +2,6 @@ import {test, expect} from './fixtures/network-guard';
 import {build} from 'esbuild';
 import path from 'node:path';
 
-test.use({channel: process.env.PLAYWRIGHT_CHANNEL});
-
 test('late bundle responses cannot restore invalidated recording data', async ({page}) => {
     await page.setContent('<output id="result"></output>');
     const bundle = await build({

@@ -3,8 +3,6 @@ import {build} from 'esbuild';
 import path from 'node:path';
 import {calibrationFixture} from './fixtures/calibration';
 
-test.use({channel: process.env.PLAYWRIGHT_CHANNEL});
-
 for (const runningPath of [undefined, 'C:/running.toml', null]) {
 test(`startup restores ${runningPath} without writing and explicit selection updates the pipeline`, async ({page}) => {
     page.on('pageerror', error => {throw error;});

@@ -3,7 +3,6 @@ import {build} from 'esbuild';
 import {createServer, type Server} from 'node:http';
 import {resolve} from 'node:path';
 
-test.use({channel: process.env.PLAYWRIGHT_CHANNEL || undefined});
 let server: Server;
 let url: string;
 test.beforeAll(async () => {

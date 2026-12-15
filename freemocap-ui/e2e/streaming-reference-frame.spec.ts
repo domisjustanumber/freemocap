@@ -2,8 +2,6 @@ import {test, expect} from './fixtures/network-guard';
 import {build} from 'esbuild';
 import path from 'node:path';
 
-test.use({channel: process.env.PLAYWRIGHT_CHANNEL});
-
 test('streaming calibration editor applies and resets the live reference offset', async ({page}) => {
     let releaseApply: () => void = () => {throw new Error('Apply response is not pending');};
     const applyResponse = new Promise<void>(resolve => {releaseApply = resolve;});

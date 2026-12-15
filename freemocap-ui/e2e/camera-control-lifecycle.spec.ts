@@ -2,8 +2,6 @@ import {test, expect} from './fixtures/network-guard';
 import {build} from 'esbuild';
 import path from 'node:path';
 
-test.use({channel: process.env.PLAYWRIGHT_CHANNEL || undefined});
-
 test.beforeEach(async ({page}) => {
     await page.route('http://localhost:53117/', route => route.fulfill({
         contentType: 'text/html', body: '<div id="root"></div>',

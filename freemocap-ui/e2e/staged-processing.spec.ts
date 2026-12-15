@@ -4,8 +4,6 @@ import {createServer} from 'node:http';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
-test.use({channel: process.env.PLAYWRIGHT_CHANNEL});
-
 test('saved stages default to resume, enforce dependencies, and reset for another recording', async ({page}, testInfo) => {
     const uiRoot = fileURLToPath(new URL('../', import.meta.url));
     const bundle = await build({bundle: true, write: false, outdir: 'staged-test', format: 'esm', platform: 'browser',

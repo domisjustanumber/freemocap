@@ -3,8 +3,6 @@ import {build} from 'esbuild';
 import path from 'node:path';
 import {calibrationFixture} from './fixtures/calibration';
 
-test.use({channel: process.env.PLAYWRIGHT_CHANNEL});
-
 for (const scenario of ['available', 'missing', 'unreadable']) {
 test(`starting live capture resolves ${scenario} calibration without the calibration panel`, async ({page}) => {
     page.on('pageerror', error => {throw error;});

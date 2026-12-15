@@ -1,15 +1,13 @@
 import {test, expect, allowPort, type Page} from './fixtures/network-guard';
-import {build} from 'esbuild';
+import {buildOnce} from './fixtures/bundle-once';
 import path from 'node:path';
-
-test.use({channel: process.env.PLAYWRIGHT_CHANNEL});
 
 async function mountPanel(page: Page, electron: boolean, owned: boolean, port = 54329): Promise<void> {
     await page.setContent('<div id="root"></div>');
     await page.evaluate(({electron, owned, port}) => {
         Object.assign(window, {panelTest: {electron, owned, port, ipcStops: 0}});
     }, {electron, owned, port});
-    const bundle = await build({
+    const bundle = await buildOnce({
         stdin: {resolveDir: path.resolve('.'), loader: 'tsx', contents: `
             import React from 'react';
             import {createRoot} from 'react-dom/client';

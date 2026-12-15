@@ -2,8 +2,6 @@ import {test, expect} from './fixtures/network-guard';
 import {build} from 'esbuild';
 import {resolve} from 'node:path';
 
-test.use({channel: process.env.PLAYWRIGHT_CHANNEL});
-
 test('saved camera scene follows selected geometry without a calibration file or live transform', async ({page}) => {
     const bundle = await build({bundle: true, write: false, platform: 'browser', format: 'esm',
         alias: {'@': resolve('src')}, loader: {'.yaml': 'text'}, define: {'import.meta.env.DEV': 'false'}, stdin: {resolveDir: process.cwd(), loader: 'tsx', contents: `

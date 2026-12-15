@@ -4,8 +4,6 @@ import path from 'node:path';
 import {calibrationFixture} from './fixtures/calibration';
 import {CalibrationUpdateRequestSchema} from '../src/store/slices/calibration/calibration-types';
 
-test.use({channel: process.env.PLAYWRIGHT_CHANNEL});
-
 for (const success of [true, false]) {
     test(`calibration save ${success ? 'consumes' : 'preserves'} the runtime offset`, async ({page}) => {
         page.on('pageerror', error => {throw error;});

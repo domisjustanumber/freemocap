@@ -2,8 +2,6 @@ import {test, expect} from './fixtures/network-guard';
 import {build} from 'esbuild';
 import path from 'node:path';
 
-test.use({channel: process.env.PLAYWRIGHT_CHANNEL || undefined});
-
 test('camera grid preserves dragged positions when the same camera list is republished', async ({page}) => {
     await page.route('http://localhost:53117/', route => route.fulfill({
         contentType: 'text/html', body: '<div id="root" style="width:800px;height:600px"></div>',

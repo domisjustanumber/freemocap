@@ -376,7 +376,8 @@ Origin: [ADR-7RFY](../../decisions/entries/7RFY-skellycam-checkout-and-its-certi
 [ADR-3MS7](../../decisions/entries/3MS7-a-wedged-camera-refuses-the-check.md),
 [ADR-00N9](../../decisions/entries/00N9-the-wedge-refusal-reads-skellycams-wedged-camera-ids.md),
 [ADR-6YY0](../../decisions/entries/6YY0-quick-level-budget-session-checks-and-preview-payload.md) item 8,
-[ADR-FS03](../../decisions/entries/FS03-crash-record-and-incomplete-reports.md) item 6.
+[ADR-FS03](../../decisions/entries/FS03-crash-record-and-incomplete-reports.md) item 6,
+[ADR-E9BT](../../decisions/entries/E9BT-the-pop-up-of-an-unchecked-camera-model.md).
 
 1. **Cameras.** freemocap does not pick cameras. skellycam checks each detected real camera by its own rules. On
    Windows, level quick opens each of them. An open camera group refuses the check
@@ -413,9 +414,24 @@ Origin: [ADR-7RFY](../../decisions/entries/7RFY-skellycam-checkout-and-its-certi
    the grace, the kill of the process tree stays as the last resort. The owner has not decided the kill after the
    bound of skellycam.
 4. **skellycam's quick part.** With no camera plugged in, its camera rows read "not checked". Nothing fails, and the
-   app opens. A camera counts as checked for each model (USB vendor id and product id) on this system. An unchecked
-   camera is checked when the user first asks the app to open it: a pop-up and a lock as for the start check, about
-   30 s, and then the cameras start. A camera that is only plugged in starts no check.
+   app opens. A camera counts as checked for each model (USB vendor id and product id) on this system. A camera that
+   is only plugged in starts no check. The server lifespan starts skellycam's `DeviceNotifier` and stops it first at
+   shutdown.
+5. **An unchecked camera model** ([ADR-E9BT](../../decisions/entries/E9BT-the-pop-up-of-an-unchecked-camera-model.md),
+   skellycam ADR-6M27). freemocap sets `camera_group_manager.ask_unchecked = True` at startup. Each camera open
+   passes the gate of skellycam: the apply route and the realtime start. A camera open with an unchecked model gets
+   409 `camera-unchecked` with `models` (`device`, `product`, `name`, `camera_ids`). The 409 is the trigger of the
+   pop-up. The UI does not ask for the models first. The pop-up is not a lock.
+   - "Not now" sends the same request again with `unchecked: "not-now"` and `not_now_models`. `unchecked` takes only
+     `"not-now"`. The tools and the e2e helpers send "Not now".
+   - "Check now" runs only the camera part (`only_cameras`) with the `cameras` labels of `unchecked_cameras`. It
+     writes no start-check record. With an open camera group, the check is refused.
+   - After a pass or a fail the UI sends the request again. After a cancel, a crash or a refusal it does not.
+   - A camera that hangs in a check with a camera part is held (`hold_hung`): the ids that certify gives in
+     `wedged_out`, else `camera_ids_for_labels` of the wedged labels. A run that stops badly also holds the cameras
+     of the selected models. `cameras_checked` of `CertifyApp` does this after `job.end()`, while `run` is still set.
+   - The certification button shows "camera not checked" while `unchecked_cameras` is not empty, also after
+     "Not now".
 
 ## App close and exit notice
 
@@ -1033,7 +1049,8 @@ Origin: [ADR-3EPR](../../decisions/entries/3EPR-shared-certify-folders-that-skel
    `<root package>.certify_values` (`freemocap/certify_values.py`), which returns a `CertifyApp`. The UI folder reads
    `CertifyAppValues` from the provider of `context.tsx`
    (`freemocap-ui/src/components/certification/certify-app-values.tsx`). `INTERFACE_VERSION` of
-   `freemocap/certify_app/app.py` changes when `CertifyApp` or a public function of the folder changes.
+   `freemocap/certify_app/app.py` changes when `CertifyApp` or a public function of the folder changes. It is 3
+   ([ADR-E9BT](../../decisions/entries/E9BT-the-pop-up-of-an-unchecked-camera-model.md)).
 5. The lock of the start check is an option of the app with an extra condition of the app (`lock_on_new_platform`,
    `lock_condition`). The default is on. The gate of the full benchmark does not use them.
 6. The folder runs the jobs that the app gives (`CertifyApp.jobs`). The cancel stays `DELETE /certify/quick_check`.

@@ -66,7 +66,7 @@ def test_the_quick_level_runs_its_nine_checks_in_order_and_obeys_the_report_form
     assert rows["install-facts"]["result"] == "record-only" and rows["install-facts"]["numbers"]["ui_remote"] is False
     assert rows["preview-payload"]["result"] == "record-only" and rows["preview-payload"]["numbers"]["frame_sets"] == 10
     assert rows["build-identity"]["result"] in ("pass", "record-only")
-    assert report["schema"] == "skellycertify.report/1.12.0" and report["kind"] == "quick"
+    assert report["schema"] == "skellycertify.report/1.13.0-alpha.2" and report["kind"] == "quick"
     # format 1.6.0, 3.3: null while skellytracker's GPU query at the pin gives no shared memory
     assert all(gpu["shared_memory_bytes"] is None or gpu["shared_memory_bytes"] >= 0 for gpu in report["host"]["gpus"])
     # format 1.5.0: one `component` item for each check that ran, named as its check's `module`; format 1.6.0: a Blender
@@ -114,7 +114,8 @@ def test_a_data_folder_that_cannot_be_written_fails_with_the_class_name(tmp_path
     blocked.write_text("")
     monkeypatch.setenv("FREEMOCAP_BASE_FOLDER", str(blocked))
     result, reason, numbers = certification._data_folder()
-    assert result == "fail" and re.fullmatch(r"[A-Za-z]+Error", reason) and numbers == {}
+    # format 1.13.0: the facts of the error, which `record()` moves to `facts` of the failed check (5.8 rule 9)
+    assert result == "fail" and re.fullmatch(r"[A-Za-z]+Error", reason) and numbers["error"] == reason
 
 
 def test_the_quick_plan_counts_its_nine_checks_and_a_bad_level_raises(base):

@@ -1,8 +1,8 @@
-"""The certify report file against skellycertify's contract (report format 1.12.0, section 4).
+"""The certify report file against skellycertify's contract (report format 1.13.0-alpha.2, section 4).
 
 `fixtures/certify/valid.md`, `valid-quick.md` and `refused-privacy.md` are copies of skellycertify `relay/samples/` at
 `9e6d575` (format 1.4.0, unchanged at `0966552`, format 1.5.0, and at `ba9a071`, format 1.6.0); `build_report_file`
-reproduces the two valid files byte for byte but for the file's schema id, which is now 1.12.0, the layout of the
+reproduces the two valid files byte for byte but for the file's schema id, which is now 1.13.0-alpha.2, the layout of the
 data block of 1.10.0, which puts each check on one line, and the part 8 table of 1.12.0 (`_as_built_now`). `valid-component.md` is freemocap's own: the
 writer built it (format 1.10.0) from a freemocap module with `component` items (Blender `skipped` with
 `not-installed`), `seconds` and a `test_media` list, and the first skellytracker module of `valid-quick.md`.
@@ -88,7 +88,7 @@ def _module(name="skellytracker", created="2026-11-20T00:25:51Z", checks=(), sum
 
 
 def _as_built_now(sample: str) -> str:
-    """A 1.4.0 sample as the writer builds it now: the file's own schema id is 1.12.0, each module keeps its own, the
+    """A 1.4.0 sample as the writer builds it now: the file's own schema id is 1.13.0-alpha.2, each module keeps its own, the
     benchmark table has the header of 1.10.0, each item of the `checks` list of a module is on one line of the
     data block (format 1.10.0, 4.2), and part 8 has the table of 1.12.0 (skellytracker's codes have no text yet, so
     its two rows of one module are one row)."""
@@ -334,6 +334,29 @@ def test_the_system_list_takes_each_value_from_the_first_host_that_has_it():
     assert "\n- OS: Windows 11 26H2\n- CPU: AMD Ryzen 7 7700X\n- RAM: 64 GB\n\n" in text
 
 
+def test_the_system_list_has_the_recording_disk_of_the_first_host_that_has_it():
+    """Format 1.13.0, 4.2 part 3 and display names: the kind, then the write speed in MiB/s when the host gives it."""
+    def disk(value):
+        return _head(build_report_file([_module(summary=None), _module(host={**HOST, "recording_disk": value})], None, None)[1])
+    assert f"\n{SYSTEM}- Recording disk: NVMe, 1450 MiB/s\n\n" in disk({"kind": "nvme", "write_mib_s": 1450})
+    assert f"\n{SYSTEM}- Recording disk: USB disk\n\n" in disk({"kind": "usb", "write_mib_s": None})
+    assert "Recording disk" not in disk(None)
+
+
+def test_platform_codec_and_usb_controller_items_get_rows_of_the_component_table():
+    """Format 1.13.0, 4.2 part 6: `Module` is the name; a codec on a GPU adds `on <GPU>`; a USB controller its PCI id."""
+    items = [{"group": "platform", "name": "Platform", "device": None, "result": "pass"},
+             {"group": "codec", "name": "JPEG decode nvJPEG", "device": "10de:2484", "result": "pass",
+              "codec": "jpeg", "direction": "decode", "implementation": "nvjpeg"},
+             {"group": "codec", "name": "JPEG encode", "device": None, "result": "fail",
+              "codec": "jpeg", "direction": "encode", "implementation": "turbojpeg"},
+             {"group": "usb-controller", "name": "USB controller", "device": "8086:a36d", "result": "partial"},
+             {"group": "component", "name": "Data folder", "device": None, "result": "pass"}]
+    text = _head(build_report_file([_module(summary=SUMMARY + items)], None, None)[1])
+    assert (f"{TABLE}\n| Module | Result |\n|---|---|\n| Platform | pass |\n| JPEG decode nvJPEG on NVIDIA RTX 3070 8 GB | pass |\n"
+            "| JPEG encode | fail |\n| USB controller 8086:a36d | partial |\n| Data folder | pass |\n\n") in text
+
+
 def test_a_long_note_line_is_wrapped_under_the_2000_character_rule():
     _, body = build_report_file([_module()], "word " * 399 + "x" * 4, None)
     assert max(len(line) for line in _head(body).splitlines()) <= 2000
@@ -433,14 +456,14 @@ def test_the_relay_validator_accepts_the_built_file():
     assert _relay_verdict(body.replace(b"Windows 11 Home 26H2", b"C:\\\\Us" b"ers\\\\x"))["rule"] == 1
 
 
-def test_modules_with_ids_pass_through_unchanged_in_a_file_that_declares_1_12_0():
+def test_modules_with_ids_pass_through_unchanged_in_a_file_that_declares_1_13_0_alpha_2():
     sample, data = _sample("valid-quick.md")  # two quick reports of one package, each with a v4 UUID id
     modules = copy.deepcopy(data["modules"])
     _, body = build_report_file(modules, data["note"], data["app"])
     text = body.decode("utf-8")
     assert text == _as_built_now(sample)  # its "Checks that did not pass:" table included
     built = json.loads(text.split("```json\n")[1].rsplit("```", 1)[0])
-    assert built["schema"] == "skellycertify.report/1.12.0" and built["modules"] == data["modules"]
+    assert built["schema"] == "skellycertify.report/1.13.0-alpha.2" and built["modules"] == data["modules"]
     if RELAY_SRC.is_dir() and shutil.which("node") is not None:
         assert _relay_verdict(body) == {"rule": 0}
         bad_id = body.replace(b"3f2b8c1e-9a4d-4e7b-b6a1-0c5d2e8f7a90", b"quick-20261119T100000Z")
@@ -488,8 +511,8 @@ def test_freemocaps_own_modules_obey_the_privacy_rules_and_the_relay_validator_b
     # build_report_file applies freemocap's Python copy of privacy rules 1 to 11 and raises on a break
     _, body = build_report_file([quick, full, *data["modules"]], "freemocap and skellytracker", report_file.app_block())
     built = json.loads(body.decode("utf-8").split("```json\n")[1].rsplit("```", 1)[0])
-    assert built["schema"] == "skellycertify.report/1.12.0" and built["modules"][:2] == [quick, full]
-    assert quick["schema"] == full["schema"] == "skellycertify.report/1.12.0"
+    assert built["schema"] == "skellycertify.report/1.13.0-alpha.2" and built["modules"][:2] == [quick, full]
+    assert quick["schema"] == full["schema"] == "skellycertify.report/1.13.0-alpha.2"
     # format 1.10.0, 3.1: the length of each whole run, a number of 0 or more, directly after `created_utc`
     assert all(isinstance(report["seconds"], float) and report["seconds"] >= 0 for report in (quick, full))
     assert list(quick)[list(quick).index("created_utc") + 1] == "seconds"
@@ -755,7 +778,8 @@ def test_freemocaps_host_gives_each_memory_value_rounded_down_to_a_whole_mib(mon
     from freemocap import certification
 
     gpu = SimpleNamespace(vendor="nvidia", name="NVIDIA GeForce RTX 3070", pci_vendor_id=0x10de, pci_device_id=0x2484,
-                          driver_version="610.88", vram_total_bytes=8589934592 + 1048575, shared_memory_bytes=None)
+                          driver_version="610.88", driver_stack="nvidia", vram_total_bytes=8589934592 + 1048575,
+                          shared_memory_bytes=None)
     host = SimpleNamespace(os_name="Windows", os_release="11", os_version="10.0.26300", os_build=26300,
                            os_label="Windows 11 Home 26H2", arch="AMD64", cpu_name="AMD Ryzen 7 7700X",
                            memory_total_bytes=68388003840, gpus=[gpu, SimpleNamespace(**{**vars(gpu), "shared_memory_bytes": 17000000000})])
@@ -764,6 +788,35 @@ def test_freemocaps_host_gives_each_memory_value_rounded_down_to_a_whole_mib(mon
     assert found["memory_bytes"] == 68387078144  # the example of the spec: 65219 MiB
     assert [(item["vram_bytes"], item["shared_memory_bytes"]) for item in found["gpus"]] == [
         (8589934592, None), (8589934592, 16999514112)]  # 16212 MiB
+    # format 1.13.0, 3.3: the OS key and the driver stack that skellytracker's probe gives
+    assert (found["os"]["key"], found["os"]["distro"], found["gpus"][0]["driver_stack"]) == ("windows-11-x86_64", None, "nvidia")
+
+
+@pytest.mark.parametrize(("os_name", "build", "arch", "release", "expected"), [
+    ("Windows", 22000, "x86_64", None, ("windows-11-x86_64", None)),
+    ("Windows", "19045", "x86_64", None, ("windows-10-x86_64", None)),
+    ("Windows", None, "x86_64", None, (None, None)),
+    ("Darwin", "15.2", "arm64", None, ("macos-15-arm64", None)),
+    ("Linux", "6.8.0", "x86_64", {"ID": "ubuntu", "VERSION_ID": "24.04"}, ("ubuntu-24.04-x86_64", "ubuntu")),
+    ("Linux", "6.8.0", "arm64", {"ID": "Arch"}, ("arch-rolling-arm64", "arch")),
+    ("Linux", "6.8.0", "x86_64", {"ID": "opensuse-tumbleweed", "VERSION_ID": "2026-12-01"},
+     ("opensuse-tumbleweed-2026_12_01-x86_64", "opensuse-tumbleweed")),
+    ("Linux", "6.8.0", "riscv64", {"ID": "debian", "VERSION_ID": "13"}, (None, "debian")),
+    ("Linux", "6.8.0", "x86_64", OSError, (None, None)),
+])
+def test_the_os_key_follows_the_rule_of_the_format(monkeypatch, os_name, build, arch, release, expected):
+    """Format 1.13.0, 3.10: `<id>-<version>-<arch>`; Windows 11 from build 22000; the macOS major version; the Linux `ID`
+    and `VERSION_ID` (`-` as `_`, `rolling` with none); `null` for another architecture or a part that is not known."""
+    from types import SimpleNamespace
+
+    from freemocap import certification
+
+    def os_release():
+        if release is OSError:
+            raise OSError("no os-release")
+        return release
+    monkeypatch.setattr(certification.platform, "freedesktop_os_release", os_release)
+    assert certification._os_key(SimpleNamespace(os_name=os_name, os_build=build), arch) == expected
 
 
 def _checkout(tmp_path, monkeypatch) -> Path:

@@ -447,12 +447,17 @@ Origin: [ADR-8BP8](../../decisions/entries/8BP8-report-file-and-format-1-10-0.md
 [ADR-7E3C](../../decisions/entries/7E3C-second-privacy-guard-in-the-report-file.md),
 [ADR-4ZPY](../../decisions/entries/4ZPY-hand-in-leaves-out-a-refused-report.md) items 1 and 4,
 [ADR-5BZG](../../decisions/entries/5BZG-hand-in-offered-file-network-fallback-first-send-and-public-fork.md) item 4,
-[ADR-XBM5](../../decisions/entries/XBM5-format-1-12-0-reason-texts-in-the-report-file.md).
+[ADR-XBM5](../../decisions/entries/XBM5-format-1-12-0-reason-texts-in-the-report-file.md),
+[ADR-H29J](../../decisions/entries/H29J-freemocap-writes-certify-report-format-1-13-0-alpha-2.md).
 
-1. **Format.** freemocap follows skellycertify report format 1.12.0 (skellycertify
-   [ADR-MC3T](https://github.com/domisjustanumber/skellycertify/blob/bb8f5f78c31461f00e2c6a980e014abb3707d1b2/decisions/entries/MC3T-format-1-12-0-readable-reasons-of-checks-that-did-not-pass.md)).
+1. **Format.** freemocap follows the certify report format 1.13.0-alpha.2 of skellyspecs
+   `certify-reports/report-format.md` (skellyspecs
+   [ADR-E4S8](https://github.com/domisjustanumber/skellyspecs/blob/94ee4f6008f77f0ceee48a22c3e1084ca9fe1a53/certify-reports/decisions/entries/E4S8-format-1-13-0-platform-codec-usb-controller-and-host-fields.md),
+   [ADR-P5TB](https://github.com/domisjustanumber/skellyspecs/blob/94ee4f6008f77f0ceee48a22c3e1084ca9fe1a53/certify-reports/decisions/entries/P5TB-format-1-13-0-failure-facts.md)).
    The text of the spec is the authority. The module of freemocap, the report of a crash record and the file declare
-   `skellycertify.report/1.12.0`. A move to a later format needs the owner.
+   `skellycertify.report/1.13.0-alpha.2`. freemocap writes this pre-release until a program release writes `1.13.0`
+   (skellyspecs [ADR-YA05](https://github.com/domisjustanumber/skellyspecs/blob/94ee4f6008f77f0ceee48a22c3e1084ca9fe1a53/decisions/entries/YA05-skellyspecs-owns-each-file-format-version.md)). A move to a
+   later format needs the owner.
 2. **No rewrite.** The writer keeps the schema id of each module report. freemocap never rewrites or changes the
    report of a package. Old pending reports with old ids pass through unchanged.
 3. **One file.** The file is `certify-report-<yyyymmddThhmmssZ>.md`. `freemocap/system/certify/report_file.py` builds
@@ -529,6 +534,20 @@ Origin: [ADR-8BP8](../../decisions/entries/8BP8-report-file-and-format-1-10-0.md
     `memory_bytes`, `vram_bytes` and `shared_memory_bytes` down to a whole MiB. `certify()` and `certify_plan()`
     accept the option `setups`. freemocap has no setup check: each plan has `"setups": []`, and the option changes
     nothing.
+15. **Fields of 1.13.0.** `host.os.key` is the OS key of spec 3.10, for example `windows-11-x86_64`. `host.os.distro`
+    is the `ID` of `/etc/os-release` on Linux, else `null`. `_os_key()` of `freemocap/certification.py` uses the rule
+    of `_os_key()` of skellytracker, so both packages give one key on one system. A part that is not known, or an
+    architecture other than `x86_64` and `arm64`, gives the key `null`. Each item of `host.gpus` has `driver_stack`
+    from `probe_host()` of skellytracker.
+    - A check that fails on a caught exception has `facts` (spec 5.8 rule 9, 5.9): `error`, and `hresult`, `errno` or
+      `code` when the error has a number (`error_numbers()` of skellytracker). `numbers` keeps the measurements. A
+      check that does not fail has no `facts`. A row of `cleanup` has no `facts`.
+    - The crashed check of the report of a crash record has the exit code of the certify child in `facts.exit_code`.
+    - `failure_facts` of each entry of `specs/certify-checks.yaml` lists the facts that a failure of the check can
+      write.
+    - The report file prints `- Recording disk:` when a module has `host.recording_disk`. The component table also
+      has a row for each `platform`, `codec` and `usb-controller` item (spec 4.2 parts 3 and 6).
+    - freemocap does not write `host.recording_disk`, the `platform` item or `certify-templates.toml` yet.
 
 ## Hand-in
 
@@ -611,7 +630,7 @@ Origin: [ADR-NAN5](../../decisions/entries/NAN5-build-identity-by-the-shared-tre
    ignores `PYTHONUTF8`. skellylogs does not change for this.
 7. **Build identity.** `source_read()` in `freemocap/system/certify/report_file.py` gives `package.commit`,
    `package.tree_modified`, `package.tree_rule` and `details.tree_read`, one time for each process. The module report
-   and the report file declare format 1.12.0.
+   and the report file declare format 1.13.0-alpha.2.
    `source_identity()` gives the first two and the `commit` of the `app` block.
    - A CI build (`BUILD_GIT_SHA` is 40 hex digits): `BUILD_GIT_SHA`, `BUILD_TREE_MODIFIED`, `null`, `build-file`. The
      workflow computes `BUILD_TREE_MODIFIED` before it writes `build_info.py`. The value in the repository stays

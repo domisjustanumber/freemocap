@@ -1,4 +1,5 @@
-"""The certify report file: one Markdown file that merges module reports (skellycertify report format 1.12.0, section 4).
+"""The certify report file: one Markdown file that merges module reports (skellycertify report format 1.13.0-alpha.2,
+section 4).
 
 `build_report_file()` is pure: the same module reports, note and app block give the same bytes, so the file the
 person views is the file that is sent. It refuses a file that breaks privacy rules 1 to 11 of section 6, the rules
@@ -7,7 +8,9 @@ applies rules 12 and 13 to the person's note before the file is built, and `clea
 whatever note reaches `build_report_file()`. At hand-in, `build_shareable_report_file()` leaves out each module report
 that these checks refuse alone and builds the file from the others (ADR-4ZPY).
 
-The file declares 1.12.0, the format of its layout. Part 8 shows the text for the person of each reason code
+The file declares 1.13.0-alpha.2, the format of its layout: the system list has `- Recording disk:` when a module has
+`host.recording_disk`, and the component table also has a row for each `platform`, `codec` and `usb-controller` item
+(format 1.13.0, 4.2 parts 3 and 6). Part 8 shows the text for the person of each reason code
 (`reason_text()`, format 1.12.0, 5.3 and 5.4). Each module report keeps its own schema id: a module of an older
 1.x report (one kept from an earlier version of a package) is a module the reader of major version 1 accepts (spec 8),
 and the JSON block holds each report as its package wrote it.
@@ -30,8 +33,9 @@ import freemocap
 from freemocap.build_info import BUILD_GIT_SHA, BUILD_TREE_MODIFIED
 from freemocap.system.certify import source_tree
 
-SCHEMA = "skellycertify.report/1.12.0"  # the file declares the format of its Markdown layout (spec 4.1, 4.2)
+SCHEMA = "skellycertify.report/1.13.0-alpha.2"  # the file declares the format of its Markdown layout (spec 4.1, 4.2)
 NOTE_MAX_CHARS = 2000
+DISK_KINDS = {"nvme": "NVMe", "ssd": "SSD", "hdd": "HDD", "usb": "USB disk", "network": "network disk"}  # format 1.13.0, 4.2
 COMMIT = re.compile(r"^[0-9a-f]{40}$")
 # The siblings whose code a certify run of freemocap loads (report format 1.11.0, 3.2 `dependencies`); the Blender
 # add-on runs in Blender only for the export of the level full. freemocap-stream is in this repository.
@@ -484,13 +488,21 @@ def _gb(size: object) -> str:
     return f"{round(size / 2**30)} GB" if isinstance(size, int) and size >= 2**30 else ""
 
 
+def _disk(disk: dict) -> str:
+    """`host.recording_disk` for the Markdown (format 1.13.0, 4.2 display names): `NVMe, 1450 MiB/s`, or the kind alone."""
+    speed = disk.get("write_mib_s")
+    kind = DISK_KINDS.get(disk.get("kind"), "unknown")
+    return f"{kind}, {speed} MiB/s" if isinstance(speed, int) and not isinstance(speed, bool) else kind
+
+
 def _host_lines(hosts: list[dict]) -> list[str]:
     """The one system list of the file (spec 4.2 item 3): each value from the first host that has its key."""
     os_label = next((host["os"]["label"] for host in hosts if (host.get("os") or {}).get("label")), None)
     cpu = next((host["cpu"]["name"] for host in hosts if (host.get("cpu") or {}).get("name")), None)
     ram = next((_gb(host["memory_bytes"]) for host in hosts if _gb(host.get("memory_bytes"))), None)
+    disk = next((_disk(host["recording_disk"]) for host in hosts if isinstance(host.get("recording_disk"), dict)), None)
     return [line for line in (os_label and f"- OS: {os_display_name(os_label)}", cpu and f"- CPU: {cpu_display_name(cpu)}",
-                              ram and f"- RAM: {ram}") if line]
+                              ram and f"- RAM: {ram}", disk and f"- Recording disk: {disk}") if line]
 
 
 def _gpu_cell(gpu: dict) -> str:
@@ -558,7 +570,15 @@ def _markdown(modules: list[dict], note: str | None, app: dict | None, created: 
                         _figure(item.get("fps"))]) for index, item in items if item.get("group") == "benchmark"]
     if benchmarks:
         lines += ["| GPU | Module | Stage | ms/frame set | Frame sets/s |", "|---|---|---|---|---|", *benchmarks, ""]
-    components = [_row([_cell(item.get("name")), _result(item)]) for _, item in items if item.get("group") == "component"]
+    def component_cell(index: int, item: dict) -> str:  # format 1.13.0, 4.2 part 6
+        if item.get("group") == "usb-controller":
+            return f"USB controller {_cell(item.get('device'))}"
+        if item.get("group") == "codec" and item.get("device"):
+            return f"{_cell(item.get('name'))} on {gpu_of(index, item)}"
+        return _cell(item.get("name"))
+
+    components = [_row([component_cell(index, item), _result(item)]) for index, item in items
+                  if item.get("group") in ("component", "platform", "codec", "usb-controller")]
     if components:  # spec 4.2 part 6
         lines += ["| Module | Result |", "|---|---|", *components, ""]
     cameras = [_row([_cell(item.get("name")), _result(item)]) for _, item in items if item.get("group") == "camera"]

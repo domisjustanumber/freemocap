@@ -1,4 +1,4 @@
-"""freemocap's own certify checks (skellycertify report format 1.12.0; ep-certification-integration.md, "freemocap's own
+"""freemocap's own certify checks (skellycertify report format 1.13.0-alpha.2; ep-certification-integration.md, "freemocap's own
 checks"): only what freemocap owns. No check uses a camera. Only `posthoc-session` and `realtime-session` load models,
 on the EP that the app selects by default, and they run on skellytracker's test frames (`certify_frames`), downloading
 none.
@@ -94,6 +94,13 @@ freemocap's reason codes (report format 5.4), besides the common codes of format
   crash; the progress kept its result, not its reason.
 - an exception class name, for example `PermissionError`: the step raised it (never its message).
 
+A check that fails on a caught exception has `facts` (format 1.13.0, 5.8 rule 9 and 5.9): `error`, the class name, and
+`hresult`, `errno` or `code` when the error has a number (`_error_facts`); `numbers` keeps the measurements. The report of
+an interrupted run gives its crashed check `facts.exit_code` when the exit code of the certify child is known
+(`system/certify/crash_record.py`). `failure_facts` of each entry of `specs/certify-checks.yaml` lists the facts that the
+check can write. `host.os` has `key`, the OS key of format 3.10 (for example `windows-11-x86_64`), and `distro`, the `ID`
+of a Linux distribution; each item of `host.gpus` has `driver_stack` from skellytracker's `probe_host()`.
+
 The hand-in list, with the shapes of skellytracker's (`pending_reports`, `read_report`, `mark_reports`): `certify()`
 keeps each report with a check that ended `pass` or `fail` in `<base data folder>/certify/reports/<id>.json`, and its
 hand-in state in `<base data folder>/certify/hand-in.json`. A new quick report deletes each older report of a pass that
@@ -111,6 +118,7 @@ import json
 import logging
 import multiprocessing
 import os
+import platform
 import re
 import shutil
 import subprocess
@@ -126,7 +134,7 @@ import freemocap
 
 logger = logging.getLogger(__name__)
 
-SCHEMA = "skellycertify.report/1.12.0"  # `summary`: the `component` items, and at `full` the `benchmark` items
+SCHEMA = "skellycertify.report/1.13.0-alpha.2"  # `summary`: the `component` items, and at `full` the `benchmark` items
 SCHEMA_PREFIX = "skellycertify.report/1."
 # The text for the person of each reason code of freemocap (format 1.12.0, 5.4): at most 200 characters, only the
 # characters of rule 18, and rule 17. `None` would mark a note for the team (no row in part 8); no code is one yet.
@@ -189,6 +197,10 @@ PREVIEW_FRAMES = 10  # the frame sets of each case of `preview-payload`
 PREVIEW_LIMIT_MS = 33.33  # one frame period at 30 fps: a median above it gives `over-frame-period`
 SEMVER = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$")
 COMMIT = re.compile(r"^[0-9a-f]{40}$")
+OS_KEY = re.compile(r"^[a-z0-9][a-z0-9._-]{0,31}-[a-z0-9][a-z0-9._]{0,31}-(x86_64|arm64)$")  # format 1.13.0, 3.10
+# The failure facts (format 1.13.0, 5.9) that a check of freemocap writes: `error_numbers()` of a caught exception.
+# `record()` moves them from `numbers` to `facts` when the check fails (5.8 rule 9).
+FAILURE_FACTS = ("error", "hresult", "errno", "code")
 
 
 def _check_level(level: str) -> None:
@@ -447,7 +459,7 @@ def _posthoc_child(queue, frames: list[bytes], work: str) -> None:
         answer = _posthoc_session(frames, Path(work))
     except Exception as error:  # noqa: BLE001 - the class name only: an error text can hold a path
         logger.exception("freemocap's post-hoc session check raised")
-        answer = {"result": "fail", "reason": type(error).__name__}
+        answer = {"result": "fail", "reason": type(error).__name__, "numbers": _error_facts(error)}
     queue.put(answer)
 
 
@@ -499,7 +511,7 @@ def _posthoc(cancelled, cleanup: list, media: list, test_media_dir=None) -> tupl
         reports_dir().parent.mkdir(parents=True, exist_ok=True)
         work = tempfile.mkdtemp(prefix="work-", dir=reports_dir().parent)
     except OSError as error:
-        return "fail", type(error).__name__, None
+        return "fail", type(error).__name__, _error_facts(error)
     try:
         answer, reason = _spawn(_posthoc_child, (frames[:POSTHOC_FRAMES], work), "freemocap-certify-posthoc",
                                 POSTHOC_TIMEOUT_SECONDS, cancelled)
@@ -593,7 +605,7 @@ def realtime_session_main(test_media_dir: str | None) -> None:
         answer = _realtime_session(certify_frames(test_media_dir)[:REALTIME_FRAMES], _stdin_closed)
     except Exception as error:  # noqa: BLE001 - the class name only: an error text can hold a path
         logger.exception("freemocap's realtime session check raised")
-        answer = {"result": "fail", "reason": type(error).__name__}
+        answer = {"result": "fail", "reason": type(error).__name__, "numbers": _error_facts(error)}
     skellytracker.note_exit_requested()  # it ended its session itself: its end is not an unclean exit of an EP
     print(json.dumps(answer), flush=True)
 
@@ -822,7 +834,7 @@ def _recording(cancelled, test_media_dir, media: list) -> tuple[str, str | None,
         return "not-run", "cancelled", numbers, None
     except Exception as error:  # noqa: BLE001 - the class name only: an error text can hold a path
         logger.exception("freemocap's benchmark recording could not be prepared")
-        return "fail", type(error).__name__, numbers, None
+        return "fail", type(error).__name__, {**numbers, **_error_facts(error)}, None
 
 
 def _benchmark_session(recording: Path, execution_provider: str, device_key: str | None) -> dict:
@@ -859,7 +871,7 @@ def _benchmark_child(queue, recording: str, execution_provider: str, device_key:
         answer = _benchmark_session(Path(recording), execution_provider, device_key)
     except Exception as error:  # noqa: BLE001 - the class name only
         logger.exception("freemocap's post-hoc benchmark raised")
-        answer = {"result": "fail", "reason": type(error).__name__}
+        answer = {"result": "fail", "reason": type(error).__name__, "numbers": _error_facts(error)}
     queue.put(answer)
 
 
@@ -869,7 +881,7 @@ def _benchmark(cancelled, recording: Path, label: str, execution_provider: str, 
     try:
         shutil.copytree(recording, target)
     except OSError as error:
-        return "fail", type(error).__name__, None
+        return "fail", type(error).__name__, _error_facts(error)
     answer, reason = _spawn(_benchmark_child, (str(target), execution_provider, device_key), "freemocap-certify-benchmark",
                             PAIR_TIMEOUT_SECONDS, cancelled)
     if answer is None:
@@ -891,7 +903,7 @@ def _blender_child(queue, recording: str, blender: str) -> None:
         queue.put({"result": "record-only", "reason": None, "numbers": {"seconds": round(seconds, 3)}})
     except Exception as error:  # noqa: BLE001 - the class name only
         logger.exception("freemocap's Blender export benchmark raised")
-        queue.put({"result": "fail", "reason": type(error).__name__})
+        queue.put({"result": "fail", "reason": type(error).__name__, "numbers": _error_facts(error)})
 
 
 def _blender_export(cancelled, recording: Path, blender: str):
@@ -971,21 +983,52 @@ def _identity(full: bool = False) -> tuple[dict, list[str], dict]:
     return package, reasons, {"tree_read": tree_read}
 
 
+def _error_facts(error: BaseException) -> dict:
+    """The facts of a caught exception (format 5.8 rule 3): `error`, its class name, and its error number (`hresult`,
+    `errno` or `code`) when it has one; never its message. skellytracker's `error_numbers()` gives the same facts."""
+    from skellytracker.core.errors import error_numbers
+    return error_numbers(error)
+
+
+def _os_key(host, arch: str) -> tuple[str | None, str | None]:
+    """`(key, distro)` of `host.os` (format 1.13.0, 3.3 and 3.10): the OS key, for example `windows-11-x86_64`, and the
+    `ID` of a Linux distribution. It is the rule of skellytracker's `_os_key()` (private there), so both packages give
+    one key on one system. A part that the host does not give, and a key of another form, give `None`."""
+    from freemocap.system.certify.report_file import REASON_RE
+    distro, build = None, str(host.os_build or "")
+    if host.os_name == "Windows":
+        name, version = "windows", ("11" if int(build) >= 22000 else "10") if build.isdigit() else None
+    elif host.os_name == "Darwin":
+        name, version = "macos", build.split(".")[0]
+    else:
+        try:
+            release = platform.freedesktop_os_release()
+        except OSError:
+            return None, None
+        name = release.get("ID", "").lower()
+        version = release.get("VERSION_ID", "rolling").lower().replace("-", "_")
+        distro = name if REASON_RE.match(name) else None
+    key = f"{name}-{version}-{arch}"
+    return (key if version and OS_KEY.match(key) else None), distro
+
+
 def _host() -> dict:
     from skellytracker.core.eps import evidence
     from skellytracker.core.system.host import probe_host
     host = probe_host()
     arch = host.arch.lower()
+    arch = {"amd64": "x86_64", "x64": "x86_64", "aarch64": "arm64"}.get(arch, arch)
+    key, distro = _os_key(host, arch)
 
     def whole_mib(size):  # format 1.10.0, 3.3: each memory value rounded down to a whole MiB
         return size if size is None else size // 2**20 * 2**20
 
     return {"os": {"name": "macOS" if host.os_name == "Darwin" else host.os_name, "release": host.os_release,
                    "version": host.os_version, "build": host.os_build, "label": host.os_label,
-                   "arch": {"amd64": "x86_64", "x64": "x86_64", "aarch64": "arm64"}.get(arch, arch)},
+                   "arch": arch, "key": key, "distro": distro},
             "cpu": {"name": host.cpu_name}, "memory_bytes": whole_mib(host.memory_total_bytes),
-            "gpus": [{"vendor": gpu.vendor, "name": gpu.name, "id": evidence.gpu_id(gpu), "driver_version": gpu.driver_version,
-                      "vram_bytes": whole_mib(gpu.vram_total_bytes),
+            "gpus": [{"vendor": gpu.vendor, "name": gpu.name, "id": evidence.gpu_id(gpu), "driver_stack": gpu.driver_stack,
+                      "driver_version": gpu.driver_version, "vram_bytes": whole_mib(gpu.vram_total_bytes),
                       "shared_memory_bytes": whole_mib(gpu.shared_memory_bytes)}  # format 1.6.0, 3.3: DXGI's value; None off Windows
                      for gpu in host.gpus]}  # as skellytracker's: the benchmark's GPU names
 
@@ -1006,7 +1049,7 @@ def _data_folder() -> tuple[str, str | None, dict]:
         numbers = {"free_bytes": shutil.disk_usage(base).free}
         return ("pass", None, numbers) if same else ("fail", "bad-output", numbers)
     except OSError as error:
-        return "fail", type(error).__name__, {}
+        return "fail", type(error).__name__, _error_facts(error)
 
 
 def _install_facts(ui_remote: bool | None) -> dict:
@@ -1074,7 +1117,9 @@ def certify(level: str, progress=None, cancel=None, *, ui_remote: bool | None = 
             progress = None
 
     def record(row: dict, result: str, reason: str | None, numbers: dict | None = None) -> None:
-        row.update(result=result, reason=reason, **({"numbers": numbers} if numbers else {}))
+        numbers = dict(numbers or {})  # a failed check has its failure facts in `facts`, not in `numbers` (5.8 rule 9)
+        facts = {name: numbers.pop(name) for name in FAILURE_FACTS if name in numbers} if result == "fail" else {}
+        row.update(result=result, reason=reason, **({"numbers": numbers} if numbers else {}), **({"facts": facts} if facts else {}))
 
     send("starting", None)
     stopped = None  # the reason of every later check once the run cannot go on

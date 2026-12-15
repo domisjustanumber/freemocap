@@ -5,7 +5,8 @@ the run's level, its EP and GPU (None: the start check), its start, and the newe
 complete state; its `step` names the running check). It is replaced at each new message and removed when the run ends
 in any ordinary way. A file found at launch, or left by a certify child that died, becomes the module report of an
 interrupted run (report format 2.5): the running check `fail` with `crashed`, each finished check with its result (the
-progress holds no reasons: a `fail` or `not-run` gets `reason-lost`), each other check `not-run` with `interrupted`. It
+progress holds no reasons: a `fail` or `not-run` gets `reason-lost`), each other check `not-run` with `interrupted`. The
+crashed check has the exit code of the certify child in `facts.exit_code` when it is known (format 1.13.0, 5.9). It
 joins freemocap's hand-in list. At level quick a crashed check of an EP on a GPU is stored as skellytracker's failed
 quick check of that pair, so Auto never chooses it; at level full only a crashed probe or video check is. A start check
 that crashed in freemocap's own part is recorded in `start-check.json` for the current version set, so it is not asked
@@ -79,7 +80,7 @@ def interrupted_report(record: dict, exit_code: int | None = None) -> tuple[dict
                            "reason": REASON_LOST if row["result"] in ("fail", "not-run") else None})
         elif row["name"] == crashed:
             checks.append({"name": crashed, "result": "fail", "reason": "crashed",
-                           **({"numbers": {"exit_code": exit_code}} if exit_code is not None else {})})
+                           **({"facts": {"exit_code": exit_code}} if exit_code is not None else {})})  # format 1.13.0, 5.9
         else:
             checks.append({"name": row["name"], "result": "not-run", "reason": "interrupted"})
     name = message.get("package") or "freemocap"

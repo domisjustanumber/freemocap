@@ -20,7 +20,8 @@ def hang(queue):
     time.sleep(60)
 
 
-def session_child(queue, ended: str):  # a pair child: it ends its session when asked, as `_session` does
+def session_child(queue, ended: str, ready: str):  # a pair child: it ends its session when asked, as `_session` does
+    open(ready, "w").close()  # the tests cancel only now: under load a child can still import after the stop grace
     while not certification._stopping():
         time.sleep(0.02)
     open(ended, "w").close()
@@ -154,11 +155,12 @@ def test_the_spawn_child_reports_a_crash_and_a_time_out():
 
 def test_a_cancel_lets_the_child_end_its_session_itself_and_kills_one_that_does_not(tmp_path):
     """A kill of a session's worker counts as an unclean exit of its EP in skellytracker; the child ends it first."""
-    ended, started = tmp_path / "ended", time.monotonic()
-    cancelled = lambda: time.monotonic() - started > 0.5  # noqa: E731
-    assert certification._spawn(session_child, (str(ended),), "freemocap-certify-test", 30, cancelled) == (None, "cancelled")
+    ended, ready = tmp_path / "ended", tmp_path / "ready"
+    assert certification._spawn(session_child, (str(ended), str(ready)), "freemocap-certify-test", 30, ready.exists) == (
+        None, "cancelled")
     assert ended.exists(), "the child ended by itself, not by a kill"
     started = time.monotonic()
+    cancelled = lambda: time.monotonic() - started > 0.5  # noqa: E731
     assert certification._spawn(hang, (), "freemocap-certify-test", 30, cancelled) == (None, "cancelled")
     assert time.monotonic() - started < 0.5 + certification.STOP_GRACE_SECONDS + 1.5
 
@@ -177,14 +179,17 @@ def test_an_abandon_ends_the_session_as_a_cancel_does_wins_over_the_cancel_and_k
     """Format 1.6.0, 2.4: the caller is gone, so the run stops its session as for a cancel (the child ends it itself)
     and keeps no report; a cancel alone keeps its report of the checks that passed."""
     import threading
-    abandon, cancel, ended = threading.Event(), threading.Event(), tmp_path / "ended"
+    abandon, cancel, ended, ready = threading.Event(), threading.Event(), tmp_path / "ended", tmp_path / "ready"
     real = certification._spawn
 
     def spawn(target, args, name, timeout, cancelled):
-        cancel.set()
-        if abandoned:
-            abandon.set()
-        return real(session_child, (str(ended),), name, timeout, cancelled)
+        def cancel_when_ready():
+            if ready.exists():
+                cancel.set()
+                if abandoned:
+                    abandon.set()
+            return cancelled()
+        return real(session_child, (str(ended), str(ready)), name, timeout, cancel_when_ready)
     monkeypatch.setattr(certification, "_spawn", spawn)
     report = certification.certify("quick", None, cancel, abandon=abandon)
     rows = {row["name"]: row for row in report["checks"]}

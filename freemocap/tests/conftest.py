@@ -4,6 +4,7 @@ Lives at the test-package root so every test gets it, including ones that never 
 the pipeline fixtures.
 """
 
+import functools
 import os
 from pathlib import Path
 
@@ -101,6 +102,7 @@ def no_real_camera_certify(monkeypatch):
     monkeypatch.setattr(skellycam, "certify_plan", camera_certify_refused)
     create = CheckJob.create.__func__
 
+    @functools.wraps(create)  # keeps the type hints of create for the tests that read them
     def guarded(cls, *, options: dict, **values):
         if "camera_certify" in options:  # the jobs of freemocap's packages (`system/certify/checks.py`)
             options = {**options, "camera_certify": options["camera_certify"] or camera_certify_refused}

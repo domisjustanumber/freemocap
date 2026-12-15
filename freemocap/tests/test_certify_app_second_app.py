@@ -102,7 +102,7 @@ def test_the_relay_values_are_the_apps(camapp, monkeypatch):
 
 
 def test_a_refusal_names_the_app_and_its_claim_kinds(camapp):
-    flag = multiprocessing.Value("b", False)
+    flag = multiprocessing.Value("b", False, lock=False)  # skellycam's kill flag has no lock: beartype must take it
     manager = CheckManager(global_kill_flag=flag, worker_registry=WorkerRegistry(global_kill_flag=flag,
                                                                                  worker_mode=WorkerMode.PROCESS),
                            read_status=lambda: (CertificationHost("h", "Ubuntu 24.04"), (), None, ()))
@@ -117,6 +117,15 @@ def test_a_refusal_names_the_app_and_its_claim_kinds(camapp):
     manager.refuse_pipeline_start("realtime")  # not a kind of CamApp's lock
     state = manager.shared_state((PipelineHold("cameras", "c1"),))
     assert isinstance(state, CertifyState) and state.start_required and state.gpu_held_by == (PipelineHold("cameras", "c1"),)
+
+
+def test_each_parameter_that_takes_the_apps_kill_flag_takes_a_flag_with_no_lock():
+    """skellycam makes its kill flag with `Value("b", False, lock=False)`, a ctypes value, not a `Synchronized`."""
+    from beartype.door import is_bearable
+    from freemocap.certify_app import quick_check
+    flag = multiprocessing.Value("b", False, lock=False)
+    for function in (quick_check._backend_beats, quick_check.CheckJob.create, quick_check.CheckJob._run, CheckManager):
+        assert is_bearable(flag, get_type_hints(function)["global_kill_flag"]), function
 
 
 def test_the_routes_give_the_apps_plans_and_start_its_job(camapp):

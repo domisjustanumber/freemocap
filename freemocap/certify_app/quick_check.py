@@ -35,6 +35,7 @@ from queue import Empty
 
 from skellycam.core.ipc.process_management.managed_worker import ManagedWorker, WorkerMode
 from skellycam.core.ipc.process_management.worker_registry import WorkerRegistry
+from skellycam.core.types.type_overloads import SharedValue
 
 from . import crash_record
 from .app import current
@@ -177,7 +178,7 @@ def _abandonable(certify, abandon: threading.Event, *running: threading.Event):
     return run
 
 
-def _backend_beats(heartbeat_timestamp, global_kill_flag: Synchronized) -> bool:
+def _backend_beats(heartbeat_timestamp, global_kill_flag: SharedValue) -> bool:
     """The backend still beats: its heartbeat is at most `BACKEND_HEARTBEAT_TIMEOUT_SECONDS` old. When it is older,
     the whole app ends, as each child of the backend does."""
     since = time.perf_counter() - heartbeat_timestamp.value
@@ -209,7 +210,7 @@ class CheckJob:
 
     @classmethod
     def create(cls, *, pair: CertificationPair | None, level: str, target: Callable, options: dict,
-               worker_registry: WorkerRegistry, global_kill_flag: Synchronized) -> "CheckJob":
+               worker_registry: WorkerRegistry, global_kill_flag: SharedValue) -> "CheckJob":
         """`target(progress, cancel, wrap, **options)` runs in the child (a module-level function)."""
         owner_shutdown_flag: Synchronized = multiprocessing.Value("b", False)
         shutdown_self_flag: Synchronized = multiprocessing.Value("b", False)
@@ -230,7 +231,7 @@ class CheckJob:
 
     @staticmethod
     def _run(*, target: Callable, options: dict, progress_pub, result_pub, cancel, shutdown_self_flag: Synchronized,
-             owner_shutdown_flag: Synchronized, global_kill_flag: Synchronized, heartbeat_timestamp) -> None:
+             owner_shutdown_flag: Synchronized, global_kill_flag: SharedValue, heartbeat_timestamp) -> None:
         # skellycam's camera processes refuse a fork, and a spawn child takes this method from its parent; this child
         # itself forks on Linux (see `create`)
         multiprocessing.set_start_method("spawn", force=True)
@@ -356,7 +357,7 @@ def read_shared_status() -> tuple:
 @dataclass
 class CheckManager:
     """At most one check, its state, and the cached status for the `certification` field."""
-    global_kill_flag: Synchronized
+    global_kill_flag: SharedValue  # the app's flag: skellycam makes it with no lock
     worker_registry: WorkerRegistry
     lock: threading.Lock = field(default_factory=threading.Lock)
     # H2: the check's admission and every other start check and register under this lock, held only for that step.

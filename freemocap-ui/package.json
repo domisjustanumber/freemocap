@@ -61,7 +61,7 @@
     "react-grid-layout": "2.3.0",
     "react-i18next": "18.0.2",
     "react-redux": "9.3.1",
-    "react-resizable-panels": "^2.1.7",
+    "react-resizable-panels": "3.0.6",
     "react-router-dom": "7.18.5",
     "superjson": "^2.2.2",
     "three": "0.183.2",

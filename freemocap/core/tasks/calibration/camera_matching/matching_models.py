@@ -154,7 +154,13 @@ class CameraMatchingRequest:
             raise ValueError("Matching requires at least two uniquely labeled sources")
         if len(self.image_sizes) != len(self.source_ids) or any(min(size) <= 0 for size in self.image_sizes):
             raise ValueError("Each source requires positive image dimensions")
-        if len(self.cameras) < len(self.source_ids) or len({camera.id for camera in self.cameras}) != len(self.cameras):
+        if len(self.cameras) < len(self.source_ids):
+            raise ValueError(
+                f"The calibration has {len(self.cameras)} cameras ({', '.join(camera.id for camera in self.cameras)}) and "
+                f"the recording has {len(self.source_ids)} cameras ({', '.join(self.source_ids)}). 3D needs a calibration "
+                "camera for each recorded camera. A calibration that left out a camera cannot give 3D for a recording "
+                "with that camera.")
+        if len({camera.id for camera in self.cameras}) != len(self.cameras):
             raise ValueError("Matching requires enough uniquely identified calibration cameras")
         if self.pixels.ndim != 4 or self.pixels.shape[0] != len(self.source_ids) or self.pixels.shape[-1] != 2:
             raise ValueError("Matching pixels require shape (sources, frames, points, 2)")

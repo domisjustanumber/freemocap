@@ -93,9 +93,10 @@ class FrameRelay:
         composed = time.perf_counter()
         payload = encode_message(message)
         encoded = time.perf_counter()
+        # Before the send: the page's acknowledgment can arrive before this task resumes from it.
+        self._camera_to_page.sent(frame_ctx.frame_number, frame_ctx.timestamp)
         if not await self._serializer.send_message(payload):
             return
-        self._camera_to_page.sent(frame_ctx.frame_number, frame_ctx.timestamp)
         if self._on_frame_sent is not None:
             self._on_frame_sent(frame_ctx)
         sent = time.perf_counter()

@@ -15,8 +15,9 @@
 //   calibration."
 // - After a calibration aligned to the ChArUco ground plane, the panel shows "Calibration board was not lying flat, so the
 //   3D view will be tilted. Lay it flat and record again if you want to correct this." when the mean image-up direction
-//   of the calibrated cameras (minus the camera y axis in world axes) is more than 55 degrees from world +Z. No text when
+//   of the calibrated cameras (minus the camera y axis in world axes) is more than 45 degrees from world +Z. No text when
 //   the ChArUco alignment is off or failed, or when the mean direction is shorter than 0.5.
+//   Known limit: cameras on one side that pitch down more than 45 degrees at a flat board also show the text.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {BOARD_TILT_TEXT, boardTiltTexts, boardWarnings, ignoredTexts, leftOutTexts} from './calibration-warnings';
@@ -70,10 +71,12 @@ test('a board that was not lying flat tilts the world; the panel says so only fo
         metadata: {alignment_result: method === null ? null : {method}},
     });
     assert.deepEqual(boardTiltTexts(calibration([77.1, 50.6])), [BOARD_TILT_TEXT], 'the upright board of 2026-12-16');
-    assert.deepEqual(boardTiltTexts(calibration([28.3, 73.4, 45.2])), [], 'cameras that look down at a floor board');
+    assert.deepEqual(boardTiltTexts(calibration([28.3, 73.4, 45.2])), [BOARD_TILT_TEXT], 'the board of 2026-12-08 was not flat either');
+    assert.deepEqual(boardTiltTexts(calibration([10, 20, 30])), [], 'cameras that look a little down at a flat floor board');
     assert.deepEqual(boardTiltTexts(calibration([77.1, 50.6], 'person')), [], 'no ChArUco alignment');
     assert.deepEqual(boardTiltTexts(calibration([77.1, 50.6], null)), [], 'the alignment failed');
     assert.deepEqual(boardTiltTexts({cameras: [{world_orientation: pitched(0)}, {world_orientation: pitched(180)}],
         metadata: {alignment_result: {method: 'charuco'}}}), [], 'the mean direction is too short');
+    assert.deepEqual(boardTiltTexts(calibration([70, 75])), [BOARD_TILT_TEXT], 'known limit: steep cameras on one side of a flat board');
     assert.deepEqual(boardTiltTexts(null), []);
 });

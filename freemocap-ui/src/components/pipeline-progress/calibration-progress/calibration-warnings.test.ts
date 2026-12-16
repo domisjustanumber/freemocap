@@ -43,6 +43,8 @@ test('a live camera that the calibration does not describe has one warning; fewe
         ['Cam 2 · C930e is not in this calibration: 3D ignores it and shows it in 2D only.']);
     assert.deepEqual(ignoredTexts(live(['exact', 'exact', 'unmatched']), cameras, {c: 'no board'}), [],
         'the left-out text already names it with its reason');
+    assert.deepEqual(ignoredTexts([{id: '3572', match_kind: 'exact'}, {id: '3b2d', match_kind: 'exact'}, {id: '1625', match_kind: 'unmatched'}],
+        cameras, {'16252b': 'no board'}), [], 'the take label is longer than the live id of the same camera');
     assert.deepEqual(ignoredTexts(live(['exact', 'unmatched', 'unmatched']), cameras, {}),
         ['3D is off: it needs at least two cameras of this calibration.']);
     assert.deepEqual(ignoredTexts(live(['exact', 'exact', 'exact']), cameras, {}), [], 'all matched');

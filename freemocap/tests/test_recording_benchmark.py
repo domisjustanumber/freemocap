@@ -269,12 +269,14 @@ def test_a_download_that_breaks_or_is_cancelled_keeps_no_partial_file_and_remove
     pairs `not-run`; a cancel stops it between chunks; neither keeps a partial file or removes anything."""
     import time
     import requests
+    cancelled_at = []
 
     def chunks():
         yield b"part of the archive"
         if ending == "broken":
             raise requests.ConnectionError("the connection dropped")
         bench.cancel.set()
+        cancelled_at.append(time.monotonic())
         while True:
             yield b"more"
 
@@ -283,15 +285,16 @@ def test_a_download_that_breaks_or_is_cancelled_keeps_no_partial_file_and_remove
     bench.media.mkdir()
     (bench.media / "kept-before.zip").write_bytes(b"another package's file")
     certification._work().mkdir(parents=True)  # an earlier run's work folder
-    started = time.monotonic()
     report = certification.certify("full", None, bench.cancel, test_media_dir=bench.media, remove_data=True)
-    assert time.monotonic() - started < 5, "a cancel during the download ends the run promptly"
+    ended = time.monotonic()
     results = [(row["name"], row["result"], row["reason"]) for row in report["checks"]]
     if ending == "broken":
         assert results == [("data-folder", "pass", None), ("recording", "fail", "ConnectionError"),
                            ("posthoc:fake-ep@10de-2484-0", "not-run", "recording-missing"),
                            ("posthoc:cpu", "not-run", "recording-missing"), ("blender", "not-run", "not-installed")]
     else:
+        # from the cancel, not from the start: the first run of a process also imports the pipeline (3.7 s)
+        assert ended - cancelled_at[0] < 5, "a cancel during the download ends the run promptly"
         assert results[1:] == [("recording", "not-run", "cancelled"), ("posthoc:fake-ep@10de-2484-0", "not-run", "cancelled"),
                                ("posthoc:cpu", "not-run", "cancelled"), ("blender", "not-run", "cancelled")]
         assert "cancelled" in report["evidence"]["reasons"]

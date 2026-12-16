@@ -6,10 +6,13 @@
 //   recording of the question, also when another recording is active. "Set up calibration" opens the calibration set-up
 //   of the side panel and processes nothing.
 // - The server accepts the request of a recording with a calibration. Then there is no dialog.
+// - A stop answer with null statistics (skellycam could not read the timing) is a good stop: the summary shows them
+//   blank and the automatic run starts.
 import {test, expect} from './fixtures/network-guard';
 import {appUrl} from './fixtures/app-server';
 
 const STATS = {median: 1, mean: 1, std: 0, min: 1, max: 1};
+const NO_STATS = {median: null, mean: null, std: null, min: null, max: null};
 const TEXT = '3D processing needs a calibration. You can process 2D only now, or calibrate first to get 3D as well.';
 
 test('a recording without a calibration asks before anything is processed', async ({page}) => {
@@ -17,15 +20,18 @@ test('a recording without a calibration asks before anything is processed', asyn
     const sent: {recording: string; config: Record<string, unknown>}[] = [];
     let take = 0;
     let calibrated = false;
+    let timed = true;
     const headers = {'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*'};
     await page.route(/:53117\//, route => {
         const {pathname} = new URL(route.request().url());
         if (route.request().method() === 'OPTIONS') return route.fulfill({status: 204, headers});
         if (pathname.endsWith('/record/stop')) {
             const name = `take-${++take}`;
+            const value = timed ? 1 : null;
+            const stats = timed ? STATS : NO_STATS;
             return route.fulfill({headers, json: [{base_directory: 'C:/recordings', recording_name: name, full_path: `C:/recordings/${name}`,
-                recording_path: `C:/recordings/${name}`, number_of_cameras: 2, number_of_frames: 9, total_duration_sec: 1, mean_framerate: 9,
-                mean_inter_camera_sync_ms: 1, framerate_stats: STATS, frame_duration_stats: STATS, inter_camera_grab_range_ms_stats: STATS}]});
+                recording_path: `C:/recordings/${name}`, number_of_cameras: 2, number_of_frames: 9, total_duration_sec: value, mean_framerate: value,
+                mean_inter_camera_sync_ms: value, framerate_stats: stats, frame_duration_stats: stats, inter_camera_grab_range_ms_stats: stats}]});
         }
         if (pathname.endsWith('/processing')) {
             const {config} = route.request().postDataJSON();
@@ -46,7 +52,7 @@ test('a recording without a calibration asks before anything is processed', asyn
     const button = (name: string) => dialog.getByRole('button', {name, exact: true});
     const complete = page.getByText('Recording Complete!');
     /** One recording from its start to its end. `dispatchEvent` also reaches the button below an open dialog. */
-    const record = async () => {
+    const record = async (checkSummary = async () => {}) => {
         const before = sent.length;
         await page.evaluate(async () => {
             const {store} = await import('/src/store/store.ts' as string);
@@ -58,6 +64,7 @@ test('a recording without a calibration asks before anything is processed', asyn
         await page.getByRole('button', {name: /stop recording/i}).dispatchEvent('click');
         await expect.poll(() => sent.length).toBe(before + 1);
         await expect(complete).toBeVisible();
+        await checkSummary();
         await expect.poll(() => page.evaluate(async () =>
             (await import('/src/store/store.ts' as string)).store.getState().mocap.isLoading)).toBe(calibrated);
         await expect(dialog).toHaveCount(0);
@@ -102,4 +109,12 @@ test('a recording without a calibration asks before anything is processed', asyn
     await record();
     await expect(dialog).toHaveCount(0);
     expect(sent.map(request => request.recording)).toEqual(['take-1', 'take-2', 'take-3', 'take-4', 'take-5', 'take-4', 'take-6']);
+
+    timed = false;
+    await record(async () => {
+        await expect(page.getByText('2 cameras · 9 frames', {exact: true})).toBeVisible();
+        const row = page.getByRole('row', {name: 'Framerate / FPS (Hz)'});
+        expect(await row.getByRole('cell').allTextContents()).toEqual(['Framerate / FPS (Hz)', '', '', '', '', '']);
+    });
+    expect(sent.at(-1)!.recording).toBe('take-7');
 });

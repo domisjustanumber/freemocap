@@ -1,0 +1,99 @@
+import {test, expect} from './fixtures/network-guard';
+import {build} from 'esbuild';
+import path from 'node:path';
+
+// The board warnings of a calibration recording and the left-out cameras of a calibration (ADR-GKX4), with fake cameras.
+test('the calibration panel warns for each camera that has not seen the board and names the left-out cameras', async ({page}, testInfo) => {
+    const errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.setViewportSize({width: 900, height: 600});
+    await page.route('http://localhost:53117/', route => route.fulfill({contentType: 'text/html', body: '<html></html>'}));
+    await page.route('http://localhost:53117/freemocap/realtime/apply', route => route.fulfill({json: {camera_group_id: 'g', pipeline_id: 'p',
+        resolved_config: route.request().postDataJSON().realtimeConfig}}));  // the charuco switch sends the config
+    await page.goto('http://localhost:53117/');
+    await page.setContent('<main id="root" style="max-width:520px;margin:40px auto"></main>');
+
+    const bundle = await build({preserveSymlinks: true, jsx: 'automatic',
+        stdin: {resolveDir: path.resolve('.'), loader: 'tsx', contents: `
+            import './src/styles/App.css';
+            import React from 'react';
+            import {createRoot} from 'react-dom/client';
+            import {Provider} from 'react-redux';
+            import {MemoryRouter} from 'react-router-dom';
+            import {createDefaultCameraConfig, detectCameras} from '@skellycam/cameras';
+            import {store} from './src/store/store';
+            import {calibrationLoadedFromBundle} from './src/store/slices/calibration';
+            import {serverStateReceived} from './src/store/slices/connection/connection-slice';
+            import {pipelineConfigUpdated} from './src/store/slices/realtime/realtime-slice';
+            import CalibrationModule from './src/components/pipeline-progress/calibration-progress/calibration-module';
+            const w = window as any;
+            w.__seen = [];
+            const cams = [['aaa', 0, 'C930e'], ['bbb', 1, 'c922'], ['ccc', 2, 'Kiyo Pro']].map(([id, index, name]) => {
+                const config = createDefaultCameraConfig(id as string, index as number, name as string);
+                return {id, index, name, actualConfig: config, desiredConfig: config, connectionStatus: 'connected', selected: true, inGroup: true, deviceInfo: {}};
+            });
+            store.dispatch(detectCameras.fulfilled(cams as any, 'fake'));
+            store.dispatch(serverStateReceived({server_pid: 1, state: {camera_groups: {},
+                realtime_pipelines: [{id: 'p', camera_group_id: 'g', camera_ids: ['aaa', 'bbb'], alive: true}]}} as any));
+            w.setCharuco = (on: boolean) => store.dispatch(pipelineConfigUpdated({...store.getState().realtime.pipelineConfig,
+                camera_node_config: {...store.getState().realtime.pipelineConfig.camera_node_config, charuco_tracking_enabled: on}}));
+            w.loadLeftOut = () => store.dispatch(calibrationLoadedFromBundle({path: 'C:/recordings/take/take_camera_calibration.toml',
+                cameras: [{}, {}], metadata: {aligned: false, left_out_cameras: {'ccc': '0 of 40 observation frames have at least 7 detected Charuco corners (0 frames contain corners; maximum corners in a frame: 0)'}}} as any));
+            const root = createRoot(document.getElementById('root')!);
+            let mount = 0;
+            w.renderPanel = (recording: boolean) => { w.__recording = recording; mount += 1;
+                root.render(<Provider store={store}><MemoryRouter><CalibrationModule key={mount}/></MemoryRouter></Provider>); };
+        `},
+        external: ['/images/*', '../images/*', '../assets/icons/import-icon.svg'],
+        bundle: true, write: false, outdir: 'calibration-warnings-test', format: 'esm',
+        alias: {'@': path.resolve('src')}, loader: {'.yaml': 'text', '.webp': 'dataurl', '.svg': 'dataurl', '.png': 'dataurl', '.woff': 'dataurl', '.woff2': 'dataurl', '.ttf': 'dataurl'},
+        plugins: [{name: 'external-boundaries', setup(builder) {
+            builder.onResolve({filter: /^@\/services$/}, () => ({path: 'services', namespace: 'mock'}));
+            builder.onResolve({filter: /useCalibration$/}, () => ({path: 'calibration', namespace: 'mock'}));
+            builder.onResolve({filter: /ImportVideosModal$/}, () => ({path: 'import', namespace: 'mock'}));
+            builder.onLoad({filter: /.*/, namespace: 'mock'}, args => ({loader: 'ts', resolveDir: path.resolve('.'), contents:
+                args.path === 'services' ? `export const useElectronIPC=()=>({api:null,isElectron:false});
+                    export const useServer=()=>({connectedCameraIds:['aaa','bbb','ccc'],isConnected:true,isFailed:false,
+                        getBoardSeenAt:(id: string)=>(window as any).__seen.includes(id)?Date.now():null});
+                    export const serverUrls={};` :
+                args.path === 'import' ? 'export default function ImportModal(){return null;}' :
+                `import {useAppSelector} from '@/store'; export const useCalibration=()=>({config:useAppSelector(state=>state.calibration.config),
+                    isLoading:false,isRecording:(window as any).__recording,updateCalibrationConfig:()=>{},recordingProgress:0,clearError:()=>{},setManualRecordingPath:()=>{},dispatchStartCalibrationRecording:()=>{},dispatchStopCalibrationRecording:()=>{},calibrateSelectedRecording:()=>{}});`
+            }));
+        }}],
+    });
+    for (const file of bundle.outputFiles) {
+        if (file.path.endsWith('.css')) await page.addStyleTag({content: file.text});
+        else await page.addScriptTag({content: file.text, type: 'module'});
+    }
+    const notSeen = (label: string) => page.getByText(`${label} has not seen the board yet.`, {exact: true});
+    const notChecked = (label: string) => page.getByText(`${label} is not checked for the board: real-time charuco detection does not run for it.`, {exact: true});
+
+    // Not seen: aaa and bbb have live detection and no board yet; ccc has no realtime pipeline, so it is not checked.
+    await page.evaluate(() => (window as any).renderPanel(true));
+    await expect(notSeen('Cam 0 · C930e')).toBeVisible();
+    await expect(notSeen('Cam 1 · c922')).toBeVisible();
+    await expect(notChecked('Cam 2 · Kiyo Pro')).toBeVisible();
+    await expect(notSeen('Cam 2 · Kiyo Pro')).toHaveCount(0);
+    await page.screenshot({path: testInfo.outputPath('calibration-board-not-seen.png')});
+
+    // Seen: the warning of a camera goes when it sees the board (the panel renders each second while it records).
+    await page.evaluate(() => (window as any).__seen.push('aaa'));
+    await expect(notSeen('Cam 0 · C930e')).toHaveCount(0);
+    await expect(notSeen('Cam 1 · c922')).toBeVisible();
+    await page.screenshot({path: testInfo.outputPath('calibration-board-seen.png')});
+
+    // Not checked: with real-time charuco detection off, no camera is checked.
+    await page.evaluate(() => (window as any).setCharuco(false));
+    await expect(notChecked('Cam 0 · C930e')).toBeVisible();
+    await expect(notChecked('Cam 1 · c922')).toBeVisible();
+    await expect(notSeen('Cam 1 · c922')).toHaveCount(0);
+    await page.screenshot({path: testInfo.outputPath('calibration-board-not-checked.png')});
+
+    // The calibrated panel names the left-out camera and its reason; it shows no board warning.
+    await page.evaluate(() => { (window as any).loadLeftOut(); (window as any).renderPanel(false); });
+    await expect(page.getByText('Camera ccc is not in this calibration: 0 of 40 observation frames have at least 7 detected Charuco corners (0 frames contain corners; maximum corners in a frame: 0).', {exact: true})).toBeVisible();
+    await expect(page.getByText(/not seen the board|not checked for the board/)).toHaveCount(0);
+    await page.screenshot({path: testInfo.outputPath('calibration-left-out.png')});
+    expect(errors).toEqual([]);
+});

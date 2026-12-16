@@ -1,4 +1,4 @@
-import {Tooltip, SubactionHeader, IconButton, DropdownButton, ButtonSm} from '@skellycam/style';
+import {Tooltip, SubactionHeader, IconButton, DropdownButton, ButtonSm, Callout} from '@skellycam/style';
 import AnchoredInfo from '@/components/ui-components/AnchoredInfo';
 import {RecordingCalibrationOptions} from '@/components/mocap-setup/RecordingCalibrationOptions';
 import SettingRow from '@/components/common/settings-layout/setting-row';
@@ -22,8 +22,10 @@ import {
   selectLoadedCalibration,
   setCalibrationCleared,
 } from "@/store/slices/calibration";
-import { selectIsLoading } from "@skellycam/cameras";
-import { selectPipelineError } from "@/store/slices/realtime";
+import { selectCameras, selectIsLoading } from "@skellycam/cameras";
+import { selectConnectionRealtimePipelines } from "@/store/slices/connection/connection-selectors";
+import { boardWarnings, leftOutTexts } from "./calibration-warnings";
+import { selectCameraNodeConfig, selectPipelineError } from "@/store/slices/realtime";
 import { getTimestampString } from "@/store/slices/recording/getTimestampString";
 import "@/styles/calibration.css";
 
@@ -54,7 +56,7 @@ const CalibrationModule = ({
 }: CalibrationModuleProps) => {
   const dispatch = useAppDispatch();
   const { api, isElectron } = useElectronIPC();
-  const { connectedCameraIds, isConnected, isFailed } = useServer();
+  const { connectedCameraIds, isConnected, isFailed, getBoardSeenAt } = useServer();
   const loadedCalibration = useAppSelector(selectLoadedCalibration);
   const isCamerasLoading = useAppSelector(selectIsLoading);
 
@@ -163,6 +165,19 @@ const CalibrationModule = ({
 
 
   const isCalibrated = isCalibratedProp ?? !!loadedCalibration;
+
+  // The panel renders each second while it records (the elapsed time), so the board warnings follow the live overlay.
+  const cameras = useAppSelector(selectCameras);
+  const realtimePipelines = useAppSelector(selectConnectionRealtimePipelines);
+  const charucoDetection = useAppSelector(selectCameraNodeConfig).charuco_tracking_enabled;
+  const recordingCameras = cameras.filter(camera => connectedCameraIds.includes(camera.id));
+  const checkedIds = new Set(charucoDetection ? realtimePipelines.filter(pipeline => pipeline.alive).flatMap(pipeline => pipeline.camera_ids) : []);
+  const seenIds = new Set(recordingCameras.map(camera => camera.id)
+    .filter(id => recordingStartTime !== null && (getBoardSeenAt(id) ?? -Infinity) >= recordingStartTime));
+  const boardWarningCallouts = boardWarnings(recordingCameras, checkedIds, seenIds)
+    .map(text => <Callout key={text} tone="warning">{text}</Callout>);
+  const leftOutCallouts = leftOutTexts(loadedCalibration?.metadata.left_out_cameras)
+    .map(text => <Callout key={text} tone="warning">{text}</Callout>);
 
   const [calibrationPathDir, calibrationPathFilename] = useMemo(() => {
     const path = loadedCalibration?.path ?? "";
@@ -335,6 +350,7 @@ const CalibrationModule = ({
       <div className="calibration-module-recording flex flex-col p-1 bg-middark br-2 pos-rel gap-1 min-w-0 w-full">
         <SubactionHeader text={panelTitle}/>
         {errorBanner}
+        {boardWarningCallouts}
         <div className="flex flex-row items-center min-w-0 w-full">
           <div className="flex flex-col flex-1 justify-content-space-between items-center min-w-0 w-full">
             <div className="flex flex-row flex-1 justify-content-space-between items-center w-full">
@@ -429,6 +445,7 @@ const CalibrationModule = ({
         className="calibration-module-calibarted z-4 flex flex-col p-1 bg-middark br-1 pos-rel min-w-0"
       >
         {errorBanner}
+        {leftOutCallouts}
         <div className="flex flex-row items-center">
           <div
             className="flex flex-row flex-1 justify-content-space-between items-center w-full min-w-0"

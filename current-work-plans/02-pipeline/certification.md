@@ -409,7 +409,8 @@ Origin: [ADR-7RFY](../../decisions/entries/7RFY-skellycam-checkout-and-its-certi
    A name equal to the default name `Camera-<camera_id>` holds the id, so it is no name. A camera with no known name
    is "a camera". The guard test fails when skellycam removes or renames `wedged_camera_ids()` or changes its shape.
 3. **Stop grace.** A stop or an abandon of a running part waits for `certify()` to return. In the part of skellycam it
-   waits for `CAMERA_CANCEL_GRACE_SECONDS` at most (38 s + 14.5 s for each camera, sized for 8 cameras), in
+   waits for `CAMERA_CANCEL_GRACE_SECONDS` at most (53 s + 14.5 s for each camera, sized for 8 cameras: 169 s;
+   [ADR-CK2N](../../decisions/entries/CK2N-longer-wait-for-the-cancel-of-a-camera-check.md)), in
    `freemocap/certify_app/quick_check.py`. The other parts keep the grace of 5 s (`CANCEL_GRACE_SECONDS`). After
    the grace, the kill of the process tree stays as the last resort. The owner has not decided the kill after the
    bound of skellycam.

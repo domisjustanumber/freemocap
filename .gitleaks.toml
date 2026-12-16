@@ -23,3 +23,28 @@ regexes = ['''^[0-9a-f]{64}$''']
 description = "Public whole-body model name in a keypoint source name, no credential"
 targetRules = ["generic-api-key"]
 regexes = ['''^rtmw-[a-z0-9_-]+$''']
+
+# The names of the data channels and of the CSV export hold the word "key" of "keypoints". The rule
+# generic-api-key reports them. A name of a data channel is no credential.
+[[allowlists]]
+description = "Name of a keypoint data channel or export, no credential"
+targetRules = ["generic-api-key"]
+regexes = ['''^((RAW_|MAPPED_)?KEYPOINTS_3D|3d_keypoints_raw)$''']
+
+# The contract files hold the SHA-256 of `openapi.json`. The rule generic-api-key reports the hash,
+# because its key holds the word "api". A SHA-256 of a public file is no credential.
+[[allowlists]]
+description = "SHA-256 of openapi.json in the contract files, no credential"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^(packages/freemocap-client/contracts|shared/server-contract)/operations\.json$''', '''^packages/freemocap-client/compatibility/[^/]+\.json$''']
+regexes = ['''^[0-9a-f]{64}$''']
+
+# A test gives a fake GPU the uuid "GPU-secret-uuid". The rule generic-api-key reports the name of the
+# next argument.
+[[allowlists]]
+description = "Argument name after a fake GPU uuid in a test, no credential"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^freemocap/tests/test_system_information\.py$''']
+regexes = ['''^compute_capability=$''']

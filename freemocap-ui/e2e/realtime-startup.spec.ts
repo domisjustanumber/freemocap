@@ -7,7 +7,7 @@ async function mountPipeline(page: Page) {
     // Isolated page: every request is intercepted, including calibration and cameras.
     await page.route('**/*', route => route.fulfill({contentType: 'text/html', body: '<div id="root"></div>'}));
     await page.goto('https://realtime-startup.test/');
-    const bundle = await build({stdin: {contents: `
+    const bundle = await build({preserveSymlinks: true, jsx: 'automatic', stdin: {contents: `
         import React from 'react';
         import {createRoot} from 'react-dom/client';
         import {Provider} from 'react-redux';
@@ -51,7 +51,7 @@ async function mountPipeline(page: Page) {
         else await page.addScriptTag({content: file.text, type: 'module'});
     }
     // The shared classes of the app (pre-wrap-anywhere and the like) come from the global sheet, not the bundle.
-    await page.addStyleTag({path: resolve('src/styles/components.css')});
+    await page.addStyleTag({path: resolve('node_modules/@skellycam/style/styles/components.css')});
 }
 
 test('Apply sends selected settings without replaying generated tracker recipes', async ({page}) => {

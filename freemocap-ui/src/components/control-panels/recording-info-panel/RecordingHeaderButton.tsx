@@ -1,5 +1,5 @@
 import React from "react";
-import IconButton from "@/components/ui-components/IconButton";
+import {IconButton} from "@skellycam/style";
 
 interface RecordingHeaderButtonProps {
     isRecording: boolean;

@@ -1,14 +1,10 @@
 import React, {useEffect, useState} from 'react';
 import {RecordingControlsSection} from "@/components/control-panels/recording-info-panel/RecordingControlsTreeSection";
 import {getTimestampString} from "@/store/slices/recording/getTimestampString";
-import SubactionHeader from '@/components/ui-components/SubactionHeader';
-import TextSelector from '@/components/ui-components/TextSelector';
+import {SubactionHeader, TextSelector, IconButton, ButtonSm, Callout} from '@skellycam/style';
 import {useAppDispatch} from '@/store';
 import {recordingDirectoryChanged} from '@/store/slices/recording/recording-slice';
 import {useElectronIPC} from '@/services';
-import IconButton from '@/components/ui-components/IconButton';
-import ButtonSm from '@/components/ui-components/ButtonSm';
-import Callout from '@/components/ui-components/Callout';
 
 /** The parent of `folder`, with its separators kept; null for a folder with no parent. */
 export function parentFolder(folder: string): string | null {

@@ -3,7 +3,7 @@
 import type {ReactNode} from 'react';
 import SettingRow from '@/components/common/settings-layout/setting-row';
 import SettingSelectInput from '@/components/common/settings-layout/setting-select-input';
-import ValueSelector from '@/components/ui-components/ValueSelector';
+import {ValueSelector} from '@skellycam/style';
 import type {RtmPosePipeline} from '@/store/slices/mocap';
 import type {ExecutionProviderName} from '@/types/execution-provider';
 import type {RealtimeDetectorType} from '@/store/slices/realtime/realtime-types';

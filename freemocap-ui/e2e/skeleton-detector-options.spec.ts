@@ -10,7 +10,7 @@ test('the skeleton detection pipeline drop-down sets the detector and the RTMW p
     await page.route('**/*', route => route.fulfill({contentType: 'text/html',
         body: '<div id="root"></div>'}));
     await page.goto('https://skeleton-settings.test/');
-    const bundle = await build({
+    const bundle = await build({preserveSymlinks: true, jsx: 'automatic',
         stdin: {contents: `
             import React from 'react';
             import {createRoot} from 'react-dom/client';

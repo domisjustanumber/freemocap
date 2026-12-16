@@ -112,8 +112,11 @@ Do not change code that your task does not need.
 
 ### UI style
 
-The UI uses one style system: the tokens in `freemocap-ui/src/styles/color.css`, the shared
-components in `freemocap-ui/src/components/ui-components`, and one type scale and corner scale.
+The UI uses one style system: the tokens in `styles/color.css` and the shared components of the package
+`@skellycam/style`, and one type scale and corner scale.
+SkellyCam holds the source. freemocap-ui links the package from `../skellycam/skellycam-ui/packages/style`.
+A change of the shared style goes to `../skellycam/skellycam-ui/packages/` first
+([ADR-9KFC](decisions/entries/9KFC-skellycam-owns-four-shared-packages-that-freemocap-imports.md)).
 Load the skill [`ui-style-system`](.agents/skills/ui-style-system/SKILL.md) before you change the UI.
 Use a shared component or class when one does the job. When it does not, extend it. Do not make a
 new variant in a screen.

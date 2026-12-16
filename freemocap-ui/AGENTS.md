@@ -30,8 +30,9 @@ Run the type check with `npx tsc --noEmit`.
 Run the Playwright tests with `npm run e2e` (see [Playwright tests](#playwright-tests)).
 Run the tests of the player copy with `npm run test:player` after each `uv run python tools/player_copy.py pull`.
 The copy changes only then, and skellycam runs the same tests, so a routine test run does not include them.
-`src/certify-app/` is the shared certify folder that skellycam copies. Its files import only each other, the shared
-style files of `tools/style_copy.py`, `react`, `react-dom` and `clsx`. The app gives its values through
+`src/certify-app/` is the shared certify folder that skellycam copies. Its files import only each other, `react`,
+`react-dom`, `clsx` and the five files `@/components/ui-components/{ButtonSm,Callout,Checkbox,Modal,SubactionHeader}`
+that re-export `@skellycam/style` ([ADR-9KFC](../decisions/entries/9KFC-skellycam-owns-four-shared-packages-that-freemocap-imports.md)). The app gives its values through
 `src/components/certification/certify-app-values.tsx`. Its tests are in `src/certify-app-tests/`
 ([ADR-3EPR](../decisions/entries/3EPR-shared-certify-folders-that-skellycam-copies.md)).
 Do each manual UI check yourself: drive the UI with Playwright, then report what you saw.
@@ -111,9 +112,8 @@ These rules apply to a spec:
 
 The section "UI style" of the [root `AGENTS.md`](../AGENTS.md#ui-style) applies. Load the skill
 `ui-style-system`.
-This app holds the source of the shared style. `tools/style_copy.py` copies it into SkellyCam.
-After a change to a file of its `SHARED` list, run `uv run python tools/style_copy.py push` and make
-the same commit in SkellyCam.
+SkellyCam holds the source of the shared style in the package `@skellycam/style`. Import it only by its name.
+A change of the shared style goes to `../skellycam/skellycam-ui/packages/` first ([ADR-9KFC](../decisions/entries/9KFC-skellycam-owns-four-shared-packages-that-freemocap-imports.md)).
 
 - Colours: Skull colours are the colour layer. Use the semantic tokens of `color.css`. `.accent`
   is the teal primary action. Status colours: error red, warning orange, info light teal, recording

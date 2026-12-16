@@ -5,8 +5,8 @@ import {resolve} from 'node:path';
 
 let server: Server, url: string;
 test.beforeAll(async () => {
-    const bundle = await build({entryPoints: ['e2e/fixtures/prepared-renderer-scene.tsx'], bundle: true, write: false,
-        format: 'esm', platform: 'browser', jsx: 'automatic', alias: {'@': resolve('src')}});
+    const bundle = await build({preserveSymlinks: true, entryPoints: ['e2e/fixtures/prepared-renderer-scene.tsx'], bundle: true, write: false,
+        format: 'esm', platform: 'browser', jsx: 'automatic', loader: {'.css': 'empty'}, alias: {'@': resolve('src')}});
     server = createServer((request, response) => {
         if (request.url === '/entry.js') {response.setHeader('Content-Type', 'text/javascript'); response.end(bundle.outputFiles[0].text);}
         else {response.setHeader('Content-Type', 'text/html'); response.end('<div id="root" style="width:800px;height:600px"></div><script type="module" src="/entry.js"></script>');}

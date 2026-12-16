@@ -26,7 +26,7 @@ test('processing control remains usable after failure, a refused start, a camera
         return reply(200,{pipeline_id:'pipeline',camera_group_id:'group',resolved_config:body.realtimeConfig});
     });
     await page.goto('https://realtime-control.test/');
-    const bundle = await build({stdin:{contents:`
+    const bundle = await build({preserveSymlinks: true, jsx: 'automatic', stdin:{contents:`
         import React from 'react'; import {createRoot} from 'react-dom/client'; import {Provider} from 'react-redux';
         import {store} from './src/store/store';
         import {RealtimeProcessingButton} from './src/components/control-panels/realtime-panel/RealtimeProcessingButton';
@@ -58,7 +58,7 @@ test('processing control remains usable after failure, a refused start, a camera
             <RealtimeProcessingButton connected={state.isConnected} loading={state.isLoading} onToggle={state.toggleConnection}/></>}
         createRoot(document.getElementById('root')).render(<Provider store={store}><App/></Provider>);
     `,resolveDir:resolve('.'),loader:'tsx'},bundle:true,write:false,format:'esm',
-        alias:{'@':resolve('src')},loader:{'.yaml':'text'},define:{'import.meta.env':'{}'}});
+        alias:{'@':resolve('src')},loader:{'.css': 'empty', '.yaml':'text'},define:{'import.meta.env':'{}'}});
     await page.addScriptTag({content:bundle.outputFiles[0].text,type:'module'});
     const button = page.getByRole('button',{name:'Real-time processing',exact:true});
     const icon = button.locator('span.icon');

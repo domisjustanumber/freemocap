@@ -3,8 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { recordingCompletionDismissed } from "@/store/slices/recording/recording-slice";
 import { useElectronIPC } from "@/services/electron-ipc/electron-ipc";
-import IconButton from "@/components/ui-components/IconButton";
-import ButtonSm from "@/components/ui-components/ButtonSm";
+import {IconButton, ButtonSm} from "@skellycam/style";
 import type {
   RecordingCompletionData,
   StatsSummary,
@@ -152,7 +151,7 @@ export const RecordingCompleteDialog: React.FC = () => {
                 tooltip={true}
                 tooltipText="Open recording in playback view"
               />
-            
+
             </div>
         </div>
       </div>

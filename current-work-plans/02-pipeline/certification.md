@@ -1043,8 +1043,10 @@ Origin: [ADR-3EPR](../../decisions/entries/3EPR-shared-certify-folders-that-skel
 2. A module of `freemocap/certify_app/` imports only another module of the folder (with a relative import), the
    standard library, `fastapi`, `pydantic`, `httpx`, `psutil` and `skellycam`.
    `tools/tests/test_certify_app_boundary.py` checks this.
-3. A file of `freemocap-ui/src/certify-app/` imports only another file of the folder, a shared style file of
-   `tools/style_copy.py`, `react`, `react-dom` and `clsx`. `tools/tests/test_certify_app_ui_boundary.py` checks this.
+3. A file of `freemocap-ui/src/certify-app/` imports only another file of the folder, `react`, `react-dom`, `clsx` and
+   the five files `@/components/ui-components/{ButtonSm,Callout,Checkbox,Modal,SubactionHeader}` that re-export
+   `@skellycam/style` ([ADR-9KFC](../../decisions/entries/9KFC-skellycam-owns-four-shared-packages-that-freemocap-imports.md)).
+   `tools/tests/test_certify_app_ui_boundary.py` checks this.
 4. All else comes from the values of the app. The server folder reads `certify_app()` of the module
    `<root package>.certify_values` (`freemocap/certify_values.py`), which returns a `CertifyApp`. The UI folder reads
    `CertifyAppValues` from the provider of `context.tsx`

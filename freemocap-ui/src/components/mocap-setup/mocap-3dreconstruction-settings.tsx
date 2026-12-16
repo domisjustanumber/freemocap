@@ -1,5 +1,5 @@
 import React from 'react';
-import ButtonSm from '@/components/ui-components/ButtonSm';
+import {ButtonSm} from '@skellycam/style';
 import CameraMatchingSettings from './camera-matching-settings';
 import {PosthocFilterConfigPanel} from '@/components/control-panels/mocap-control-panel/PosthocFilterConfigPanel';
 import {useAppDispatch, useAppSelector} from '@/store/hooks';

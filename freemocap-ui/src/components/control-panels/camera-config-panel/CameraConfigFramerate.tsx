@@ -1,6 +1,6 @@
 import React, {useState} from 'react';
 import {useTranslation} from 'react-i18next';
-import SegmentedControl from '@/components/ui-components/SegmentedControl';
+import {SegmentedControl} from '@skellycam/style';
 import {CameraConfig, CaptureMode} from '@/store/slices/cameras/cameras-types';
 import {framerateOptionsFor} from '@/store/slices/cameras/capture-modes';
 

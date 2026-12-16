@@ -9,10 +9,7 @@ import { useAppDispatch, useAppSelector } from '@/store';
 import { camerasConnectOrUpdate, detectCameras } from '@/store/slices/cameras/cameras-thunks';
 import { selectCameras, selectFilterVirtualCameras } from '@/store/slices/cameras/cameras-selectors';
 import { EXTERNAL_URLS } from '@/constants/external-urls';
-import ButtonSm from '@/components/ui-components/ButtonSm';
-import ButtonCard from '@/components/ui-components/ButtonCard';
-import IconButton from '@/components/ui-components/IconButton';
-import Checkbox from '@/components/ui-components/Checkbox';
+import {ButtonSm, ButtonCard, IconButton, Checkbox} from '@skellycam/style';
 import { useTutorial } from '@/components/tutorial';
 
 interface WelcomeModalProps {

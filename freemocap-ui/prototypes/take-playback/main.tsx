@@ -4,7 +4,7 @@ import {createRoot} from 'react-dom/client';
 import '../../src/i18n';
 import '../../src/styles/App.css';
 import '../../src/styles/playback.css';
-import '../../src/styles/color.css';
+import '@skellycam/style/styles/color.css';
 import {PlaybackPanes} from '../../src/components/playback/PlaybackPanes';
 import {PlaybackControls} from '../../src/components/playback/PlaybackControls';
 import {hasTakeBridge} from '../../src/components/playback/take-route';

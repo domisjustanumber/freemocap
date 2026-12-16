@@ -14,7 +14,7 @@ test('processing settings paint above the viewport and close without disturbing 
     await page.route('**/freemocap/streaming/**', route => route.fulfill({json: []}));
     await page.setViewportSize({width: 1600, height: 1000});
     await page.goto('https://toolbar-menus.test/');
-    const bundle = await build({stdin: {contents: `
+    const bundle = await build({preserveSymlinks: true, jsx: 'automatic', stdin: {contents: `
         import React from 'react'; import {createRoot} from 'react-dom/client'; import {Provider} from 'react-redux';
         import './src/index.css'; import './src/components/viewport3d/scene/viewport-overlay.css';
         import {store} from './src/store/store';

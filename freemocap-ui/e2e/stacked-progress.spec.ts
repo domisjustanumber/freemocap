@@ -5,7 +5,7 @@ import path from 'node:path';
 test('concurrent exports have independent bars and retain a completed sibling', async ({page}) => {
     await page.route('http://localhost:53117/', route => route.fulfill({contentType: 'text/html', body: '<div id="root"></div>'}));
     await page.goto('http://localhost:53117/');
-    const result = await build({stdin: {resolveDir: path.resolve('.'), loader: 'tsx', contents: `
+    const result = await build({preserveSymlinks: true, stdin: {resolveDir: path.resolve('.'), loader: 'tsx', contents: `
         import React from 'react';
         import {createRoot} from 'react-dom/client';
         import Bars from './src/components/pipeline-progress/OperationProgressBars';
@@ -17,7 +17,7 @@ test('concurrent exports have independent bars and retain a completed sibling', 
         root.render(<Bars operations={[
             operation('Save CSV',{progress_fraction:0.25,completed:1,total:4,unit:'channels'}),operation('Export Blender')
         ]} plan={null}/>);
-    `}, bundle: true, write: false, format: 'esm', jsx: 'automatic'});
+    `}, bundle: true, write: false, format: 'esm', jsx: 'automatic', loader: {'.css': 'empty'}});
     await page.addScriptTag({content: result.outputFiles[0].text, type: 'module'});
     await expect(page.getByRole('progressbar')).toHaveCount(2);
     await expect(page.getByRole('progressbar', {name: 'Save CSV'})).toHaveAttribute('aria-valuenow', '25');
@@ -34,7 +34,7 @@ for (const cardWidth of [440, 900]) test(`styled stacked operations remain reada
     await page.setViewportSize({width: cardWidth + 80, height: 1000});
     await page.route('http://localhost:53117/', route => route.fulfill({contentType: 'text/html', body: '<div id="root"></div>'}));
     await page.goto('http://localhost:53117/');
-    const result = await build({stdin: {resolveDir: path.resolve('.'), loader: 'tsx', contents: `
+    const result = await build({preserveSymlinks: true, stdin: {resolveDir: path.resolve('.'), loader: 'tsx', contents: `
         import './src/styles/App.css';
         import React from 'react';
         import {createRoot} from 'react-dom/client';

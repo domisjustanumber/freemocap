@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 
 test('saved stages default to resume, enforce dependencies, and reset for another recording', async ({page}, testInfo) => {
     const uiRoot = fileURLToPath(new URL('../', import.meta.url));
-    const bundle = await build({bundle: true, write: false, outdir: 'staged-test', format: 'esm', platform: 'browser',
+    const bundle = await build({preserveSymlinks: true, jsx: 'automatic', bundle: true, write: false, outdir: 'staged-test', format: 'esm', platform: 'browser',
         absWorkingDir: uiRoot, alias: {'@': resolve(uiRoot, 'src')}, define: {'import.meta.env.DEV': 'false'},
         loader: {'.yaml': 'text', '.svg': 'dataurl'},
         stdin: {resolveDir: uiRoot, loader: 'tsx', contents: `

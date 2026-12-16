@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import ButtonSm from "@/components/ui-components/ButtonSm";
-import IconButton from "@/components/ui-components/IconButton";
+import {ButtonSm, IconButton} from "@skellycam/style";
 import { useKeypointsSource, useModelDefinitionsById } from "../KeypointsSourceContext";
 import { useViewportState } from "./ViewportStateContext";
 import type { InspectionKind, InspectionTarget } from "../helpers/viewport3d-types";

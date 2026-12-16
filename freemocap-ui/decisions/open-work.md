@@ -81,3 +81,7 @@ result.
 - **Check the lock of the processing inputs in the real app**
   ([ADR-M90X](entries/M90X-lock-processing-inputs-while-the-take-is-in-use.md)). Not verified `[NV]`: the lock and
   the unlock with a real run of a take.
+- **The style findings and the lint rules** (from [ADR-D3Z6](../../decisions/entries/D3Z6-one-ui-style-system-with-a-ratchet-check.md)).
+  Bring the baselined findings of `tools/check_ui_style.py` to zero: disclosure headers as a shared component, runtime
+  geometry that still uses inline styles. Install stylelint, eslint and typescript-eslint with configs that import
+  `@skellycam/style/stylelint.config.mjs` and `@skellycam/style/eslint.ui-style.mjs`, then add `npm run lint:ui` to CI.

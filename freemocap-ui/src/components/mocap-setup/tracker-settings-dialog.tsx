@@ -1,7 +1,6 @@
 import {useEffect, useRef, type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
-import Modal from '@/components/ui-components/Modal';
-import ButtonSm from '@/components/ui-components/ButtonSm';
+import {Modal, ButtonSm} from '@skellycam/style';
 import '@/styles/mocap-settings.css';
 import './mocap-processing.css';
 import './tracker-settings-dialog.css';

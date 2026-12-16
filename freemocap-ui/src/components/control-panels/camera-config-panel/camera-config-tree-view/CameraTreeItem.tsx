@@ -1,4 +1,4 @@
-import Tooltip from '@/components/ui-components/Tooltip';
+import {Tooltip, Checkbox} from '@skellycam/style';
 import React, { useRef, useState } from "react";
 import clsx from "clsx";
 import { useTranslation } from "react-i18next";
@@ -12,7 +12,6 @@ import {
 import { Camera, cameraLabel } from "@/store/slices/cameras/cameras-types";
 import { isRealtimeIncluded, selectConnectedCameras } from "@/store/slices/cameras/cameras-selectors";
 import { selectIsAnyRecording } from "@/store/slices/recording/recording-slice";
-import Checkbox from "@/components/ui-components/Checkbox";
 
 interface CameraTreeItemProps {
   camera: Camera;

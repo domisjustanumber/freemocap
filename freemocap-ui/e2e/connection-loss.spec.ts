@@ -20,7 +20,7 @@ async function openPage(page: Page): Promise<string[]> {
     // The real store reads the recording list when the connection opens.
     await page.route(/\/freemocap\//, route => route.fulfill({json: []}));
     await page.goto('http://app.test/');
-    const bundle = await build({
+    const bundle = await build({preserveSymlinks: true, jsx: 'automatic',
         stdin: {resolveDir: path.resolve('.'), loader: 'tsx', contents: `
             import {store} from '@/store';  // first, as in the app: the slices import each other
             import React, {useEffect} from 'react';
@@ -50,7 +50,7 @@ async function openPage(page: Page): Promise<string[]> {
                 serverPid: () => store.getState().connection.serverPid,
             }});
         `},
-        bundle: true, write: false, format: 'esm', alias: {'@': path.resolve('src')}, loader: {'.yaml': 'text'},
+        bundle: true, write: false, format: 'esm', alias: {'@': path.resolve('src')}, loader: {'.css': 'empty', '.yaml': 'text'},
         define: {'import.meta.env': '{}'},
         plugins: [{name: 'provider-boundaries', setup(builder) {
             builder.onResolve({filter: /server-helpers\/websocket-connection$/}, () => ({path: 'socket', namespace: 'connection-stub'}));

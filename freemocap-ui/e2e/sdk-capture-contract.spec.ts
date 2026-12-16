@@ -12,7 +12,7 @@ test('SDK preserves distinct calibration capture, stop and processing request co
     });
     await page.route('http://localhost:53117/', route => route.fulfill({contentType: 'text/html', body: '<output id="result"></output>'}));
     await page.goto('http://localhost:53117/');
-    const bundle = await build({stdin: {contents: `
+    const bundle = await build({preserveSymlinks: true, jsx: 'automatic', stdin: {contents: `
         import {store} from './src/store/store';
         import {recordingDirectoryChanged} from './src/store/slices/recording/recording-slice';
         import {activeRecordingSet} from './src/store/slices/active-recording/active-recording-slice';

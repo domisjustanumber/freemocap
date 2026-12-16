@@ -13,7 +13,7 @@ test('streaming toolbar opens a centered tracker dialog and restores the actual 
     });
     await page.setViewportSize({width:1920,height:1080});
     await page.goto('https://tracker-host.test/');
-    const bundle = await build({stdin:{contents:`
+    const bundle = await build({preserveSymlinks: true, jsx: 'automatic', stdin:{contents:`
         import React from 'react'; import {createRoot} from 'react-dom/client'; import {Provider} from 'react-redux';
         import './src/index.css'; import {store} from './src/store/store';
         import {ServerContext} from './src/services/server/server-context';

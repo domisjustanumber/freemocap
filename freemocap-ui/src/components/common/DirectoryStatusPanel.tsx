@@ -1,5 +1,5 @@
 import React from "react";
-import IconButton from "@/components/ui-components/IconButton";
+import {IconButton} from "@skellycam/style";
 import "./recording-panels.css";
 
 export interface DirectoryStatus {

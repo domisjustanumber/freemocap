@@ -1,4 +1,4 @@
-import ButtonSm from "@/components/ui-components/ButtonSm";
+import {ButtonSm} from "@skellycam/style";
 import {useState} from 'react';
 import {useAppDispatch, useAppSelector} from '@/store';
 import {PipelineType, selectGroupedPipelinesAll} from '@/store/slices/pipelines';

@@ -12,7 +12,7 @@ import {
 } from '@/components/pipeline-metrics/pipelineTimelineModel';
 import {getPipelineStageRowTooltip} from '@/components/pipeline-metrics/pipelineStageTooltips';
 import {CATEGORY_COLORS} from '@/components/pipeline-metrics/pipelineTaskTopology';
-import IconButton from '@/components/ui-components/IconButton';
+import {IconButton} from '@skellycam/style';
 import {useTimelineChartZoom} from '@/hooks/useTimelineChartZoom';
 import '@/components/pipeline-metrics/pipeline-metrics.css';
 

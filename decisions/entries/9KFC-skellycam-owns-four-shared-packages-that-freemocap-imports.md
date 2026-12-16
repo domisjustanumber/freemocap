@@ -36,6 +36,14 @@ The switch to a package supersedes the copy rule of that package: `style` in
 [ADR-3EPR](3EPR-shared-certify-folders-that-skellycam-copies.md). Until that switch, the copy rule applies. The switch to
 `cameras` changes the pause rule of [ADR-SF47](SF47-no-camera-pause.md).
 
+FreeMoCap took `style` on 2026-12-16, and this entry supersedes
+[ADR-D3Z6](D3Z6-one-ui-style-system-with-a-ratchet-check.md). Its rules that stay: items 2, 3, 5 and the
+shared parts of item 4 are in [freemocap-ui/AGENTS.md#ui-rules](../../freemocap-ui/AGENTS.md#ui-rules); items 7 and 9
+are in [AGENTS.md#ui-style](../../AGENTS.md#ui-style); the skill path of item 7 is in
+[AGENTS.md#2-skills](../../AGENTS.md#2-skills). Item 6: the app has no theme toggle. Changed: `@skellycam/style` holds
+the shared files and the two lint files of items 1 and 8. `tools/check_ui_style.py` reads its tokens from
+`../skellycam`. The tile colours of item 4 go with `@skellycam/player`.
+
 ## Reason
 
 - The two apps copy the same code in three directions. The copy tools, the hash records and the boundary tests exist

@@ -3,8 +3,8 @@ import {build} from 'esbuild';
 import {resolve} from 'node:path';
 
 test('saved camera scene follows selected geometry without a calibration file or live transform', async ({page}) => {
-    const bundle = await build({bundle: true, write: false, platform: 'browser', format: 'esm',
-        alias: {'@': resolve('src')}, loader: {'.yaml': 'text'}, define: {'import.meta.env.DEV': 'false'}, stdin: {resolveDir: process.cwd(), loader: 'tsx', contents: `
+    const bundle = await build({preserveSymlinks: true, jsx: 'automatic', bundle: true, write: false, platform: 'browser', format: 'esm',
+        alias: {'@': resolve('src')}, loader: {'.css': 'empty', '.yaml': 'text'}, define: {'import.meta.env.DEV': 'false'}, stdin: {resolveDir: process.cwd(), loader: 'tsx', contents: `
         import React, {useState} from 'react';
         import {createRoot} from 'react-dom/client';
         import {Provider} from 'react-redux';

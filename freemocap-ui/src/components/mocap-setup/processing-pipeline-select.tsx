@@ -1,5 +1,4 @@
-import DropdownButton from '../ui-components/DropdownButton';
-import ButtonSm from '../ui-components/ButtonSm';
+import {DropdownButton, ButtonSm} from '@skellycam/style';
 
 export default function ProcessingPipelineSelect() {
     return <div role="group" aria-label="Processing pipeline">

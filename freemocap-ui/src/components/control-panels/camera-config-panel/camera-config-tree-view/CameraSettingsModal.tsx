@@ -15,12 +15,8 @@ import {
 } from '@/store/slices/cameras/cameras-types';
 import {withResolution} from '@/store/slices/cameras/capture-modes';
 import {captureModeChoices, framerateLabel, resolutionLabel} from './capture-mode-choices';
-import ButtonSm from '@/components/ui-components/ButtonSm';
-import IconButton from '@/components/ui-components/IconButton';
-import NameDropdownSelector from '@/components/ui-components/NameDropdownSelector';
+import {ButtonSm, IconButton, NameDropdownSelector, SegmentedControl, ValueSelector} from '@skellycam/style';
 import {Row} from '@/components/ui-components/Row';
-import SegmentedControl from '@/components/ui-components/SegmentedControl';
-import ValueSelector from '@/components/ui-components/ValueSelector';
 interface CameraSettingsModalProps {
     camera: Camera;
     initialPos: {top: number; left: number};

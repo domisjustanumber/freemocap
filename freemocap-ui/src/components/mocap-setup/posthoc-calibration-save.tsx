@@ -1,7 +1,7 @@
 import {useAppDispatch, useAppSelector} from '@/store';
 import {selectPlaybackBundle} from '@/store/slices/playback-data/playback-data-slice';
 import {saveCalibrationTransform} from '@/store/slices/calibration/calibration-save';
-import ButtonSm from '@/components/ui-components/ButtonSm';
+import {ButtonSm} from '@skellycam/style';
 import SettingsGroupHeading from '@/components/common/settings-layout/settings-group-heading';
 import './posthoc-calibration-save.css';
 import ReferenceTransformSummary from './reference-transform-summary';

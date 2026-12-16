@@ -5,10 +5,7 @@ import type {
   CameraSettings,
   LayoutDirection,
 } from "@/pages/StreamingViewPage";
-import ToggleComponent from "@/components/ui-components/ToggleComponent";
-import ValueSelector from "@/components/ui-components/ValueSelector";
-import IconButton from "@/components/ui-components/IconButton";
-import SegmentedControl from "@/components/ui-components/SegmentedControl";
+import {ToggleComponent, ValueSelector, IconButton, SegmentedControl} from "@skellycam/style";
 import { Row } from "@/components/ui-components/Row";
 
 interface GridSettingsOverlayProps {
@@ -61,11 +58,11 @@ export const GridSettingsOverlay: React.FC<GridSettingsOverlayProps> = ({
     <>
       <div data-onboarding="realtime:pipeline" className="streaming-bar-setting-action-bar z-2 pos-abs flex flex-row gap-0 top-0 right-0">
         <div className="live-action-buttons-container flex flex-row gap-4">
-          
-        
+
+
           <div className="grid-settings-button-playback-model live-action-buttons-group-2 flex flex-row items-center gap-1">
             <IconButton
-              
+
               icon={isOpen ? "close-icon" : "grid2-icon"}
               className="icon-size-32 br-2"
               onClick={() => setIsOpen(!isOpen)}

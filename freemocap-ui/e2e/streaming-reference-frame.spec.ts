@@ -20,7 +20,7 @@ test('streaming calibration editor applies and resets the live reference offset'
     });
     await page.route('http://localhost:53117/', route => route.fulfill({contentType: 'text/html', body: '<div id="root"></div>'}));
     await page.goto('http://localhost:53117/');
-    const bundle = await build({
+    const bundle = await build({preserveSymlinks: true,
         stdin: {contents: `
             import React from 'react';
             import {createRoot} from 'react-dom/client';
@@ -32,8 +32,8 @@ test('streaming calibration editor applies and resets the live reference offset'
             import Controls from './src/components/pipeline-progress/calibration-progress/calibration-reference-frame';
             import './src/styles/calibration.css';
             import './src/styles/App.css';
-            import './src/styles/color.css';
-            import './src/styles/button-sm.css';
+            import '@skellycam/style/styles/color.css';
+            import '@skellycam/style/styles/button-sm.css';
             import {Canvas, useFrame} from '@react-three/fiber';
             import {WorkerDataProvider} from './src/components/viewport3d/WorkerDataContext';
             import {ViewportStateProvider} from './src/components/viewport3d/scene/ViewportStateContext';

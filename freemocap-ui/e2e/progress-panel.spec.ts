@@ -7,7 +7,7 @@ test('progress panel stays bounded and clearing real cards survives new tasks', 
     await page.setViewportSize({width: 1000, height: 700});
     await page.route('http://localhost:53117/', route => route.fulfill({contentType:'text/html',body:'<div id="root"></div>'}));
     await page.goto('http://localhost:53117/');
-    const bundle = await build({stdin:{resolveDir:path.resolve('.'),loader:'tsx',contents:`
+    const bundle = await build({preserveSymlinks: true, jsx: 'automatic', stdin:{resolveDir:path.resolve('.'),loader:'tsx',contents:`
         import './src/styles/App.css';
         import React from 'react';
         import {createRoot} from 'react-dom/client';

@@ -34,9 +34,9 @@ test('a take plays in the shared player, seeks and steps, and a refused folder f
     const takeB = writeTake(join(scratch, 'recordings'), defaultTake('take_b', 3, FRAMES)).dir;
     const outside = writeTake(join(scratch, 'outside'), defaultTake('take_c', 2, FRAMES)).dir;
     const out = join(scratch, 'electron');
-    await build({entryPoints: ['tools/take-electron.ts'], bundle: true, platform: 'node', format: 'cjs', external: ['electron'], outfile: join(out, 'main.cjs')});
-    await build({entryPoints: ['tools/take-preload.ts'], bundle: true, platform: 'node', format: 'cjs', external: ['electron'], outfile: join(out, 'take-preload.cjs')});
-    const server = await createServer({configFile: false, root: resolve('prototypes/take-playback'), resolve: {alias: {'@': resolve('src')}},
+    await build({preserveSymlinks: true, jsx: 'automatic', entryPoints: ['tools/take-electron.ts'], bundle: true, platform: 'node', format: 'cjs', external: ['electron'], outfile: join(out, 'main.cjs')});
+    await build({preserveSymlinks: true, jsx: 'automatic', entryPoints: ['tools/take-preload.ts'], bundle: true, platform: 'node', format: 'cjs', external: ['electron'], outfile: join(out, 'take-preload.cjs')});
+    const server = await createServer({configFile: false, root: resolve('prototypes/take-playback'), resolve: {preserveSymlinks: true, alias: {'@': resolve('src')}},
         server: {host: '127.0.0.1', port: 0, hmr: false, watch: null, fs: {allow: [process.cwd()]}}});
     await server.listen();
     try {

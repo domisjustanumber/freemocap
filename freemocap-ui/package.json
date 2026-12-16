@@ -72,6 +72,7 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
     "@playwright/test": "1.63.0",
+    "@skellycam/style": "file:../../skellycam/skellycam-ui/packages/style",
     "@types/d3": "^7.4.3",
     "@types/js-yaml": "^4.0.9",
     "@types/react": "19.3.0",

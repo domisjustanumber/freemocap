@@ -9,7 +9,7 @@ test('list view settings use settings styling and board dialog escapes the scrol
     await page.route('**/freemocap/onnx/execution_providers', route => route.fulfill({json:{providers:[{key:'cpu',label:'CPU',description:'Runs on the processor.',usable:true,install_hint:null,uses_gpu:false,devices:[]}],detector_takes_execution_provider:{rtmpose:true,mediapipe:false}}}));
     await page.route('http://localhost:53117/', route => route.fulfill({contentType:'text/html',body:'<main id="root"></main>'}));
     await page.goto('http://localhost:53117/');
-    const bundle = await build({
+    const bundle = await build({preserveSymlinks: true, jsx: 'automatic',
         stdin: {resolveDir: path.resolve('.'), loader: 'tsx', contents: `
             import './src/styles/App.css';
             import React from 'react';

@@ -1,9 +1,6 @@
 import React, {useEffect, useRef} from "react";
 import {useTranslation} from "react-i18next";
-import SubactionHeader from "@/components/ui-components/SubactionHeader";
-import IconButton from "@/components/ui-components/IconButton";
-import ButtonSm from "@/components/ui-components/ButtonSm";
-import ToggleComponent from "@/components/ui-components/ToggleComponent";
+import {SubactionHeader, IconButton, ButtonSm, ToggleComponent} from "@skellycam/style";
 import {useAppDispatch, useAppSelector} from "@/store/hooks";
 import {logPipelineTimesChanged} from "@/store/slices/mocap";
 import {openPipelineMetricsWindow} from "@/services/electron-ipc/open-pipeline-metrics-window";

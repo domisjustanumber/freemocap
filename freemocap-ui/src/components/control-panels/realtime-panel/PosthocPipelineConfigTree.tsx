@@ -1,4 +1,4 @@
-import NameDropdownSelector from "@/components/ui-components/NameDropdownSelector";
+import {NameDropdownSelector, ValueSelector, ButtonSm} from "@skellycam/style";
 import {useDetectorOptions, DETECTOR_OPTIONS, REALTIME_DETECTOR_OPTIONS} from '@/components/mocap-setup/detector-options';
 import type {RealtimeDetectorType} from '@/store/slices/realtime/realtime-types';
 import React, {useCallback} from "react";
@@ -10,8 +10,6 @@ import {ExecutionProviderName} from "@/store/slices/mocap";
 import {useAppDispatch, useAppSelector} from "@/store/hooks";
 import {RTMW_CONFIDENCE_THRESHOLD} from '@/types/rtmw-confidence';
 import {resetSkeletonFitter} from "@/store/slices/realtime";
-import ValueSelector from "@/components/ui-components/ValueSelector";
-import ButtonSm from "@/components/ui-components/ButtonSm";
 import {selectLoadedCalibration} from "@/store/slices/calibration/calibration-slice";
 
 interface PipelineConfigTreeProps {

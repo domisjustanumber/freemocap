@@ -1,7 +1,6 @@
 import useDraggableTooltips from '@/hooks/useDraggableTooltips';
 import React, {useEffect, useRef} from 'react';
-import SubactionHeader from '@/components/ui-components/SubactionHeader';
-import IconButton from '@/components/ui-components/IconButton';
+import {SubactionHeader, IconButton} from '@skellycam/style';
 import {RecordingPathTreeItem} from './RecordingPathTreeItem';
 
 interface RecordingPathModalProps {
@@ -28,7 +27,7 @@ interface RecordingPathModalProps {
 }
 
 export const RecordingPathModal: React.FC<RecordingPathModalProps> = ({open, onClose, ...itemProps}) => {
-    
+
     useDraggableTooltips();
     const modalRef = useRef<HTMLDivElement>(null);
 

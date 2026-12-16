@@ -2,7 +2,7 @@ import {Canvas} from '@react-three/fiber';
 import {Html, Line, OrbitControls} from '@react-three/drei';
 import {Group, Matrix4, Vector3} from 'three';
 import {useLayoutEffect, useMemo, useRef, useState} from 'react';
-import ToggleComponent from '@/components/ui-components/ToggleComponent';
+import {ToggleComponent} from '@skellycam/style';
 
 
 import ReferenceGizmo from './reference-gizmo';

@@ -14,7 +14,7 @@ import {
 import { stopPipeline } from "@/store/slices/pipelines/pipelines-thunks";
 import ProcessingTiming from "./ProcessingTiming";
 import OperationProgressBars from "./OperationProgressBars";
-import IconButton from "@/components/ui-components/IconButton";
+import {IconButton} from "@skellycam/style";
 import PipelineMetricsEntry from "./PipelineMetricsEntry";
 
 function formatTimeAgo(timestamp: number): string {

@@ -14,7 +14,7 @@ export async function appUrl(): Promise<string> {
         const react = (await import('@vitejs/plugin-react')).default;
         const started = await createServer({configFile: false, root: resolve('.'), logLevel: 'error',
             cacheDir: resolve(`node_modules/.vite-e2e/worker-${process.env.TEST_PARALLEL_INDEX ?? 0}`),
-            resolve: {alias: {'@': resolve('src')}}, plugins: [react()],
+            resolve: {preserveSymlinks: true, alias: {'@': resolve('src')}}, plugins: [react()],
             server: {host: '127.0.0.1', port: 0, hmr: false, watch: null}});
         await started.listen();
         return started;

@@ -4,9 +4,7 @@ import {DirectoryStatusPanel} from "@/components/common/DirectoryStatusPanel";
 import {useMocap} from "@/hooks/useMocap";
 import {useElectronIPC} from "@/services";
 import {PosthocFilterConfigPanel} from "@/components/control-panels/mocap-control-panel/PosthocFilterConfigPanel";
-import IconButton from "@/components/ui-components/IconButton";
-import ButtonSm from "@/components/ui-components/ButtonSm";
-import {DangerCallout} from "@/components/ui-components/Callout";
+import {IconButton, ButtonSm, DangerCallout} from "@skellycam/style";
 
 export const MocapTaskTreeItem: React.FC = () => {
     const [localError, setLocalError] = useState<string | null>(null);

@@ -36,9 +36,9 @@ if (displayOverridePath) {
         }
     }
 }
-const bundle = await build({entryPoints: ['tools/playback-benchmark-scene.tsx'], bundle: true, write: false,
-    format: 'esm', platform: 'browser', jsx: 'automatic', alias: {'@': resolve('src')}});
-const transferWorker = await build({entryPoints: ['tools/playback-transfer-benchmark.worker.ts'], bundle: true, write: false,
+const bundle = await build({preserveSymlinks: true, entryPoints: ['tools/playback-benchmark-scene.tsx'], bundle: true, write: false,
+    format: 'esm', platform: 'browser', jsx: 'automatic', loader: {'.css': 'empty'}, alias: {'@': resolve('src')}});
+const transferWorker = await build({preserveSymlinks: true, jsx: 'automatic', loader: {'.css': 'empty'}, entryPoints: ['tools/playback-transfer-benchmark.worker.ts'], bundle: true, write: false,
     format: 'esm', platform: 'browser', alias: {'@': resolve('src')}});
 const server = createServer((request, response) => {
     response.setHeader('Cache-Control', 'no-store');

@@ -12,7 +12,7 @@ import {
 } from '@/store/slices/blender';
 import {serverUrls} from '@/services';
 import {getDetailedErrorMessage} from '@/store/slices/thunk-helpers';
-import ButtonSm from '@/components/ui-components/ButtonSm';
+import {ButtonSm} from '@skellycam/style';
 import SettingRow from '@/components/common/settings-layout/setting-row';
 import SettingSelectInput from '@/components/common/settings-layout/setting-select-input';
 import SettingToggleSwitch from '@/components/common/settings-layout/setting-toggle-switch';

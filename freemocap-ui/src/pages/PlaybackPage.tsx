@@ -1,8 +1,7 @@
 import {useEffect, useState} from 'react';
 import RecordingPlaybackSession from '@/components/playback/RecordingPlaybackSession';
 import PlaybackStatusPanel from '@/components/playback/PlaybackStatusPanel';
-import IconButton from '@/components/ui-components/IconButton';
-import {DangerCallout} from '@/components/ui-components/Callout';
+import {IconButton, DangerCallout} from '@skellycam/style';
 import {useAppDispatch, useAppSelector} from '@/store';
 import {fetchAllRecordings} from '@/store/slices/recording-status/recording-status-thunks';
 import {fetchTaskSnapshot} from '@/store/slices/pipelines/pipelines-thunks';

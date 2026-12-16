@@ -11,7 +11,7 @@ import {
 } from '@/store/slices/pipelines';
 import {stopAllPipelines} from '@/store/slices/pipelines/pipelines-thunks';
 import PipelineGroupCard from './PipelineGroupCard';
-import IconButton from '@/components/ui-components/IconButton';
+import {IconButton} from '@skellycam/style';
 
 const DEFAULT_WIDTH = 360;
 const DEFAULT_HEIGHT = 420;

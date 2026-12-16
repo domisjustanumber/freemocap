@@ -18,7 +18,7 @@ test('Mocap modal visual sections and complete processing request', async ({page
     });
     await page.route('http://localhost:53117/', route => route.fulfill({contentType:'text/html',body:'<main id="root"></main>'}));
     await page.goto('http://localhost:53117/');
-    const bundle = await build({
+    const bundle = await build({preserveSymlinks: true, jsx: 'automatic',
         stdin: {resolveDir: path.resolve('.'), loader: 'tsx', contents: `
             import './src/styles/App.css';
             import React from 'react';

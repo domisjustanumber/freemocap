@@ -1,7 +1,7 @@
 import React from 'react';
 import {ROTATION_DEGREE_LABELS, ROTATION_OPTIONS, RotationValue} from '@/store/slices/cameras/cameras-types';
 import {useTranslation} from 'react-i18next';
-import SegmentedControl from '@/components/ui-components/SegmentedControl';
+import {SegmentedControl} from '@skellycam/style';
 
 interface CameraConfigRotationProps {
     rotation?: RotationValue;

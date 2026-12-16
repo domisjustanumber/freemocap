@@ -1,11 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
-import IconButton from "@/components/ui-components/IconButton";
-import ButtonSm from "@/components/ui-components/ButtonSm";
-import ToggleComponent from "@/components/ui-components/ToggleComponent";
+import {IconButton, ButtonSm, ToggleComponent, SegmentedControl, ValueSelector, NameDropdownSelector} from "@skellycam/style";
 import { Row } from "@/components/ui-components/Row";
-import SegmentedControl from "@/components/ui-components/SegmentedControl";
-import ValueSelector from "@/components/ui-components/ValueSelector";
-import NameDropdownSelector from "@/components/ui-components/NameDropdownSelector";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { selectCameraById } from "@/store/slices/cameras/cameras-selectors";
 import {

@@ -1,6 +1,6 @@
 import React from 'react';
 import clsx from 'clsx';
-import TooltipSurface from '@/components/ui-components/TooltipSurface';
+import {TooltipSurface} from '@skellycam/style';
 import {FloatingOnboarding} from '@/hooks/floatingOnboarding';
 import {TourNav} from './TourNav';
 import type {TourPosition} from './tutorial-types';

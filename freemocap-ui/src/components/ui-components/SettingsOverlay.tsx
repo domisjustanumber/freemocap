@@ -7,10 +7,7 @@ import type {
   CameraSettings,
   LayoutDirection,
 } from "@/pages/StreamingViewPage";
-import ToggleComponent from "@/components/ui-components/ToggleComponent";
-import IconButton from "@/components/ui-components/IconButton";
-import ValueSelector from "@/components/ui-components/ValueSelector";
-import SegmentedControl from "@/components/ui-components/SegmentedControl";
+import {ToggleComponent, IconButton, ValueSelector, SegmentedControl} from "@skellycam/style";
 import { Row } from "@/components/ui-components/Row";
 import { useRealtimePipelineSync } from "@/hooks/useRealtimePipelineSync";
 import RTPPipelineActionsFlyout from "@/components/pipeline-progress/realtime/realtimepipeline-actions-flyout";
@@ -167,7 +164,7 @@ export const SettingsOverlay: React.FC<SettingsOverlayProps> = ({
               onChange={handleColumnsChange}
             />
 
-          
+
           </div>
 
           {/* <div

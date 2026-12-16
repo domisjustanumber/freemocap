@@ -2,7 +2,7 @@ import {type ReactNode, useEffect, useRef, useState} from 'react';
 import {Matrix4} from 'three';
 import FloatInput from '@/components/ui-components/FloatInput';
 import AnchoredInfo from '@/components/ui-components/AnchoredInfo';
-import SegmentedControl from '@/components/ui-components/SegmentedControl';
+import {SegmentedControl} from '@skellycam/style';
 import {fieldLabels, transformFields, transformFromFields, TransformRepresentation} from './reference-transform';
 
 enum PositionUnit { Millimetres = 'mm', Metres = 'm' }

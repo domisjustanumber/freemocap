@@ -4,7 +4,7 @@ import {createServer} from 'node:http';
 import {resolve} from 'node:path';
 
 for (const settings of ['new', 'historical', 'conflicting']) test(`recording exports select channels, retry and cancel (${settings} settings)`, async ({page}) => {
-    const bundle = await build({bundle:true, write:false, outfile:'entry.js', format:'esm', platform:'browser',
+    const bundle = await build({preserveSymlinks: true, jsx: 'automatic', bundle:true, write:false, outfile:'entry.js', format:'esm', platform:'browser',
         alias:{'@':resolve('src')}, loader:{'.yaml':'text', '.svg':'dataurl'}, external:['*.webp', '/images/*', '*.woff2', '*.woff', '*.ttf'], define:{'import.meta.env.DEV':'false'},
         stdin:{resolveDir:process.cwd(), loader:'tsx', contents:`
             import React from 'react'; import {createRoot} from 'react-dom/client';

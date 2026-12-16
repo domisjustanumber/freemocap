@@ -9,8 +9,7 @@ import {
 import {recommendExposureForAll, selectConnectedCameras, selectFilterVirtualCameras, selectIsLoading} from "@/store/slices/cameras";
 import {selectIsAnyRecording} from "@/store/slices/recording/recording-slice";
 import {useTranslation} from 'react-i18next';
-import IconButton from "@/components/ui-components/IconButton";
-import ButtonSm from "@/components/ui-components/ButtonSm";
+import {IconButton, ButtonSm} from "@skellycam/style";
 
 export const CameraHeaderActions: React.FC = () => {
     const dispatch = useAppDispatch();

@@ -43,7 +43,7 @@ async function mountPlayback(page: Page): Promise<string[]> {
         ? route.fulfill({json: BUNDLE}) : route.fulfill({status: 204}));
     await page.route(`${SERVER}/`, route => route.fulfill({contentType: 'text/html', body: '<main id="root" style="height:720px;display:flex"></main>'}));
     await page.goto(`${SERVER}/`);
-    const bundle = await build({
+    const bundle = await build({preserveSymlinks: true, jsx: 'automatic',
         stdin: {resolveDir: path.resolve('.'), loader: 'tsx', contents: `
             import './src/styles/App.css';
             import React from 'react';

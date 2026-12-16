@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import clsx from "clsx";
-import ButtonSm from "@/components/ui-components/ButtonSm";
+import {ButtonSm} from "@skellycam/style";
 import { useViewportState } from "./ViewportStateContext";
 import { LAYER_GROUPS, type LayerGroup, type LayerSpec, type LayerSwatch } from "./layer-catalog";
 import {

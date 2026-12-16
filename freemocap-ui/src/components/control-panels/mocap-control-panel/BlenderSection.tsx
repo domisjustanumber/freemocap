@@ -2,10 +2,7 @@ import {BlenderPackageSettings} from '@/components/common/BlenderPackageSettings
 import React from 'react';
 import {useBlender} from '@/hooks/useBlender';
 import {useElectronIPC} from '@/services';
-import ToggleComponent from '@/components/ui-components/ToggleComponent';
-import IconButton from '@/components/ui-components/IconButton';
-import ButtonSm from '@/components/ui-components/ButtonSm';
-import {DangerCallout} from '@/components/ui-components/Callout';
+import {ToggleComponent, IconButton, ButtonSm, DangerCallout} from '@skellycam/style';
 import type {DetectorType} from '@/store/slices/mocap/mocap-slice';
 
 interface BlenderSectionProps {

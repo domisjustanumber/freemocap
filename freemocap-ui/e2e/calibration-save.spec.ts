@@ -38,7 +38,7 @@ for (const success of [true, false]) {
             contentType: 'text/html', body: '<div id="root"></div>',
         }));
         await page.goto('http://localhost:53117/');
-        const bundle = await build({
+        const bundle = await build({preserveSymlinks: true,
             stdin: {contents: `
                 import React from 'react';
                 import {createRoot} from 'react-dom/client';

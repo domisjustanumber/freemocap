@@ -1,4 +1,4 @@
-import ButtonSm from '@/components/ui-components/ButtonSm';
+import {ButtonSm} from '@skellycam/style';
 import {RTMW_CONFIDENCE_THRESHOLD} from '@/types/rtmw-confidence';
 
 /**

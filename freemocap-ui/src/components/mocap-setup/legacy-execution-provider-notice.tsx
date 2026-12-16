@@ -1,4 +1,4 @@
-import ButtonSm from '@/components/ui-components/ButtonSm';
+import {ButtonSm} from '@skellycam/style';
 import type {ExecutionProviderMigration} from '@/store/slices/mocap';
 import type {ExecutionProviderOption} from '@/types/execution-provider';
 import {isOffered} from '@/services/server/execution-providers';

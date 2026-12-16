@@ -13,9 +13,7 @@ import {useRecordingStatus} from "@/hooks/useRecordingStatus";
 import {selectEffectiveRecordingPath} from "@/store/slices/active-recording/active-recording-slice";
 import {pathForDisplay} from '@/services/recording/recording-location';
 import {useAppSelector, useAppDispatch} from "@/store";
-import IconButton from "@/components/ui-components/IconButton";
-import ButtonSm from "@/components/ui-components/ButtonSm";
-import {DangerCallout} from "@/components/ui-components/Callout";
+import {IconButton, ButtonSm, DangerCallout} from "@skellycam/style";
 import {useRecordingCalibrationDefault} from '@/hooks/useRecordingCalibrationDefault';
 
 export const MocapPanel: React.FC = () => {

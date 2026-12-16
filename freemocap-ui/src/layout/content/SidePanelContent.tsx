@@ -5,7 +5,7 @@ import React, {useCallback, useLayoutEffect, useMemo, useRef, useState} from 're
 import {useLocation} from 'react-router-dom';
 import {useTranslation} from 'react-i18next';
 import {ImperativePanelGroupHandle, Panel, PanelGroup, PanelResizeHandle} from 'react-resizable-panels';
-import IconButton from '@/components/ui-components/IconButton';
+import {IconButton} from '@skellycam/style';
 import {planSidebarSections} from '@/layout/content/sidebar-section-layout';
 
 import {CameraConfigTreeView} from '@/components/control-panels/camera-config-panel/camera-config-tree-view/CameraConfigTreeView';

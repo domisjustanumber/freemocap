@@ -29,9 +29,7 @@ import {
 } from "@/store/slices/recording-status/recording-status-slice";
 import { serverUrls } from "@/constants/server-urls";
 import { pathForDisplay } from "@/services/recording/recording-location";
-import ButtonSm from "@/components/ui-components/ButtonSm";
-import SubactionHeader from "@/components/ui-components/SubactionHeader";
-import IconButton from "@/components/ui-components/IconButton";
+import {ButtonSm, SubactionHeader, IconButton} from "@skellycam/style";
 import {ImportVideosModal} from "@/components/control-panels/mocap-control-panel/ImportVideosModal";
 
 export type RecordingEntry = RecordingListEntry;

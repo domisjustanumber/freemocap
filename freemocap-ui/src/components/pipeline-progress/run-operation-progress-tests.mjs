@@ -2,7 +2,7 @@
 // Generated output belongs in core's ignored .test-artifacts directory.
 import {build} from 'esbuild';
 import {execFileSync} from 'node:child_process';
-await build({entryPoints: ['./src/components/pipeline-progress/operation-progress.test.tsx'],
+await build({preserveSymlinks: true, entryPoints: ['./src/components/pipeline-progress/operation-progress.test.tsx'],
     bundle: true, platform: 'node', format: 'cjs', jsx: 'automatic',
     outfile: '../.test-artifacts/operation-progress.test.cjs',
     plugins: [{name: 'http-boundary', setup(builder) {

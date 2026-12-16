@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import { RecordingStatus } from "@/types/recording-status";
-import IconButton from "@/components/ui-components/IconButton";
-import Callout, { DangerCallout } from "@/components/ui-components/Callout";
+import {IconButton, Callout, DangerCallout} from "@skellycam/style";
 import { pathForDisplay } from "@/services/recording/recording-location";
 import "./recording-panels.css";
 

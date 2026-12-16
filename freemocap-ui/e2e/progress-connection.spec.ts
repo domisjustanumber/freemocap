@@ -6,7 +6,7 @@ test('child auto-connect survives provider initialization and delivers calibrati
     const errors: string[] = [];
     page.on('pageerror', error => {errors.push(error.message); console.error(error.message);});
     await page.setContent('<div id="root"></div><output id="result"></output>');
-    const bundle = await build({
+    const bundle = await build({preserveSymlinks: true, jsx: 'automatic', loader: {'.css': 'empty'},
         stdin: {resolveDir: path.resolve('.'), loader: 'tsx', contents: `
             import React, {useEffect} from 'react';
             import {createRoot} from 'react-dom/client';

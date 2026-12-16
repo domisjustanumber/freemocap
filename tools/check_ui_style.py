@@ -13,9 +13,11 @@ Usage::
 The tool reads the CSS, TS and TSX files under the UI roots of the table ``[check_ui_style]`` of
 ``kit.toml``, except files that match ``exclude_patterns``, for example ``*.test.tsx``. It reports one line for each finding: ``path:line: rule: text``. The rules:
 
-- ``undefined-token``: ``var(--name)`` and no CSS file of the UI roots defines ``--name``. A name that
-  a script sets with ``setProperty`` or as a quoted key of an inline style counts as defined. Names that start with an item of
-  ``runtime_tokens`` also count as defined.
+- ``undefined-token``: ``var(--name)`` and no CSS file of the UI roots or of ``token_sources`` defines ``--name``.
+  A name that a script sets with ``setProperty`` or as a quoted key of an inline style counts as defined. Names that
+  start with an item of ``runtime_tokens`` also count as defined. ``token_sources`` holds folders outside the
+  repository, relative to its root, for example a shared style package in a sibling checkout. The tool reads each CSS
+  file below them. It stops when a folder is missing.
 - ``literal-colour``: a hex, ``rgb()``, ``rgba()``, ``hsl()`` or ``hsla()`` colour outside the token
   files and outside ``literal_paths``.
 - ``ramp-token``: a ramp token, for example ``var(--gray-800)``, outside the token files. Use a
@@ -63,6 +65,7 @@ KEYS = {
     "exclude": "list[str]",
     "exclude_patterns": "list[str]",
     "token_files": "list[str]",
+    "token_sources": "list[str]",
     "component_dir": "str",
     "literal_paths": "list[str]",
     "element_paths": "list[str]",
@@ -106,6 +109,7 @@ class Config:
     exclude: list[str] = field(default_factory=list)
     exclude_patterns: list[str] = field(default_factory=list)
     token_files: list[str] = field(default_factory=list)
+    token_sources: list[str] = field(default_factory=list)
     component_dir: str = ""
     literal_paths: list[str] = field(default_factory=list)
     element_paths: list[str] = field(default_factory=list)
@@ -195,6 +199,12 @@ def defined_tokens(root: Path, config: Config, files: list[str]) -> set[str]:
         if path.endswith(".css"):
             names.update(DEFINE.findall(text))
         names.update(n for pair in SET_PROPERTY.findall(text) for n in pair if n)
+    for source in config.token_sources:
+        folder = root / source
+        if not folder.is_dir():
+            raise SystemExit(f"check_ui_style: token_sources: {folder} is missing; check out the repository that holds it")
+        for css in sorted(folder.rglob("*.css")):
+            names.update(DEFINE.findall(strip_comments(css.read_text(encoding="utf-8", errors="replace"), ".css")))
     return names
 
 

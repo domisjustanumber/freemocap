@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import IconButton from "@/components/ui-components/IconButton";
+import {IconButton} from "@skellycam/style";
 import { useAppDispatch } from "@/store/hooks";
 import { resetSkeletonFitter } from "@/store/slices/realtime";
 import { ViewportPanel } from "./ViewportPanel";

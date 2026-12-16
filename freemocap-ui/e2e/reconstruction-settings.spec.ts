@@ -7,7 +7,7 @@ let server: Server;
 let url: string;
 test.beforeAll(async () => {
     const fixture = resolve('e2e/fixtures/reconstruction-settings.tsx');
-    const bundle = await build({entryPoints: [fixture], bundle: true, write: false,
+    const bundle = await build({preserveSymlinks: true, entryPoints: [fixture], bundle: true, write: false,
         format: 'esm', platform: 'browser', jsx: 'automatic', loader: {'.css': 'empty', '.yaml': 'text'}, alias: {
             '@/hooks/useRealtimePipelineSync': fixture, '@': resolve('src'),
         }});

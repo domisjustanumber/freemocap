@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useAppSelector } from "@/store";
-import ButtonSm from "@/components/ui-components/ButtonSm";
+import {ButtonSm} from "@skellycam/style";
 import MocapSetupModal from "@/components/mocap-setup/mocap-setup-modal";
 
 export const RecordingInfoPanel: React.FC = () => {

@@ -1,15 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useServerPanel } from './useServerPanel';
-import DropdownButton from '@/components/ui-components/DropdownButton';
-import ToggleButtonComponent from '@/components/ui-components/ToggleButtonComponent';
-import ToggleComponent from '@/components/ui-components/ToggleComponent';
-import SubactionHeader from '@/components/ui-components/SubactionHeader';
-import NameDropdownSelector from '@/components/ui-components/NameDropdownSelector';
-import IconButton from '@/components/ui-components/IconButton';
-import ButtonSm from '@/components/ui-components/ButtonSm';
-import Callout from '@/components/ui-components/Callout';
-import { STATES } from '@/components/ui-components/states';
+import {DropdownButton, ToggleButtonComponent, ToggleComponent, SubactionHeader, NameDropdownSelector, IconButton, ButtonSm, Callout, STATES} from '@skellycam/style';
 import { useAppSelector } from '@/store';
 import { selectServerPid } from '@/store/slices/connection/connection-selectors';
 
@@ -195,7 +187,7 @@ export const ServerConnectionStatus: React.FC<{ compact?: boolean }> = ({ compac
                                             onClick={startServer}
                                             disabled={serverRunning || isConnected || serverLoading}
                                             className="secondary"
-                                            
+
                                         />
                                         <ButtonSm
                                             text={t('stopServer')}
@@ -275,7 +267,7 @@ export const ServerConnectionStatus: React.FC<{ compact?: boolean }> = ({ compac
                         </>
                 </div>
             }
-            
+
         />
     );
 };

@@ -8,7 +8,7 @@ import {
     filterTextChanged,
 } from '@/store/slices/pipelines';
 import PipelineGroupCard from './PipelineGroupCard';
-import ToggleComponent from '@/components/ui-components/ToggleComponent';
+import {ToggleComponent} from '@skellycam/style';
 
 export default function PipelineProgressPanel() {
     const groups = useAppSelector(selectGroupedPipelines);

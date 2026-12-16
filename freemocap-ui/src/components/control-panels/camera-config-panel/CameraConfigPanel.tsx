@@ -7,7 +7,7 @@ import {CameraConfig, CaptureMode, ExposureMode, RotationValue} from "@/store/sl
 import {withResolution} from "@/store/slices/cameras/capture-modes";
 import {useAppDispatch, useAppSelector} from "@/store";
 import {configCopiedToAll, selectCameras} from "@/store/slices/cameras";
-import IconButton from "@/components/ui-components/IconButton";
+import {IconButton} from "@skellycam/style";
 
 interface CameraConfigPanelProps {
     config: CameraConfig;

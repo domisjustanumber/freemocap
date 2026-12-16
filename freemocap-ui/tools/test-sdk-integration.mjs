@@ -12,7 +12,7 @@ function tests(directory){return readdirSync(directory,{withFileTypes:true}).fla
  entry.isDirectory()?(`${directory}/${entry.name}`==='src/player'?[]:tests(`${directory}/${entry.name}`)):/\.test\.tsx?$/.test(entry.name)&&!specialized.has(entry.name)?[`${directory}/${entry.name}`]:[]);}
 const inputs=tests('src');
 const outputs=inputs.map(file=>`${output}/${file.split('/').at(-1).replace(/\.tsx?$/,'.cjs')}`);
-await Promise.all(inputs.map((file,index)=>build({entryPoints:[file],outfile:outputs[index],bundle:true,
+await Promise.all(inputs.map((file,index)=>build({preserveSymlinks: true, jsx: 'automatic', entryPoints:[file],outfile:outputs[index],bundle:true,
  platform:'node',format:'cjs',external:['cbor-extract'],loader:{'.yaml':'text'}})));
 const commands=[['--test',...outputs],
  ['tools/test-camera-settings.mjs',`${output}/camera-server-settings.test.cjs`],

@@ -73,7 +73,7 @@ finally { (self as any).__hardwareRenderObserved?.(performance.now()-hardwareSta
 }
 const config = {configFile: false, root, cacheDir: path.join(output, 'vite-cache'),
     plugins: [react({exclude: /\.worker\.tsx?$/}), instrumentWorkers()],
-    resolve: {alias: {'@': path.join(root, 'src')}},
+    resolve: {preserveSymlinks: true, alias: {'@': path.join(root, 'src')}},
     worker: {format: 'es', plugins: () => [react({exclude: /\.worker\.tsx?$/}), instrumentWorkers()]},
     build: {outDir: path.join(output, 'ui-dist'), emptyOutDir: false, target: 'esnext',
         rollupOptions: {input: path.join(root, 'tools/hardware-ui.html')}},

@@ -1,6 +1,5 @@
 import React from "react";
-import IconButton from "@/components/ui-components/IconButton";
-import ButtonSm from "@/components/ui-components/ButtonSm";
+import {IconButton, ButtonSm} from "@skellycam/style";
 import "./recording-panels.css";
 
 

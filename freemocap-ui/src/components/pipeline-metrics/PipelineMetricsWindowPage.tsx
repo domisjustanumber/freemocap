@@ -9,12 +9,11 @@ import {ConnectionState} from '@/services/server/server-helpers/websocket-connec
 import {TransportService} from '@/services/server/transport/TransportService';
 import {DEFAULT_HOST, DEFAULT_PORT, serverUrls} from '@/constants/server-urls';
 import {loadFromStorage, STORAGE_KEYS} from '@/components/control-panels/server-connection/storage';
-import IconButton from '@/components/ui-components/IconButton';
+import {IconButton, Callout} from '@skellycam/style';
 import {TabbedContent} from '@/components/ui-components/TabbedContent';
 import SettingSelectInput from '@/components/common/settings-layout/setting-select-input';
 import {modelsOfRun, runAwaitingModels, stageEngine, SystemInformationPanel} from '@/components/pipeline-metrics/SystemInformationPanel';
 import {requestSystemInformation, type SystemInformation, type SystemInformationState, watchSystemInformation} from '@/services/server/system-information';
-import Callout from '@/components/ui-components/Callout';
 import '@/components/pipeline-metrics/pipeline-metrics.css';
 
 const POLL_MS = 250;

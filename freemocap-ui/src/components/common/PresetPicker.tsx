@@ -1,5 +1,5 @@
 import React from "react";
-import NameDropdownSelector from "@/components/ui-components/NameDropdownSelector";
+import {NameDropdownSelector} from "@skellycam/style";
 
 interface PresetOption<T extends string> {
     value: T;
@@ -39,7 +39,7 @@ export function PresetPicker<T extends string>({
                 onChange={handleChange}
                 DropdownclassName="left-0"
             />
-            
+
         </div>
     );
 }

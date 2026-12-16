@@ -9,7 +9,7 @@ import {
 import {autoApplyToggled, savedSettingsCleared} from "@/store/slices/cameras/cameras-slice";
 import {selectAutoApply, selectFilterVirtualCameras} from "@/store/slices/cameras/cameras-selectors";
 import {useTranslation} from 'react-i18next';
-import IconButton from "@/components/ui-components/IconButton";
+import {IconButton} from "@skellycam/style";
 
 interface CameraConfigTreeViewHeaderProps {
     cameraCount: number;

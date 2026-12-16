@@ -7,7 +7,7 @@ import {createRoot} from 'react-dom/client';
 import {usePlaybackController} from '../../src/components/playback/usePlaybackController';
 import {PlaybackControls} from '../../src/components/playback/PlaybackControls';
 import '../../src/styles/playback.css';
-import '../../src/styles/color.css';
+import '@skellycam/style/styles/color.css';
 import {serverUrls} from '../../src/constants/server-urls';
 
 serverUrls.setHost(location.hostname); serverUrls.setPort(Number(location.port));

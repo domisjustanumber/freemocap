@@ -1,7 +1,7 @@
 // The outlier-rejection setting rows, shared by the posthoc Mocap processing window and the realtime processing
 // controls. Everything arrives through props: the caller owns the store.
 import type {TriangulationConfig} from '@/store/slices/mocap';
-import ValueSelector from '@/components/ui-components/ValueSelector';
+import {ValueSelector} from '@skellycam/style';
 import SettingRow from '@/components/common/settings-layout/setting-row';
 import SettingToggleSwitch from '@/components/common/settings-layout/setting-toggle-switch';
 import DependentRowGroup from '@/components/common/settings-layout/dependent-row-group';

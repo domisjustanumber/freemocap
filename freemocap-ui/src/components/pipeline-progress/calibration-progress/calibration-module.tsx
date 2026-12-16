@@ -1,4 +1,4 @@
-import Tooltip from '@/components/ui-components/Tooltip';
+import {Tooltip, SubactionHeader, IconButton, DropdownButton, ButtonSm} from '@skellycam/style';
 import AnchoredInfo from '@/components/ui-components/AnchoredInfo';
 import {RecordingCalibrationOptions} from '@/components/mocap-setup/RecordingCalibrationOptions';
 import SettingRow from '@/components/common/settings-layout/setting-row';
@@ -6,13 +6,9 @@ import CalibrationAlignmentSettings from '@/components/mocap-setup/calibration-a
 import {CalibrationBoardMode, CALIBRATION_SOLVER_LABELS} from "@/store/slices/calibration/calibration-types";
 import React, { useCallback, useMemo, useState, useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import SubactionHeader from "@/components/ui-components/SubactionHeader";
-import IconButton from "@/components/ui-components/IconButton";
-import DropdownButton from "@/components/ui-components/DropdownButton";
 import CalibrationSettings from "./calibration-settings";
 import {useCalibrationTomlLoader} from '@/components/viewport3d/hooks/useCalibrationTomlLoader';
 import CalibrationReferenceFrame from './calibration-reference-frame';
-import ButtonSm from "@/components/ui-components/ButtonSm";
 import ImportVideosModal from "@/components/control-panels/mocap-control-panel/ImportVideosModal";
 import charucoBoardImage from "@/assets/images/charuco_board.webp";
 import { useCalibration } from "@/hooks/useCalibration";

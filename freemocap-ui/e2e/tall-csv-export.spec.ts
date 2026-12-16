@@ -4,7 +4,7 @@ import {resolve} from 'node:path';
 
 test('tall CSV controls use the selected saved run, save, and surface failures', async ({page}, testInfo) => {
     page.on('pageerror', error => {throw error;});
-    const bundle = await build({absWorkingDir: process.cwd(), tsconfigRaw: {}, stdin: {contents: `
+    const bundle = await build({preserveSymlinks: true, absWorkingDir: process.cwd(), tsconfigRaw: {}, stdin: {contents: `
         import React from 'react';
         import {createRoot} from 'react-dom/client';
         import {Provider} from 'react-redux';

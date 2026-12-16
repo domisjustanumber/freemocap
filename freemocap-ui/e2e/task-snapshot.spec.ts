@@ -8,7 +8,7 @@ test('task state rebuilds from snapshots and rejects stale revisions', async ({p
     await page.route('http://tasks.test/', route => route.fulfill({contentType: 'text/html', body: '<html></html>'}));
     await page.goto('http://tasks.test/');
     await page.setContent('<output id="result"></output>');
-    const bundle = await build({
+    const bundle = await build({preserveSymlinks: true, jsx: 'automatic', loader: {'.css': 'empty'},
         stdin: {resolveDir: path.resolve('.'), loader: 'ts', contents: `
             import {pipelinesSlice, taskSnapshotReceived, allPipelinesCleared, pipelineDismissed, pipelineSnackbarHidden} from './src/store/slices/pipelines/pipelines-slice';
             function assert(value: boolean, message: string): void {if (!value) throw new Error(message);}

@@ -1,6 +1,6 @@
 import React from "react";
 import { useAppDispatch, useAppSelector } from "@/store";
-import IconButton from "@/components/ui-components/IconButton";
+import {IconButton} from "@skellycam/style";
 import { selectRecordingError, recordingErrorCleared } from "@/store/slices/recording/recording-slice";
 import { selectCalibrationError, calibrationErrorCleared } from "@/store/slices/calibration/calibration-slice";
 import { selectMocapError, mocapErrorCleared } from "@/store/slices/mocap/mocap-slice";

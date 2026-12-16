@@ -6,7 +6,7 @@ import FramerateHistogramView from "./FramerateHistogramView"
 import FramerateStatisticsView from "./FramerateStatisticsView"
 import { useTranslation } from "react-i18next"
 import { useServer } from "@/services/server/ServerContextProvider"
-import ButtonSm from "@/components/ui-components/ButtonSm"
+import {ButtonSm} from "@skellycam/style"
 
 export const frontendColor: string = "var(--chart-frontend)"
 export const backendColor: string = "var(--chart-backend)"

@@ -19,7 +19,7 @@ from freemocap.core.blender.expected_build import write_bundled_build, addon_sou
 
 datas = []
 binaries = []
-hiddenimports = ["encodings.idna"]
+hiddenimports = ["encodings.idna", "freemocap.certify_values"]  # certify_app/app.py imports certify_values by name
 
 # ── OpenCV ──
 binaries.extend(collect_dynamic_libs('cv2'))

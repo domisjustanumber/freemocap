@@ -1,5 +1,5 @@
 import React, {useEffect, useRef} from 'react';
-import {selectCameras} from '@skellycam/cameras';
+import {selectCameras, shortCameraLabel} from '@skellycam/cameras';
 import {useServer} from '@/services/server/server-context';
 import {useAppSelector} from '@/store/hooks';
 
@@ -8,12 +8,13 @@ const UPDATE_INTERVAL_MS = 1000;
 
 /**
  * The texts of a live camera tile, in the `bottomLeft` slot of the tile of @skellycam/cameras: the charuco line
- * (ADR-6GRW), the statistics line of the overlay and the camera line "Cam <index> - <camera id>" with the drawn images
- * per second (ADR-PKC9). They are in view pixels, so a letterbox does not move them. The lines change one time each
+ * (ADR-6GRW), the statistics line of the overlay and the camera line with the label of the camera list ("Cam <index> ·
+ * <name>") and the drawn images per second (ADR-PKC9, ADR-RS8B). A long name ends with an ellipsis. They are in view pixels, so a letterbox does not move them. The lines change one time each
  * second, with no React render.
  */
 export const CameraTileText: React.FC<{cameraId: string}> = ({cameraId}) => {
-    const index = useAppSelector(state => selectCameras(state).find(camera => camera.id === cameraId)?.index ?? -1);
+    const camera = useAppSelector(state => selectCameras(state).find(item => item.id === cameraId));
+    const label = camera ? shortCameraLabel(camera) : cameraId;
     const {getFps, getOverlayStats, getCharucoStats} = useServer();
     const displayFpsRef = useRef<HTMLSpanElement>(null);
     const statsRef = useRef<HTMLDivElement>(null);
@@ -36,11 +37,11 @@ export const CameraTileText: React.FC<{cameraId: string}> = ({cameraId}) => {
     }, [cameraId, getFps, getOverlayStats, getCharucoStats]);
 
     return (
-        <div className="camera-view-stats pos-abs bottom-8 left-8 br-1 font-mono">
+        <div className="camera-view-stats br-1 font-mono">
             <div ref={charucoRef} hidden className="camera-view-stats-line"/>
             <div ref={statsRef} hidden className="camera-view-stats-line"/>
             <div className="camera-stats camera-view-stats-line camera-view-rates flex">
-                <span className="camera-view-stats-dim">{`Cam ${index} - ${cameraId}`}</span>
+                <span className="camera-view-stats-dim camera-view-stats-name" title={label}>{label}</span>
                 <span title="Decoded camera images per second; not the camera capture rate" className="camera-view-stats-frontend">
                     D:<span ref={displayFpsRef} className="camera-view-stats-num">--</span>
                 </span>

@@ -172,6 +172,8 @@
    ============================================================ */
 
 .camera-view-stats {
+  /* in the bottomLeft slot of the tile: the margin keeps it off the tile edge */
+  margin: 8px;
   background-color: var(--color-surface-overlay);
   color: var(--color-text-primary);
   padding: 4px 8px;
@@ -182,6 +184,16 @@
 .camera-view-stats-line {
   font-size: 11px;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.camera-view-stats-name {
+  /* the slot of the package sizes to its content, so only a cap ends a long name with an ellipsis */
+  max-width: 24ch;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .camera-view-rates {

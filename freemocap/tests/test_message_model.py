@@ -71,19 +71,21 @@ def test_coordinate_convention_defaults_to_blender_convention():
     assert message.rotation_form.value == "quaternion"
 
 
-def test_app_state_carries_each_camera_status_and_the_stop_reason_of_a_pipeline():
+def test_app_state_carries_each_camera_status_the_stop_reason_of_a_pipeline_and_the_rescan_counts():
     status = {"state": "failed", "failure": {"stage": "open", "reason": "device busy", "code": "busy"},
               "warnings": [{"kind": "add_light", "camera_ids": ["1"], "text": "Camera 1: add light"}]}
     state = {"camera_groups": {"g": {"id": "g", "configs": {"1": {}}, "alive": True, "recording_in_progress": False,
                                      "cameras": {"1": {"pid": -1, "name": "camera 1", "alive": False, "status": status}}}},
              "realtime_pipelines": [{"id": "p", "camera_group_id": "g", "camera_ids": ["1"], "alive": False,
                                      "error": "stopped", "stop_cause": "cameras_changed"}],
-             "calibration_cleared": True}
+             "calibration_cleared": True, "device_changes": 3, "detected_changes": 2}
     decoded = cbor2.loads(encode_message(AppStateMessage.from_state_dict(server_pid=1, state=state)))["state"]
     assert decoded["camera_groups"]["g"]["cameras"]["1"]["status"] == status
     assert decoded["realtime_pipelines"][0]["error"] == "stopped"
     assert decoded["realtime_pipelines"][0]["stop_cause"] == "cameras_changed"  # ADR-C1H1
     assert decoded["calibration_cleared"] is True
+    # the two rescan counts of skellycam: the camera list of the UI detects again when they differ
+    assert (decoded["device_changes"], decoded["detected_changes"]) == (3, 2)
 
 
 @pytest.mark.parametrize("thread", [2**53 - 1, 2**53, 2**53 + 1, 2**64 - 1])

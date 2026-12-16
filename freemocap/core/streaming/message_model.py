@@ -807,6 +807,11 @@ class AppStateSnapshot:
     holds also with no realtime pipeline; a new pipeline starts with it."""
     model_download: ModelDownloadRun | None = None
     """None until the first model file download of this server session starts."""
+    device_changes: int | None = None
+    """skellycam's count of camera device notifications of this server session (its windows-capture.md 7.6 item 5)."""
+    detected_changes: int | None = None
+    """`device_changes` at the start of the last detection; None before the first. The camera list of the UI detects
+    again when the two counts differ."""
 
     @classmethod
     def from_state_dict(cls, state: dict[str, Any]) -> "AppStateSnapshot":
@@ -834,7 +839,8 @@ class AppStateSnapshot:
         return cls(camera_groups=camera_groups, realtime_pipelines=realtime_pipelines,
                    certification=state.get("certification"),
                    calibration_cleared=bool(state.get("calibration_cleared", False)),
-                   model_download=state.get("model_download"))
+                   model_download=state.get("model_download"),
+                   device_changes=state.get("device_changes"), detected_changes=state.get("detected_changes"))
 
 
 @dataclass(frozen=True, slots=True)

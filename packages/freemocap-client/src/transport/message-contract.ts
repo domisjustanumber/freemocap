@@ -448,6 +448,10 @@ export const AppStateMessageSchema = z.object({
     /** The model file download of the RTMPose pipeline choice: the running one, or how the last one ended; absent before
      * the first one of the server session. `state` is running, cancelling, done, failed or cancelled. */
     model_download: ModelDownloadSchema.optional(),
+    /** skellycam's count of camera device notifications, and that count at the start of the last detection (null
+     * before the first): the camera list detects again when they differ. */
+    device_changes: z.number().int().nullish(),
+    detected_changes: z.number().int().nullish(),
   }),
 });
 

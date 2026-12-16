@@ -32,6 +32,10 @@ export interface AppStateSnapshot {
     certification?: Certification;
     /** The model file download of the RTMPose pipeline choice, running or ended; absent before the first one. */
     model_download?: ModelDownload;
+    /** skellycam's count of camera device notifications, and that count at the start of the last detection: the camera
+     * list of @skellycam/cameras detects again when they differ. */
+    device_changes?: number | null;
+    detected_changes?: number | null;
 }
 
 /** Full APP_STATE websocket message: the server's authoritative observed state,

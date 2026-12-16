@@ -1,11 +1,11 @@
-import type {CameraStatus, Certification, ModelDownload} from '@freemocap/client';
+import type {CameraGroupConfig, CameraStatus, Certification, ModelDownload} from '@freemocap/client';
 
 /** One camera group as reported in the server's pushed APP_STATE snapshot. */
 export interface CameraGroupSnapshot {
     id: string;
-    configs: Record<string, unknown>;
+    configs: Record<string, CameraGroupConfig>;
     /** skellycam's state of each camera, with its live `status`. */
-    cameras: Record<string, {status?: CameraStatus}>;
+    cameras: Record<string, {status: CameraStatus}>;
     alive: boolean;
     recording_in_progress: boolean;
 }

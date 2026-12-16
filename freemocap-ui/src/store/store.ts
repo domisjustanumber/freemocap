@@ -33,9 +33,7 @@ import {processingStagesSlice} from "@/store/slices/processing-stages";
 // The three actions of FreeMoCap that the camera reducer of @skellycam/cameras takes. The recording stops are read in
 // functions: a thunk can import the store, so it is not defined when this module loads.
 const camerasMatchers: CamerasMatchers = {
-    // shortcut: the package types each group with all fields of skellycam's CameraGroupState; FreeMoCap's snapshot has
-    // the five that the reducer reads. Remove the cast when the package types only those.
-    isServerState: serverStateReceived.match as unknown as CamerasMatchers['isServerState'],
+    isServerState: serverStateReceived.match,
     isServerGone: action => serverDisconnected.match(action),
     isRecordingStopped: action => stopRecording.fulfilled.match(action) || stopCalibrationRecording.fulfilled.match(action)
         || stopMocapRecording.fulfilled.match(action),
@@ -50,7 +48,7 @@ export const store = configureStore({
             .concat(legacyExecutionProviderListenerMiddleware.middleware)
             .concat(certifyUncheckedListenerMiddleware.middleware),
     reducer: {
-        cameras: createCamerasReducer(camerasMatchers),
+        cameras: createCamerasReducer(camerasMatchers, camerasHost.storageKeys),
         realtimeCameras: realtimeCamerasSlice.reducer,
         recording: recordingSlice.reducer,
         videos: videosSlice.reducer,

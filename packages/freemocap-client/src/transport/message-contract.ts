@@ -384,21 +384,73 @@ export const CertificationSchema = z.object({
   }).optional(),
 });
 
-/** One warning of a camera status (skellycam): `text` is the server's English sentence. */
+// skellycam's camera group state, which freemocap passes through: the fields that @skellycam/cameras reads have the
+// types of skellycam's server contract (its `CameraConfig` and `CameraStatusReport`); the other fields pass through.
+
+/** One warning of a camera status (skellycam's `GroupWarning`): `text` is the server's English sentence. */
 export const CameraWarningSchema = z.looseObject({
-  kind: z.string(),
-  camera_ids: z.array(z.string()).optional(),
-  text: z.string().optional(),
+  kind: z.enum(["add_light", "auto_control", "camera_hung", "camera_not_retried", "cameras_left_out",
+    "control_change_failed", "control_value_clamped", "exposure_clamped", "exposure_search_failed", "gain_search_failed",
+    "mixed_rate", "no_manual_exposure", "rate_fallback", "ring_not_closed", "start_failure"]),
+  camera_ids: z.array(z.string()),
+  control: z.string().optional(),
+  text: z.string(),
 });
 export type CameraWarning = z.infer<typeof CameraWarningSchema>;
 
+const ControlReportSchema = z.looseObject({
+  present: z.boolean(),
+  auto: z.boolean().nullable(),
+  value: z.number().nullable(),
+  min: z.number().nullable(),
+  max: z.number().nullable(),
+  step: z.number().nullable(),
+  default: z.number().nullable(),
+  settable: z.boolean().optional(),
+  auto_supported: z.boolean().nullish(),
+});
+
 /** skellycam's live status of one camera: `state` is for example ready, failed or dead; `failure` is set for failed or dead. */
 export const CameraStatusSchema = z.looseObject({
-  state: z.string().nullish(),
-  failure: z.looseObject({stage: z.string(), reason: z.string(), code: z.string().nullish()}).nullish(),
-  warnings: z.array(CameraWarningSchema).optional(),
+  state: z.enum(["starting", "waiting", "failed", "checking", "too_slow", "ready", "recording", "dead", "adjusting"]).nullable(),
+  failure: z.looseObject({
+    camera_id: z.string().optional(), stage: z.string(), reason: z.string(), code: z.string().nullish(),
+    declared_fps: z.number().optional(), measured_fps: z.number().optional(),
+  }).nullable(),
+  mode: z.looseObject({width: z.number(), height: z.number(), fps_num: z.number(), fps_den: z.number(), format: z.string()}).nullable(),
+  measured_fps: z.number().nullable(),
+  warnings: z.array(CameraWarningSchema),
+  exposure_search: z.looseObject({
+    state: z.enum(["running", "done", "failed"]), chosen: z.number().nullable(), add_light: z.boolean(),
+    reason: z.string().nullable(), trials: z.array(z.unknown()), skipped: z.array(z.unknown()), gain: z.number().nullish(),
+    gain_trials: z.array(z.unknown()).optional(), gain_reason: z.string().nullish(), count: z.number().optional(),
+  }).nullable(),
+  controls: z.record(z.string(), ControlReportSchema).nullable(),
 });
 export type CameraStatus = z.infer<typeof CameraStatusSchema>;
+
+/** The applied config of one camera of a group (skellycam's `CameraConfig`). */
+export const CameraConfigSchema = z.looseObject({
+  camera_id: z.string(),
+  camera_index: z.number(),
+  camera_name: z.string(),
+  use_this_camera: z.boolean(),
+  resolution: z.looseObject({height: z.number(), width: z.number()}),
+  color_channels: z.number(),
+  pixel_format: z.string(),
+  exposure_mode: z.string(),
+  exposure: z.number(),
+  exposure_found_at_fps: z.number().nullable(),
+  focus: z.union([z.number(), z.literal("auto")]).nullable(),
+  gain: z.number().nullable(),
+  framerate: z.number(),
+  rotation: z.number(),
+  capture_fourcc: z.string(),
+  writer_fourcc: z.string(),
+  bgr_ring: z.boolean(),
+  input_range: z.enum(["auto", "limited", "full"]),
+});
+export type CameraGroupConfig = z.infer<typeof CameraConfigSchema>;
 
 export const ModelDownloadSchema = z.object({
   rtmpose_pipeline: z.string(),
@@ -422,9 +474,9 @@ export const AppStateMessageSchema = z.object({
       z.string(),
       z.object({
         id: z.string(),
-        configs: z.record(z.string(), z.unknown()),
+        configs: z.record(z.string(), CameraConfigSchema),
         // skellycam's state of each camera; its other fields pass through unchanged.
-        cameras: z.record(z.string(), z.looseObject({status: CameraStatusSchema.optional()})),
+        cameras: z.record(z.string(), z.looseObject({status: CameraStatusSchema})),
         alive: z.boolean(),
         recording_in_progress: z.boolean(),
       }),

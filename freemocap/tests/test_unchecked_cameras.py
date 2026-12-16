@@ -308,13 +308,13 @@ class FakeCameraManager:
 
 @pytest.mark.parametrize(("end", "calls"), [
     ({"wedged_ids": ["camera-id-a"], "wedged_labels": [LABEL], "selected": [LABEL], "stopped_badly": False},
-     [("refresh_checked",), ("hold_hung", {"camera-id-a"})]),  # (b): the ids as they are, not the twin
+     [("hold_hung", {"camera-id-a"}), ("refresh_checked",)]),  # (b): the ids as they are, not the twin
     ({"wedged_ids": None, "wedged_labels": [LABEL], "selected": [LABEL], "stopped_badly": False},
-     [("refresh_checked",), ("camera_ids_for_labels", [LABEL]), ("hold_hung", {"camera-id-a", "camera-id-b"})]),
+     [("camera_ids_for_labels", [LABEL]), ("hold_hung", {"camera-id-a", "camera-id-b"}), ("refresh_checked",)]),
     ({"wedged_ids": None, "wedged_labels": [], "selected": [LABEL], "stopped_badly": True},
-     [("refresh_checked",), ("camera_ids_for_labels", [LABEL]), ("hold_hung", {"camera-id-a", "camera-id-b"})]),
+     [("camera_ids_for_labels", [LABEL]), ("hold_hung", {"camera-id-a", "camera-id-b"}), ("refresh_checked",)]),
     ({"wedged_ids": [], "wedged_labels": [], "selected": None, "stopped_badly": True},
-     [("refresh_checked",), ("camera_ids_for_labels", None), ("hold_hung", {"camera-id-a", "camera-id-b"})]),
+     [("camera_ids_for_labels", None), ("hold_hung", {"camera-id-a", "camera-id-b"}), ("refresh_checked",)]),
     ({"wedged_ids": [], "wedged_labels": [], "selected": [], "stopped_badly": True}, [("refresh_checked",)]),
     ({"wedged_ids": [], "wedged_labels": [], "selected": [LABEL], "stopped_badly": False}, [("refresh_checked",)]),
 ])
@@ -326,6 +326,16 @@ def test_freemocap_marks_the_cameras_again_and_holds_the_wedged_ones(monkeypatch
     thread.join(5)
     assert [call[:2] for call in cameras.calls] == calls
     assert not any(call[2] for call in cameras.calls if call[0] == "camera_ids_for_labels"), "off the event loop thread"
+
+
+def test_a_fault_of_the_record_does_not_lose_the_hold(monkeypatch):
+    cameras = FakeCameraManager()
+    cameras.refresh_checked = lambda: (_ for _ in ()).throw(OSError("the record"))
+    monkeypatch.setattr(certify_values, "_app", lambda: SimpleNamespace(camera_group_manager=cameras))
+    with pytest.raises(OSError):
+        certify_values._cameras_checked({"wedged_ids": ["camera-id-a"], "wedged_labels": [], "selected": [LABEL],
+                                         "stopped_badly": False})
+    assert cameras.calls == [("hold_hung", {"camera-id-a"})]
 
 
 def test_freemocap_gives_the_unchecked_models_of_skellycam(monkeypatch):

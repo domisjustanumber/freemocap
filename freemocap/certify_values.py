@@ -107,19 +107,19 @@ def _unchecked_cameras() -> list:
 
 
 def _cameras_checked(end: dict) -> None:
-    """After a run with a camera part (ADR-E9BT): mark the detected cameras again from the record, then hold each
-    camera that the run left wedged: the ids that certify gave, else the cameras of the wedged labels by skellycam's
-    rule (a); after a run that stopped badly also each camera of the checked models (`selected`; None: each camera).
+    """After a run with a camera part (ADR-E9BT): hold each camera that the run left wedged: the ids that certify
+    gave, else the cameras of the wedged labels by skellycam's rule (a); after a run that stopped badly also each
+    camera of the checked models (`selected`; None: each camera). Then mark the detected cameras again from the record.
     It runs in the thread of the check's refresh, off the event loop: `camera_ids_for_labels` runs a child on Windows.
     While it runs the check's `run` is still set, so each camera apply and each Detect is refused."""
     manager = _app().camera_group_manager
-    manager.refresh_checked()
     held = set(end["wedged_ids"]) if end["wedged_ids"] is not None else (
         manager.camera_ids_for_labels(end["wedged_labels"]) if end["wedged_labels"] else set())
     if end["stopped_badly"] and end["selected"] != []:
         held |= manager.camera_ids_for_labels(end["selected"])
-    if held:
+    if held:  # before the mark: a fault of the record must not lose the hold
         manager.hold_hung(held)
+    manager.refresh_checked()
 
 
 def _log_queue():

@@ -4,7 +4,7 @@ import {useMocap} from "@/hooks/useMocap";
 import {useDirectoryWatcher} from "@/hooks/useDirectoryWatcher";
 import {useElectronIPC} from "@/services";
 import {CalibrationTomlPicker} from "@/components/common/CalibrationTomlPicker";
-import {RealtimePipelineConfigTree} from "@/components/control-panels/realtime-panel/RealtimePipelineConfigTree";
+import {PosthocPipelineConfigTree} from "@/components/control-panels/realtime-panel/PosthocPipelineConfigTree";
 import {useServer} from "@/services/server/ServerContextProvider";
 import {CollapsibleSidebarSection} from "@/components/common/CollapsibleSidebarSection";
 import {BlenderSection} from "@/components/control-panels/mocap-control-panel/BlenderSection";
@@ -308,8 +308,7 @@ export const MocapPanel: React.FC = () => {
                     )}
 
                     {/* Hierarchical pipeline config */}
-                    <RealtimePipelineConfigTree
-                        context="posthoc"
+                    <PosthocPipelineConfigTree
                         charucoEnabled={charucoEnabled}
                         onCharucoToggle={setCharucoEnabled}
                         skeletonEnabled={skeletonEnabled}

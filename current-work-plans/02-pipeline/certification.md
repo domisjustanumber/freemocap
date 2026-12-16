@@ -503,11 +503,11 @@ Origin: [ADR-8BP8](../../decisions/entries/8BP8-report-file-and-format-1-10-0.md
 
 1. **Format.** freemocap follows the certify report format 1.13.0-alpha.2 of skellyspecs
    `certify-reports/report-format.md` (skellyspecs
-   [ADR-E4S8](https://github.com/domisjustanumber/skellyspecs/blob/94ee4f6008f77f0ceee48a22c3e1084ca9fe1a53/certify-reports/decisions/entries/E4S8-format-1-13-0-platform-codec-usb-controller-and-host-fields.md),
-   [ADR-P5TB](https://github.com/domisjustanumber/skellyspecs/blob/94ee4f6008f77f0ceee48a22c3e1084ca9fe1a53/certify-reports/decisions/entries/P5TB-format-1-13-0-failure-facts.md)).
+   [ADR-E4S8](https://github.com/domisjustanumber/skellyspecs/blob/88c9410803b14651cb08275fb9cfcfe2ae9c70e8/certify-reports/decisions/entries/E4S8-format-1-13-0-platform-codec-usb-controller-and-host-fields.md),
+   [ADR-P5TB](https://github.com/domisjustanumber/skellyspecs/blob/88c9410803b14651cb08275fb9cfcfe2ae9c70e8/certify-reports/decisions/entries/P5TB-format-1-13-0-failure-facts.md)).
    The text of the spec is the authority. The module of freemocap, the report of a crash record and the file declare
    `skellycertify.report/1.13.0-alpha.2`. freemocap writes this pre-release until a program release writes `1.13.0`
-   (skellyspecs [ADR-YA05](https://github.com/domisjustanumber/skellyspecs/blob/94ee4f6008f77f0ceee48a22c3e1084ca9fe1a53/decisions/entries/YA05-skellyspecs-owns-each-file-format-version.md)). A move to a
+   (skellyspecs [ADR-YA05](https://github.com/domisjustanumber/skellyspecs/blob/88c9410803b14651cb08275fb9cfcfe2ae9c70e8/decisions/entries/YA05-skellyspecs-owns-each-file-format-version.md)). A move to a
    later format needs the owner.
 2. **No rewrite.** The writer keeps the schema id of each module report. freemocap never rewrites or changes the
    report of a package. Old pending reports with old ids pass through unchanged.

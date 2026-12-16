@@ -299,7 +299,8 @@ COMMON_TEXTS = {"timed-out": "The check took longer than its time limit.", "cras
                 "cancelled": "The run was cancelled before this check ended.", "gpu-busy": "Another task used the GPU.",
                 "cameras-busy": "Another app used the cameras.", "interrupted": "The run stopped before it ended.",
                 "not-selected": "This check was not selected for the run.", "not-built": None,
-                "over-budget": "The time limit of the run ended before this check."}
+                "over-budget": "The time limit of the run ended before this check.",
+                "raised": "The check stopped with an unexpected error."}
 NO_TEXT = "did not pass a check"  # a code with no text (format 1.12.0, 4.2 part 8)
 TEXT_MAX_CHARS = 200
 TEAM_NOTE = "A note for the team"  # a text cell that starts so marks the code as a note for the team (as 5.3 does)

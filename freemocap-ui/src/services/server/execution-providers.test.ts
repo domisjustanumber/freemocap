@@ -184,7 +184,7 @@ test('the six result lines, a cancel included, from last_result', () => {
 test('the common reason codes have the texts of the report file, as whole sentences; a note for the team is no reason', () => {
     const writer = readFileSync('../freemocap/certify_app/report_file.py', 'utf8').match(/^COMMON_TEXTS = \{([^}]*)\}/m)![1];
     const texts = Object.fromEntries([...writer.matchAll(/"([a-z-]+)": (?:"([^"]+)"|None)/g)].map(([, code, text]) => [code, text ?? null]));
-    assert.equal(Object.keys(texts).length, 11);
+    assert.equal(Object.keys(texts).length, 12);
     assert.deepEqual(COMMON_REASON_TEXT, texts);
     assert.equal(quickCheckResultText({result: 'not-run', reason: 'gpu-busy'}), 'Quick check did not run: Another task used the GPU.');
     assert.equal(quickCheckResultText({result: 'not-run', reason: 'not-built'}), 'Quick check did not run');

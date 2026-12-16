@@ -276,15 +276,15 @@ function CaptureRow({id, label, engine, entry, perFrame}: {id: string; label: st
 /** Each stage, each capture step and delay of the run, and each step and delay of the main window's camera tiles, as one table. */
 export function StageTable({run, info, tiles = null}: {run: RunTimingSnapshot; info: SystemInformation | null; tiles?: readonly TileTimingSummary[] | null}): React.ReactElement {
     const models = (info && modelsOfRun(info, run)?.models) ?? [];
-    // A tile of a camera that left keeps a summary with no sample: no row.
-    const drawingTiles = (tiles ?? []).filter(tile => tile.camera_id && [...Object.values(tile.steps), ...Object.values(tile.delays)].some(entry => entry.n > 0));
+    // A tile of a camera that left keeps a summary with no sample: no row. The live preview has no part in a posthoc run.
+    const drawingTiles = (run.mode === 'realtime' ? tiles ?? [] : []).filter(tile => tile.camera_id && [...Object.values(tile.steps), ...Object.values(tile.delays)].some(entry => entry.n > 0));
     return (
         <div className="flex flex-col gap-1">
             {(run.stages.length > 0 || Object.keys(run.captureSteps).length > 0 || drawingTiles.length > 0) && <table className="data-table compact pipeline-metrics-stage-table">
                 <thead>
                     <tr>
-                        <th>Stage</th><th>Engine</th><th className="num">ms/frame</th><th className="num">FPS</th>
-                        <th className="num">range (ms)</th><th className="num">frames</th>
+                        <th>Stage</th><th>Engine</th><th className="num">ms/frame</th><th className="num text-nowrap">FPS</th>
+                        <th className="num">range (ms)</th><th className="num text-nowrap">frames</th>
                     </tr>
                 </thead>
                 <tbody>

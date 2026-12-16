@@ -181,7 +181,12 @@ test('the preview decode and draw of each camera tile of the main window show as
         ['cam0 · Preview draw in the main window', '2.5', '400.0', 'p95 2.5, max 2.5', '30'],
         ['cam0 · Page to screen (a delay)', '9.3', '–', 'p95 9.3, max 9.3', '30'],
     ], 'a tile with no sample (its camera left) gives no row');
+    // The live preview has no part in a posthoc run: no tile row there.
+    const posthoc = renderToStaticMarkup(<StageTable run={run({mode: 'posthoc', key: 'posthoc:p1', cameraGroupId: null})} info={null}
+        tiles={[tileSummary('cam0', 30, 2.5, 9.25)]}/>);
+    assert.doesNotMatch(posthoc, /<td>UI tile<\/td>/);
 });
+
 
 test('camera to screen is the sum of two medians on two clocks, and the disk write is apart', () => {
     const page = {n: 28, p50_ms: 61.5, p95_ms: 70, max_ms: 80};

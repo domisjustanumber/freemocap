@@ -10,6 +10,7 @@ import {planSidebarSections} from '@/layout/content/sidebar-section-layout';
 
 import {CameraConfigSidebarPanel, detectCameras, selectCameras} from '@skellycam/cameras';
 import {useServer} from '@/services/server/server-context';
+import {selectCameraCheckRunning} from '@/store/slices/connection/connection-selectors';
 import {RecordingPathPanel} from "@/components/control-panels/recording-info-panel/RecordingPathPanel";
 import {RecordingControlPanel} from "@/components/control-panels/recording-info-panel/RecordingControlPanel";
 import {RecordingInfoPanel as ProcessMocapPanel} from "@/components/control-panels/recording-info-panel/ProcessMocapPanel";
@@ -28,14 +29,15 @@ function CalibrationPanel(): React.ReactElement {
 
 // The automatic Detect of an empty camera list. The package does it in CamerasViewSettingsOverlay, which FreeMoCap does
 // not mount. The start check and the full benchmark open the cameras, and the server refuses a Detect meanwhile; the
-// Detect waits for the current state to show the end of that run (ADR-D5NG).
+// Detect waits for the current state to show the end of that run (ADR-D5NG). The camera host gives the package the same
+// condition as `detectBlocked`. The package sets the virtual-camera filter of the user in each Detect.
 function CamerasPanel(): React.ReactElement {
     const dispatch = useAppDispatch();
     const {isConnected} = useServer();
     const cameraCount = useAppSelector(state => selectCameras(state).length);
-    const cameraCheckRunning = useAppSelector(state => (state.connection.certification?.run?.items.length ?? 1) === 0);
+    const cameraCheckRunning = useAppSelector(selectCameraCheckRunning);
     useEffect(() => {
-        if (isConnected && cameraCount === 0 && !cameraCheckRunning) void dispatch(detectCameras({filterVirtual: true}));
+        if (isConnected && cameraCount === 0 && !cameraCheckRunning) void dispatch(detectCameras({}));
     }, [isConnected, cameraCount, cameraCheckRunning, dispatch]);
     return <CameraConfigSidebarPanel/>;
 }

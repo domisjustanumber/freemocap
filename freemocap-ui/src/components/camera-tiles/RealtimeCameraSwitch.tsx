@@ -6,9 +6,7 @@ import {cameraRealtimeToggled, isRealtimeIncluded, selectRealtimeChoices} from '
 
 /**
  * The switch "use in realtime" at the end of a camera row (ADR-XAK5): on while the camera is ticked and the user did
- * not take it out. It acts only on a ticked camera.
- * waits for: the `rowEnd` slot of @skellycam/cameras. Then the camera host gives `rowEnd: cameraId =>
- * <RealtimeCameraSwitch cameraId={cameraId}/>`.
+ * not take it out. It acts only on a ticked camera. The camera host gives it as the `rowEnd` of @skellycam/cameras.
  */
 export const RealtimeCameraSwitch: React.FC<{cameraId: string}> = ({cameraId}) => {
     const dispatch = useAppDispatch();

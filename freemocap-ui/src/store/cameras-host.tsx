@@ -1,7 +1,9 @@
-import type {CamerasHost, CamerasLive} from '@skellycam/cameras';
+import type {CamerasHost} from '@skellycam/cameras';
 import {serverClient} from '@/services/server/sdk';
 import {useServer} from '@/services/server/server-context';
 import {CameraTileText} from '@/components/camera-tiles/CameraTileText';
+import {RealtimeCameraSwitch} from '@/components/camera-tiles/RealtimeCameraSwitch';
+import {selectCameraCheckRunning} from '@/store/slices/connection/connection-selectors';
 import {selectIsAnyRecording} from '@/store/slices/recording/recording-slice';
 import {CAMERA_SETTINGS_KEY} from '@/store/slices/realtime-cameras/realtime-cameras-slice';
 import type {RootState} from './root-state-types';
@@ -19,9 +21,9 @@ export const APPLY_LIMIT_TEXT = `The cameras gave no answer in ${APPLY_LIMIT_S} 
  * thunks and the listeners get it as the extra argument of the store. */
 export const camerasHost: CamerasHost = {
     server: {
-        // the package query holds the same request: new_only, or else user_act
+        // the package query holds the same request: the filter of the user, and new_only or else user_act
         detect: (_query, request) => serverClient().responses.cameras_detect_endpoint_skellycam_camera_detect_post({query: {
-            filter_virtual: request.filterVirtual ?? true,
+            filter_virtual: request.filterVirtual,
             ...(request.newOnly ? {new_only: true} : request.userAct ? {user_act: true} : {}),
         }}),
         apply: async (body, signal) => {
@@ -38,8 +40,8 @@ export const camerasHost: CamerasHost = {
         closeAll: () => serverClient().responses.close_all_camera_groups_skellycam_camera_group_close_all_delete(),
     },
     live: (root: RootState) => ({
-        // shortcut: the same type gap as the matcher of the app_state (store.ts)
-        cameraGroups: root.connection.cameraGroups as unknown as CamerasLive['cameraGroups'], isRecording: selectIsAnyRecording(root), serverPid: root.connection.serverPid,
+        cameraGroups: root.connection.cameraGroups, isRecording: selectIsAnyRecording(root), serverPid: root.connection.serverPid,
+        detectBlocked: selectCameraCheckRunning(root),
     }),
     usePreview: () => {
         const {setTile, getTileTimings, connectedCameraIds, gridCameraIds, isConnected} = useServer();
@@ -48,5 +50,5 @@ export const camerasHost: CamerasHost = {
     useGuard: () => NO_GUARD,
     storageKeys: {settings: CAMERA_SETTINGS_KEY, filterVirtual: 'freemocap:cameras.filterVirtualCameras'},
     bottomLeft: cameraId => <CameraTileText cameraId={cameraId}/>,
-    // waits for: the `rowEnd` slot of the package; then `rowEnd: cameraId => <RealtimeCameraSwitch cameraId={cameraId}/>`
+    rowEnd: cameraId => <RealtimeCameraSwitch cameraId={cameraId}/>,
 };

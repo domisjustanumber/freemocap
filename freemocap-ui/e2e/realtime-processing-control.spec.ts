@@ -178,6 +178,8 @@ test('an error banner never covers the processing control in the app layout', as
     const button = page.getByRole('button', {name: 'Real-time processing', exact: true});
     await expect(button).toBeVisible({timeout: 60000});
     const banner = page.locator('.operation-error-banner');
+    const pageBox = () => page.locator('.right-side-panel .flex-1.min-h-0 > .flex-1.min-h-0').first().boundingBox();
+    const before = await pageBox();
     for (const message of [
         'Model files not on this system. Download the model files, then start real-time processing again.',
         'RealtimeCameraNode-1625 exited with code 1',
@@ -191,6 +193,20 @@ test('an error banner never covers the processing control in the app layout', as
         // A trial click fails when another element (the banner) would receive the pointer events.
         await button.click({trial: true, timeout: 3000});
     }
+    // Two messages stand one above the other over the bottom of the page, and the page does not move.
+    await page.evaluate(async () => {
+        const {store} = await import('/src/store/store.ts');
+        const {serverStateReceived} = await import('/src/store/slices/connection/connection-slice.ts');
+        store.dispatch(serverStateReceived({server_pid: 1, state: {camera_groups: {}, realtime_pipelines: [
+            {id: 'p', camera_group_id: 'g', camera_ids: [], alive: false, error: 'x', stop_cause: 'cameras_changed'}]}} as never));
+    });
+    const notice = page.getByRole('status').filter({hasText: 'Stopped: the cameras changed'});
+    await expect(notice).toBeVisible();
+    const [top, bottom] = [(await notice.boundingBox())!, (await banner.boundingBox())!];
+    expect(top.y + top.height).toBeLessThanOrEqual(bottom.y);
+    expect(before).not.toBeNull();
+    expect(await pageBox()).toEqual(before);
+    await page.screenshot({path: test.info().outputPath('message-stack.png')});
     await banner.getByTitle('Dismiss').click();
     await expect(banner).toHaveCount(0);
 });

@@ -100,12 +100,14 @@ export const BasePanelLayout = ({
                   <MainNavTabs />
                   <CertificationButton />
                 </div>
-                <div className="flex-1 min-h-0 mt-45 flex flex-col">
+                <div className="flex-1 min-h-0 mt-45 flex flex-col pos-rel">
                   <div className="flex-1 min-h-0">{children}</div>
-                  {/* Below the page: the page's top action bar (Real-time processing) rises into the tab strip, and a
-                      banner above the page pushed that bar under the banner, which then took its clicks. */}
-                  <OperationNotices />
-                  <OperationErrorBanner />
+                  {/* Over the bottom of the page, so that a message moves nothing. Not at the top: the action bar of the
+                      page (Real-time processing) is there, and a message must not take its clicks. */}
+                  <div className="message-stack flex flex-col gap-1">
+                    <OperationNotices />
+                    <OperationErrorBanner />
+                  </div>
                 </div>
               </div>
               <RecordingCompleteDialog />

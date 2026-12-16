@@ -18,7 +18,7 @@ from freemocap.core.pipeline.dataflow.definition import CompiledGraph
 from freemocap.core.pipeline.dataflow.recording_definition import recording_definition
 from freemocap.core.pipeline.dataflow.recording_executor import RecordingExecutionResult, execute_recording_graph
 from freemocap.core.pipeline.dataflow.annotation_workers import CameraAnnotationJob, RecordingAnnotationWorkers, write_camera_annotation
-from freemocap.core.pipeline.dataflow.recording_processing import ObservationCollection, triangulate_completed_observations, camera_assignment_metadata
+from freemocap.core.pipeline.dataflow.recording_processing import ObservationCollection, triangulate_completed_observations, camera_assignment_metadata, ignored_cameras_notice
 from freemocap.core.pipeline.dataflow.tracker_adapter import SkellyTrackerAdapter
 from freemocap.core.pipeline.dataflow.camera_join import ProducerOutcome
 from freemocap.core.pipeline.dataflow.video_sources import RecordingVideoSources
@@ -108,6 +108,7 @@ def build_recording_pipeline(*, sources: RecordingVideoSources, recording: Recor
                                   synchronized=sources.group_timing)
     videos = {source.camera_id: source.video_metadata for source in sources.camera_sources}
     handlers = {}
+    notices: dict[str, str] = {}  # the detail of a finished operation, for example the cameras that 3D ignores
     execution_id = str(uuid4())
 
     def check_cancelled():
@@ -140,7 +141,7 @@ def build_recording_pipeline(*, sources: RecordingVideoSources, recording: Recor
                     writes = (*result.files, result.manifest_path)
                 artifacts(name, writes)
             if progress is not None:
-                progress(name, "finished", 1.0)
+                progress(name, "finished", 1.0, *((notices[name],) if name in notices else ()))
             return {"result": result}
         handlers[name] = invoke
 
@@ -189,9 +190,13 @@ def build_recording_pipeline(*, sources: RecordingVideoSources, recording: Recor
 
     def triangulate(inputs):
         collection = inputs["observations"]
-        return triangulate_completed_observations(collection=collection,
+        completed = triangulate_completed_observations(collection=collection,
             calibration_cameras=tuple(calibration.cameras), matching_config=config.camera_matching,
             triangulation_config=config.triangulation_config, cancelled=lambda: bool(shutdown_flag.value))
+        ignored = tuple(camera for camera in collection.cameras if camera not in completed.camera_geometry)
+        if ignored:
+            notices["match_and_triangulate"] = ignored_cameras_notice(ignored)
+        return completed
 
     operation("match_and_triangulate", triangulate)
     operation("filter_trajectories", lambda inputs:
@@ -265,7 +270,7 @@ def build_recording_pipeline(*, sources: RecordingVideoSources, recording: Recor
             "additional_transform": config.body_alignment.additional_transform})
         return replace(request, reuse_observations=True,
             camera_assignment=camera_assignment_metadata(science.matching_result, science.camera_geometry),
-            camera_geometry=tuple(aligned.camera_geometry[source] for source in videos),
+            camera_geometry=tuple(aligned.camera_geometry[source] for source in videos if source in aligned.camera_geometry),
             spatial_series=tuple(SpatialPointSeries(definition=PointSeriesDefinition(kind=kind,
                 sensor_group=sources.sensor_group, source=request.tracker.name, names=aligned.triangulation.keypoint_names,
                 reference=reference), values=values) for kind, values in (

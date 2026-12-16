@@ -10,9 +10,10 @@ The rules that these tests check:
 - The calibration fails only when fewer than two cameras stay. The error names each left-out camera and its reason.
 - The result and the saved TOML hold `left_out_cameras` (camera id -> reason). A camera that stays keeps its recorded
   `index`, so the index pass of the live binding cannot bind a left-out camera to the calibration of another camera.
-- The live binding stays all or nothing: a live set with the left-out camera does not bind, and the real-time pipeline
-  gives 2D only.
-- Post-hoc 3D of a recording that has a camera with no calibration camera stops with a text that names the cameras.
+- With no camera_key, the live binding stays all or nothing: a live set with the left-out camera does not bind, and the
+  real-time pipeline gives 2D only. Post-hoc 3D of a recording that has a camera with no calibration camera stops with
+  a text that names the cameras. With camera keys, 3D uses the calibrated cameras and ignores the others (ADR-W99Y,
+  test_3d_ignores_uncalibrated_cameras.py).
 """
 
 from dataclasses import replace

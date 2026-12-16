@@ -124,7 +124,7 @@ def _run_application_graph(*, request) -> None:
         with lock:
             tracked_frames_per_camera.update(frames_per_camera)
 
-    def progress(node: str, event: str, fraction: float) -> None:
+    def progress(node: str, event: str, fraction: float, detail: str = '') -> None:
         if not request.ipc.should_continue:
             request.ipc.pipeline_shutdown_flag.value = True
             return
@@ -176,7 +176,7 @@ def _run_application_graph(*, request) -> None:
                     # Measured: synchronized frames that completed detection in this run.
                     counts.update(completed=request.performance.frames, total=request.performance.frames,
                                   unit='motion frames')
-                request.report_operation(node, describe_active_operation(node), status, **counts)
+                request.report_operation(node, describe_active_operation(node), status, detail, **counts)
                 detail = '. Also running: '.join(labels) if labels else (
                     'The current processing steps have finished; checking remaining work and requested exports')
                 request.report('reconstructing', detail + '. The recording is still processing.', 0.0)

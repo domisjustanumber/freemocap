@@ -157,9 +157,8 @@ class CameraMatchingRequest:
         if len(self.cameras) < len(self.source_ids):
             raise ValueError(
                 f"The calibration has {len(self.cameras)} cameras ({', '.join(camera.id for camera in self.cameras)}) and "
-                f"the recording has {len(self.source_ids)} cameras ({', '.join(self.source_ids)}). 3D needs a calibration "
-                "camera for each recorded camera. A calibration that left out a camera cannot give 3D for a recording "
-                "with that camera.")
+                f"the recording has {len(self.source_ids)} cameras ({', '.join(self.source_ids)}). With no camera_key "
+                "that the recording and the calibration share, 3D needs a calibration camera for each recorded camera.")
         if len({camera.id for camera in self.cameras}) != len(self.cameras):
             raise ValueError("Matching requires enough uniquely identified calibration cameras")
         if self.pixels.ndim != 4 or self.pixels.shape[0] != len(self.source_ids) or self.pixels.shape[-1] != 2:

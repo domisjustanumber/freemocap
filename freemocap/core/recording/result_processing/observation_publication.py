@@ -18,6 +18,7 @@ from freemocap.core.recording.data_descriptors.stage_provenance import stage_pro
 from freemocap.core.recording.result_processing.observation_provenance import observation_provenance
 from freemocap.core.recording.result_processing.observation_inputs import (
     ObservationRecordingRequest,
+    geometry_by_source,
     CameraRecordingDefinition,
     ImageReference,
     CameraObservationChannels,
@@ -87,7 +88,8 @@ def publish_posthoc_observations(
     references: dict[str, dict[str, object]] = {}
     camera_times: dict[str, tuple[float, ...]] = {}
     camera_channels: dict[str, CameraObservationChannels] = {}
-    for source_index, (camera, video) in enumerate(request.group.videos.items()):
+    geometry = geometry_by_source(videos=request.group.videos, geometry=request.camera_geometry)
+    for camera, video in request.group.videos.items():
         timeline = resolved_timing.cameras[camera]
         camera_times[camera] = timeline.timestamps_s
         camera_definition = CameraRecordingDefinition(
@@ -99,7 +101,7 @@ def publish_posthoc_observations(
         )
         image = ImageReference(
             camera_id=camera, width=video.width, height=video.height,
-            calibration_camera_id=request.camera_geometry[source_index].id if request.camera_geometry else None,
+            calibration_camera_id=geometry[camera].id if camera in geometry else None,
         )
         sources[camera_definition.source_name] = camera_definition.to_source()
         references[image.name] = image.model_dump(mode="json")

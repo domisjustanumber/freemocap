@@ -6,10 +6,12 @@ The rules that these tests check:
   no frame gives it a board pose, or when it is not in the largest set of cameras that share board views (the pose
   graph must be connected). With two sets of the same size, the set with the first recorded camera stays.
 - The other cameras are calibrated. Their numbers are the numbers of a calibration of only these cameras. The ChArUco
-  ground plane uses only these cameras.
+  ground plane uses only these cameras. All recorded cameras take part: the calibration reads no real-time switch.
 - The calibration fails only when fewer than two cameras stay. The error names each left-out camera and its reason.
 - The result and the saved TOML hold `left_out_cameras` (camera id -> reason). A camera that stays keeps its recorded
   `index`, so the index pass of the live binding cannot bind a left-out camera to the calibration of another camera.
+- The live binding stays all or nothing: a live set with the left-out camera does not bind, and the real-time pipeline
+  gives 2D only.
 - Post-hoc 3D of a recording that has a camera with no calibration camera stops with a text that names the cameras.
 """
 

@@ -21,7 +21,6 @@ These entries are `accepted`.
 |---|----------|--------|
 | [9KFC](entries/9KFC-skellycam-owns-four-shared-packages-that-freemocap-imports.md) | SkellyCam owns four shared packages that FreeMoCap imports | accepted |
 | [RS8B](entries/RS8B-freemocap-takes-the-camera-screens-of-skellycam-cameras.md) | FreeMoCap takes the camera screens of `@skellycam/cameras`, with the display-only pause | accepted |
-| [GKX4](entries/GKX4-a-calibration-leaves-out-a-camera-that-sees-too-little-of-the-board.md) | A calibration leaves out a camera that sees too little of the board and fails only with fewer than two cameras; the panel warns during the recording | accepted |
 
 ### Proposed
 

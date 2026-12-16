@@ -1,7 +1,10 @@
 # GKX4 — A calibration leaves out a camera that sees too little of the board
 
-**Status:** accepted, 2026-12-16 (owner, relayed by the coordinator: behaviour 1 and 2 of the brief; the details of
-rules 1, 4, 6 and 7 are readings of the agent).
+**Status:** absorbed into
+[freemocap/tests/calibration/test_calibration_left_out_cameras.py](../../freemocap/tests/calibration/test_calibration_left_out_cameras.py),
+[freemocap-ui/src/components/pipeline-progress/calibration-progress/calibration-warnings.test.ts](../../freemocap-ui/src/components/pipeline-progress/calibration-progress/calibration-warnings.test.ts),
+2026-12-16 (absorbed at landing; PR: pending). It was accepted on 2026-12-16 (owner, relayed by the coordinator:
+behaviour 1 and 2 of the brief; the details of rules 1, 4, 6 and 7 are readings of the agent).
 
 ## Decision
 
@@ -19,7 +22,7 @@ rules 1, 4, 6 and 7 are readings of the agent).
    that stays keeps its recorded `index`. Thus the index pass of the live binding does not bind a left-out camera to
    the calibration of another camera.
 5. **The result in the UI.** The calibration panel shows one warning for each camera of
-   `metadata.left_out_cameras` of the loaded calibration: "Left out of this calibration: camera <id>. <reason>."
+   `metadata.left_out_cameras` of the loaded calibration: "Camera <id> is not in this calibration: <reason>."
 6. **During a calibration recording.** The calibration panel shows one warning for each open camera that has not seen
    the board yet: "Cam N · <name> has not seen the board yet." A camera has seen the board when one charuco block of
    the live overlay shows at least one inner corner, the rule of the charuco line

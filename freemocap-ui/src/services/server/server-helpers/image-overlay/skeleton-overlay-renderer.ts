@@ -14,11 +14,11 @@ import {snapshotEqual} from '../../transport/snapshot-equality';
 export interface OverlayCounts {keypoints: number; charucoCorners: number | null}
 
 /** The tracker id of the charuco detector (`detector_type` of the server's board skeleton). */
-const CHARUCO_TRACKER_ID = 'charuco';
+export const CHARUCO_TRACKER_ID = 'charuco';
 
 /** The seen inner corners of a charuco block: its "CharucoCorner-<n>" rows with a finite x and y (Tracker names its
  *  board points; the "ArucoMarkerCorner-..." rows are marker corners). */
-function seenCharucoCorners({names, columns, data}: OverlayFrame): number {
+export function seenCharucoCorners({names, columns, data}: OverlayFrame): number {
     const stride = columns.length, x = columns.indexOf('x'), y = columns.indexOf('y');
     let seen = 0;
     for (let row = 0; row < names.length; row++) {

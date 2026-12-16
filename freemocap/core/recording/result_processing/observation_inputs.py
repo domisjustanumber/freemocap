@@ -112,6 +112,21 @@ class ObservationGroup:
         return tuple(frame[camera].frame_number for frame in self.frames)
 
 
+def geometry_by_source(*, videos: dict[str, VideoMetadata], geometry: tuple[CameraModel, ...]) -> dict[str, CameraModel]:
+    """The calibration camera of each recorded camera that has one, in video order.
+
+    A geometry for every video is in video order. A geometry for fewer videos (a calibration that does not describe
+    each recorded camera, ADR-W99Y) names each of its cameras by camera_key: a position would guess.
+    """
+    if len(geometry) == len(videos):
+        return dict(zip(videos, geometry, strict=True))
+    by_key = {video.camera_key: source for source, video in videos.items() if video.camera_key is not None}
+    if any(camera.camera_key not in by_key for camera in geometry):
+        raise ValueError("Published geometry for fewer cameras than videos must name each camera by camera_key")
+    by_source = {by_key[camera.camera_key]: camera for camera in geometry}
+    return {source: by_source[source] for source in videos if source in by_source}
+
+
 @dataclass(frozen=True, slots=True)
 class ObservationRecordingRequest:
     reprojection: NamedReprojectionDiagnostics | None
@@ -137,15 +152,16 @@ class ObservationRecordingRequest:
     provenance_defaults: dict[str, object] | None = None
 
     def __post_init__(self) -> None:
+        # Geometry and diagnostics cover the calibrated cameras: every video, or the videos that the geometry names.
+        calibrated = tuple(geometry_by_source(videos=self.group.videos, geometry=self.camera_geometry)
+                           if self.camera_geometry else self.group.videos)
         if self.reprojection is not None:
-            if self.reprojection.source_ids != tuple(self.group.videos):
+            if self.reprojection.source_ids != calibrated:
                 raise ValueError("Diagnostic sources must match recording camera order")
             if self.reprojection.values.errors.shape != (
-                len(self.group.videos), len(self.group.frames), len(self.reprojection.point_names)
+                len(calibrated), len(self.group.frames), len(self.reprojection.point_names)
             ):
                 raise ValueError("Diagnostics must cover the recording camera/frame/point grid")
-        if self.camera_geometry and len(self.camera_geometry) != len(self.group.videos):
-            raise ValueError("Published geometry must cover every source in video order")
         if len({model.model_id for model in self.models}) != len(self.models):
             raise ValueError("Recorded models must be unique")
         model_ids = [item.definition.model_id for item in self.reconstructions]

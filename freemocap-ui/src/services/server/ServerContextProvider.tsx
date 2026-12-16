@@ -48,6 +48,7 @@ import type {
     ProgressMessage,
 } from "@/services/server/transport/message-contract";
 import {appendOverlay, type SkeletonObservation} from "@/services/server/server-helpers/image-overlay";
+import {CHARUCO_TRACKER_ID, seenCharucoCorners} from "@/services/server/server-helpers/image-overlay/skeleton-overlay-renderer";
 
 // Compare two already-sorted string arrays without allocating
 function sortedArraysEqual(a: string[], b: string[]): boolean {
@@ -92,6 +93,7 @@ export const ServerContextProvider: React.FC<{ children: ReactNode }> = ({childr
     const pendingAckFrameNumberRef = useRef<number | null>(null);
     const frameLoopRef = useRef<number | null>(null);
     const pendingOverlaysRef = useRef<Map<number, Map<string, SkeletonObservation>>>(new Map());
+    const boardSeenAtRef = useRef<Map<string, number>>(new Map());
 
     // Initialize services once
     useEffect(() => {
@@ -122,6 +124,8 @@ export const ServerContextProvider: React.FC<{ children: ReactNode }> = ({childr
             if (overlay.layer !== OverlayLayer.DETECTIONS
                 && overlay.layer !== OverlayLayer.REPROJECTIONS
                 && overlay.layer !== OverlayLayer.BOXES) return;
+            // Each charuco block counts, also of a frame that no tile draws (the warnings of a calibration recording).
+            if (overlay.trackerId === CHARUCO_TRACKER_ID && seenCharucoCorners(overlay) > 0) boardSeenAtRef.current.set(overlay.cameraId, Date.now());
             const dims = overlay.imageSize
                 ?? camerasRef.current?.find((c) => c.id === overlay.cameraId)?.image_size;
             const frameOverlays = pendingOverlaysRef.current.get(overlay.frameNumber)
@@ -302,6 +306,7 @@ export const ServerContextProvider: React.FC<{ children: ReactNode }> = ({childr
     const getOverlayStats = useCallback((cameraId: string): string | null => liveTiles.getStatsText(cameraId), [liveTiles]);
     const getCharucoStats = useCallback((cameraId: string): string | null =>
         liveTiles.getCharucoText(cameraId, store.getState().realtime.pipelineConfig.camera_node_config.charuco_board), [liveTiles]);
+    const getBoardSeenAt = useCallback((cameraId: string): number | null => boardSeenAtRef.current.get(cameraId) ?? null, []);
 
     const getFramerateStore = useCallback((): FramerateStore => {
         return framerateStoreRef.current;
@@ -383,6 +388,7 @@ export const ServerContextProvider: React.FC<{ children: ReactNode }> = ({childr
         getFps,
         getOverlayStats,
         getCharucoStats,
+        getBoardSeenAt,
         getFramerateStore,
         getLogStore,
         connectedCameraIds,
@@ -396,7 +402,7 @@ export const ServerContextProvider: React.FC<{ children: ReactNode }> = ({childr
         subscribeToModelFrames,
         getLatestModelFrames, subscribeToDiagnostics, getLatestDiagnostics,
     }), [isConnected, isFailed, connectedCameraIds, gridCameraIds, connect, disconnect, sendWebsocketMessage,
-        setTile, getTileTimings, getFps, getOverlayStats, getCharucoStats, getFramerateStore, getLogStore,
+        setTile, getTileTimings, getFps, getOverlayStats, getCharucoStats, getBoardSeenAt, getFramerateStore, getLogStore,
         updateServerConnection, subscribeToKeypoints, getLatestKeypoints, setOverlayVisibility,
         subscribeToModels, getModels, subscribeToModelFrames, getLatestModelFrames, subscribeToDiagnostics, getLatestDiagnostics]);
 

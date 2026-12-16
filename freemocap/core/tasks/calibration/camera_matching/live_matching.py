@@ -47,6 +47,10 @@ class LiveGeometryMatcher:
                 changed = changed or matching_changed
             self._future = None
             self._attempt = None
+        binding = self._calibration.binding
+        # A partial binding is by camera_key, a sure identity; the matcher needs a calibration camera for each source.
+        if binding is not None and binding.applicable and None in binding.by_live_id.values():
+            return changed
         if (not config.automatically_match or self._calibration.calibration is None
                 or self._lifecycle.state is MatchingLifecycleState.SUSPENDED
                 or set(observations) != set(self._camera_indices) or len(observations) < 2):
@@ -78,7 +82,6 @@ class LiveGeometryMatcher:
                 source_ids=tuple(self._camera_indices), result=result, failure_policy=config.failure_policy)
             return changed or matching_changed
         by_id = {camera.id: index for index, camera in enumerate(cameras)}
-        binding = self._calibration.binding
         initial = tuple(by_id[binding.by_live_id[source].id] for source in self._camera_indices) if binding is not None and binding.applicable else None
         request = CameraMatchingRequest(
             source_ids=tuple(self._camera_indices), image_sizes=self._window.layout.image_sizes,

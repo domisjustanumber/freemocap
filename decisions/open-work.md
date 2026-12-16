@@ -36,6 +36,9 @@ task. Delete an item when its work is done. The PR that closes an item records t
   model. First step: the detector takes a JPEG and its rotation (`skellytracker/core/decode/cpu.py`). Not decided: which
   board code of freemocap moves. Give it to the next skellytracker session, with "Moving or still" of the
   [open work of `freemocap-ui/`](../freemocap-ui/decisions/open-work.md).
+- **Left-out cameras** ([ADR-GKX4](entries/GKX4-a-calibration-leaves-out-a-camera-that-sees-too-little-of-the-board.md),
+  [ADR-W99Y](entries/W99Y-3d-uses-the-calibrated-cameras-and-ignores-the-others.md)). [NV]: the warnings of a
+  calibration recording with a real board, and live 3D with a left-out camera.
 - **The shared packages of SkellyCam** ([ADR-9KFC](entries/9KFC-skellycam-owns-four-shared-packages-that-freemocap-imports.md)).
   Not done: `certify`, the one pin and the Python module list.
 - **The `cameras` switch with real cameras** ([ADR-RS8B](entries/RS8B-freemocap-takes-the-camera-screens-of-skellycam-cameras.md)).

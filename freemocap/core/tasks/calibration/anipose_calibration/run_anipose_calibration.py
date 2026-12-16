@@ -85,12 +85,13 @@ def run_anipose_calibration(
     )
     logger.info(f"Aggregated charuco observations for {len(all_camera_rows)} cameras")
 
-    error, merged, charuco_frame_numbers = calibrate_cameras_from_rows(
+    error, merged, charuco_frame_numbers, left_out_cameras = calibrate_cameras_from_rows(
         cameras=cameras,
         all_rows=all_camera_rows,
         board=board,
         rng=rng,
     )
+    cameras = [camera for camera in cameras if camera.id not in left_out_cameras]
 
     logger.info(f"Anipose calibration completed — error: {error}")
 
@@ -101,8 +102,8 @@ def run_anipose_calibration(
     ground_plane_result: GroundPlaneResult | None = None
     if use_charuco_as_groundplane:
         observation_buffers: dict[CameraIdString, ObservationBuffer] = {
-            camera_id: ObservationBuffer()
-            for camera_id in charuco_observations_by_frame[0].keys()
+            camera.id: ObservationBuffer()
+            for camera in cameras
         }
         for charuco_observations_by_camera in charuco_observations_by_frame:
             for camera_id, buf in observation_buffers.items():
@@ -131,6 +132,7 @@ def run_anipose_calibration(
         time_seconds=elapsed,
         n_observations_used=len(charuco_frame_numbers) * len(cameras),
         n_observations_rejected=0,
+        left_out_cameras=left_out_cameras,
         aligned=groundplane_success.success if use_charuco_as_groundplane else False,
         alignment_method=ground_plane_result.method if ground_plane_result is not None else None,
         alignment_recording_id=recording_info.recording_name if ground_plane_result is not None else None,

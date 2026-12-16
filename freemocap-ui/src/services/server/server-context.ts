@@ -26,6 +26,9 @@ export interface ServerContextValue {
     /** The charuco line of `cameraId`, with the board of the applied real-time config; null while the tile draws no
      *  block of the charuco detector (ADR-6GRW). */
     getCharucoStats: (cameraId: string) => string | null;
+    /** The time (`Date.now()`) of the last live charuco block of `cameraId` with an inner corner; null before the
+     *  first (ADR-GKX4). */
+    getBoardSeenAt: (cameraId: string) => number | null;
     getFramerateStore: () => FramerateStore;
     getLogStore: () => LogStore;
     connectedCameraIds: string[];

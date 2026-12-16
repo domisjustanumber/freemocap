@@ -277,7 +277,8 @@ class CalibrationStateTracker:
         if self._binding_reported_key != key:
             self._binding_reported_key = key
             if binding.kind is CalibrationMatchKind.EXACT:
-                logger.info(f"Calibration applies to the live cameras. {binding.reason}")
+                (logger.warning if None in binding.by_live_id.values() else logger.info)(
+                    f"Calibration applies to the live cameras. {binding.reason}")
             elif binding.kind is CalibrationMatchKind.INDEX:
                 logger.warning(f"Calibration matched by index, not id. {binding.reason}")
             else:

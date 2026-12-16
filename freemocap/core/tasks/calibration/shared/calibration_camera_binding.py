@@ -18,6 +18,9 @@ Two rules shape it:
   camera's intrinsics produces a confidently wrong reconstruction, which is strictly
   worse than no reconstruction. If every live camera cannot be bound to a *distinct*
   calibration camera, the calibration simply does not apply to this camera set.
+  The one exception is the camera_key (ADR-W99Y): a key is a sure identity, so two or
+  more live cameras bound by key are a binding, and each other live camera is ignored
+  for 3D (its value is None). A guess (the index) never makes a partial binding.
 
 A calibration that does not apply is a normal, expected condition — cameras get
 replugged and re-enumerated. Callers report it once and run 2D-only; they do not treat
@@ -67,7 +70,8 @@ class CalibrationBinding:
     kind: CalibrationMatchKind
 
     applicable: bool
-    """True only when every live camera bound to a distinct calibration camera."""
+    """True when every live camera bound to a distinct calibration camera, or when two or more bound by camera_key
+    (the others are None and are ignored for 3D)."""
 
     reason: str
     """One human sentence, suitable for the caller's single warning."""
@@ -175,6 +179,28 @@ def bind_calibration_to_live_cameras(
                 kind=CalibrationMatchKind.EXACT,
                 applicable=True,
                 reason="Every live camera matched a calibration camera by camera_key.",
+                live_camera_ids=live_camera_ids,
+                calibration_camera_ids=calibration_camera_ids,
+            )
+        # A key is a sure identity, so a partial binding is made only here (ADR-W99Y). When a live key is in the
+        # calibration, only keys bind: the index pass would guess the cameras that the keys do not name.
+        keyed = {live_id: calibration_by_key.get(key) for live_id, key in live_keys.items()}
+        bound = [live_id for live_id, model in keyed.items() if model is not None]
+        if bound:
+            ignored = [live_id for live_id, model in keyed.items() if model is None]
+            if len(bound) < 2:
+                return _unmatched_binding(
+                    live_camera_ids=live_camera_ids,
+                    calibration_camera_ids=calibration_camera_ids,
+                    reason=(f"Only live camera {bound[0]!r} is in the calibration, and 3D needs at least two "
+                            f"calibrated cameras. {id_sets}"),
+                )
+            return CalibrationBinding(
+                by_live_id=keyed,
+                kind=CalibrationMatchKind.EXACT,
+                applicable=True,
+                reason=(f"Live cameras {bound} matched calibration cameras by camera_key. 3D uses them; live "
+                        f"cameras {ignored} are not in the calibration and are ignored for 3D."),
                 live_camera_ids=live_camera_ids,
                 calibration_camera_ids=calibration_camera_ids,
             )

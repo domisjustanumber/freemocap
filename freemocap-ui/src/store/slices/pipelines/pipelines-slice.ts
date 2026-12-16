@@ -183,7 +183,9 @@ export const pipelinesSlice = createSlice({
                         progress: camera.progress.progress_fraction === null ? null : Math.round(camera.progress.progress_fraction * 100),
                         detail: camera.progress.detail};
                 }
-                if (!previous[task.task_id] && !terminal) state.snackbarVisible = true;
+                const before = previous[task.task_id];
+                // A failure shows only in the progress pop-up, so it opens a pop-up that the user closed during the run.
+                if (before ? before.completedAt === undefined && task.status === 'failed' : !terminal) state.snackbarVisible = true;
             }
         },
         toggleShowCompleted: (state) => {

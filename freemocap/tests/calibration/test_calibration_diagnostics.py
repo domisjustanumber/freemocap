@@ -30,14 +30,14 @@ class CalibrationDiagnosticsTests(TestCase):
         }
 
     def test_no_usable_frames_reports_camera_and_counts(self) -> None:
-        with self.assertRaises(ValueError) as raised:
+        with self.assertLogs(bundle_adjust.logger, "INFO") as logs, self.assertRaises(ValueError) as raised:
             bundle_adjust.calibrate_cameras_from_rows(
                 cameras=[self.camera], board=self.board,
                 all_rows=[[self.observation(corners=count) for count in (0, 3, 6)]],
             )
-        message = str(raised.exception)
-        for detail in ("test-camera", "0 of 3", "2 frames contain corners", "maximum corners in a frame: 6", "Playback"):
-            self.assertIn(detail, message)
+        self.assertIn("no camera can be used. Camera test-camera: it never saw more than 6 corners of the board at once, "
+                      "and it needs 7.", str(raised.exception))
+        self.assertIn("2 of 3 frames contain corners, at most 6 in a frame", "\n".join(logs.output))
 
     def test_sparse_frames_do_not_prevent_intrinsic_initialization(self) -> None:
         with (

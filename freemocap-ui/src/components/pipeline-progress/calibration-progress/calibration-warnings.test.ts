@@ -1,6 +1,7 @@
 // The warnings of the calibration panel (ADR-GKX4):
 // - The calibrated panel shows one warning for each camera of `metadata.left_out_cameras` of the loaded calibration:
-//   "Camera <id> is not in this calibration: <reason>."
+//   "Camera <id> is not in this calibration: <reason>." A connected camera shows by its label, "Camera N · <name>", here
+//   and in the progress pop-up.
 // - During a calibration recording the panel shows one warning for each open camera that has not seen the board yet:
 //   "Cam N · <name> has not seen the board yet." A camera has seen the board when a charuco block of the live overlay
 //   showed at least one inner corner since the recording started, the rule of the charuco line (ADR-6GRW). The warning
@@ -20,15 +21,22 @@
 //   Known limit: cameras on one side that pitch down more than 45 degrees at a flat board also show the text.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {BOARD_TILT_TEXT, boardTiltTexts, boardWarnings, ignoredTexts, leftOutTexts} from './calibration-warnings';
+import {BOARD_TILT_TEXT, boardTiltTexts, boardWarnings, ignoredTexts, leftOutTexts, recordedCameraText} from './calibration-warnings';
 
 const cameras = [{id: 'a', index: 0, name: 'C922'}, {id: 'b', index: 1, name: 'Kiyo Pro'}, {id: 'c', index: 2, name: 'C930e'}];
 
+test('the failure text of a calibration names the connected cameras, also by the longer id of a recording', () => {
+    const live = [{id: '1625', index: 0, name: 'C930e'}, {id: '3b2d', index: 1, name: 'c922'}];
+    assert.equal(recordedCameraText('Only camera 357228 can be used. Camera 16252b: it never saw the board. Camera 3b2d0d: it never saw more than 6 corners.', live),
+        'Only camera 357228 can be used. Camera 0 · C930e: it never saw the board. Camera 1 · c922: it never saw more than 6 corners.');
+    assert.equal(recordedCameraText('Using 7x5 calibration board', []), 'Using 7x5 calibration board');
+});
+
 test('each left-out camera of the loaded calibration has one warning with its reason', () => {
-    assert.deepEqual(leftOutTexts({'16252b': '0 of 276 observation frames have at least 7 detected Charuco corners'}),
-        ['Camera 16252b is not in this calibration: 0 of 276 observation frames have at least 7 detected Charuco corners.']);
-    assert.deepEqual(leftOutTexts({}), []);
-    assert.deepEqual(leftOutTexts(undefined), [], 'an older server sends no left-out cameras');
+    assert.deepEqual(leftOutTexts({'16252b': 'it never saw the board'}, cameras),
+        ['Camera 16252b is not in this calibration: it never saw the board.']);
+    assert.deepEqual(leftOutTexts({}, cameras), []);
+    assert.deepEqual(leftOutTexts(undefined, cameras), [], 'an older server sends no left-out cameras');
 });
 
 test('a camera warns until it sees the board; a camera with no live detection is not checked', () => {

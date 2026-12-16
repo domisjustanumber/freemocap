@@ -24,7 +24,6 @@ export const MocapPanel: React.FC = () => {
     const {api, isElectron} = useElectronIPC();
 
     const {
-        error,
         isLoading,
         isRecording,
         recordingProgress,
@@ -41,7 +40,6 @@ export const MocapPanel: React.FC = () => {
         calibrationTomlPath,
         setCalibrationTomlPath,
         clearCalibrationTomlPath,
-        clearError,
         detectorType,
     } = useMocap();
 
@@ -85,9 +83,8 @@ export const MocapPanel: React.FC = () => {
     const [rigidBodyEnabled, setRigidBodyEnabled] = useState(true);
 
     const handleClearError = useCallback((): void => {
-        clearError();
         setLocalError(null);
-    }, [clearError]);
+    }, []);
 
     const handleSelectDirectory = async (): Promise<void> => {
         if (!isElectron || !api) return;
@@ -148,8 +145,7 @@ export const MocapPanel: React.FC = () => {
 
 
 
-    const calibrationError = useAppSelector(state => state.calibration.error);
-    const displayError = error || localError || calibrationError || directoryInfo?.errorMessage;
+    const displayError = localError || directoryInfo?.errorMessage;
 
     const {
         status: recordingStatus,

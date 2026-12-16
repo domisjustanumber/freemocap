@@ -19,6 +19,7 @@ from scipy.sparse import dok_matrix
 from skellycam.core.types.type_overloads import CameraIdString
 
 from freemocap.core.tasks.calibration.charuco_board import charuco_board_ops
+from freemocap.core.tasks.calibration.shared.calibration_recording_error import CalibrationRecordingError
 from freemocap.core.tasks.calibration.anipose_calibration.helpers.camera_model_solver_ops import (
     PARAMS_PER_CAMERA,
     apply_camera_params,
@@ -530,7 +531,7 @@ def calibrate_cameras_from_rows(
     A camera that sees too little of the board is left out: no frame with at least 7 corners, no frame with a board
     pose, or not in the largest set of cameras that share board views. Mutates the cameras that stay in place.
     Returns (reprojection_error, merged_rows, charuco_frame_numbers, left_out) with left_out camera id -> reason.
-    Raises ValueError when fewer than two cameras stay.
+    Raises CalibrationRecordingError when fewer than two cameras stay.
     """
     num_cameras = len(cameras)
     if len(all_rows) != num_cameras:
@@ -550,11 +551,12 @@ def calibrate_cameras_from_rows(
         objp, imgp = charuco_board_ops.get_all_calibration_points(board, rows, min_points=1)
         mixed = [(o, i) for (o, i) in zip(objp, imgp) if len(o) >= 7]
         if len(mixed) == 0:
+            most = max((len(points) for points in imgp), default=0)
             left_out[CameraIdString(camera.id)] = (
-                f"0 of {len(rows)} observation frames have at least 7 detected Charuco corners "
-                f"({len(imgp)} frames contain corners; maximum corners in a frame: "
-                f"{max((len(points) for points in imgp), default=0)})"
+                "it never saw the board" if most == 0 else
+                f"it never saw more than {most} corner{'' if most == 1 else 's'} of the board at once, and it needs 7"
             )
+            logger.info(f"  Camera {cam_idx}: {len(imgp)} of {len(rows)} frames contain corners, at most {most} in a frame")
             continue
         logger.info(f"  Camera {cam_idx}: {len(mixed)} usable frames")
         objp, imgp = zip(*mixed)
@@ -571,7 +573,7 @@ def calibrate_cameras_from_rows(
         all_rows[i] = charuco_board_ops.estimate_pose_rows(board, cam, row)
         valid_poses = sum(1 for r in all_rows[i] if r.get("rvec") is not None and r.get("tvec") is not None)
         if valid_poses == 0:
-            left_out[CameraIdString(cam.id)] = "no frame gives a board pose (a pose needs at least 6 detected Charuco corners)"
+            left_out[CameraIdString(cam.id)] = "no frame shows the board clearly enough to find its position"
             continue
         logger.info(f"  Camera {i} ({cam.id}): {valid_poses}/{len(row)} frames have valid board pose")
 
@@ -584,17 +586,16 @@ def calibrate_cameras_from_rows(
         stays = _largest_connected_set(kept_ids, get_connections(rtvecs, kept_ids))
         for camera_id in kept_ids:
             if camera_id not in stays:
-                left_out[camera_id] = f"it shares no board view with the cameras that stay ({', '.join(stays)})"
+                left_out[camera_id] = f"it never saw the board at the same time as camera{'' if len(stays) == 1 else 's'} {', '.join(stays)}"
         kept = [index for index in kept if cameras[index].id in stays]
     if len(kept) < 2:
         usable = [cameras[index].id for index in kept]
-        raise ValueError(
-            f"Calibration needs at least two cameras that see the board. "
-            f"Only {len(usable)} camera{'' if len(usable) == 1 else 's'} can be used: {', '.join(usable) or 'none'}. "
-            f"Cameras left out: {'; '.join(f'{camera_id!r}: {reason}' for camera_id, reason in left_out.items())}. "
-            "Frames with fewer corners are skipped normally. "
-            "Open this recording in Playback and select annotated videos to inspect detection. "
-            "Check board visibility and the configured board dimensions and dictionary."
+        raise CalibrationRecordingError(
+            "Calibration needs at least two cameras that see the board, and "
+            f"{f'only camera {usable[0]}' if usable else 'no camera'} can be used. "
+            f"{' '.join(f'Camera {camera_id}: {reason}.' for camera_id, reason in left_out.items())} "
+            "Show the board to at least two cameras at the same time, and record again. "
+            "If the cameras did see it, check the board settings."
         )
     for camera_id, reason in left_out.items():
         logger.warning(f"Calibration leaves out camera '{camera_id}': {reason}")

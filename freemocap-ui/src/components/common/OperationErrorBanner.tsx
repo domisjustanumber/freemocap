@@ -14,7 +14,8 @@ import { cameraErrorCleared } from "@skellycam/cameras";
  * The UI never blocks a well-formed request on its own guess of server state — it
  * forms the request, sends it, and shows whatever the server says here. Each slice
  * records the failure of its last operation in `error`; this banner renders every
- * one that is set and lets the user dismiss it.
+ * one that is set and lets the user dismiss it. A panel does not repeat it. A processing run that fails later shows its
+ * error only in the progress pop-up.
  */
 export const OperationErrorBanner: React.FC = () => {
   const dispatch = useAppDispatch();

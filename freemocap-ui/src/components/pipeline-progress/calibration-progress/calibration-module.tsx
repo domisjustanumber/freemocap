@@ -63,7 +63,6 @@ const CalibrationModule = ({
 
   const {
     config,
-    error,
     isLoading,
     isRecording,
     recordingProgress,
@@ -72,7 +71,6 @@ const CalibrationModule = ({
     dispatchStartCalibrationRecording,
     dispatchStopCalibrationRecording,
     calibrateSelectedRecording,
-    clearError,
   } = useCalibration();
 
   const [showCalibrationSettings, setShowCalibrationSettings] = useState(false);
@@ -177,7 +175,7 @@ const CalibrationModule = ({
     .filter(id => recordingStartTime !== null && (getBoardSeenAt(id) ?? -Infinity) >= recordingStartTime));
   const boardWarningCallouts = boardWarnings(recordingCameras, checkedIds, seenIds)
     .map(text => <Callout key={text} tone="warning">{text}</Callout>);
-  const leftOutCallouts = [...boardTiltTexts(loadedCalibration), ...leftOutTexts(loadedCalibration?.metadata.left_out_cameras)]
+  const leftOutCallouts = [...boardTiltTexts(loadedCalibration), ...leftOutTexts(loadedCalibration?.metadata.left_out_cameras, cameras)]
     .map(text => <Callout key={text} tone="warning">{text}</Callout>);
   // The frame's cameras arrive only when they change, so this does not render on each frame.
   const liveCameras = useAppSelector(state => state.cameraLayout.cameras);
@@ -330,13 +328,6 @@ const CalibrationModule = ({
       className: presentation === 'settings' ? 'button sm' : 'button sm min-w-full justify-center', buttonType: 'secondary'}}
     dropdownItems={dropdownItems}/></div>;
 
-  const errorBanner = error && (
-    <div className="toast-notification gap-4 error flex items-center justify-content-space-between elevated-sharp">
-      <p className="text sm">{error}</p>
-      <IconButton icon="close-icon" onClick={clearError} />
-    </div>
-  );
-
   const calibrationHelp = <AnchoredInfo title="How to calibrate" text="Print a ChArUco board and enter its measured square size. Show it to every camera while recording; move and rotate it through the capture volume."
     imageSrc={charucoBoardImage} link={{label: 'Download ChArUco board', url: 'https://docs.freemocap.org/documentation/multi-camera-calibration.html'}}/>;
   const importVideosModal = (
@@ -356,7 +347,6 @@ const CalibrationModule = ({
 
       <div className="calibration-module-recording flex flex-col p-1 bg-middark br-2 pos-rel gap-1 min-w-0 w-full">
         <SubactionHeader text={panelTitle}/>
-        {errorBanner}
         {boardWarningCallouts}
         <div className="flex flex-row items-center min-w-0 w-full">
           <div className="flex flex-col flex-1 justify-content-space-between items-center min-w-0 w-full">
@@ -429,7 +419,6 @@ const CalibrationModule = ({
   if (presentation === 'settings') {
     return <>
       {importVideosModal}
-      {errorBanner}
       <SettingRow label="Calibration source" info={{title: 'Calibration source',
         text: 'Load the latest calibration, choose a TOML file, or create a calibration from videos.'}}
         control={<>{calibrationDropdown}{loadedCalibration && <IconButton icon="cancelcalibrate-icon"
@@ -451,7 +440,6 @@ const CalibrationModule = ({
       <div
         className="calibration-module-calibarted z-4 flex flex-col p-1 bg-middark br-1 pos-rel min-w-0"
       >
-        {errorBanner}
         {leftOutCallouts}
         {ignoredCallouts}
         <div className="flex flex-row items-center">
@@ -529,7 +517,6 @@ const CalibrationModule = ({
     {importVideosModal}
 
     <div className="calibration-module-idle  flex flex-col p-1 bg-middark br-2 pos-rel order-2 ">
-      {errorBanner}
       <div className="flex flex-row items-center">
         <div className="flex flex-row flex-1 justify-content-space-between items-center w-100">
           <SubactionHeader text={panelTitle} />

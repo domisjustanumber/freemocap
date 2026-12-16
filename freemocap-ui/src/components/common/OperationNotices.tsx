@@ -9,5 +9,5 @@ export function OperationNotices() {
     const stopped = useAppSelector(state =>
         realtimeIndication(state.pipelines.realtimeTasks, state.connection.realtimePipelines) === 'stopped');
     if (!stopped) return null;
-    return <div role="status" className="callout">{CAMERAS_CHANGED_TEXT}</div>;
+    return <div role="status" className="callout bg-middark">{CAMERAS_CHANGED_TEXT}</div>;
 }

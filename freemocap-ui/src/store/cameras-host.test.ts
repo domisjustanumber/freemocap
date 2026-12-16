@@ -9,6 +9,8 @@
 //   a ticked camera; a virtual camera is never included. "Reset all" turns each camera on again.
 // - A refused camera turn-on (the package) and a refused realtime start (FreeMoCap) with the 409 `camera-unchecked`
 //   open the pop-up of an unchecked camera model.
+// - The stored virtual-camera filter of the old app (`false`) stays; each detect sends it; only the package writes it.
+// - The host says that a detect is blocked only while the start check or the full benchmark runs (ADR-D5NG).
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 
@@ -25,6 +27,8 @@ const OLD = {
 };
 const storage = new MemoryStorage();
 storage.setItem('freemocap-camera-settings', JSON.stringify(OLD));
+const FILTER_KEY = 'freemocap:cameras.filterVirtualCameras';
+storage.setItem(FILTER_KEY, 'false');  // the old app stored the check box "Include virtual cameras" as this JSON value
 Object.defineProperty(globalThis, 'localStorage', {value: storage});
 Object.defineProperty(globalThis, 'window', {value: Object.assign(new EventTarget(), {electronAPI: undefined})});
 
@@ -209,4 +213,40 @@ test('a refused camera turn-on and a refused realtime start with camera-unchecke
         assert.equal(realtimeUnchecked({...start, error: refused(code)}), null, 'another refusal opens nothing');
     }
     assert.equal(realtimeUnchecked({type: 'other/rejected', error: refused('camera-unchecked')}), null);
+});
+
+test('a stored choice of the old app to list the virtual cameras stays, and each detect sends it', async () => {
+    const {store, cameras} = await load();
+    assert.equal(cameras.selectFilterVirtualCameras(store.getState()), false, 'the stored false of the old app loads');
+    calls.length = 0;
+    answer = () => detected([{camera_id: 'A', index: 0}, {camera_id: 'V', index: 3, virtual: true}]);
+    await store.dispatch(cameras.detectCameras());
+    assert.equal(calls[0].query, '?filter_virtual=false');
+    assert.ok(store.getState().cameras.cameras.some(camera => camera.id === 'V'), 'the virtual camera is listed');
+    assert.equal(storage.getItem(FILTER_KEY), 'false', 'a load and a detect do not write the setting');
+    store.dispatch(cameras.filterVirtualCamerasToggled());
+    assert.equal(storage.getItem(FILTER_KEY), 'true', 'the package writes the setting');
+    assert.ok(!store.getState().cameras.cameras.some(camera => camera.id === 'V'), 'the filter takes the virtual row out');
+    calls.length = 0;
+    await store.dispatch(cameras.detectCameras());
+    assert.equal(calls[0].query, '?filter_virtual=true');
+    store.dispatch(cameras.filterVirtualCamerasToggled());
+    assert.equal(storage.getItem(FILTER_KEY), 'false');
+});
+
+test('the host says that a detect is blocked only while the start check or the full benchmark runs', async () => {
+    const {store, camerasHost, connection} = await load();
+    const blocked = (certification: unknown) => {
+        store.dispatch(connection.serverStateReceived({server_pid: 7, state: {camera_groups: {}, realtime_pipelines: [],
+            ...(certification === undefined ? {} : {certification: certification as never})}}));
+        return camerasHost.live(store.getState()).detectBlocked;
+    };
+    assert.equal(blocked(undefined), false, 'no certification state yet');
+    assert.equal(blocked({run: null}), false, 'no check runs');
+    assert.equal(blocked({run: {level: 'quick', items: [], state: 'running', done: 0}}), true, 'the start check');
+    assert.equal(blocked({run: {level: 'full', items: [], state: 'cancelling', done: 3}}), true, 'the full benchmark, also while it ends');
+    assert.equal(blocked({run: {level: 'quick', items: [{execution_provider: 'cpu', device_key: null}], state: 'running', done: 0}}),
+        false, 'the check of one EP opens no camera, so the server takes a detect');
+    const state = store.getState();
+    assert.equal(camerasHost.live(state).cameraGroups, state.connection.cameraGroups, 'the groups are the array of the store');
 });

@@ -2,7 +2,8 @@
 
 The tests check these rules:
 
-- A caught error gives the failure facts `error` (its class name, never its message) and `errno` when it has one.
+- A caught error gives the failure facts `error` (its class name, never its message) and `errno` when it has one (Windows
+  gives `hresult` in its place, and only for an error of the system).
 - `host.os.key` is `<id>-<version>-<arch>` (3.10), or null when a part cannot be read.
 - The `platform` item (3.7) is `fail` when a check of `PLATFORM_CHECKS` failed, else `partial` when one did not run,
   else `pass`. It is absent when none of them ran.
@@ -19,10 +20,12 @@ The tests check these rules:
 from __future__ import annotations
 
 import logging
+import sys
 import tomllib
 from pathlib import Path
 
 import pytest
+import skellylogs
 import yaml
 
 from freemocap import certification
@@ -31,7 +34,14 @@ from freemocap.certify_app import report_file
 _real_blender = certification._blender  # before the `quick` fixture replaces it
 
 ROOT = Path(__file__).resolve().parents[2]
+needs_log_window = pytest.mark.skipif(not hasattr(skellylogs, "LogWindow"),
+                                      reason="needs a skellylogs with LogWindow; without it a run writes no log window")
 HOME = "/" + "/".join(("home", "someone"))  # a made-up home folder, built so the private-data check passes
+
+
+def _errno(number: int) -> dict:
+    """The number fact of an `OSError` that Python made: Windows gives none, as it has no `winerror`."""
+    return {} if sys.platform == "win32" else {"errno": number}
 
 
 def _entries() -> dict[str, dict]:
@@ -57,14 +67,14 @@ def quick(tmp_path, monkeypatch):
 
 
 def test_an_error_gives_its_class_name_and_errno_and_never_its_message():
-    assert certification.error_facts(FileNotFoundError(2, HOME + "/secret")) == {"error": "FileNotFoundError", "errno": 2}
+    assert certification.error_facts(FileNotFoundError(2, HOME + "/secret")) == {"error": "FileNotFoundError", **_errno(2)}
     assert certification.error_facts(ImportError("no module at " + HOME)) == {"error": "ImportError"}
     class _Hidden(Exception):
         pass
 
     assert certification.CLASS_NAME.match(certification.error_facts(_Hidden("x"))["error"])  # skellytracker's `error_code()`
     assert certification._raised(PermissionError(13, "x"), stage="write") == (
-        "fail", "raised", None, {"error": "PermissionError", "errno": 13, "stage": "write"})
+        "fail", "raised", None, {"error": "PermissionError", **_errno(13), "stage": "write"})
     assert certification.cleanup_row("posthoc-session:work-folder", OSError("x")) == {
         "name": "posthoc-session:work-folder", "result": "fail", "reason": "raised", "facts": {"error": "OSError"}}
 
@@ -146,7 +156,7 @@ def test_failed_checks_write_their_facts_only_in_facts(quick, monkeypatch):
     report = certification.certify("quick")
     rows = {row["name"]: row for row in report["checks"]}
     assert rows["bundle-imports"]["facts"] == {"error": "ImportError", "stage": "cv2"}
-    assert rows["data-folder"]["facts"] == {"error": "PermissionError", "errno": 13, "stage": "write"}
+    assert rows["data-folder"]["facts"] == {"error": "PermissionError", **_errno(13), "stage": "write"}
     assert rows["posthoc-session"]["facts"] == {"exit_code": -11}
     assert rows["realtime-session"]["facts"] == {"error": "RuntimeError"}
     _check_facts(report)
@@ -168,7 +178,7 @@ def test_a_record_only_check_that_raised_writes_its_facts_in_facts(quick, monkey
     rows = {row["name"]: row for row in certification.certify("quick")["checks"]}
     preview = rows["preview-payload"]
     assert (preview["result"], preview["reason"], preview["facts"]) == (
-        "record-only", "raised", {"error": "PermissionError", "errno": 13})
+        "record-only", "raised", {"error": "PermissionError", **_errno(13)})
     assert "numbers" not in preview
     assert rows["blender"]["reason"] == "raised" and rows["blender"]["facts"] == {"error": "TimeoutError"}
     assert rows["blender"]["numbers"] == {"found": True}
@@ -249,6 +259,7 @@ def _warn_in_realtime(message: str):
     return realtime
 
 
+@needs_log_window
 def test_a_check_that_does_not_pass_keeps_its_scrubbed_log_window(quick, monkeypatch):
     home = str(Path.home())
     monkeypatch.setattr(certification, "_realtime", _warn_in_realtime(f"no frames in {home}/recordings/take-1"))
@@ -259,6 +270,7 @@ def test_a_check_that_does_not_pass_keeps_its_scrubbed_log_window(quick, monkeyp
     assert "no frames in <home>/recordings/take-1" in text and home not in text
 
 
+@needs_log_window
 def test_an_abandoned_run_keeps_no_log_window(quick, monkeypatch):
     import threading
     abandon = threading.Event()
@@ -272,6 +284,7 @@ def test_an_abandoned_run_keeps_no_log_window(quick, monkeypatch):
     assert not (quick / "certify" / "logs").exists()
 
 
+@needs_log_window
 def test_the_log_windows_of_the_5_newest_reports_stay(quick, monkeypatch):
     monkeypatch.setattr(certification, "_realtime", _warn_in_realtime("a warning"))
     ids = [certification.certify("quick")["id"] for _ in range(7)]
@@ -279,6 +292,7 @@ def test_the_log_windows_of_the_5_newest_reports_stay(quick, monkeypatch):
     assert len(kept) == 5 and ids[-1] in kept
 
 
+@needs_log_window
 def test_a_child_gives_its_window_back_and_the_parent_takes_it():
     from skellylogs import LogWindow, Scrubber
     sent = []

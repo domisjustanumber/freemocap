@@ -167,10 +167,10 @@ records.
 - **Lock key** ([ADR-KW7P](entries/KW7P-start-check-lock-by-platform-and-one-record-at-the-end.md), [ADR-QF5F](entries/QF5F-start-check-platform-from-skellycam-platform-key.md)). An old Linux record with
   `-` in `VERSION_ID` locks one time. [NV] on Linux and macOS: the lock key of skellycam equals `host.os.key` of the
   report writer.
-- **The optional parts of format 1.13.0** ([ADR-H29J](entries/H29J-freemocap-writes-certify-report-format-1-13-0-alpha-2.md)).
-  freemocap does not write `host.recording_disk` (a measured write speed of the recording folder), the `platform`
-  item, `certify-templates.toml` with its CI check, or `facts.exit_code` for a crash of a spawn child of a check. The
-  relay refuses a `platform` item today. [NV] on Linux and macOS: the OS key and `distro`.
+- **Format 1.13.0** ([ADR-EQ0E](entries/EQ0E-format-1-13-0-platform-item-failure-facts-log-windows-and-templates.md)).
+  Before a release hands in a report, the relay must accept the groups `platform`, `codec` and `usb-controller`; it
+  refuses them today. No pushed skellylogs has `LogWindow`, so a run writes no log window, and its tests skip.
+  [NV] on Linux and macOS: the OS key and `distro`.
 - **Requests to other sessions.** skellytracker: the install state of a field-test pack; a public record of the test media
   (freemocap uses `frames_record`); public calls for the internals that freemocap imports
   (`core.eps.certification`, `core.eps.evidence.gpu_id`, `core.system.host`, `core.eps.install` and `remove`).

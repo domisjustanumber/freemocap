@@ -4,6 +4,7 @@ routes."""
 import json
 import multiprocessing
 import re
+import sys
 import time
 from types import SimpleNamespace
 
@@ -123,13 +124,13 @@ def test_the_blender_check_uses_the_chosen_path_else_the_best_guess(tmp_path, mo
 
 
 def test_a_data_folder_that_cannot_be_written_fails_with_raised_and_the_class_name_as_a_fact(tmp_path, monkeypatch):
-    """Format 1.13.0, 5.8 rule 9: `raised`, and the class name, the errno and the stage in `facts`."""
+    """Format 1.13.0, 5.8 rule 9: `raised`, and the class name, the error number and the stage in `facts`."""
     blocked = tmp_path / "a-file"
     blocked.write_text("")
     monkeypatch.setenv("FREEMOCAP_BASE_FOLDER", str(blocked))
     result, reason, numbers, facts = certification._data_folder()
     assert (result, reason, numbers) == ("fail", "raised", {})
-    assert re.fullmatch(r"[A-Za-z]+Error", facts["error"]) and isinstance(facts["errno"], int)
+    assert re.fullmatch(r"[A-Za-z]+Error", facts["error"]) and isinstance(facts["hresult" if sys.platform == "win32" else "errno"], int)
     assert facts["stage"] == "mkdir" and facts["stage"] in certification.DATA_FOLDER_STAGES
 
 

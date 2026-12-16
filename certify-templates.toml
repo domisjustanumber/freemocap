@@ -53,7 +53,7 @@ fix.none = "Install the app again. If the failure stays, wait for a release with
 [codes.session-failed]
 meaning = "The post-hoc session ended before it was complete, or the realtime session stopped while it ran."
 results = ["fail"]
-text = "A test session of the app did not finish."
+text = "The test session stopped with an error."
 summary = "The {check_text} check of {package} does not finish on {os_name}. Recordings can stop before they are complete."
 affects.all = "This failure occurs on all systems with this OS that were checked so far."
 fix.none = "No workaround is known. Wait for a release with a fix."
@@ -61,7 +61,7 @@ fix.none = "No workaround is known. Wait for a release with a fix."
 [codes.untracked]
 meaning = "The realtime session tracked no frame after frame 0 of the test frames."
 results = ["fail"]
-text = "The live tracking test did not track the test frames."
+text = "No skeleton was found in the test frames."
 summary = "The realtime session of {package} tracks no test frame on {os_name}. Live tracking does not work."
 affects.all = "This failure occurs on all systems with this OS that were checked so far."
 fix.none = "Use post-hoc processing of a recording. Live tracking is not available."

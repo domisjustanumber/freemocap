@@ -281,6 +281,7 @@ def test_the_start_mode_runs_only_the_realtime_check_and_no_server(monkeypatch, 
 @pytest.mark.parametrize("session", [lambda frames, stopping: {"result": "pass", "reason": None, "numbers": {"frames": len(frames)}},
                                      lambda frames, stopping: 1 / 0])
 def test_the_copy_prints_its_answer_as_one_json_line_after_its_exit_notice(monkeypatch, capsys, session):
+    import skellylogs
     import skellytracker
     notices = []
     monkeypatch.setattr(certification, "_realtime_session", session)
@@ -288,10 +289,11 @@ def test_the_copy_prints_its_answer_as_one_json_line_after_its_exit_notice(monke
     certification.realtime_session_main(None)
     [line] = capsys.readouterr().out.splitlines()
     answer = json.loads(line)
-    lines = answer.pop("log_lines")  # its log window: WARNING and above, scrubbed
+    lines = answer.pop("log_lines", None)  # its log window: WARNING and above, scrubbed; none with an older skellylogs
     assert answer in ({"result": "pass", "reason": None, "numbers": {"frames": certification.REALTIME_FRAMES}},
                       {"result": "fail", "reason": "raised", "facts": {"error": "ZeroDivisionError"}})
-    if answer["result"] == "fail":
+    assert (lines is not None) == hasattr(skellylogs, "LogWindow")
+    if answer["result"] == "fail" and lines is not None:
         assert any("realtime session check raised" in text for text in lines)
         assert not any(str(Path.home()) in text for text in lines)
     assert notices == [True]

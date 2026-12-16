@@ -38,10 +38,12 @@ export const CATEGORY_COLORS: Record<PipelineTaskCategory, string> = {
 /** Labels of freemocap's stages; a 2.0 span keeps its own `<node_id>.<span>` name. */
 export const PRETTY_STAGE_LABELS: Record<string, string> = {
     'skeleton_inference:frame_read': 'Frame read',
+    'skeleton_inference:frame_decode': 'JPEG decode (frame_decode)', // Deleted at skellytracker stage 2.4 (legacy tracker benchmark).
     'skeleton_inference:predict_batch': 'Batch inference',
     'skeleton_inference:pipeline.run': 'Tracker run (pipeline.run)',
     'skeleton_inference:frame.decode': 'JPEG decode (frame.decode)',
     'skeleton_inference:frame.upload': 'Frame upload to GPU (frame.upload)',
+    'camera:frame_decode': 'JPEG decode (frame_decode)',
     'camera:charuco_detection': 'Charuco detection',
     'video_read:graph.camera_batch_wait': 'Video read (all cameras)',
     // A legacy row comparable with a 2.0 span names it; the others have no 2.0 counterpart. // Deleted at skellytracker stage 2.4 (legacy tracker benchmark).
@@ -58,8 +60,24 @@ export const PRETTY_STAGE_LABELS: Record<string, string> = {
     'skeleton_inference:keypoint_tracked_bbox': 'Box from keypoints', // Deleted at skellytracker stage 2.4 (legacy tracker benchmark).
 };
 
+/** Plain names of some skellycam step and delay ids; another id shows as its id (skellycam capture-timings.md 8.4). */
+export const CAPTURE_LABELS: Record<string, string> = {
+    opencv_retrieve: 'Get frame from OpenCV (includes hidden JPEG decode, and on Windows the wait for the camera)',
+    jpeg_encode: 'JPEG encode',
+    mkv_mux: 'Write video to disk',
+    arrival_to_published: 'Camera arrival to frame ring (a delay)',
+    ui_jpeg_decode: 'Preview JPEG decode in the main window',
+    ui_draw: 'Preview draw in the main window',
+    receive_to_draw: 'Page to screen (a delay)',
+};
+
+/** The row of a camera with no `jpeg_encode` step: the step does not apply, because the camera sends JPEG. */
+export const JPEG_PASSTHROUGH = 'Not needed: the camera sends JPEG';
+
+export const captureLabel = (cameraId: string, id: string): string => `${cameraId} · ${CAPTURE_LABELS[id] ?? id}`;
+
 /** freemocap's skeleton stages in processing order; 2.0 node spans follow `pipeline.run` in the order they ran. */
-export const SKELETON_INFERENCE_STAGE_ORDER: readonly string[] = ['frame_read', 'predict_batch', PIPELINE_RUN_STAGE];
+export const SKELETON_INFERENCE_STAGE_ORDER: readonly string[] = ['frame_read', 'frame_decode', 'predict_batch', PIPELINE_RUN_STAGE];
 
 /** Stages drawn inside `predict_batch`. */
 const PREDICT_BATCH_CHILD_STAGES = new Set([PIPELINE_RUN_STAGE]);

@@ -17,6 +17,7 @@ export { useServer, useServerOptional, ServerContext, type ServerContextValue } 
 
 import {ConnectionState} from "@/services/server/server-helpers/websocket-connection";
 import {LiveTiles} from "@/services/server/server-helpers/live-tiles";
+import {shareTileTimings} from "@/services/server/server-helpers/tile-timings-channel";
 import {CHECK_INTERVAL_MS, createSilenceWatchdog} from "@/services/server/server-helpers/silence-watchdog";
 import {TileTimings, type Tile} from "@skellycam/player";
 import {serverUrls} from "@/services";
@@ -227,7 +228,8 @@ export const ServerContextProvider: React.FC<{ children: ReactNode }> = ({childr
         // Each camera's tile gets the JPEG view of its image and the overlay of the SAME frame. The tile keeps
         // only the newest update whose decode has not started (newest wins), so no in-flight flag is needed here.
         const presentPayload = (payload: ArrayBuffer): void => {
-            const frameNumber = liveTiles.present(payload, pendingOverlaysRef.current, recordDrawn);
+            // The frame loop acknowledged this frame in the same pass: the page-to-screen time starts here.
+            const frameNumber = liveTiles.present(payload, pendingOverlaysRef.current, recordDrawn, tileTimings.now());
             for (const key of pendingOverlaysRef.current.keys()) {
                 if (key < frameNumber - 5) pendingOverlaysRef.current.delete(key);
             }
@@ -278,7 +280,10 @@ export const ServerContextProvider: React.FC<{ children: ReactNode }> = ({childr
                 frameLoopRef.current = null;
             }
         };
-    }, [liveTiles]);
+    }, [liveTiles, tileTimings]);
+
+    // The pipeline metrics window reads the decode and draw timings of the tiles over a window-to-window channel.
+    useEffect(() => shareTileTimings(tileTimings), [tileTimings]);
 
     const connect = useCallback((): void => {
         connectionRequestedRef.current = true;

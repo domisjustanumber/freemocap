@@ -929,6 +929,13 @@ class PipelineTimingStreamMessage:
     capture_steps: dict[str, dict[str, dict]] | None = None
     """Camera id -> skellycam step id -> skellycam step entry (`kind`, `cadence`, `where`, `n`, `p50_ms`, `p95_ms`,
     `max_ms`) of the newest capture window of about 1 s; empty when skellycam has no summary; None for a posthoc run."""
+    capture_delays: dict[str, dict[str, dict]] | None = None
+    """Camera id -> skellycam delay id (`arrival_to_published`) -> entry (`where`, `n`, `p50_ms`, `p95_ms`, `max_ms`) of
+    the same summaries; never added to a step; None for a posthoc run."""
+    camera_to_page: dict[str, dict] | None = None
+    """Connection id -> `n`, `p50_ms`, `p95_ms`, `max_ms` of the last second: the camera arrival of each frame to the
+    page's acknowledgment of it, on perf_counter_ns of the server's machine; only a connection with a sample in that
+    second; None for a posthoc run."""
 
 
 # - Serialization -

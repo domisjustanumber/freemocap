@@ -23,6 +23,7 @@ from collections.abc import Awaitable, Callable
 
 from freemocap.api.websocket.send_serializer import SendSerializer  # noqa: TC001
 from freemocap.api.websocket.frame_delivery_timing import FrameDeliverySample, FrameDeliveryTiming
+from freemocap.core.streaming.camera_to_page import CameraToPage
 from freemocap.core.streaming.message_composer import MessageComposition  # noqa: TC001
 from freemocap.core.streaming.message_model import encode_message
 from freemocap.core.streaming.producers.producer_contexts import FrameContext  # noqa: TC001
@@ -43,6 +44,7 @@ class FrameRelay:
         should_continue: Callable[[], bool],
         connection_id: str,
         on_frame_sent: Callable[[FrameContext], None] | None = None,
+        camera_to_page: dict[str, CameraToPage] | None = None,
     ):
         self._serializer = serializer
         self._source = source
@@ -52,11 +54,24 @@ class FrameRelay:
         self._timing = FrameDeliveryTiming(connection_id=connection_id)
         self._source_seconds = 0.0
         self._on_frame_sent = on_frame_sent
+        self._connection_id = connection_id
+        # The relay's shared table of each frame connection's measurement; this connection is in it while it runs.
+        self._camera_to_page_table = camera_to_page
+        self._camera_to_page = CameraToPage()
         # Set by this connection's `{"frames": bool}`; a new connection gets frames until it declines them.
         self.frames_wanted = True
 
     async def run(self) -> None:
         """Relay frames until the supervisor's should_continue goes False."""
+        if self._camera_to_page_table is not None:
+            self._camera_to_page_table[self._connection_id] = self._camera_to_page
+        try:
+            await self._relay_frames()
+        finally:
+            if self._camera_to_page_table is not None and self._camera_to_page_table.get(self._connection_id) is self._camera_to_page:
+                del self._camera_to_page_table[self._connection_id]
+
+    async def _relay_frames(self) -> None:
         while self._should_continue():
             if not self.frames_wanted:
                 # Not even the source runs: its JPEG resize and encode is the bulk of a frame's cost.
@@ -78,6 +93,8 @@ class FrameRelay:
         composed = time.perf_counter()
         payload = encode_message(message)
         encoded = time.perf_counter()
+        # Before the send: the page's acknowledgment can arrive before this task resumes from it.
+        self._camera_to_page.sent(frame_ctx.frame_number, frame_ctx.timestamp)
         if not await self._serializer.send_message(payload):
             return
         if self._on_frame_sent is not None:
@@ -92,6 +109,10 @@ class FrameRelay:
         ))
         self._source_seconds = 0.0
         self._last_sent_frame_number = frame_ctx.frame_number
+
+    def acknowledged(self, frame_number: int) -> None:
+        """The page took frame `frame_number` (its `frameAcknowledgment`): the end of its camera-to-page time."""
+        self._camera_to_page.acknowledged(frame_number)
 
     def set_composition(self, composition: MessageComposition) -> None:
         """Swap in a rebuilt composition (data-model change)."""

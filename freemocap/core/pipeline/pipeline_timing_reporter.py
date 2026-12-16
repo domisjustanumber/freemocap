@@ -50,12 +50,12 @@ SECTION_LAYOUTS: dict[str, _SectionLayout] = {
         framing=("frame_collection_wait", "loop_time", "dropped_frames"),
     ),
     "skeleton_inference": _SectionLayout(
-        substages=("frame_read", "predict_batch"),
+        substages=("frame_read", "frame_decode", "predict_batch"),
         wrapper=None,
         framing=("predict_per_camera", "dropped_frames"),
     ),
     "camera": _SectionLayout(
-        substages=("skeleton_detection", "charuco_detection"),
+        substages=("frame_decode", "skeleton_detection", "charuco_detection"),
         wrapper="total_camera_node",
     ),
 }
@@ -69,7 +69,8 @@ STAGE_SCOPES: dict[str, str] = {
     "full_frame_processing": "aggregation / group frame; excludes collection and output publish",
     "frame_collection_wait": "request to collected results; overlaps previous aggregation",
     "loop_time": "interval between completed aggregation timings",
-    "frame_read": "read camera images / group request",
+    "frame_read": "read camera images / group request; excludes decode",
+    "frame_decode": "JPEG decode and turn / camera image (charuco) or group request (legacy tracker)",
     "predict_batch": "submit to result / batch; includes inference service wait",
     "predict_per_camera": "amortized batch duration / image; not image latency",
     "dropped_frames": ("discarded frames / event: skeleton drain with drops, or aggregator group frame a camera "

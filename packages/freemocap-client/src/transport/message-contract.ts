@@ -606,6 +606,12 @@ export const CaptureStepSchema = z.object({
   kind: z.string(), cadence: z.string(), where: z.string(), n: z.number().int().nonnegative(),
   p50_ms: z.number().nullable(), p95_ms: z.number().nullable(), max_ms: z.number().nullable(),
 });
+/** The `n`, p50, p95 and max in ms of one delay over its last window; the values are null when `n` is 0. */
+export const DelayStatsSchema = z.object({
+  n: z.number().int().nonnegative(), p50_ms: z.number().nullable(), p95_ms: z.number().nullable(), max_ms: z.number().nullable(),
+});
+/** One delay entry of skellycam's newest window of about 1 s (`arrival_to_published`); never added to a step. */
+export const CaptureDelaySchema = DelayStatsSchema.extend({where: z.string()});
 /** One pipeline's timing, usable on its own; sent only to a connection that asked for it. */
 export const PipelineTimingMessageSchema = z.object({
   kind: z.literal('pipeline_timing'), ...ENVELOPE,
@@ -629,11 +635,18 @@ export const PipelineTimingMessageSchema = z.object({
   live_load: LiveLoadSchema.nullable().default(null),
   /** Camera id to skellycam step id to step entry; each step that skellycam measured, with no fixed list. Empty for a posthoc run. */
   capture_steps: z.record(z.string(), z.record(z.string(), CaptureStepSchema)).nullable().default(null).transform(steps => steps ?? {}),
+  /** Camera id to skellycam delay id to delay entry, of the same summaries. Empty for a posthoc run. */
+  capture_delays: z.record(z.string(), z.record(z.string(), CaptureDelaySchema)).nullable().default(null).transform(delays => delays ?? {}),
+  /** Connection id to the camera arrival of a frame to the page's acknowledgment of it, over the last second, on the
+   *  server's clock; only a connection that acknowledged a frame in that second. Empty for a posthoc run. */
+  camera_to_page: z.record(z.string(), DelayStatsSchema).nullable().default(null).transform(pages => pages ?? {}),
 });
 export type PipelineTimingEvent = z.infer<typeof PipelineTimingEventSchema>;
 export type LiveLoad = z.infer<typeof LiveLoadSchema>;
 export type LiveGpuLoad = z.infer<typeof LiveGpuLoadSchema>;
 export type CaptureStep = z.infer<typeof CaptureStepSchema>;
+export type CaptureDelay = z.infer<typeof CaptureDelaySchema>;
+export type DelayStats = z.infer<typeof DelayStatsSchema>;
 export type PipelineTimingMessage = z.infer<typeof PipelineTimingMessageSchema>;
 
 export type CoordinateConvention = z.infer<typeof CoordinateConventionSchema>;

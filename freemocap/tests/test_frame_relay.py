@@ -194,3 +194,24 @@ def test_message_carries_a_reconstruction_per_skeleton():
 def test_message_defaults_to_no_reconstructions():
     """A frame where nothing hydrated carries none — not an empty human."""
     assert AggregationNodeOutputMessage().reconstructions == {}
+
+
+async def test_an_acknowledgment_that_arrives_during_the_send_gives_a_camera_to_page_sample():
+    """The receive task can handle the page's acknowledgment before the relay resumes from its send."""
+    relay: FrameRelay
+
+    class AcknowledgingSerializer(SendSerializer):
+        async def send_message(self, payload: bytes) -> bool:
+            relay.acknowledged(7)  # the page answered while the send was still awaited
+            return await super().send_message(payload)
+
+    async def no_source() -> None:
+        return None
+
+    relay = FrameRelay(serializer=AcknowledgingSerializer(FakeWebSocket()), source=no_source, should_continue=lambda: True,
+                       connection_id="test")
+    relay.set_composition(compose_messages(StreamContext(skeletons=(), camera_ids=("cam-0",))))
+    await relay._send_frame(FrameContext(frame_number=7, timestamp=float(time.perf_counter_ns() - 20_000_000),
+                                         image_payload=b"jpeg"))
+    summary = relay._camera_to_page.summary()
+    assert summary is not None and summary["n"] == 1 and summary["p50_ms"] >= 20

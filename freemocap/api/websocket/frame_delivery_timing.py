@@ -49,3 +49,4 @@ class FrameDeliveryTiming:
         self.samples.clear()
         self.started_at = now
         self.delivered = 0
+

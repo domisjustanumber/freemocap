@@ -66,6 +66,7 @@ def server(monkeypatch: pytest.MonkeyPatch) -> WebsocketServer:
     app.startup_status = RealtimeStartupStatus()
     app.realtime_pipeline_manager = SimpleNamespace(pipelines={})
     app.inference_service = SimpleNamespace(has_result=Mock(return_value=True))
+    app.pipeline_timing_relay = SimpleNamespace(camera_to_page={})
     monkeypatch.setattr(websocket_server, "get_freemocap_app", lambda: app)
     monkeypatch.setattr(websocket_server, "newest_camera_reads", newest_camera_reads)
     monkeypatch.setattr(websocket_server, "encode_group_payload",

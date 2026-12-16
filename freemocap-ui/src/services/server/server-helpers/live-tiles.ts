@@ -60,11 +60,13 @@ export class LiveTiles {
 
     /** Give each attached camera tile its image of `payload` and the overlay of that frame (`overlaysByFrame`:
      *  frame number, then camera id), and return the frame number. Throws on a malformed payload. `onDrawn` gets the frame number for each image
-     *  that a tile draws. */
+     *  that a tile draws. `receivedAtMs` (the clock of the tile timings) is when the frame loop took the frame: the
+     *  start of the tile's receive_to_draw. */
     present(
         payload: ArrayBuffer,
         overlaysByFrame: ReadonlyMap<number, ReadonlyMap<string, SkeletonObservation>>,
         onDrawn: (frameNumber: number) => void,
+        receivedAtMs?: number,
     ): number {
         const {frameNumber, images} = readImagePayload(payload);
         const overlays = overlaysByFrame.get(frameNumber);
@@ -78,6 +80,7 @@ export class LiveTiles {
                 rotationCwDeg: 0,
                 label: null, rateText: null, cameraState: null, mark: null,
                 drawData: overlays?.get(image.cameraId) ?? null,
+                receivedAtMs,
             }).then(result => {
                 if (result !== 'drawn') return;
                 entry.cadence.record(frameNumber);

@@ -79,7 +79,7 @@ export const BasePanelLayout = ({
               className="left-side-panel p-1 action-container bg-darkgray br-2 border-mid-black border-1"
               ref={leftPanelRef}
               collapsible
-              defaultSize={24}
+              defaultSize={28}
               minSize={10}
               maxSize={SIDEBAR_MAX_PCT}
               collapsedSize={3}
@@ -93,7 +93,7 @@ export const BasePanelLayout = ({
               />
             </Panel>
             <PanelResizeHandle className="resizable-component resize-handle-col" />
-            <Panel className="right-side-panel" defaultSize={76} minSize={100 - SIDEBAR_MAX_PCT}>
+            <Panel className="right-side-panel" defaultSize={72} minSize={100 - SIDEBAR_MAX_PCT}>
               <div className={`flex flex-col h-full pos-rel bg-darkgray br-2 ${startRequired ? "is-disabled" : ""}`}
                    inert={startRequired}>
                 <div className="pos-abs top-0 left-0 flex items-center">

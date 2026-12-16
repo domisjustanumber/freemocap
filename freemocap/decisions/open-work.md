@@ -58,3 +58,12 @@ result.
     part of the zero-copy work after the 2.0.0 release, which changes the same code. The probe of the ring must stay
     the last condition, because it copies a frame today;
   - the legacy tracker benchmark stays as it is. The owner says when it can go away.
+- **A lost hand stays on the camera tiles** (owner, 2026-12-16: fix it later, and keep both drawings on the tiles, the
+  detected points and the reprojected 3D skeleton). With a calibration, the orange points of the right hand can stay on
+  the left hand when only the left hand is visible.
+  - Probable cause, not proven: `_reproject_segment_origins` in
+    `freemocap/core/pipeline/realtime/realtime_aggregator_node.py` also projects a segment that the server only keeps
+    for `segment_retention_s` (0.3 s) after its last observation. upstream `development` does the same.
+  - First step: in a live run, see if the orange marks are rings (the reprojection) or filled dots (the detections).
+  - Then give NaN to each segment that is not observed in the frame. Risk: the reprojection flickers when the tracking
+    of a part drops for a short time.

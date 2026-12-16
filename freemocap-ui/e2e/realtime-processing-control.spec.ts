@@ -132,7 +132,7 @@ test('processing control remains usable after failure, a refused start, a camera
     const notice = page.getByRole('status');
     await expect(notice).toHaveText('Stopped: the cameras changed');
     await expect(page.getByRole('alert')).toHaveCount(0);
-    await expect(icon).toHaveClass(/(^| )stop-icon( |$)/);
+    await expect(icon).toHaveClass(/(^| )live-icon( |$)/);  // the idle icon, not a stop icon (ADR-P2FR)
     await expect(button).not.toHaveClass(/activated/);
     await expect(button).toHaveAttribute('aria-pressed','false');
     await expect(button).toHaveText('Real-time processing');

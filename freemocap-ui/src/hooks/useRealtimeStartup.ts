@@ -5,6 +5,7 @@ import {pipelineErrorReceived} from '@/store/slices/realtime/realtime-slice';
 import {stopRealtimeStartup} from '@/services/server/realtime-startup';
 import {readStartupWithDeadline} from '@/services/server/startup-polling';
 import {describeError} from '@/store/slices/thunk-helpers';
+import {realtimeUserStopped} from '@/store/realtime-restart-listener';
 
 /** Cancellation belongs to the current request. Completed task history never controls this action. */
 export function useRealtimeStartup() {
@@ -12,6 +13,7 @@ export function useRealtimeStartup() {
     const pending = useAppSelector(state => state.realtime.applyPending);
     const stop = useCallback(async () => {
         const requestId = store.getState().realtime.applyRequestId;
+        dispatch(realtimeUserStopped());
         try {
             await readStartupWithDeadline(stopRealtimeStartup, new AbortController().signal);
         } catch (error) {

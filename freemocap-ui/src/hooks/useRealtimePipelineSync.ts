@@ -13,6 +13,7 @@ import {
     selectPipelineError,
 } from "@/store/slices/realtime";
 import {RealtimePipelineConfig} from "@/store/slices/realtime/realtime-types";
+import {realtimeUserStopped} from "@/store/realtime-restart-listener";
 
 /**
  * Shared realtime-pipeline sync logic used by the Realtime Pipeline sidebar panel,
@@ -53,6 +54,7 @@ export function useRealtimePipelineSync() {
     const toggleConnection = useCallback(async () => {
         const current = store.getState().realtime;
         if (current.isConnected) {
+            dispatch(realtimeUserStopped());
             await dispatch(closePipeline());
         } else {
             await dispatch(applyRealtimePipeline(current.pipelineConfig));

@@ -7,6 +7,7 @@ import {recordingListListenerMiddleware} from "@/store/recording-list-listener";
 import {persistenceListenerMiddleware} from "@/store/persistence-listener";
 import {legacyExecutionProviderListenerMiddleware} from "@/store/legacy-execution-provider-listener";
 import {certifyUncheckedListenerMiddleware} from "@/store/certify-unchecked-listener";
+import {realtimeRestartListenerMiddleware} from "@/store/realtime-restart-listener";
 import {realtimeCamerasSlice} from "@/store/slices/realtime-cameras/realtime-cameras-slice";
 import {serverDisconnected, serverStateReceived} from "@/store/slices/connection/connection-slice";
 import {stopRecording} from "@/store/slices/recording/recording-thunks";
@@ -46,7 +47,8 @@ export const store = configureStore({
             .concat(recordingListListenerMiddleware.middleware)
             .concat(persistenceListenerMiddleware.middleware)
             .concat(legacyExecutionProviderListenerMiddleware.middleware)
-            .concat(certifyUncheckedListenerMiddleware.middleware),
+            .concat(certifyUncheckedListenerMiddleware.middleware)
+            .concat(realtimeRestartListenerMiddleware.middleware),
     reducer: {
         cameras: createCamerasReducer(camerasMatchers, camerasHost.storageKeys),
         realtimeCameras: realtimeCamerasSlice.reducer,

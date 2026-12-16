@@ -40,6 +40,13 @@ test('progress panel stays bounded and clearing real cards survives new tasks', 
     const bounds=(await panel.boundingBox())!;
     expect(bounds.y).toBeGreaterThanOrEqual(0);
     expect(bounds.height).toBeLessThanOrEqual(420);
+    // The eight resize handles show no mark, and an edge handle is as long as its edge without the two corners.
+    const handles=panel.locator('.resize-handle');
+    await expect(handles).toHaveCount(8);
+    const topEdge=(await panel.locator('.resize-handle-n').boundingBox())!;
+    await page.screenshot({path:'test-results/progress-panel-handles.png',animations:'disabled'});
+    expect(await handles.evaluateAll(elements=>elements.map(element=>getComputedStyle(element,'::after').content))).toEqual(Array(8).fill('none'));
+    expect(topEdge.width).toBeGreaterThan(bounds.width-40);
     expect(await page.locator('.inner-content').evaluate(element=>element.scrollHeight>element.clientHeight)).toBe(true);
     await page.getByRole('button',{name:'Dismiss finished pipelines',exact:true}).click();
     await expect(page.getByRole('button',{name:'Dismiss pipeline',exact:true})).toHaveCount(0);

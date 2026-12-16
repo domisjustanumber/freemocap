@@ -190,30 +190,32 @@ class CameraNode(SourceNode):
                 if read.result not in (ReadResult.OK, ReadResult.FLAGGED, ReadResult.OVERSIZE):
                     raise RuntimeError(f"RealtimeCameraNode [{camera_id}]: group frame {frame_msg.frame_number} "
                                        f"read {read.result.name}")
-                image = upright_bgr(read) if read.result is ReadResult.OK else None
                 actual_frame_number: int = frame_msg.frame_number  # the group frame; read.frame_number is the ring's
+                # Decode only for a detection: a frame with no detection is never decoded here (owner, 2026-12-15).
+                detect = (charuco_detector is not None and read.result is ReadResult.OK
+                          and actual_frame_number > charuco_skip_until_frame_number)
+                image = upright_bgr(read) if detect else None
                 charuco_observation = None
                 t_frame_start = time.perf_counter() if timer is not None else 0.0
 
-                if charuco_detector is not None and image is not None:
-                    if actual_frame_number > charuco_skip_until_frame_number:
-                        t0_ns = perf_counter_ns() if timer is not None else 0
-                        charuco_observation = board_observation(charuco_detector, image, actual_frame_number)
-                        if timer is not None:
-                            timer.record_task_event(span_event(
-                                task_id=camera_task_id(frame_number=actual_frame_number, camera_id=camera_id,
-                                                       node_kind="camera", stage="charuco_detection"),
-                                stage="charuco_detection", node_kind="camera", camera_id=camera_id,
-                                frame_number=actual_frame_number, start_time_ns=t0_ns, end_time_ns=perf_counter_ns(),
-                            ))
+                if detect:
+                    t0_ns = perf_counter_ns() if timer is not None else 0
+                    charuco_observation = board_observation(charuco_detector, image, actual_frame_number)
+                    if timer is not None:
+                        timer.record_task_event(span_event(
+                            task_id=camera_task_id(frame_number=actual_frame_number, camera_id=camera_id,
+                                                   node_kind="camera", stage="charuco_detection"),
+                            stage="charuco_detection", node_kind="camera", camera_id=camera_id,
+                            frame_number=actual_frame_number, start_time_ns=t0_ns, end_time_ns=perf_counter_ns(),
+                        ))
 
-                        if not _board_was_seen(charuco_observation):
-                            # Board not in view: skip the next N frames instead of
-                            # paying full-frame detection every frame. A hit leaves
-                            # the gate open for per-frame detection immediately.
-                            charuco_skip_until_frame_number = (
-                                actual_frame_number + _CHARUCO_MISS_SKIP_FRAMES
-                            )
+                    if not _board_was_seen(charuco_observation):
+                        # Board not in view: skip the next N frames instead of
+                        # paying full-frame detection every frame. A hit leaves
+                        # the gate open for per-frame detection immediately.
+                        charuco_skip_until_frame_number = (
+                            actual_frame_number + _CHARUCO_MISS_SKIP_FRAMES
+                        )
 
                 if timer is not None:
                     timer.record("total_camera_node", (time.perf_counter() - t_frame_start) * 1e3)

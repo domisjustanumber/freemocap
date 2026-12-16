@@ -65,7 +65,7 @@ class CalibrationPipelineTests(unittest.TestCase):
             self.preparation._prepare_calibration()
             create.assert_not_called()
         self.assertEqual(self.preparation.progress.phase, AggregatorPhase.FAILED)
-        self.assertIn("could not detect", self.preparation.progress.detail)
+        self.assertEqual(self.preparation.progress.detail, "No camera saw a 5x3 or 7x5 calibration board in this recording.")
         group.close.assert_called_once()
 
     def test_cancelled_selection_closes_readers_without_starting_processing(self) -> None:

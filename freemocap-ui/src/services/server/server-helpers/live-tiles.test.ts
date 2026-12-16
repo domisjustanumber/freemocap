@@ -87,7 +87,7 @@ test('one image payload gives each camera tile its JPEG view and the overlay of 
     const current = new Map([['a', observation('a', 7, 4, 2, 1, 1)], ['b', observation('b', 7, 2, 4, 1, 1)]]);
     const overlays = new Map([[6, new Map([['a', observation('a', 6, 4, 2, 0, 0)]])], [7, current]]);
 
-    const result = tiles.present(payload, overlays, () => {});
+    const result = tiles.present(payload, overlays, () => {}, 1234.5);
 
     assert.equal(result, 7, 'an image of a camera with no view is left out');
     assert.deepEqual([...updates.keys()], ['a', 'b']);
@@ -97,6 +97,7 @@ test('one image payload gives each camera tile its JPEG view and the overlay of 
         assert.equal(u.drawData, current.get(id), 'the overlay of the same frame');
         assert.equal(u.rotationCwDeg, 0, 'the server sends an upright JPEG');
         assert.deepEqual([u.label, u.rateText, u.cameraState, u.mark], [null, null, null, null], 'the tile texts stay off');
+        assert.equal(u.receivedAtMs, 1234.5, 'the start of receive_to_draw: the frame loop takes the frame');
     }
 });
 

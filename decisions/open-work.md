@@ -31,6 +31,15 @@ task. Delete an item when its work is done. The PR that closes an item records t
 - **Training-data licences of the model files** ([ADR-4YW3](entries/4YW3-model-file-download-from-the-pipeline-row.md)). The sidecars of skellytracker list the licences of the training
   data. `rtmw-wholebody133.yaml` lists PoseTrack18 with CC BY-NC 4.0 and some datasets with `unknown`. The plan carries
   only the licence id of the model. The owner decides what the app shows about them for the release.
+- **Move all charuco work into skellytracker** (owner, 2026-12-15). Today the camera node of freemocap decodes the
+  JPEG with OpenCV (`upright_bgr`) and gives the image to the charuco detector of skellytracker. The pipeline of
+  skellytracker decodes the same JPEG again for the body model. skellytracker has a CPU JPEG decoder with a rotation
+  (`decode_jpeg` in `skellytracker/core/decode/cpu.py`). The first step: the charuco detector of skellytracker takes a
+  JPEG and its rotation. Not decided: which parts of the board code of freemocap move
+  (`freemocap/core/tracking/charuco_detection.py`, the skip window, the charuco recorder node and
+  `freemocap/core/tasks/calibration/charuco_board/`). No skellytracker session runs now. Give this item to the next
+  skellytracker session, with the item "Moving or still" on the charuco line of the
+  [open work of `freemocap-ui/`](../freemocap-ui/decisions/open-work.md).
 
 ## Certification
 

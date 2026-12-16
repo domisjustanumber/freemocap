@@ -16,11 +16,13 @@ import {checkStartupStopped} from '@/services/server/startup-stopped';
 export const applyRealtimePipeline = createAsyncThunk<
     PipelineApplyResponse,
     // notNowModels: the answer "Not now" of the pop-up of an unchecked camera model, for these models (ADR-E9BT).
-    RealtimePipelineConfig & {notNowModels?: {device: string; product: string | null}[]},
+    // cameraIds: a restart after a change of the camera set (realtime-restart-listener.ts) with these open cameras; it
+    // sends no camera configs, so the restart opens, closes and retries no camera.
+    RealtimePipelineConfig & {notNowModels?: {device: string; product: string | null}[]; cameraIds?: string[]},
     { state: RootState }
 >(
     'realtime/apply',
-    async ({notNowModels = [], ...realtimeConfig}, {getState, dispatch}) => {
+    async ({notNowModels = [], cameraIds, ...realtimeConfig}, {getState, dispatch}) => {
         if (getState().calibration.loadRequestId) throw new Error('Wait for the selected calibration to finish loading.');
         // While the server reports a clear, send no calibration; the server keeps the clear (ADR-3C92).
         const cleared = getState().calibration.serverCalibrationCleared;
@@ -41,8 +43,10 @@ export const applyRealtimePipeline = createAsyncThunk<
         // server's "no valid camera configs" guard instead of falling through to that
         // existing-group path.
         const selectedCameraConfigs = selectSelectedCameraConfigs(getState());
-        const cameraConfigs = Object.keys(selectedCameraConfigs).length > 0 ? selectedCameraConfigs : null;
-        const realtimeEnabledIds = selectRealtimeCameraIds(getState());
+        const cameraConfigs = !cameraIds && Object.keys(selectedCameraConfigs).length > 0 ? selectedCameraConfigs : null;
+        const realtimeEnabledIds = cameraIds ?? selectRealtimeCameraIds(getState());
+        // Null (all cameras) only when the UI has no camera selection; an empty realtime set is not "all cameras".
+        if (cameraConfigs && realtimeEnabledIds.length === 0) throw new Error('No camera is in the real-time set.');
         const realtimeCameraIds = realtimeEnabledIds.length > 0 ? realtimeEnabledIds : null;
         const calibrationConfig = selectCalibrationConfig(getState());
         if (getState().calibration.loadRequestId) throw new Error('Wait for the selected calibration to finish loading.');

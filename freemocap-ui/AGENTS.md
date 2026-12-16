@@ -52,8 +52,9 @@ The guard does not see a request of Node code, for example `fetch` in a spec or 
 ([ADR-9KFC](../decisions/entries/9KFC-skellycam-owns-four-shared-packages-that-freemocap-imports.md)).
 Import a package only by its name and an export. A change of the shared style, player or camera screens goes to
 `../skellycam/skellycam-ui/packages/` first ([root `AGENTS.md`](../AGENTS.md#5-decision-log)).
-`src/store/cameras-host.tsx` is the host of `@skellycam/cameras`. FreeMoCap keeps the realtime inclusion of each camera
-and the texts of a live tile
+`src/store/cameras-host.tsx` is the host of `@skellycam/cameras`. FreeMoCap keeps the realtime inclusion of each camera,
+its switch at the end of a camera row and the texts of a live tile. Only the package reads and writes the
+virtual-camera setting. The playback tiles use the zoom hook of the package
 ([ADR-RS8B](../decisions/entries/RS8B-freemocap-takes-the-camera-screens-of-skellycam-cameras.md)).
 SkellyCam runs the unit tests of the packages. This app runs the tests of its own code.
 The links need `preserveSymlinks` in `vite.config.ts`, in `tsconfig.json` and in each esbuild bundle of a test, so

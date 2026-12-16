@@ -1,8 +1,11 @@
 # W99Y — 3D uses the calibrated cameras and ignores the others
 
-**Status:** accepted, 2026-12-16 (owner, relayed by the coordinator: choice 5 of
-[ADR-GKX4](GKX4-a-calibration-leaves-out-a-camera-that-sees-too-little-of-the-board.md); the details of rules 1 to 4
-are readings of the agent).
+**Status:** absorbed into
+[freemocap/tests/calibration/test_3d_ignores_uncalibrated_cameras.py](../../freemocap/tests/calibration/test_3d_ignores_uncalibrated_cameras.py),
+[freemocap-ui/src/components/pipeline-progress/calibration-progress/calibration-warnings.test.ts](../../freemocap-ui/src/components/pipeline-progress/calibration-progress/calibration-warnings.test.ts),
+2026-12-16 (absorbed at landing; PR: pending). It was accepted on 2026-12-16 (owner, relayed by the coordinator:
+choice 5 of [ADR-GKX4](GKX4-a-calibration-leaves-out-a-camera-that-sees-too-little-of-the-board.md); the details of
+rules 1 to 4 are readings of the agent).
 
 ## Decision
 

@@ -49,3 +49,14 @@ result.
     `__all__`. skellycam builds a public call later. Then use it.
   - The stages that use `recording_write_lock` take `.processing.lock` with no wait. A stage fails when it starts
     in the few milliseconds in which the annotation writes the manifest.
+- **Structure, from the code review of this branch** (owner, 2026-12-15). Not done:
+  - one mapping engine: each caller of the scalar engine of `core/mapping/tracker_mapping.py` uses
+    `core/mapping/prepared_tracker_mapping.py`. Then the scalar mathematics goes away;
+  - `certification.py`: a table of checks in place of the chain of `if` branches, then a split into
+    `freemocap/system/certify/`. Build it after the switch to the package `certify` of
+    [ADR-9KFC](../../decisions/entries/9KFC-skellycam-owns-four-shared-packages-that-freemocap-imports.md), because both
+    change the same files. Do not make a package `freemocap/certify/`: it hides the function `freemocap.certify`;
+  - the realtime aggregator: move the frame requests and the drop state out of `_run`, next to `frame_rings.py`. It is
+    part of the zero-copy work after the 2.0.0 release, which changes the same code. The probe of the ring must stay
+    the last condition, because it copies a frame today;
+  - the legacy tracker benchmark stays as it is. The owner says when it can go away.

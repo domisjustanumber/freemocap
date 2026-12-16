@@ -32,14 +32,12 @@ task. Delete an item when its work is done. The PR that closes an item records t
   data. `rtmw-wholebody133.yaml` lists PoseTrack18 with CC BY-NC 4.0 and some datasets with `unknown`. The plan carries
   only the licence id of the model. The owner decides what the app shows about them for the release.
 - **Move all charuco work into skellytracker** (owner, 2026-12-15). Today the camera node of freemocap decodes the
-  JPEG with OpenCV (`upright_bgr`) and gives the image to the charuco detector of skellytracker. The pipeline of
-  skellytracker decodes the same JPEG again for the body model. skellytracker has a CPU JPEG decoder with a rotation
-  (`decode_jpeg` in `skellytracker/core/decode/cpu.py`). The first step: the charuco detector of skellytracker takes a
-  JPEG and its rotation. Not decided: which parts of the board code of freemocap move
-  (`freemocap/core/tracking/charuco_detection.py`, the skip window, the charuco recorder node and
-  `freemocap/core/tasks/calibration/charuco_board/`). No skellytracker session runs now. Give this item to the next
-  skellytracker session, with the item "Moving or still" on the charuco line of the
+  JPEG (`upright_bgr`) for the charuco detector of skellytracker, and skellytracker decodes it again for the body
+  model. First step: the detector takes a JPEG and its rotation (`skellytracker/core/decode/cpu.py`). Not decided: which
+  board code of freemocap moves. Give it to the next skellytracker session, with "Moving or still" of the
   [open work of `freemocap-ui/`](../freemocap-ui/decisions/open-work.md).
+- **The shared packages of SkellyCam** ([ADR-9KFC](entries/9KFC-skellycam-owns-four-shared-packages-that-freemocap-imports.md)).
+  Not done: the versions of item 8, the four switches, the one pin and the list of Python modules.
 
 ## Certification
 
@@ -110,8 +108,8 @@ records.
     and 8 changed schemas of skellycam, and each needs an entry in the operations ledger;
   - the review of each test stand-in for skellycam against the current skellycam API, and an update of each one: the
     stand-in camera group `freemocap/system/certify/stand_in_cameras.py`, `camera_certify_refused` of
-    `freemocap/tests/conftest.py` and the other skellycam fakes in `freemocap/tests/`. It is part of the work "single
-    camera module with SkellyCam" (owner, 2026-12-15);
+    `freemocap/tests/conftest.py` and the other skellycam fakes in `freemocap/tests/`. It is part of the switch
+    to the package `cameras` (owner, 2026-12-15);
   - the items of one module are in the open work of
     [`freemocap/`](../freemocap/decisions/open-work.md) and [`freemocap-ui/`](../freemocap-ui/decisions/open-work.md).
 - **skellycam's part** ([ADR-7RFY](entries/7RFY-skellycam-checkout-and-its-certify-in-the-start-check.md)) is built.

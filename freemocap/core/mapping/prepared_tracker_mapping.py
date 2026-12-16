@@ -204,11 +204,8 @@ def _prepare_component(mapping, names):
                         None,
                     )
                 )
+        # The parse of the mapping allows at most one implicit third axis.
         third = set(definition.offset_ratios) - {exact.name, approximate.name}
-        if len(third) > 1:
-            raise ValueError(
-                "Anatomical offset can name at most one implicit third axis"
-            )
         basis = {
             exact.name: 0,
             approximate.name: 1,

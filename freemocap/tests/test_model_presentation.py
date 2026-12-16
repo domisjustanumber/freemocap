@@ -51,12 +51,10 @@ def test_chest_mapping_matches_authored_reference_after_rigid_transform_and_scal
     prepared = PreparedTrackerMapping.prepare(mapping, tracker_names=names)
     for scale in (1200., 1700., 2100.):
         observed = {name: scale * rotation @ point + translation for name, point in points.items()}
-        mapped = mapping.apply(tracker_positions=observed)
         batch = prepared.apply(tracker_names=names, positions=np.array([[observed[n] for n in names]]))
         for name in ('left_sternoclavicular', 'right_sternoclavicular',
                      'sternoclavicular_notch', 'xiphoid_process'):
             expected = scale * rotation @ rest.landmark_positions[name].array + translation
-            np.testing.assert_allclose(mapped[name], expected, rtol=0, atol=1e-6, err_msg=name)
             column = batch.landmark_names.index(name)
             assert batch.present[0, column]
             np.testing.assert_allclose(batch.positions[0, column], expected, rtol=0, atol=1e-6, err_msg=name)

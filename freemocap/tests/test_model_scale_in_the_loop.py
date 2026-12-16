@@ -28,6 +28,7 @@ from skellyforge.core.skeleton.pose.hydration import hydrate_skeleton
 from skellyforge.core.skeleton.pose.roll_resolution import ContinuousRollResolver
 from skellyforge.core.skeleton.pose.rest_pose import RestPose
 from skellyforge.core.skeleton.skeleton_definition import SkeletonDefinition
+from freemocap.core.mapping.tracker_mapping_batch import map_tracker_frame
 
 # Everything a desk hides. The hips stay visible — this is somebody at a keyboard, not
 # somebody cut off at the waist.
@@ -101,7 +102,7 @@ def _fit_sequence(frames: list[dict[str, np.ndarray]]) -> list[ModelScaleFit]:
     fits = []
     for keypoints in frames:
         observed = {name: Point.from_array(values=position)
-                    for name, position in mapping.apply(tracker_positions=keypoints).items()}
+                    for name, position in map_tracker_frame(mapping, tracker_positions=keypoints).items()}
         pose = resolver.resolve_pose(pose=hydrate_skeleton(skeleton=skeleton, observed=observed, require_all=False))
         fitter.observe_pose(pose=pose)
         fits.append(fitter.current_fit())

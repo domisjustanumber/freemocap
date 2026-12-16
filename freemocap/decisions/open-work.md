@@ -50,8 +50,6 @@ result.
   - The stages that use `recording_write_lock` take `.processing.lock` with no wait. A stage fails when it starts
     in the few milliseconds in which the annotation writes the manifest.
 - **Structure, from the code review of this branch** (owner, 2026-12-15). Not done:
-  - one mapping engine: each caller of the scalar engine of `core/mapping/tracker_mapping.py` uses
-    `core/mapping/prepared_tracker_mapping.py`. Then the scalar mathematics goes away;
   - `certification.py`: a table of checks in place of the chain of `if` branches, then a split into
     `freemocap/system/certify/`. Build it after the switch to the package `certify` of
     [ADR-9KFC](../../decisions/entries/9KFC-skellycam-owns-four-shared-packages-that-freemocap-imports.md), because both

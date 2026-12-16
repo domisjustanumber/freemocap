@@ -3,8 +3,8 @@
 The ``anatomical_offset`` entries in freemocap's body mapping YAMLs claim to be
 "recomputed from SkellyForge's rest positions". When the model moves on, the ratios
 go stale silently - the mapped junctions land centimetres off the geometry every
-other layer authors against. This script closes that loop: drive SkellyTracker's own
-``TrackerMapping.apply`` with synthetic T-pose observations taken from
+other layer authors against. This script closes that loop: drive freemocap's own
+mapping engine (``map_tracker_frame``) with synthetic T-pose observations taken from
 ``RestPose``, numerically invert the linear offset form per entry, and print the
 corrected ratios (plus a per-landmark error report for the whole mapping).
 
@@ -33,6 +33,7 @@ import yaml
 from skellyforge.core.skeleton.pose.rest_pose import RestPose
 from skellyforge.core.skeleton.skeleton_definition import SkeletonDefinition
 from freemocap.core.mapping.tracker_mapping import TrackerMapping
+from freemocap.core.mapping.tracker_mapping_batch import map_tracker_frame
 
 # Tracker keypoint name -> standard-human landmark whose REST position stands in
 # for it at the synthetic T-pose. Keep in sync with the companion guard test.
@@ -98,10 +99,10 @@ def _corrected_entries(
         target = rest_positions_by_landmark[landmark_name]
 
         base_mapping = TrackerMapping(entries=copy.deepcopy(raw_entries))
-        base_output = base_mapping.apply(tracker_positions=tracker_positions)
+        base_output = map_tracker_frame(base_mapping, tracker_positions=tracker_positions)
         base_point = base_output.get(landmark_name)
         if base_point is None:
-            notes.append(f"{landmark_name}: apply() produced nothing, left untouched")
+            notes.append(f"{landmark_name}: the mapping produced nothing, left untouched")
             continue
 
         axis_names = list(entry["offset"].keys())
@@ -109,8 +110,8 @@ def _corrected_entries(
         for axis_name in axis_names:
             perturbed = copy.deepcopy(raw_entries)
             perturbed[landmark_name]["offset"][axis_name] += _EPSILON
-            perturbed_output = TrackerMapping(entries=perturbed).apply(
-                tracker_positions=tracker_positions
+            perturbed_output = map_tracker_frame(
+                TrackerMapping(entries=perturbed), tracker_positions=tracker_positions
             )
             columns.append((perturbed_output[landmark_name] - base_point) / _EPSILON)
 
@@ -128,8 +129,8 @@ def _corrected_entries(
 
         residual = float(
             np.linalg.norm(
-                np.asarray(TrackerMapping(entries=copy.deepcopy(corrected)).apply(
-                    tracker_positions=tracker_positions
+                np.asarray(map_tracker_frame(
+                    TrackerMapping(entries=copy.deepcopy(corrected)), tracker_positions=tracker_positions
                 )[landmark_name])
                 - target
             )
@@ -153,7 +154,7 @@ def _error_report(
     tracker_positions: dict[str, np.ndarray],
 ) -> list[tuple[str, float]]:
     mapping = TrackerMapping.from_yaml(mapping_path)
-    output = mapping.apply(tracker_positions=tracker_positions)
+    output = map_tracker_frame(mapping, tracker_positions=tracker_positions)
     rows = []
     for landmark_name, position in sorted(output.items()):
         authored = rest_positions_by_landmark.get(landmark_name)

@@ -31,6 +31,7 @@ from freemocap.core.skeletons.reconstruction_state import (
 from freemocap.core.skeletons.standard_human_skeleton import build_standard_human_bundle
 from freemocap.core.skeletons.tracked_skeleton_bundle import TrackedSkeletonBundle  # noqa: TC001 - evaluated by beartype
 from freemocap.tests.test_model_scale_in_the_loop import _standing_keypoints
+from freemocap.core.mapping.tracker_mapping_batch import map_tracker_frame
 
 WINDOW_FRAMES = 30
 
@@ -49,7 +50,7 @@ def _fresh_state(bundle: TrackedSkeletonBundle, *, window_frames: int = WINDOW_F
 
 def _hydrated_pose(bundle: TrackedSkeletonBundle) -> SkeletonPose:
     """One real pose, for tests that need to hand a scale source something valid."""
-    mapped = bundle.landmark_mapping.apply(tracker_positions=_standing_keypoints())
+    mapped = map_tracker_frame(bundle.landmark_mapping, tracker_positions=_standing_keypoints())
     return hydrate_skeleton(
         skeleton=bundle.skeleton,
         observed={
@@ -195,7 +196,7 @@ def test_a_frozen_scale_offers_one_fit_to_every_frame(
 def test_prepared_mapping_reuse_and_bundle_replacement(human_bundle):
     state = _fresh_state(human_bundle)
     points = _standing_keypoints()
-    expected = human_bundle.landmark_mapping.apply(tracker_positions=points)
+    expected = map_tracker_frame(human_bundle.landmark_mapping, tracker_positions=points)
     actual = state.map_frame(bundle=human_bundle, points=points)
     for name in expected:
         np.testing.assert_allclose(actual[name], expected[name], rtol=1e-12, atol=1e-10)

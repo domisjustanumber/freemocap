@@ -9,6 +9,7 @@ in the root log: [root Rules](../../decisions/README.md#rules).
 
 | # | Decision | Status |
 |---|----------|--------|
+| [VD3P](entries/VD3P-one-mapping-engine-the-prepared-tracker-mapping.md) | One mapping engine: `PreparedTrackerMapping`; the scalar engine is deleted; a NaN point is absent | absorbed into [freemocap/tests/mapping/test_tracker_mapping_batch.py](../tests/mapping/test_tracker_mapping_batch.py) |
 | [20H2](entries/20H2-the-realtime-camera-node-decodes-a-frame-only-for-a-detection.md) | The realtime camera node decodes a frame only when charuco detection runs on it | absorbed into [freemocap/tests/test_camera_node_decode.py](../tests/test_camera_node_decode.py) |
 | [JN12](entries/JN12-annotated-take-videos-in-mjpeg-mkv.md) | Annotated video of a take camera: only `.annotated.mkv` (JPEG blocks) and `.annotated.csv`, no MP4, manifest `files` items; playback and status list the MKV | absorbed into [freemocap/tests/test_annotated_take_video.py](../tests/test_annotated_take_video.py) |
 | [3GQR](entries/3GQR-a-take-calibration-binds-to-live-cameras-by-camera-key.md) | Take sources from the manifest; the TOML holds `camera_key`; the live bind matches by key | absorbed into [freemocap/tests/test_video_source_assignment.py](../tests/test_video_source_assignment.py), [freemocap/tests/calibration/test_calibration_metadata.py](../tests/calibration/test_calibration_metadata.py), [freemocap/tests/calibration/test_calibration_camera_binding.py](../tests/calibration/test_calibration_camera_binding.py) |

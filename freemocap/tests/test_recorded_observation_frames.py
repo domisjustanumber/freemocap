@@ -10,6 +10,7 @@ from freemocap.core.recording.result_processing.input_signatures import definiti
 from freemocap.core.skeletons.standard_human_skeleton import build_standard_human_bundle
 from skellyforge.core.math.geometry.spatial_vectors import Point
 from skellyforge.core.skeleton.pose.hydration import hydrate_segment
+from freemocap.core.mapping.tracker_mapping_batch import map_tracker_frame
 
 
 def human_model():
@@ -73,8 +74,8 @@ def test_recording_preserves_mapping_evaluation_and_landmark_attachments(detecto
         for name in before.tracker_keypoint_names
     }
     for inputs in (positions, {n: p for i, (n, p) in enumerate(positions.items()) if i % 3}):
-        expected = before.landmark_mapping.apply(inputs)
-        actual = after.landmark_mapping.apply(inputs)
+        expected = map_tracker_frame(before.landmark_mapping, tracker_positions=inputs)
+        actual = map_tracker_frame(after.landmark_mapping, tracker_positions=inputs)
         assert actual.keys() == expected.keys()
         for name in expected:
             np.testing.assert_array_equal(actual[name], expected[name])

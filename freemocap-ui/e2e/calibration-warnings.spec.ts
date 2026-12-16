@@ -25,6 +25,7 @@ test('the calibration panel warns for each camera that has not seen the board an
             import {calibrationLoadedFromBundle} from './src/store/slices/calibration';
             import {serverStateReceived} from './src/store/slices/connection/connection-slice';
             import {pipelineConfigUpdated} from './src/store/slices/realtime/realtime-slice';
+            import {camerasReceived} from './src/store/slices/camera-layout';
             import CalibrationModule from './src/components/pipeline-progress/calibration-progress/calibration-module';
             const w = window as any;
             w.__seen = [];
@@ -39,6 +40,10 @@ test('the calibration panel warns for each camera that has not seen the board an
                 camera_node_config: {...store.getState().realtime.pipelineConfig.camera_node_config, charuco_tracking_enabled: on}}));
             w.loadLeftOut = () => store.dispatch(calibrationLoadedFromBundle({path: 'C:/recordings/take/take_camera_calibration.toml',
                 cameras: [{}, {}], metadata: {aligned: false, left_out_cameras: {'ccc': '0 of 40 observation frames have at least 7 detected Charuco corners (0 frames contain corners; maximum corners in a frame: 0)'}}} as any));
+            w.setMatches = (kinds: string[]) => store.dispatch(camerasReceived(['aaa', 'bbb', 'ccc'].map((id, index) =>
+                ({id, match_kind: kinds[index]})) as any));
+            w.loadPlain = () => store.dispatch(calibrationLoadedFromBundle({path: 'C:/recordings/take/take_camera_calibration.toml',
+                cameras: [{}, {}], metadata: {aligned: false}} as any));
             const root = createRoot(document.getElementById('root')!);
             let mount = 0;
             w.renderPanel = (recording: boolean) => { w.__recording = recording; mount += 1;
@@ -95,5 +100,16 @@ test('the calibration panel warns for each camera that has not seen the board an
     await expect(page.getByText('Camera ccc is not in this calibration: 0 of 40 observation frames have at least 7 detected Charuco corners (0 frames contain corners; maximum corners in a frame: 0).', {exact: true})).toBeVisible();
     await expect(page.getByText(/not seen the board|not checked for the board/)).toHaveCount(0);
     await page.screenshot({path: testInfo.outputPath('calibration-left-out.png')});
+
+    // While real-time processing runs (an alive pipeline), a live camera that the calibration does not describe.
+    const ignoredText = 'Cam 2 · Kiyo Pro is not in this calibration: 3D ignores it and shows it in 2D only.';
+    await page.evaluate(() => (window as any).setMatches(['exact', 'exact', 'unmatched']));
+    await expect(page.getByText(ignoredText, {exact: true})).toHaveCount(0);  // the left-out text names it with its reason
+    await page.evaluate(() => (window as any).loadPlain());
+    await expect(page.getByText(ignoredText, {exact: true})).toBeVisible();
+    await page.screenshot({path: testInfo.outputPath('calibration-ignored-camera.png')});
+    await page.evaluate(() => (window as any).setMatches(['exact', 'unmatched', 'unmatched']));
+    await expect(page.getByText('3D is off: it needs at least two cameras of this calibration.', {exact: true})).toBeVisible();
+    await expect(page.getByText(ignoredText, {exact: true})).toHaveCount(0);
     expect(errors).toEqual([]);
 });

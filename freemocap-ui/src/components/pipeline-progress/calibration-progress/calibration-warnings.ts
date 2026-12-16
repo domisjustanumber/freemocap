@@ -15,3 +15,18 @@ export function boardWarnings(cameras: LabelledCamera[], checkedIds: ReadonlySet
         ? [`${shortCameraLabel(camera)} is not checked for the board: real-time charuco detection does not run for it.`]
         : seenIds.has(camera.id) ? [] : [`${shortCameraLabel(camera)} has not seen the board yet.`]);
 }
+
+/** While real-time processing runs: one text for each live camera that the calibration does not describe (`match_kind`
+ *  "unmatched" in the frame, ADR-W99Y), or one text when 3D is off because fewer than two cameras match. A camera that
+ *  `leftOut` names (by its take label, the start of its id) already has the text with its reason. */
+export function ignoredTexts(live: {id: string; match_kind: string}[], cameras: LabelledCamera[],
+                             leftOut: Record<string, string> | undefined): string[] {
+    const ignored = live.filter(camera => camera.match_kind === 'unmatched');
+    if (ignored.length === 0 || live.length < 2) return [];
+    if (live.length - ignored.length < 2) return ['3D is off: it needs at least two cameras of this calibration.'];
+    const named = Object.keys(leftOut ?? {});
+    return ignored.filter(camera => !named.some(label => camera.id.startsWith(label))).map(camera => {
+        const known = cameras.find(item => item.id === camera.id);
+        return `${known ? shortCameraLabel(known) : `Camera ${camera.id}`} is not in this calibration: 3D ignores it and shows it in 2D only.`;
+    });
+}

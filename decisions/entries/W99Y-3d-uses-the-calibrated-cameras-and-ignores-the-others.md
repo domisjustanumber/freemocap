@@ -21,8 +21,10 @@ rules 1 to 4 are readings of the agent).
    saved data file holds the geometry of the calibrated cameras only. A geometry with fewer cameras than videos names
    each camera by camera_key. Playback and the Blender add-on show the capture cameras of that geometry.
 4. **The message.** Live: the binding reason names the ignored cameras, and the server logs it one time for each
-   camera set. Each frame gives `match_kind` `unmatched` for an ignored camera. The calibration panel names each
-   camera of `metadata.left_out_cameras`. Post-hoc: the run logs a warning, and the operation "match_and_triangulate"
+   camera set. Each frame gives `match_kind` `unmatched` for an ignored camera. While real-time processing runs, the
+   calibration panel shows "Cam N · <name> is not in this calibration: 3D ignores it and shows it in 2D only." for
+   each ignored camera that `metadata.left_out_cameras` does not name, or "3D is off: it needs at least two cameras of
+   this calibration." when fewer than two cameras match. Post-hoc: the run logs a warning, and the operation "match_and_triangulate"
    gives the text "Camera <id> is not in the calibration: 3D uses the other cameras. Their 2D tracking is saved."
 
 ## Reason
@@ -44,7 +46,7 @@ rules 1 to 4 are readings of the agent).
 
 - A partial binding by index or by the geometry matching: it can bind one camera to the calibration of another camera.
 - NaN geometry or NaN diagnostics for an ignored camera: it hides the reason in the numbers.
-- A new UI panel for the ignored live cameras: the left-out warning of the calibration panel and the frame state exist.
+- A new server field for the ignored live cameras: `match_kind` of each frame camera holds it.
 
 ## Open work
 

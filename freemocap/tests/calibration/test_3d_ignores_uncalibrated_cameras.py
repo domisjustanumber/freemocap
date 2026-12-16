@@ -16,7 +16,8 @@ The rules that these tests check:
   playback and the Blender add-on show only their capture cameras. A geometry with fewer cameras than videos must name
   each of its cameras by camera_key.
 - Messages: live, the binding reason names the ignored cameras, the server logs it one time for each camera set, and
-  each frame gives `match_kind` `unmatched` for an ignored camera. Post-hoc, the run logs a warning, and the operation
+  each frame gives `match_kind` `unmatched` for an ignored camera (the calibration panel text is in
+  calibration-warnings.test.ts). Post-hoc, the run logs a warning, and the operation
   "match_and_triangulate" gives the text of `ignored_cameras_notice`.
 """
 

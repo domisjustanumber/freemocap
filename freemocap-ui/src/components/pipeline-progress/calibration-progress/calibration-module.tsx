@@ -24,7 +24,8 @@ import {
 } from "@/store/slices/calibration";
 import { selectCameras, selectIsLoading } from "@skellycam/cameras";
 import { selectConnectionRealtimePipelines } from "@/store/slices/connection/connection-selectors";
-import { boardWarnings, leftOutTexts } from "./calibration-warnings";
+import { boardWarnings, ignoredTexts, leftOutTexts } from "./calibration-warnings";
+import { realtimeIndication } from "@/services/server/realtime-progress";
 import { selectCameraNodeConfig, selectPipelineError } from "@/store/slices/realtime";
 import { getTimestampString } from "@/store/slices/recording/getTimestampString";
 import "@/styles/calibration.css";
@@ -177,6 +178,12 @@ const CalibrationModule = ({
   const boardWarningCallouts = boardWarnings(recordingCameras, checkedIds, seenIds)
     .map(text => <Callout key={text} tone="warning">{text}</Callout>);
   const leftOutCallouts = leftOutTexts(loadedCalibration?.metadata.left_out_cameras)
+    .map(text => <Callout key={text} tone="warning">{text}</Callout>);
+  // The frame's cameras arrive only when they change, so this does not render on each frame.
+  const liveCameras = useAppSelector(state => state.cameraLayout.cameras);
+  const realtimeRunning = useAppSelector(state =>
+    realtimeIndication(state.pipelines.realtimeTasks, state.connection.realtimePipelines)) === 'running';
+  const ignoredCallouts = (realtimeRunning ? ignoredTexts(liveCameras, cameras, loadedCalibration?.metadata.left_out_cameras) : [])
     .map(text => <Callout key={text} tone="warning">{text}</Callout>);
 
   const [calibrationPathDir, calibrationPathFilename] = useMemo(() => {
@@ -446,6 +453,7 @@ const CalibrationModule = ({
       >
         {errorBanner}
         {leftOutCallouts}
+        {ignoredCallouts}
         <div className="flex flex-row items-center">
           <div
             className="flex flex-row flex-1 justify-content-space-between items-center w-full min-w-0"

@@ -210,9 +210,11 @@ def fresh(code: str, timeout=30, cancelled=lambda: False):
     return FRESH_APP([sys.executable, "-c", code], timeout, cancelled)
 
 
-def ends_itself(ended) -> str:
-    """A stand-in copy that ends by itself once its stdin closes, as `realtime_session_main` does."""
+def ends_itself(ended, ready) -> str:
+    """A stand-in copy that ends by itself once its stdin closes, as `realtime_session_main` does. The tests cancel only
+    when `ready` exists: under load the copy can still import after the stop grace."""
     return ("import pathlib, time\nfrom freemocap.certification import _stdin_closed\n"
+            f"pathlib.Path({str(ready)!r}).write_text('')\n"
             "while not _stdin_closed(): time.sleep(0.02)\n"
             f"pathlib.Path({str(ended)!r}).write_text('')\n")
 
@@ -242,11 +244,11 @@ def test_a_fresh_copy_with_no_answer_or_a_bad_exit_gives_its_reason(short_grace,
 def test_a_cancel_closes_the_copys_stdin_so_it_ends_by_itself_and_one_that_does_not_is_killed(tmp_path, short_grace):
     """A kill of the copy while its models are loaded on a GPU EP counts as an unclean exit in skellytracker; the copy
     polls `_stdin_closed` (a peek: a blocked read stalls DLL loading on Windows) and ends by itself."""
-    ended, started = tmp_path / "ended", time.monotonic()
-    cancelled = lambda: time.monotonic() - started > 0.5  # noqa: E731
-    assert fresh(ends_itself(ended), cancelled=cancelled) == (None, "cancelled")
+    ended, ready = tmp_path / "ended", tmp_path / "ready"
+    assert fresh(ends_itself(ended, ready), cancelled=ready.exists) == (None, "cancelled")
     assert ended.exists(), "the copy ended by itself, not by a kill"
     started = time.monotonic()
+    cancelled = lambda: time.monotonic() - started > 0.5  # noqa: E731
     assert fresh("import time; time.sleep(60)", cancelled=cancelled) == (None, "cancelled")
     assert time.monotonic() - started < 0.5 + 0.5 + 3
 
@@ -314,13 +316,16 @@ def test_a_realtime_copy_that_fails_fails_the_module_and_lists_the_frames(quick,
 @pytest.mark.parametrize("abandoned", [True, False])
 def test_a_cancel_or_abandon_ends_the_realtime_copy_by_itself_and_lists_its_frames(quick, monkeypatch, tmp_path, abandoned):
     import threading
-    abandon, cancel, ended = threading.Event(), threading.Event(), tmp_path / "ended"
+    abandon, cancel, ended, ready = threading.Event(), threading.Event(), tmp_path / "ended", tmp_path / "ready"
 
     def fresh_app(command, timeout, cancelled):
-        cancel.set()
-        if abandoned:
-            abandon.set()
-        return FRESH_APP([sys.executable, "-c", ends_itself(ended)], timeout, cancelled)
+        def cancel_when_ready():
+            if ready.exists():
+                cancel.set()
+                if abandoned:
+                    abandon.set()
+            return cancelled()
+        return FRESH_APP([sys.executable, "-c", ends_itself(ended, ready)], timeout, cancel_when_ready)
     monkeypatch.setattr(certification, "_spawn", answer("not-run", "models-missing"))
     monkeypatch.setattr(certification, "_fresh_app", fresh_app)
     report = certification.certify("quick", None, cancel, abandon=abandon)

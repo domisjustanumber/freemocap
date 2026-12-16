@@ -11,13 +11,13 @@
 
 freemocap writes the certify report format `skellycertify.report/1.13.0-alpha.2` of skellyspecs
 `certify-reports/report-format.md` (skellyspecs
-[ADR-E4S8](https://github.com/domisjustanumber/skellyspecs/blob/94ee4f6008f77f0ceee48a22c3e1084ca9fe1a53/certify-reports/decisions/entries/E4S8-format-1-13-0-platform-codec-usb-controller-and-host-fields.md),
-[ADR-P5TB](https://github.com/domisjustanumber/skellyspecs/blob/94ee4f6008f77f0ceee48a22c3e1084ca9fe1a53/certify-reports/decisions/entries/P5TB-format-1-13-0-failure-facts.md)).
+[ADR-E4S8](https://github.com/domisjustanumber/skellyspecs/blob/88c9410803b14651cb08275fb9cfcfe2ae9c70e8/certify-reports/decisions/entries/E4S8-format-1-13-0-platform-codec-usb-controller-and-host-fields.md),
+[ADR-P5TB](https://github.com/domisjustanumber/skellyspecs/blob/88c9410803b14651cb08275fb9cfcfe2ae9c70e8/certify-reports/decisions/entries/P5TB-format-1-13-0-failure-facts.md)).
 
 1. `SCHEMA` of `freemocap/certification.py` and of `freemocap/system/certify/report_file.py` is
    `skellycertify.report/1.13.0-alpha.2`. The module report of freemocap, the report of a crash record and the report
    file declare it. freemocap writes this pre-release until a program release writes `1.13.0` (skellyspecs
-   [ADR-YA05](https://github.com/domisjustanumber/skellyspecs/blob/94ee4f6008f77f0ceee48a22c3e1084ca9fe1a53/decisions/entries/YA05-skellyspecs-owns-each-file-format-version.md)).
+   [ADR-YA05](https://github.com/domisjustanumber/skellyspecs/blob/88c9410803b14651cb08275fb9cfcfe2ae9c70e8/decisions/entries/YA05-skellyspecs-owns-each-file-format-version.md)).
 2. `host.os.key` is the OS key of spec 3.10, and `host.os.distro` is the `ID` of `/etc/os-release` on Linux, else
    `null`. `_os_key()` of `freemocap/certification.py` makes them with the rule of `_os_key()` of skellytracker.
    Each item of `host.gpus` has `driver_stack` from `probe_host()` of skellytracker.
@@ -57,3 +57,5 @@ freemocap writes the certify report format `skellycertify.report/1.13.0-alpha.2`
 ## Open work
 
 [open-work.md](../open-work.md)
+
+_Edited 2026-12-16 (PR: pending): link repair._

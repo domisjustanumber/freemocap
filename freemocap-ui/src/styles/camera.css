@@ -1,35 +1,4 @@
 /* ============================================================
-   Resize handle (PipelineProgressSnackbar.tsx)
-   ============================================================ */
-
-/* The rule of the old camera.css: its size also holds for the edge handles of the snackbar, as before the package. */
-.resize-handle {
-  position: absolute;
-  bottom: 0;
-  right: 0;
-  width: 16px;
-  height: 16px;
-  cursor: nwse-resize;
-  z-index: var(--z-float);
-}
-
-.resize-handle::after {
-  content: "";
-  position: absolute;
-  bottom: 2px;
-  right: 2px;
-  width: 8px;
-  height: 8px;
-  border-right: 2px solid var(--color-white-alpha-45);
-  border-bottom: 2px solid var(--color-white-alpha-45);
-}
-
-.resize-handle:hover::after,
-.resize-handle.active::after {
-  border-color: var(--color-info-muted);
-}
-
-/* ============================================================
    Config Chips (RecordingBrowser.tsx)
    ============================================================ */
 

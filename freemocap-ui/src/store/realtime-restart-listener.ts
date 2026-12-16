@@ -12,77 +12,113 @@ export const RESTART_SETTLE_MS = 500;
 /** A camera that is lost two times in this time is not taken back until the user changes it or starts again. */
 export const FLAP_WINDOW_MS = 60_000;
 
-export type RestartPlan = {kind: 'none'} | {kind: 'stop'} | {kind: 'start'; cameraIds: string[]; closeFirst: boolean};
+/** wait: a restart can be due, but not now. none: nothing is due (off, failed, or the alive set fits). */
+export type RestartPlan = {kind: 'none'} | {kind: 'wait'} | {kind: 'stop'}
+    | {kind: 'start'; cameraIds: string[]; closeFirst: boolean};
 const NONE: RestartPlan = {kind: 'none'};
+const WAIT: RestartPlan = {kind: 'wait'};
 
 /**
- * What real-time processing must do after a change of its camera set (ADR-XXXX). The set is each camera that the user
+ * What real-time processing must do for the camera set of this client (ADR-YPC3). The set is each camera that the user
  * ticked and keeps in the realtime set, that streams, and that is not benched for flapping. While processing runs with
  * another set, or a camera change stopped it, it restarts with the set. When the user took the last camera out, it
  * stops. When it is off or failed, nothing starts. It waits while a request runs, a start runs, the camera change of
- * @skellycam/cameras runs, a camera of the set opens, or a recording runs: a restart during a take breaks the realtime
- * files of the take.
+ * @skellycam/cameras runs, a camera of the set opens, no camera of the set streams, or a recording runs: a restart
+ * during a take breaks the realtime files of the take. Only a change of the camera facts of this client makes the
+ * plan act (the listener below), never a changed pipeline alone.
  */
 export function realtimeRestartPlan(state: RootState, benched: ReadonlySet<string> = new Set()): RestartPlan {
     const {cameras: camerasState, realtime, connection} = state;
     const indication = realtimeIndication(state.pipelines.realtimeTasks, connection.realtimePipelines);
+    if (indication === 'off' || indication === 'failed') return NONE;
     if (!connection.isConnected || realtime.isLoading || realtime.applyPending || indication === 'starting'
-        || indication === 'failed' || state.recording.isRecording) return NONE;
+        || state.recording.isRecording) return WAIT;
     const alive = connection.realtimePipelines.find(pipeline => pipeline.alive);
-    if (!alive && indication !== 'stopped') return NONE;
     const chosen = selectRealtimeCameraIds(state);
     // An empty list is no choice of the user: the cameras are not detected yet.
-    if (chosen.length === 0) return camerasState.cameras.length ? {kind: 'stop'} : NONE;
+    if (chosen.length === 0) return camerasState.cameras.length ? {kind: 'stop'} : WAIT;
     const cameras = camerasState.cameras.filter(camera => chosen.includes(camera.id));
     const opening = cameras.some(camera => camera.inGroup && camera.connectionStatus === 'available');
     if (opening || camerasState.loadingIds.length || camerasState.applyingIds.length || camerasState.selectionPending.length
-        || camerasState.selectionSending.length || camerasState.selectionWaitsForState) return NONE;
+        || camerasState.selectionSending.length || camerasState.selectionWaitsForState) return WAIT;
     const cameraIds = cameras.filter(camera => camera.connectionStatus === 'connected' && !benched.has(camera.id))
         .map(camera => camera.id).sort();
     // With no camera left, processing stays as the server reports it, with its notice, until a camera streams again.
-    if (cameraIds.length === 0) return NONE;
+    if (cameraIds.length === 0) return WAIT;
     if (alive && [...alive.camera_ids].sort().join() === cameraIds.join()) return NONE;
     return {kind: 'start', cameraIds, closeFirst: !!alive};
+}
+
+const streams = (state: RootState, id: string) =>
+    state.cameras.cameras.find(camera => camera.id === id)?.connectionStatus === 'connected';
+
+/** The cameras of this client whose facts changed: a tick, a realtime switch, or a camera of the set that stopped or
+ * started streaming. A changed pipeline is not a fact of this client. */
+function changedCameras(previous: RootState, current: RootState): string[] {
+    const chosen = new Set([...selectRealtimeCameraIds(previous), ...selectRealtimeCameraIds(current)]);
+    return current.cameras.cameras.filter(camera => {
+        const before = previous.cameras.cameras.find(item => item.id === camera.id);
+        return before && (before.selected !== camera.selected
+            || previous.realtimeCameras.enabled[camera.id] !== current.realtimeCameras.enabled[camera.id]
+            // in the group before and after: the first state after a connect is no loss and no return
+            || chosen.has(camera.id) && !!before.inGroup && !!camera.inGroup
+                && streams(previous, camera.id) !== streams(current, camera.id));
+    }).map(camera => camera.id);
 }
 
 /** The cameras that a running or camera-stopped pipeline used and that stopped streaming, while the user kept them. */
 function lostCameras(previous: RootState, current: RootState): string[] {
     const used = new Set(current.connection.realtimePipelines.flatMap(pipeline => pipeline.camera_ids));
     const chosen = selectRealtimeCameraIds(current);
-    const streams = (state: RootState, id: string) =>
-        state.cameras.cameras.find(camera => camera.id === id)?.connectionStatus === 'connected';
     return [...used].filter(id => chosen.includes(id) && streams(previous, id) && !streams(current, id));
 }
 
 export const realtimeRestartListenerMiddleware = createListenerMiddleware();
 const startListening = realtimeRestartListenerMiddleware.startListening.withTypes<RootState>();
 
+// A change of the camera facts of this client that the plan did not act on yet. It waits through a `wait` plan.
+let pending = false;
 // The flap guard: the time of the last loss of each camera, and the cameras that are lost two times in the window.
 const lastLoss = new Map<string, number>();
+const benched = new Set<string>();
 // The close and the start of one restart run as one step: the states between them do not start another restart.
 let restarting = false;
-const benched = new Set<string>();
+let stoppedByUser = false;
+// A plan whose close the server refused is not tried again until the plan changes: no request loop.
+let refusedPlan: string | null = null;
+
+const planKey = (state: RootState) => JSON.stringify(realtimeRestartPlan(state, benched));
+const relevant = (previous: RootState, current: RootState) => previous.cameras !== current.cameras
+    || previous.realtimeCameras !== current.realtimeCameras || previous.connection !== current.connection
+    || previous.realtime !== current.realtime || previous.pipelines.realtimeTasks !== current.pipelines.realtimeTasks
+    || previous.recording.isRecording !== current.recording.isRecording;
 
 startListening({
-    predicate: (_action, current, previous) => previous.cameras !== current.cameras
-        || previous.realtimeCameras !== current.realtimeCameras
-        || previous.connection.realtimePipelines !== current.connection.realtimePipelines,
-    effect: (_action, api) => {
-        const current = api.getState(), previous = api.getOriginalState();
-        // Processing is off, and no restart or request runs: the guard starts again.
-        if (realtimeIndication(current.pipelines.realtimeTasks, current.connection.realtimePipelines) === 'off'
-            && !restarting && !current.realtime.isLoading && !current.realtime.applyPending) {
+    predicate: (action, current, previous) => realtimeUserStopped.match(action) || relevant(previous, current),
+    effect: async (action, api) => {
+        if (realtimeUserStopped.match(action)) {
+            api.cancelActiveListeners();
+            stoppedByUser = true;
+            pending = false;
             lastLoss.clear();
             benched.clear();
             return;
         }
-        // A change by the user of a camera, a tick or its realtime switch, takes it out of the guard.
-        for (const camera of current.cameras.cameras) {
-            const before = previous.cameras.cameras.find(item => item.id === camera.id);
-            if (before && (before.selected !== camera.selected
-                || previous.realtimeCameras.enabled[camera.id] !== current.realtimeCameras.enabled[camera.id])) {
-                lastLoss.delete(camera.id);
-                benched.delete(camera.id);
+        const current = api.getState(), previous = api.getOriginalState();
+        const off = realtimeIndication(current.pipelines.realtimeTasks, current.connection.realtimePipelines) === 'off';
+        if (off && !restarting && !current.realtime.isLoading && !current.realtime.applyPending) {
+            lastLoss.clear();
+            benched.clear();
+        }
+        const changed = changedCameras(previous, current);
+        // A tick or a realtime switch of the user takes the camera out of the flap guard.
+        for (const id of changed) {
+            const camera = current.cameras.cameras.find(item => item.id === id)!;
+            const before = previous.cameras.cameras.find(item => item.id === id)!;
+            if (before.selected !== camera.selected
+                || previous.realtimeCameras.enabled[id] !== current.realtimeCameras.enabled[id]) {
+                lastLoss.delete(id);
+                benched.delete(id);
             }
         }
         const now = Date.now();
@@ -91,45 +127,30 @@ startListening({
             if (last !== undefined && now - last < FLAP_WINDOW_MS) benched.add(id);
             lastLoss.set(id, now);
         }
-    },
-});
+        if (changed.length) pending = true;
+        const plan = realtimeRestartPlan(current, benched);
+        if (plan.kind === 'none') pending = false;  // off, failed, or the alive set already fits
+        if (!pending || restarting || plan.kind === 'wait' || planKey(current) === refusedPlan
+            || !changed.length && planKey(current) === planKey(previous)) return;
 
-const planKey = (state: RootState) => JSON.stringify(realtimeRestartPlan(state, benched));
-const relevant = (previous: RootState, current: RootState) => previous.cameras !== current.cameras
-    || previous.realtimeCameras !== current.realtimeCameras || previous.connection !== current.connection
-    || previous.realtime !== current.realtime || previous.pipelines.realtimeTasks !== current.pipelines.realtimeTasks
-    || previous.recording.isRecording !== current.recording.isRecording;
-let stoppedByUser = false;
-// A plan whose close the server refused is not tried again until the plan changes: no request loop.
-let refusedPlan: string | null = null;
-
-startListening({
-    predicate: (action, current, previous) => realtimeUserStopped.match(action)
-        || !restarting && relevant(previous, current) && realtimeRestartPlan(current, benched).kind !== 'none'
-        && planKey(current) !== planKey(previous) && planKey(current) !== refusedPlan,
-    effect: async (action, api) => {
         // The newest change wins; a stop by the user ends each restart that waits or runs.
         api.cancelActiveListeners();
-        if (realtimeUserStopped.match(action)) {
-            stoppedByUser = true;
-            lastLoss.clear();
-            benched.clear();
-            return;
-        }
         await api.delay(RESTART_SETTLE_MS);
-        const plan = realtimeRestartPlan(api.getState(), benched);
-        if (plan.kind === 'none') return;
+        const next = realtimeRestartPlan(api.getState(), benched);
+        if (next.kind === 'none') pending = false;
+        if (!pending || (next.kind !== 'start' && next.kind !== 'stop')) return;
+        pending = false;
         restarting = true;
         stoppedByUser = false;
         try {
-            if (plan.kind === 'stop' || plan.closeFirst) {
+            if (next.kind === 'stop' || next.closeFirst) {
                 const key = planKey(api.getState());
                 const closed = await api.dispatch(closePipeline());
                 refusedPlan = closePipeline.rejected.match(closed) ? key : null;
-                if (plan.kind === 'stop' || refusedPlan) return;
+                if (next.kind === 'stop' || refusedPlan) return;
             }
             if (stoppedByUser) return;
-            api.dispatch(applyRealtimePipeline({...api.getState().realtime.pipelineConfig, cameraIds: plan.cameraIds}));
+            api.dispatch(applyRealtimePipeline({...api.getState().realtime.pipelineConfig, cameraIds: next.cameraIds}));
         } finally {
             restarting = false;
         }

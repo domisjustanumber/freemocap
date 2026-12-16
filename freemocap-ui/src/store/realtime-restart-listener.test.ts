@@ -2,6 +2,10 @@
 // camera that is ticked, is in the realtime set, streams, and is not benched.
 // - While processing runs, or a camera change stopped it, a different set restarts it with the set. A running pipeline
 //   closes first. The start sends `realtimeCameraIds` and no camera configs: it opens, closes and retries no camera.
+// - Only a change of the camera facts of this client causes a restart: its tick, its realtime switch, or a camera of its
+//   set that is lost or streams again while it stays in the group. A changed pipeline alone never causes a restart
+//   (realtime-two-clients.test.ts). The change stays pending while the restart waits; it is cleared when the restart is
+//   sent, when the alive set already fits, at a stop by the user, and when processing is off or failed.
 // - When processing is off or failed, a change of the set starts nothing.
 // - When the user takes the last camera out of the set, processing stops. A start with an empty set is refused; it is
 //   not a start with all cameras. An empty camera list (no detection yet) changes nothing.

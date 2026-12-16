@@ -74,10 +74,6 @@ result.
   ([ADR-4BG5](entries/4BG5-one-harness-baseline-set-for-each-system.md)). The `darwin` set of `e2e/visual-baselines/`
   is from 2026-11-03 and older code. Not verified `[NV]`. The harness cannot pass on macOS until a Mac makes the set
   again. There is no `linux` set.
-- **The camera rows** ([ADR-R5WP](../../decisions/entries/R5WP-camera-rows-follow-the-skellycam-ui.md)). The UI does
-  not close all cameras and connect again when skellycam leaves cameras out (`cameras_left_out`, more than 4 new
-  cameras), as the UI of skellycam does. A tick sends nothing when the auto-apply switch is off, and the UI of
-  skellycam always sends.
 - **Check the lock of the processing inputs in the real app**
   ([ADR-M90X](entries/M90X-lock-processing-inputs-while-the-take-is-in-use.md)). Not verified `[NV]`: the lock and
   the unlock with a real run of a take.

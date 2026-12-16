@@ -47,10 +47,14 @@ For a server in another process, the spec must call `allowPort`.
 No test can allow port 53117, because it is the real FreeMoCap server of the person.
 The guard does not see a request of Node code, for example `fetch` in a spec or in an Electron main process
 ([ADR-G9NA](../decisions/entries/G9NA-network-guard-of-the-playwright-tests.md)).
-`package.json` links `@skellycam/style` and `@skellycam/player` from `../skellycam/skellycam-ui/packages/` as
-`devDependencies` ([ADR-9KFC](../decisions/entries/9KFC-skellycam-owns-four-shared-packages-that-freemocap-imports.md)).
-Import a package only by its name and an export. A change of the shared style or player goes to
+`package.json` links `@skellycam/style`, `@skellycam/player` and `@skellycam/cameras` from
+`../skellycam/skellycam-ui/packages/` as `devDependencies`
+([ADR-9KFC](../decisions/entries/9KFC-skellycam-owns-four-shared-packages-that-freemocap-imports.md)).
+Import a package only by its name and an export. A change of the shared style, player or camera screens goes to
 `../skellycam/skellycam-ui/packages/` first ([root `AGENTS.md`](../AGENTS.md#5-decision-log)).
+`src/store/cameras-host.tsx` is the host of `@skellycam/cameras`. FreeMoCap keeps the realtime inclusion of each camera
+and the texts of a live tile
+([ADR-RS8B](../decisions/entries/RS8B-freemocap-takes-the-camera-screens-of-skellycam-cameras.md)).
 SkellyCam runs the unit tests of the packages. This app runs the tests of its own code.
 The links need `preserveSymlinks` in `vite.config.ts`, in `tsconfig.json` and in each esbuild bundle of a test, so
 that React comes from `node_modules` of this app. An esbuild bundle also sets `jsx: 'automatic'`, because esbuild

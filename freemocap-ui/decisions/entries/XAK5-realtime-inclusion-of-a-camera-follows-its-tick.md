@@ -1,9 +1,8 @@
 # XAK5 — The realtime inclusion of a camera follows its tick
 
-**Status:** absorbed into
-[freemocap-ui/src/store/slices/cameras/camera-control-requests.test.ts](../../src/store/slices/cameras/camera-control-requests.test.ts),
-2026-12-09 (the owner asked for the clean-up of the decision logs; PR: pending). It was accepted on 2026-12-08 (owner:
-request of 2026-12-08, relayed by the coordinator; the reading of a new tick is of the agent).
+**Status:** superseded by [RS8B](../../../decisions/entries/RS8B-freemocap-takes-the-camera-screens-of-skellycam-cameras.md), 2026-12-16
+(PR: pending). It was absorbed into `camera-control-requests.test.ts` on 2026-12-09, and accepted on 2026-12-08
+(owner: request of 2026-12-08, relayed by the coordinator; the reading of a new tick is of the agent).
 
 ## Decision
 

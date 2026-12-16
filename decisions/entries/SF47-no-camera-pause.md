@@ -1,8 +1,8 @@
 # SF47 — freemocap has no camera pause
 
-**Status:** absorbed into [AGENTS.md#4-project-rules](../../AGENTS.md#4-project-rules), 2026-12-09 (the owner asked
-for the clean-up of the decision logs; PR: pending). It was accepted on 2026-12-02 (owner: yes to "Should I remove
-pause from freemocap now").
+**Status:** superseded by [RS8B](RS8B-freemocap-takes-the-camera-screens-of-skellycam-cameras.md), 2026-12-16
+(PR: pending). It was absorbed into AGENTS.md on 2026-12-09, and accepted on 2026-12-02 (owner: yes to "Should I
+remove pause from freemocap now").
 
 ## Decision
 

@@ -98,12 +98,13 @@ Put single-component logic, schemas, detector recipes and their unit tests in th
 sub-repository that owns them.
 Follow the `AGENTS.md` of the containing workspace for the code comment policy, continuity and skills.
 
-freemocap has no camera pause and no camera backend choice in the UI, the server state, the client contract,
-the 3D viewport or the validation tools
-([ADR-SF47](decisions/entries/SF47-no-camera-pause.md),
-[ADR-2X7F](decisions/entries/2X7F-one-camera-backend-in-the-validation-tools.md)).
+freemocap has no camera backend choice in the UI, the server state, the client contract, the 3D viewport or the
+validation tools ([ADR-2X7F](decisions/entries/2X7F-one-camera-backend-in-the-validation-tools.md)).
+The camera list has the display-only pause of `@skellycam/cameras`. A pause stops only the draw of the camera tiles.
+The cameras, the recording, the realtime pipeline and the 3D viewport go on.
+The server state, the client contract, the 3D viewport and the validation tools have no camera pause
+([ADR-RS8B](decisions/entries/RS8B-freemocap-takes-the-camera-screens-of-skellycam-cameras.md)).
 The pause of a recording in playback, of the log and metrics views and of the realtime calibration stays.
-A freeze of the display only needs a new decision of the owner.
 
 Start each design or review of code that moves camera frames with its copy count: the number of payload copies of
 one frame for each camera, before and after the change. The target is zero ([open work](decisions/open-work.md)).
@@ -308,10 +309,11 @@ full-SHA permalink when the entry is on the default branch of that repository
 skellytracker and skellycertify use the same decision-log rules.
 Each repository keeps its own copy of the rules and of the tools.
 Do not import a file, a test or a tool from another repository.
-The exceptions are the packages `@skellycam/style` and `@skellycam/player`. freemocap-ui links them from
-`../skellycam/skellycam-ui/packages/`
-([ADR-9KFC](decisions/entries/9KFC-skellycam-owns-four-shared-packages-that-freemocap-imports.md)).
-A change of the shared style or player goes to `../skellycam/skellycam-ui/packages/` first.
+The exceptions are the packages `@skellycam/style`, `@skellycam/player` and `@skellycam/cameras`. freemocap-ui links
+them from `../skellycam/skellycam-ui/packages/`
+([ADR-9KFC](decisions/entries/9KFC-skellycam-owns-four-shared-packages-that-freemocap-imports.md),
+[ADR-RS8B](decisions/entries/RS8B-freemocap-takes-the-camera-screens-of-skellycam-cameras.md)).
+A change of the shared style, player or camera screens goes to `../skellycam/skellycam-ui/packages/` first.
 In the other direction, skellycam takes a checked copy of the two certify folders `freemocap/certify_app/` and
 `freemocap-ui/src/certify-app/` of freemocap. This copy is an exception in the rules of skellycam. freemocap owns the
 original and keeps only the boundary tests of the folders

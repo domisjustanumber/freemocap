@@ -1,11 +1,9 @@
 # R5WP — The camera rows follow the UI of skellycam
 
-**Status:** absorbed into
-[freemocap-ui/src/store/slices/cameras/camera-control-requests.test.ts](../../freemocap-ui/src/store/slices/cameras/camera-control-requests.test.ts),
-[freemocap/tests/test_realtime_lifecycle.py](../../freemocap/tests/test_realtime_lifecycle.py), 2026-12-09 (the owner
-asked for the clean-up of the decision logs; PR: pending). It was accepted on 2026-12-02 (owner: yes to the questions
-"show them as skellycam does, in the row of the camera", "show the texts of the server as they come" and "the four
-fixed sentences in the English file only").
+**Status:** superseded by [RS8B](RS8B-freemocap-takes-the-camera-screens-of-skellycam-cameras.md), 2026-12-16
+(PR: pending). It was absorbed into `camera-control-requests.test.ts` and `test_realtime_lifecycle.py` on 2026-12-09,
+and accepted on 2026-12-02 (owner: yes to the questions "show them as skellycam does, in the row of the camera", "show
+the texts of the server as they come" and "the four fixed sentences in the English file only").
 
 ## Decision
 

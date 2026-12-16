@@ -37,7 +37,9 @@ task. Delete an item when its work is done. The PR that closes an item records t
   board code of freemocap moves. Give it to the next skellytracker session, with "Moving or still" of the
   [open work of `freemocap-ui/`](../freemocap-ui/decisions/open-work.md).
 - **The shared packages of SkellyCam** ([ADR-9KFC](entries/9KFC-skellycam-owns-four-shared-packages-that-freemocap-imports.md)).
-  Not done: `cameras`, `certify`, the one pin and the Python module list.
+  Not done: `certify`, the one pin and the Python module list.
+- **The rest of the `cameras` switch** ([ADR-RS8B](entries/RS8B-freemocap-takes-the-camera-screens-of-skellycam-cameras.md)).
+  It waits for the `rowEnd` slot, the virtual-camera filter and the tile zoom of the package, and for its Consequences.
 
 ## Certification
 

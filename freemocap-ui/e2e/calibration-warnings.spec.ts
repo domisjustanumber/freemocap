@@ -44,6 +44,11 @@ test('the calibration panel warns for each camera that has not seen the board an
                 ({id, match_kind: kinds[index]})) as any));
             w.loadPlain = () => store.dispatch(calibrationLoadedFromBundle({path: 'C:/recordings/take/take_camera_calibration.toml',
                 cameras: [{}, {}], metadata: {aligned: false}} as any));
+            const tilted = (degrees: number) => { const a = degrees * Math.PI / 180;
+                return [[1, 0, 0], [0, -Math.sin(a), Math.cos(a)], [0, -Math.cos(a), -Math.sin(a)]]; };
+            w.loadTilted = () => store.dispatch(calibrationLoadedFromBundle({path: 'C:/recordings/take/take_camera_calibration.toml',
+                cameras: [{world_orientation: tilted(77)}, {world_orientation: tilted(50)}],
+                metadata: {aligned: true, alignment_result: {method: 'charuco'}}} as any));
             const root = createRoot(document.getElementById('root')!);
             let mount = 0;
             w.renderPanel = (recording: boolean) => { w.__recording = recording; mount += 1;
@@ -111,5 +116,11 @@ test('the calibration panel warns for each camera that has not seen the board an
     await page.evaluate(() => (window as any).setMatches(['exact', 'unmatched', 'unmatched']));
     await expect(page.getByText('3D is off: it needs at least two cameras of this calibration.', {exact: true})).toBeVisible();
     await expect(page.getByText(ignoredText, {exact: true})).toHaveCount(0);
+
+    // A ChArUco ground plane from a board that was not lying flat: the image-up direction is 63 degrees from world +Z.
+    await page.evaluate(() => (window as any).setMatches(['exact', 'exact', 'exact']));
+    await page.evaluate(() => (window as any).loadTilted());
+    await expect(page.getByText('Calibration board was not lying flat, so the 3D view will be tilted. Lay it flat and record again if you want to correct this.', {exact: true})).toBeVisible();
+    await page.screenshot({path: testInfo.outputPath('calibration-board-tilted.png')});
     expect(errors).toEqual([]);
 });

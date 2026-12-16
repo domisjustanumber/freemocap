@@ -24,7 +24,7 @@ import {
 } from "@/store/slices/calibration";
 import { selectCameras, selectIsLoading } from "@skellycam/cameras";
 import { selectConnectionRealtimePipelines } from "@/store/slices/connection/connection-selectors";
-import { boardWarnings, ignoredTexts, leftOutTexts } from "./calibration-warnings";
+import { boardTiltTexts, boardWarnings, ignoredTexts, leftOutTexts } from "./calibration-warnings";
 import { realtimeIndication } from "@/services/server/realtime-progress";
 import { selectCameraNodeConfig, selectPipelineError } from "@/store/slices/realtime";
 import { getTimestampString } from "@/store/slices/recording/getTimestampString";
@@ -177,7 +177,7 @@ const CalibrationModule = ({
     .filter(id => recordingStartTime !== null && (getBoardSeenAt(id) ?? -Infinity) >= recordingStartTime));
   const boardWarningCallouts = boardWarnings(recordingCameras, checkedIds, seenIds)
     .map(text => <Callout key={text} tone="warning">{text}</Callout>);
-  const leftOutCallouts = leftOutTexts(loadedCalibration?.metadata.left_out_cameras)
+  const leftOutCallouts = [...boardTiltTexts(loadedCalibration), ...leftOutTexts(loadedCalibration?.metadata.left_out_cameras)]
     .map(text => <Callout key={text} tone="warning">{text}</Callout>);
   // The frame's cameras arrive only when they change, so this does not render on each frame.
   const liveCameras = useAppSelector(state => state.cameraLayout.cameras);

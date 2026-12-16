@@ -31,3 +31,21 @@ export function ignoredTexts(live: {id: string; match_kind: string}[], cameras: 
         return `${known ? shortCameraLabel(known) : `Camera ${camera.id}`} is not in this calibration: 3D ignores it and shows it in 2D only.`;
     });
 }
+
+export const BOARD_TILT_TEXT = 'Calibration board was not lying flat, so the 3D view will be tilted. Lay it flat and record again if you want to correct this.';
+// The angles of real calibrations: an upright board 63 degrees, floor boards 21 and 48 degrees.
+const BOARD_TILT_LIMIT_DEGREES = 55;
+
+/** After a ChArUco ground-plane alignment: the text when the mean image-up direction of the cameras (minus the camera
+ *  y axis, column 1 of the camera-to-world `world_orientation`) is far from world +Z, so the board was the floor while
+ *  it was not lying flat. */
+export function boardTiltTexts(calibration: {cameras: {world_orientation: number[][]}[];
+                                             metadata: {alignment_result: {method: string} | null}} | null): string[] {
+    if (calibration?.metadata.alignment_result?.method !== 'charuco' || calibration.cameras.length === 0) return [];
+    // Cameras that look straight down at a flat board have the geometry of level cameras at an upright board: no text.
+    const up = [0, 1, 2].map(axis =>
+        -calibration.cameras.reduce((sum, camera) => sum + camera.world_orientation[axis][1], 0) / calibration.cameras.length);
+    const length = Math.hypot(...up);
+    if (length < 0.5) return [];
+    return Math.acos(Math.min(1, Math.max(-1, up[2] / length))) * 180 / Math.PI > BOARD_TILT_LIMIT_DEGREES ? [BOARD_TILT_TEXT] : [];
+}

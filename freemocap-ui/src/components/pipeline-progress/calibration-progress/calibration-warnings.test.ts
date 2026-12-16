@@ -13,9 +13,13 @@
 //   `metadata.left_out_cameras` names already has its text with the reason and gets no second text. With fewer than two
 //   matched cameras of two or more, the panel shows one text: "3D is off: it needs at least two cameras of this
 //   calibration."
+// - After a calibration aligned to the ChArUco ground plane, the panel shows "Calibration board was not lying flat, so the
+//   3D view will be tilted. Lay it flat and record again if you want to correct this." when the mean image-up direction
+//   of the calibrated cameras (minus the camera y axis in world axes) is more than 55 degrees from world +Z. No text when
+//   the ChArUco alignment is off or failed, or when the mean direction is shorter than 0.5.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {boardWarnings, ignoredTexts, leftOutTexts} from './calibration-warnings';
+import {BOARD_TILT_TEXT, boardTiltTexts, boardWarnings, ignoredTexts, leftOutTexts} from './calibration-warnings';
 
 const cameras = [{id: 'a', index: 0, name: 'C922'}, {id: 'b', index: 1, name: 'Kiyo Pro'}, {id: 'c', index: 2, name: 'C930e'}];
 
@@ -49,4 +53,27 @@ test('a live camera that the calibration does not describe has one warning; fewe
         ['3D is off: it needs at least two cameras of this calibration.']);
     assert.deepEqual(ignoredTexts(live(['exact', 'exact', 'exact']), cameras, {}), [], 'all matched');
     assert.deepEqual(ignoredTexts(live(['unmatched']), cameras, {}), [], 'one camera: no 3D to turn off');
+});
+
+/** The camera-to-world matrix of a camera whose image up is `degrees` from world +Z (a pitch about world x). */
+function pitched(degrees: number, sign = 1): number[][] {
+    const a = degrees * Math.PI / 180;
+    const up = [0, sign * Math.sin(a), Math.cos(a)];
+    const x = [sign, 0, 0], y = up.map(v => -v);
+    const z = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]];
+    return [0, 1, 2].map(row => [x[row], y[row], z[row]]);
+}
+
+test('a board that was not lying flat tilts the world; the panel says so only for a ChArUco alignment', () => {
+    const calibration = (degrees: number[], method: 'charuco' | 'person' | null = 'charuco', sign = 1) => ({
+        cameras: degrees.map(value => ({world_orientation: pitched(value, sign)})),
+        metadata: {alignment_result: method === null ? null : {method}},
+    });
+    assert.deepEqual(boardTiltTexts(calibration([77.1, 50.6])), [BOARD_TILT_TEXT], 'the upright board of 2026-12-16');
+    assert.deepEqual(boardTiltTexts(calibration([28.3, 73.4, 45.2])), [], 'cameras that look down at a floor board');
+    assert.deepEqual(boardTiltTexts(calibration([77.1, 50.6], 'person')), [], 'no ChArUco alignment');
+    assert.deepEqual(boardTiltTexts(calibration([77.1, 50.6], null)), [], 'the alignment failed');
+    assert.deepEqual(boardTiltTexts({cameras: [{world_orientation: pitched(0)}, {world_orientation: pitched(180)}],
+        metadata: {alignment_result: {method: 'charuco'}}}), [], 'the mean direction is too short');
+    assert.deepEqual(boardTiltTexts(null), []);
 });

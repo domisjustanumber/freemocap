@@ -70,7 +70,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
-    "@playwright/test": "1.63.0",
+    "@playwright/test": "1.65.1",
     "@skellycam/player": "file:../../skellycam/skellycam-ui/packages/player",
     "@skellycam/style": "file:../../skellycam/skellycam-ui/packages/style",
     "@types/d3": "^7.4.3",

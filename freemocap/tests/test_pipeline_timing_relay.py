@@ -18,7 +18,7 @@ from skellycam.core.camera_group.camera_group_manager import CameraGroupManager
 from skellycam.core.ipc.process_management.worker_registry import WorkerRegistry
 
 from freemocap.api.websocket import websocket_connect
-from freemocap.api.websocket.frame_delivery_timing import CAMERA_TO_PAGE_IN_FLIGHT, CameraToPage
+from freemocap.core.streaming.camera_to_page import CAMERA_TO_PAGE_IN_FLIGHT, CameraToPage
 from freemocap.api.websocket.frame_relay import FrameRelay
 from freemocap.api.websocket.send_serializer import SendSerializer
 from freemocap.api.websocket.websocket_server import WebsocketServer

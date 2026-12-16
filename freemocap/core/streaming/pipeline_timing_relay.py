@@ -37,7 +37,7 @@ from freemocap.core.pipeline.pipeline_timing_events import (
     cap_events_by_frame_window,
     compute_timing_lag_info,
 )
-from freemocap.api.websocket.frame_delivery_timing import CameraToPage  # noqa: TC001
+from freemocap.core.streaming.camera_to_page import CameraToPage  # noqa: TC001
 from freemocap.core.pipeline.posthoc.mocap_pipeline import MocapPipeline
 from freemocap.core.pipeline.pipeline_timing_task_ids import CLOCK_DOMAIN_PERF_COUNTER
 from freemocap.core.pipeline.realtime.realtime_pipeline import RealtimePipeline

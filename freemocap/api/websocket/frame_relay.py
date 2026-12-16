@@ -22,7 +22,8 @@ from dataclasses import replace
 from collections.abc import Awaitable, Callable
 
 from freemocap.api.websocket.send_serializer import SendSerializer  # noqa: TC001
-from freemocap.api.websocket.frame_delivery_timing import CameraToPage, FrameDeliverySample, FrameDeliveryTiming
+from freemocap.api.websocket.frame_delivery_timing import FrameDeliverySample, FrameDeliveryTiming
+from freemocap.core.streaming.camera_to_page import CameraToPage
 from freemocap.core.streaming.message_composer import MessageComposition  # noqa: TC001
 from freemocap.core.streaming.message_model import encode_message
 from freemocap.core.streaming.producers.producer_contexts import FrameContext  # noqa: TC001

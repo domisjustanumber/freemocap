@@ -61,6 +61,7 @@
     "react-grid-layout": "2.3.0",
     "react-i18next": "18.0.2",
     "react-redux": "9.3.1",
+    "react-resizable": "3.2.0",
     "react-resizable-panels": "3.0.6",
     "react-router-dom": "7.18.5",
     "superjson": "^2.2.2",
@@ -71,6 +72,7 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
     "@playwright/test": "1.65.1",
+    "@skellycam/cameras": "file:../../skellycam/skellycam-ui/packages/cameras",
     "@skellycam/player": "file:../../skellycam/skellycam-ui/packages/player",
     "@skellycam/style": "file:../../skellycam/skellycam-ui/packages/style",
     "@types/d3": "^7.4.3",

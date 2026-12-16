@@ -69,7 +69,7 @@ function HoverLabel() {
         <div ref={ref} className="vp-hover-label" role="tooltip">
             <span className="vp-hover-kind">{KIND_LABEL[hovered.kind]}</span>
             <span className="vp-hover-name">{hovered.name}</span>
-            {hovered.kind !== "keypoint" && <span>{hovered.modelId} · subject {hovered.instanceId}</span>}
+            {hovered.kind !== "keypoint" && <span>{hovered.modelId} Â· subject {hovered.instanceId}</span>}
         </div>,
         document.body,
     );

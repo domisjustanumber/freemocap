@@ -149,6 +149,15 @@ class RealtimeStartupStatus:
                 self._ended = self._phase_started = monotonic()
                 self._publish_locked()
 
+    def pipeline_gone(self, pipeline_id: str) -> None:
+        """The pipeline of the running startup was stopped before its first frame: the start ends `stopped`."""
+        with self._lock:
+            if self._status == "running" and self._pipeline_id == pipeline_id:
+                self._status = self._phase = "stopped"
+                self._message = "Real-time processing was stopped before its first frame"
+                self._ended = self._phase_started = monotonic()
+                self._publish_locked()
+
     def request_stop(self) -> bool:
         with self._lock:
             if self._status not in ("running", "stopping"):
@@ -201,6 +210,10 @@ def realtime_startup_snapshot(app) -> dict:
     # Before the inference projection: no frame comes after a camera change, so the start would wait forever.
     if snapshot["status"] == "running" and pipeline is not None and not pipeline.alive and pipeline.stop_cause:
         app.startup_status.cameras_changed(pipeline.id, pipeline.stop_reason)
+        snapshot = app.startup_status.snapshot()
+    # A stop of the pipelines before the first frame takes the pipeline out of the manager and does not end the start.
+    elif snapshot["status"] == "running" and snapshot["pipeline_id"] and manager is not None and pipeline is None:
+        app.startup_status.pipeline_gone(snapshot["pipeline_id"])
         snapshot = app.startup_status.snapshot()
     if snapshot["pipeline_id"] and snapshot["status"] == "running":
         inference = app.inference_service.startup_status(snapshot["pipeline_id"])

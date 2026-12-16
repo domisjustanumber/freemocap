@@ -8,8 +8,9 @@ import 'react-resizable/css/styles.css';
 import {useTranslation} from 'react-i18next';
 import {Tile} from '@skellycam/player';
 import type {CameraState, TakePlayer} from '@skellycam/player';
+import clsx from 'clsx';
+import {useZoomTransform} from '@skellycam/cameras';
 import {useGridLayout} from '@/hooks/useGridLayout';
-import {useZoomTransform} from '@/hooks/useZoomTransform';
 import type {TakeController} from './useTakeController';
 import {trackedPointsDraw, trackedPointsReader, type TrackedPoints, type TrackedPointsReader} from './tracked-points';
 
@@ -27,9 +28,7 @@ export const TakeTile: React.FC<TakeTileProps> = ({player, camera, cameraState, 
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const tileRef = useRef<Tile | null>(null);
     const reader = useRef<TrackedPointsReader | null>(null);
-    const {zoomWrapperStyle, cursor, containerHandlers} = useZoomTransform(containerRef);
-    // the zoom state sets the cursor at run time
-    const cursorStyle: React.CSSProperties = {cursor};
+    const {zoomStyle, isZoomed, cursor, containerHandlers} = useZoomTransform(containerRef);
 
     useEffect(() => {
         // ready: a first image, or a mark or black where the camera has no image to show
@@ -46,8 +45,9 @@ export const TakeTile: React.FC<TakeTileProps> = ({player, camera, cameraState, 
     }, [trackedPoints, cameraState]);
 
     return (
-        <div ref={containerRef} className="playback-video-tile w-full h-full overflow-hidden pos-rel" style={cursorStyle} {...containerHandlers}>
-            <div style={zoomWrapperStyle}>
+        <div ref={containerRef} className={clsx("playback-video-tile w-full h-full overflow-hidden pos-rel", cursor !== 'auto' && `camera-zoom-${cursor}`)}
+             style={zoomStyle} {...containerHandlers}>
+            <div className={clsx("camera-zoom-content", isZoomed && "zoomed")}>
                 <canvas ref={canvasRef} data-camera-label={cameraState.label} className="w-full h-full block"/>
             </div>
         </div>

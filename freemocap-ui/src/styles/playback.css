@@ -458,6 +458,9 @@ linear-gradient(to right, var(--color-info) 0%, var(--color-info) var(--progress
 
 .playback-video-tile {
   background-color: var(--color-bg-primary);
+  --zoom: 1;   /* the values at rest; useZoomTransform of @skellycam/cameras sets them in the inline style */
+  --pan-x: 0px;
+  --pan-y: 0px;
 }
 
 .playback-video {

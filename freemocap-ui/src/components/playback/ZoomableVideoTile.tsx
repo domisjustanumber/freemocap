@@ -1,6 +1,7 @@
 import React, {useCallback, useRef} from 'react';
 import {useTranslation} from 'react-i18next';
-import {useZoomTransform} from '@/hooks/useZoomTransform';
+import clsx from 'clsx';
+import {useZoomTransform} from '@skellycam/cameras';
 import type {PlaybackController} from './usePlaybackController';
 
 interface ZoomableVideoTileProps {
@@ -26,19 +27,17 @@ export const ZoomableVideoTile: React.FC<ZoomableVideoTileProps> = ({
     const registerVideo = useCallback((element: HTMLVideoElement | null): void => {
         setVideoRef(videoId, element);
     }, [videoId, setVideoRef]);
-    const { zoomWrapperStyle, cursor, containerHandlers } = useZoomTransform(containerRef);
-    // the zoom state sets the cursor at run time
-    const cursorStyle: React.CSSProperties = { cursor };
+    const { zoomStyle, isZoomed, cursor, containerHandlers } = useZoomTransform(containerRef);
     const { t } = useTranslation();
 
     return (
         <div
             ref={containerRef}
-            className="playback-video-tile w-full h-full overflow-hidden pos-rel"
-            style={cursorStyle}
+            className={clsx("playback-video-tile w-full h-full overflow-hidden pos-rel", cursor !== 'auto' && `camera-zoom-${cursor}`)}
+            style={zoomStyle}
             {...containerHandlers}
         >
-            <div style={zoomWrapperStyle}>
+            <div className={clsx("camera-zoom-content", isZoomed && "zoomed")}>
                 <video playsInline muted
                     ref={registerVideo}
                     className="playback-video w-full h-full block"

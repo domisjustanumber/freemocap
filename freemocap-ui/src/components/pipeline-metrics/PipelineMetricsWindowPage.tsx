@@ -265,10 +265,10 @@ function CaptureRow({id, label, engine, entry, perFrame}: {id: string; label: st
         <tr>
             <td title={id}>{label}</td>
             <td>{engine}</td>
-            <td className="num">{captureMs(entry.p50_ms)}</td>
-            <td className="num">{perFrame && entry.p50_ms ? (1000 / entry.p50_ms).toFixed(1) : '–'}</td>
-            <td className="num">p95 {captureMs(entry.p95_ms)}, max {captureMs(entry.max_ms)}</td>
-            <td className="num">{entry.n}</td>
+            <td className="num text-nowrap">{captureMs(entry.p50_ms)}</td>
+            <td className="num text-nowrap">{perFrame && entry.p50_ms ? (1000 / entry.p50_ms).toFixed(1) : '–'}</td>
+            <td className="num text-nowrap">p95 {captureMs(entry.p95_ms)}, max {captureMs(entry.max_ms)}</td>
+            <td className="num text-nowrap">{entry.n}</td>
         </tr>
     );
 }
@@ -283,8 +283,8 @@ export function StageTable({run, info, tiles = null}: {run: RunTimingSnapshot; i
             {(run.stages.length > 0 || Object.keys(run.captureSteps).length > 0 || drawingTiles.length > 0) && <table className="data-table compact pipeline-metrics-stage-table">
                 <thead>
                     <tr>
-                        <th>Stage</th><th>Engine</th><th className="num">ms/frame</th><th className="num text-nowrap">FPS</th>
-                        <th className="num">range (ms)</th><th className="num text-nowrap">frames</th>
+                        <th>Stage</th><th>Engine</th><th className="num text-nowrap">ms/frame</th><th className="num text-nowrap">FPS</th>
+                        <th className="num text-nowrap">range (ms)</th><th className="num text-nowrap">frames</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -292,10 +292,10 @@ export function StageTable({run, info, tiles = null}: {run: RunTimingSnapshot; i
                         <tr key={stage.sourceKey}>
                             <td>{stageLabel(stage.sourceKey, stage.stage, stage.cameraId)}</td>
                             <td>{timingEngine(stage) === 'legacy' ? 'legacy' /* Deleted at skellytracker stage 2.4 (legacy tracker benchmark). */ : stageEngine(stage.stage, models)}</td>
-                            <td className="num">{ms(stage.meanMs)}</td>
-                            <td className="num">{stage.fps.toFixed(1)}</td>
-                            <td className="num">{ms(stage.minMs)}–{ms(stage.maxMs)}</td>
-                            <td className="num">{stage.frames}</td>
+                            <td className="num text-nowrap">{ms(stage.meanMs)}</td>
+                            <td className="num text-nowrap">{stage.fps.toFixed(1)}</td>
+                            <td className="num text-nowrap">{ms(stage.minMs)}–{ms(stage.maxMs)}</td>
+                            <td className="num text-nowrap">{stage.frames}</td>
                         </tr>
                     ))}
                     {/* One row for each camera and each step and delay that skellycam sends. */}

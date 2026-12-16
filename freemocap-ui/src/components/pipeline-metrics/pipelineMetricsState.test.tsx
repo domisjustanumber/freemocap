@@ -187,6 +187,13 @@ test('the preview decode and draw of each camera tile of the main window show as
     assert.doesNotMatch(posthoc, /<td>UI tile<\/td>/);
 });
 
+test('the number cells of the stage table do not wrap; the label may wrap', () => {
+    const html = renderToStaticMarkup(<StageTable run={run({captureSteps: {cam0: {opencv_retrieve:
+        {kind: 'work', cadence: 'frame', where: 'camera_loop', n: 30, p50_ms: 31.8, p95_ms: 33, max_ms: 35.2}}}})} info={null}/>);
+    const cells = [...html.matchAll(/<td class="([^"]*)">/g)].map(([, classes]) => classes);
+    assert.ok(cells.length === 4 && cells.every(classes => classes.split(' ').includes('text-nowrap')), cells.join(' | '));
+    assert.match(html, /<td title="opencv_retrieve">cam0 · Get frame from OpenCV/);
+});
 
 test('camera to screen is the sum of two medians on two clocks, and the disk write is apart', () => {
     const page = {n: 28, p50_ms: 61.5, p95_ms: 70, max_ms: 80};

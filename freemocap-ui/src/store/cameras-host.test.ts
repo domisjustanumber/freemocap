@@ -103,6 +103,34 @@ test('the four camera routes go through the SDK of the server', async () => {
     assert.equal(calls[4].body, null);
 });
 
+test('an apply that gets no answer ends after the limit with a text for the user, and the given signal still ends it', async () => {
+    const {camerasHost} = await load();
+    const {APPLY_LIMIT_S, APPLY_LIMIT_TEXT} = await import('@/store/cameras-host');
+    const realFetch = globalThis.fetch, realTimeout = AbortSignal.timeout;
+    // a server that never answers: the request ends only when its signal aborts
+    globalThis.fetch = (input, init) => new Promise((_resolve, reject) => {
+        const signal = init?.signal ?? (input instanceof Request ? input.signal : undefined);
+        signal?.addEventListener('abort', () => reject(signal.reason));
+    });
+    const limits: number[] = [];
+    const ends: AbortController[] = [];
+    AbortSignal.timeout = (ms: number) => { limits.push(ms); const end = new AbortController(); ends.push(end); return end.signal; };
+    try {
+        const waiting = camerasHost.server.apply({camera_configs: {}});
+        ends[0].abort(new DOMException('timed out', 'TimeoutError'));
+        await assert.rejects(waiting, {message: APPLY_LIMIT_TEXT});
+        assert.deepEqual(limits, [APPLY_LIMIT_S * 1000]);
+        assert.ok(APPLY_LIMIT_S >= 120, 'longer than the 30 s open and 30 s warm-up waits of skellycam with a detection');
+        const caller = new AbortController();
+        const cancelled = camerasHost.server.apply({camera_configs: {}}, caller.signal);
+        caller.abort(new Error('cancelled by the caller'));
+        await assert.rejects(cancelled, {message: 'cancelled by the caller'});
+    } finally {
+        globalThis.fetch = realFetch;
+        AbortSignal.timeout = realTimeout;
+    }
+});
+
 test('the camera reducer takes the app_state, the loss of the server and the end of a recording of FreeMoCap', async () => {
     const {store, connection, camera} = await load();
     const {createDefaultCameraConfig} = await import('@skellycam/cameras');

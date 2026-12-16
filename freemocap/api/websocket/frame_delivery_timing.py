@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from statistics import mean
 
 logger = logging.getLogger(__name__)
+SLOW_DELIVERY_SHARE = 0.5
 
 
 @dataclass(frozen=True, slots=True)
@@ -32,16 +33,19 @@ class FrameDeliveryTiming:
         elapsed = now - self.started_at
         if elapsed < 5.0:
             return
-        logger.info(
-            "Live frame delivery [%s]: %.1f fps; mean ms: source/wait=%.1f compose=%.1f "
-            "encode=%.1f send=%.1f; mean payload=%.1f KiB",
-            self.connection_id, self.delivered / elapsed,
-            mean(item.source_seconds for item in self.samples) * 1000,
-            mean(item.composition_seconds for item in self.samples) * 1000,
-            mean(item.encoding_seconds for item in self.samples) * 1000,
-            mean(item.send_seconds for item in self.samples) * 1000,
-            mean(item.payload_bytes for item in self.samples) / 1024,
-        )
+        work = mean(item.composition_seconds + item.encoding_seconds + item.send_seconds for item in self.samples)
+        # Quiet while delivery keeps up: a line only when compose, encode and send take half of the time or more.
+        if work * self.delivered / elapsed >= SLOW_DELIVERY_SHARE:
+            logger.warning(
+                "Slow live frame delivery [%s]: %.1f fps; mean ms: source/wait=%.1f compose=%.1f "
+                "encode=%.1f send=%.1f; mean payload=%.1f KiB",
+                self.connection_id, self.delivered / elapsed,
+                mean(item.source_seconds for item in self.samples) * 1000,
+                mean(item.composition_seconds for item in self.samples) * 1000,
+                mean(item.encoding_seconds for item in self.samples) * 1000,
+                mean(item.send_seconds for item in self.samples) * 1000,
+                mean(item.payload_bytes for item in self.samples) / 1024,
+            )
         self.samples.clear()
         self.started_at = now
         self.delivered = 0

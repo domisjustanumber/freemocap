@@ -18,6 +18,7 @@ from skellycam.core.camera_group.camera_group_manager import CameraGroupManager
 from skellycam.core.ipc.process_management.worker_registry import WorkerRegistry
 
 from freemocap.api.websocket import websocket_connect
+from freemocap.api.websocket.frame_delivery_timing import CAMERA_TO_PAGE_IN_FLIGHT, CameraToPage
 from freemocap.api.websocket.frame_relay import FrameRelay
 from freemocap.api.websocket.send_serializer import SendSerializer
 from freemocap.api.websocket.websocket_server import WebsocketServer
@@ -178,20 +179,26 @@ def test_capture_timings_follow_the_interest_and_each_step_that_arrives_goes_to_
     relay.add_interest(second)
     assert cameras.log_capture_times, "the first interest turns the switch on"
     # No summary yet (a camera in its start-up): an empty set, no error.
-    assert cbor2.loads(relay.latest(pipelines)[1][0])["capture_steps"] == {}
+    first_message = cbor2.loads(relay.latest(pipelines)[1][0])
+    assert first_message["capture_steps"] == {} and first_message["capture_delays"] == {}
     # OpenCV steps on cam0, a Media Foundation step and a step with no sample on cam1, a camera of another group.
     ms = 1_000_000
-    opencv = {"opencv_retrieve": (30, [4 * ms] * 30), "jpeg_encode": (30, [ms + ms // 2] * 30)}
+    opencv = {"opencv_retrieve": (30, [4 * ms] * 30), "jpeg_encode": (30, [ms + ms // 2] * 30),
+              "arrival_to_published": (30, [2 * ms] * 30)}
     group1.camera_timings = {"cam0": _camera_summary("group1", "cam0", opencv),
                              "cam1": _camera_summary("group1", "cam1", {"camera_sample_copy": (30, [41_000] * 30),
                                                                         "fsync": (0, [])})}
     group2.camera_timings = {"cam9": _camera_summary("group2", "cam9", opencv)}
-    steps = cbor2.loads(relay.latest(pipelines)[1][0])["capture_steps"]
+    message = cbor2.loads(relay.latest(pipelines)[1][0])
+    steps = message["capture_steps"]
     assert {camera: list(entries) for camera, entries in steps.items()} == {
         "cam0": ["opencv_retrieve", "jpeg_encode"], "cam1": ["camera_sample_copy", "fsync"]}
     assert steps["cam0"]["opencv_retrieve"] == {"kind": "work", "cadence": "frame", "where": "camera_loop", "n": 30,
                                                 "p50_ms": 4.0, "p95_ms": 4.0, "max_ms": 4.0}
     assert steps["cam1"]["camera_sample_copy"]["p50_ms"] == 0.041 and steps["cam1"]["fsync"]["p50_ms"] is None
+    # The delays of a summary are relayed apart from the steps (capture-timings.md 4): a display never adds them.
+    assert message["capture_delays"] == {"cam0": {"arrival_to_published": {
+        "where": "camera_loop", "n": 30, "p50_ms": 2.0, "p95_ms": 2.0, "max_ms": 2.0}}, "cam1": {}}
     relay.remove_interest(first)
     assert cameras.log_capture_times, "a connection that still wants timing keeps the switch on"
     relay.remove_interest(second)
@@ -450,3 +457,88 @@ def test_no_posthoc_message_after_the_run_ends_and_calibration_gives_none():
     assert _posthoc_messages(relay, posthoc) == []
     assert relay._posthoc == {}
     assert _posthoc_messages(relay, {"calibration-run": calibration}) == []
+
+
+class _Clock:
+    def __init__(self, now: int = 0) -> None:
+        self.now = now
+
+    def __call__(self) -> int:
+        return self.now
+
+
+def test_camera_to_page_is_arrival_to_acknowledgment_and_a_skipped_frame_gives_no_sample():
+    clock = _Clock(10_000_000_000)
+    delay = CameraToPage(clock=clock)
+    assert delay.summary() is None
+    for number in (1, 2, 3):
+        delay.sent(number, float(clock.now - 40_000_000 + number))
+    clock.now += 10_000_000
+    delay.acknowledged(3)  # the page took only its newest frame: 1 and 2 were skipped
+    delay.acknowledged(1)
+    delay.acknowledged(2)
+    assert delay.summary() == {"n": 1, "p50_ms": 50.0, "p95_ms": 50.0, "max_ms": 50.0}  # 49.999997 ms, rounded as skellycam
+    delay.acknowledged(9)  # never sent (another connection's number): no sample
+    assert delay.summary()["n"] == 1
+    clock.now += 1_100_000_000  # over its one-second window: the window is empty again
+    assert delay.summary() is None
+
+
+def test_camera_to_page_keeps_a_fixed_number_of_frames_in_flight_for_a_page_that_never_answers():
+    delay = CameraToPage(clock=_Clock(10**12))
+    for number in range(1000):
+        delay.sent(number, 1.0)
+    assert len(delay._in_flight) == CAMERA_TO_PAGE_IN_FLIGHT
+    delay.sent(5000, 0.0)  # a frame with no arrival time is not kept
+    assert 5000 not in delay._in_flight
+
+
+def test_each_frame_connection_measures_its_own_acknowledgments_and_a_reconnect_starts_empty(monkeypatch, pubsub):
+    pipeline, relay = _pipeline(pubsub), PipelineTimingRelay(interval_s=0.0)
+    app, timing_server = _timing_app(pipeline, relay)
+
+    def connection_server(*, websocket, fastapi_app):
+        server = timing_server(websocket=websocket, fastapi_app=fastapi_app)
+        numbers = iter(range(1, 10**6))
+
+        async def source():
+            await asyncio.sleep(0.02)
+            # SkellyCam's arrival time, on perf_counter_ns of this machine: 30 ms before the frame leaves the server.
+            return FrameContext(frame_number=next(numbers), timestamp=float(time.perf_counter_ns() - 30_000_000),
+                                image_payload=b"jpeg")
+        server._relay = FrameRelay(serializer=server._serializer, source=source, should_continue=lambda: server.should_continue,
+                                   connection_id=websocket.query_params.get("connection_id", "unidentified"),
+                                   camera_to_page=relay.camera_to_page)
+        server._relay.set_composition(compose_messages(StreamContext(skeletons=(), camera_ids=("cam0",))))
+        return server
+    monkeypatch.setattr(websocket_connect, "WebsocketServer", connection_server)
+
+    def acknowledge(page, count: int) -> None:
+        acknowledged = 0
+        while acknowledged < count:
+            message = page.receive()
+            if "bytes" in message and (decoded := cbor2.loads(message["bytes"]))["kind"] == "frame":
+                page.send_json({"frameNumber": decoded["frame_number"]})
+                acknowledged += 1
+
+    def camera_to_page(metrics, predicate) -> dict:
+        for _ in range(200):
+            if predicate(found := _next_timing(metrics).get("camera_to_page", {})):
+                return found
+        pytest.fail("No camera-to-page summary as expected")
+
+    with TestClient(app) as client:
+        with client.websocket_connect("/websocket/connect?connection_id=metrics") as metrics:
+            metrics.send_json({"frames": False})
+            metrics.send_json({"pipelineTiming": True})
+            with client.websocket_connect("/websocket/connect?connection_id=answers") as answers, \
+                    client.websocket_connect("/websocket/connect?connection_id=silent") as silent:
+                acknowledge(answers, 5)
+                found = camera_to_page(metrics, lambda found: "answers" in found)
+                # The silent page gets frames too, but it answers none: no sample, and its frames in flight stay bounded.
+                assert set(found) == {"answers"} and found["answers"]["n"] >= 1 and found["answers"]["p50_ms"] >= 30
+                assert silent.receive()["type"] != "websocket.close"
+            camera_to_page(metrics, lambda found: found == {})  # the page closed: its row goes
+            with client.websocket_connect("/websocket/connect?connection_id=again") as again:
+                acknowledge(again, 3)
+                assert set(camera_to_page(metrics, lambda found: "again" in found)) == {"again"}

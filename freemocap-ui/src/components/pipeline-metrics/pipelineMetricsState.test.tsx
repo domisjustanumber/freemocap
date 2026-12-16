@@ -28,7 +28,7 @@ function run(overrides: Partial<RunTimingSnapshot> = {}): RunTimingSnapshot {
     return {key: 'realtime:p1', mode: 'realtime', pipelineId: 'p1', cameraGroupId: 'group1', recordingName: null,
         active: true, timingEnabled: true, configuredCameraFpsHz: 30, events: [], incompleteFrames: [],
         nodeLag: {aggregator: 2}, staleNodes: ['skeleton_inference'], droppedInLastMessage: 0, droppedSinceOpened: 0,
-        endToEnd: null, stages: [], liveLoad: null, captureSteps: {}, receivedAtMs: 0, ...overrides};
+        endToEnd: null, stages: [], liveLoad: null, captureSteps: {}, captureDelays: {}, cameraToPage: {}, receivedAtMs: 0, ...overrides};
 }
 
 test('a posthoc run is labelled by its recording, else its pipeline id', () => {
@@ -93,7 +93,22 @@ test('each capture step that the server sends shows as one row, with no list of 
     ]);
     // No capture summary (a posthoc run, or no camera): no capture row and no error.
     const posthoc = decodeMessage(encode({...wire, mode: 'posthoc', capture_steps: undefined})) as PipelineTimingMessage;
-    assert.deepEqual(posthoc.capture_steps, {});
+    assert.deepEqual([posthoc.capture_steps, posthoc.capture_delays, posthoc.camera_to_page], [{}, {}, {}]);
+});
+
+test('the delays of skellycam and the camera-to-page time of each page arrive in the run as the server sends them', () => {
+    const delay = {where: 'camera_loop', n: 30, p50_ms: 2, p95_ms: 3, max_ms: 4};
+    const page = {n: 28, p50_ms: 61.5, p95_ms: 70.25, max_ms: 80};
+    const wire = {kind: 'pipeline_timing', version: 0, timestamp: 0, sequence: 1, mode: 'realtime', pipeline_id: 'p1',
+        camera_group_id: 'group1', realtime_pipeline_active: true, log_pipeline_times_enabled: true, per_node: {}, per_camera: {},
+        events: [], clock_domain: 'perf_counter', relay_perf_counter_ns: 0, dropped_timing_events: 0, node_lag: {},
+        incomplete_frames: [], stale_nodes: [], capture_steps: {},
+        capture_delays: {cam0: {arrival_to_published: delay}}, camera_to_page: {'page-1': page}};
+    const store = new PipelineTimingStore();
+    store.ingest(decodeMessage(encode(wire)) as PipelineTimingMessage, 0);
+    const [snapshot] = store.runs(0);
+    assert.deepEqual(snapshot.captureDelays, {cam0: {arrival_to_published: delay}});
+    assert.deepEqual(snapshot.cameraToPage, {'page-1': page});
 });
 
 test('the timing lines say they are about the timing display, with a tooltip', () => {

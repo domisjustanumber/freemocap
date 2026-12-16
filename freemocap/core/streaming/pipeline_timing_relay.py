@@ -15,7 +15,12 @@ every message carries its newest sample as `live_load`, so live load needs a run
 
 While a connection is interested, skellycam's capture timings switch (`log_capture_times`) is on. Each realtime
 message carries, as `capture_steps`, the step entries of skellycam's newest summary of each camera of its group
-(skellycam `specs/capture-timings.md` 6.3). The relay sends each step that arrives. It has no list of step names.
+(skellycam `specs/capture-timings.md` 6.3), and as `capture_delays` the delays of the same summaries, apart from the
+steps (a display never adds a delay to a step). The relay sends each step that arrives. It has no list of step names.
+
+Each realtime message also carries `camera_to_page`: for each connection that gets frames, the time from the camera
+arrival of a frame to the page's acknowledgment of it, over the last second (`CameraToPage`). The frame relay of each
+such connection is in `camera_to_page` while it runs.
 """
 from __future__ import annotations
 
@@ -32,6 +37,7 @@ from freemocap.core.pipeline.pipeline_timing_events import (
     cap_events_by_frame_window,
     compute_timing_lag_info,
 )
+from freemocap.api.websocket.frame_delivery_timing import CameraToPage  # noqa: TC001
 from freemocap.core.pipeline.posthoc.mocap_pipeline import MocapPipeline
 from freemocap.core.pipeline.pipeline_timing_task_ids import CLOCK_DOMAIN_PERF_COUNTER
 from freemocap.core.pipeline.realtime.realtime_pipeline import RealtimePipeline
@@ -93,6 +99,7 @@ class PipelineTimingRelay:
         self._build = 0
         self._built_at: float | None = None
         self._messages: tuple[bytes, ...] = ()
+        self.camera_to_page: dict[str, CameraToPage] = {}
 
     def add_interest(self, connection: object) -> None:
         if not self._interested and self._cameras is not None:
@@ -131,25 +138,31 @@ class PipelineTimingRelay:
             # A run that ended is forgotten; the client drops a run that went silent.
             self._posthoc = {pipeline_id: timing for pipeline_id, timing in self._posthoc.items() if pipeline_id in running}
             capture = self._capture_steps()
-            self._messages = tuple(encode_message(self._message(pipeline_id, pipeline, now, capture))
+            pages = {connection_id: summary for connection_id, delay in self.camera_to_page.items()
+                     if (summary := delay.summary()) is not None}
+            self._messages = tuple(encode_message(self._message(pipeline_id, pipeline, now, capture, pages))
                                    for pipeline_id, pipeline in list(pipelines.items())) + tuple(
                 encode_message(self._posthoc_message(pipeline_id, pipeline)) for pipeline_id, pipeline in running.items())
         return self._build, self._messages
 
-    def _capture_steps(self) -> dict[str, dict[str, dict[str, dict]]]:
-        """group id -> camera id -> skellycam step id -> step entry, from skellycam's newest summaries."""
+    def _capture_steps(self) -> dict[str, dict[str, dict[str, dict[str, dict]]]]:
+        """group id -> "steps" or "delays" -> camera id -> skellycam step or delay id -> entry, of skellycam's newest
+        summaries."""
         if self._cameras is None:
             return {}
         body = self._cameras.capture_timings()
         if body.get("version") != CAPTURE_TIMINGS_VERSION:
             return {}
-        groups: dict[str, dict[str, dict[str, dict]]] = {}
+        groups: dict[str, dict[str, dict[str, dict[str, dict]]]] = {}
         for summary in body["summaries"]:
-            groups.setdefault(summary["camera_group_id"], {})[summary["camera_id"]] = summary["steps"]
+            group = groups.setdefault(summary["camera_group_id"], {"steps": {}, "delays": {}})
+            group["steps"][summary["camera_id"]] = summary["steps"]
+            group["delays"][summary["camera_id"]] = summary["delays"]
         return groups
 
     def _message(self, pipeline_id: str, pipeline: RealtimePipeline, now: float,
-                 capture: Mapping[str, dict[str, dict[str, dict]]]) -> PipelineTimingStreamMessage:
+                 capture: Mapping[str, dict[str, dict[str, dict[str, dict]]]],
+                 pages: dict[str, dict]) -> PipelineTimingStreamMessage:
         timing = self._pipelines.get(pipeline_id)
         if timing is None or timing.pipeline is not pipeline:
             timing = self._pipelines[pipeline_id] = _PipelineTiming(pipeline=pipeline)
@@ -197,7 +210,9 @@ class PipelineTimingRelay:
             incomplete_frames=tuple(lag["incomplete_frames"]),
             stale_nodes=tuple(lag["stale_nodes"]),
             live_load=self.live_load.latest,
-            capture_steps=capture.get(pipeline.camera_group_id, {}),
+            capture_steps=capture.get(pipeline.camera_group_id, {}).get("steps", {}),
+            capture_delays=capture.get(pipeline.camera_group_id, {}).get("delays", {}),
+            camera_to_page=pages,
         )
 
     def _posthoc_message(self, pipeline_id: str, pipeline: MocapPipeline) -> PipelineTimingStreamMessage:

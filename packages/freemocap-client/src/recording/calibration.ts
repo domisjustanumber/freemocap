@@ -76,6 +76,8 @@ export const CalibrationMetadataSchema = z.object({
         method: CalibrationAlignmentMethodSchema,
     }).nullable(),
     transformation_history: z.array(CalibrationTransformSchema),
+    /** Recorded cameras that the calibration left out, camera id -> reason (ADR-GKX4). */
+    left_out_cameras: z.record(z.string(), z.string()).optional(),
 });
 export type CalibrationMetadata = z.infer<typeof CalibrationMetadataSchema>;
 

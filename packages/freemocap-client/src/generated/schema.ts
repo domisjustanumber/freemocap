@@ -1900,6 +1900,10 @@ export interface components {
             alignment_result?: components["schemas"]["GroundPlaneResult"] | null;
             /** Transformation History */
             transformation_history?: components["schemas"]["CalibrationTransform"][];
+            /** Left Out Cameras */
+            left_out_cameras?: {
+                [key: string]: string;
+            };
         };
         /** CalibrationProcessingRequest */
         CalibrationProcessingRequest: {

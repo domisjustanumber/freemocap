@@ -4848,6 +4848,13 @@
             },
             "type": "array",
             "title": "Transformation History"
+          },
+          "left_out_cameras": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Left Out Cameras"
           }
         },
         "additionalProperties": false,

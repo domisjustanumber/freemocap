@@ -11,7 +11,7 @@
 // - A pipeline that is not `alive` with the `stop_cause` `cameras_changed` stopped because the person changed the
 //   cameras (a camera opened or closed). That is not a failure: its `error` does not make `failed`. With no alive
 //   pipeline and no failed state, the control shows `stopped` with the description "Stopped: the cameras changed" and
-//   the neutral `stop-icon`. A failed task stays `failed`, also when the cameras changed later. A refused start stays
+//   the idle `live-icon` (ADR-P2FR). A failed task stays `failed`, also when the cameras changed later. A refused start stays
 //   `failed`. The `stopped` state ends like `failed`: a new start, the removal of the pipeline (a stop, or the close of
 //   its camera group), a disconnect, or a new server. The owner agreed (Q236) (ADR-C1H1).
 // - While the control shows `stopped`, the app shows the same text as a neutral line (`OperationNotices`). The line comes

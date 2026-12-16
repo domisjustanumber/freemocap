@@ -4,9 +4,9 @@ import {useAppSelector} from '@/store/hooks';
 import {CAMERAS_CHANGED_TEXT, realtimeIndication} from '@/services/server/realtime-progress';
 
 // busy: a request of this client is open and the server reports no start yet
-// stopped: a camera change stopped it, which is not a failure (ADR-C1H1)
+// stopped: a camera change stopped it, which is not a failure (ADR-C1H1); it shows the idle icon (ADR-P2FR)
 const ICON = {starting: 'loader-icon', busy: 'loader-icon', running: 'live-active-icon', failed: 'stop-alert-icon',
-    stopped: 'stop-icon', off: 'live-icon'};
+    stopped: 'live-icon', off: 'live-icon'};
 const STATUS = {starting: 'Starting', busy: 'Waiting for the server', running: 'Running', failed: 'Failed',
     stopped: CAMERAS_CHANGED_TEXT, off: 'Off'};
 

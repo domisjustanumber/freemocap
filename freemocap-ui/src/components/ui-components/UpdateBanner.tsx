@@ -1,5 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { ButtonSm } from '@skellycam/style';
 import { useAutoUpdate } from '@/hooks/useAutoUpdate';
 import { EXTERNAL_URLS } from '@/constants/external-urls';
 
@@ -122,12 +123,7 @@ export const UpdateBanner: React.FC = () => {
                     {t('downloadComplete')} — v{version}
                 </span>
 
-                <button
-                    className="button sm"
-                    onClick={installUpdate}
-                >
-                    {t('restartToUpdate')}
-                </button>
+                <ButtonSm text={t('restartToUpdate')} onClick={installUpdate} />
             </div>
         );
     }

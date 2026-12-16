@@ -17,7 +17,8 @@ test('the recording list is read again when the connection connects, a recording
     let reads = 0;
     globalThis.fetch = async (input) => {
         if (String(input).includes('/freemocap/recordings')) {
-            reads++;
+            // One read of the list reads each of its folders; count the read of the default folder.
+            if (!String(input).includes('recording_parent_directory')) reads++;
             return new Response('[]', {status: 200});
         }
         throw new Error('Unexpected request ' + input);

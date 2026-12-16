@@ -87,7 +87,7 @@ and never decodes wrongly.
 | framerate | camera_group_id, backend_framerate, frontend_framerate | on emit | FramerateStore (fast) |
 | app_state | server_pid, state | connect + on change | connection slice (replace) |
 | progress | snapshot of shared task registry, with server identity and revision | on change | task subscribers (replace) |
-| pipeline_timing | mode, pipeline_id, camera_group_id (realtime), recording_name (posthoc), clock_domain, relay_perf_counter_ns, the task events of the newest complete frames, the stage samples and dropped-event count since the previous build, node lag, live_load, capture_steps (realtime) | ~4 Hz, only to connections that asked | timing subscribers (replace) |
+| pipeline_timing | mode, pipeline_id, camera_group_id (realtime), recording_name (posthoc), clock_domain, relay_perf_counter_ns, the task events of the newest complete frames, the stage samples and dropped-event count since the previous build, node lag, live_load, capture_steps, capture_delays and camera_to_page (realtime) | ~4 Hz, only to connections that asked | timing subscribers (replace) |
 
 `pipeline_timing` is sent only to a connection that sent `{"pipelineTiming": true}`. The declaration
 belongs to that connection: the client sends it again on every connect, so a restarted server serves it
@@ -115,14 +115,40 @@ ends, the server sets it off. `PipelineTimingRelay.add_interest` and `remove_int
 setting for it. At each build, the relay calls the Python call `CameraGroupManager.capture_timings()` one time. It
 does not send an HTTP request to itself. Each realtime message carries `capture_steps`: camera id to skellycam
 step id to the step entry (`kind`, `cadence`, `where`, `n`, `p50_ms`, `p95_ms`, `max_ms`) of skellycam's newest
-summary of each camera of its group. The server and the window have no list of step names: each step that
-arrives gets one row, labelled with the camera id and the step id. When skellycam has no summary (no camera, a
+summary of each camera of its group. The server has no list of step names: each step that arrives gets one row.
+The window has plain names for some ids (`opencv_retrieve`, `jpeg_encode`, `mkv_mux`, `arrival_to_published`,
+`ui_jpeg_decode`, `ui_draw`, `receive_to_draw`); each other id is the label of its row, and the tooltip of a row is
+its id. A camera with capture steps and no `jpeg_encode` step gets the row "JPEG encode: Not needed: the camera
+sends JPEG" ([ADR-S23H](../../decisions/entries/S23H-decode-rows-plain-step-names-tile-timings-and-camera-to-screen.md)).
+When skellycam has no summary (no camera, a
 camera in its start-up, or a switch set on less than about 2 s before), or its `version` is not 1, the set is
 empty and the window shows no capture row. This is not an error. A posthoc message has no `capture_steps`.
 The window adds the capture rows to the per-stage table of its run summary. The engine is `skellycam`.
 "ms/frame" is `p50_ms`, "range" is `p95_ms` and `max_ms`, and "frames" is `n`. FPS is `1000 / p50_ms`, only for
 a step of cadence `frame`. A null value shows as "–". A value under 1 ms shows with 3 decimals
 ([ADR-T295](../../decisions/entries/T295-capture-step-times-in-the-pipeline-metrics-window.md)).
+
+Each realtime message also carries `capture_delays`: camera id to skellycam delay id to the delay entry (`where`,
+`n`, `p50_ms`, `p95_ms`, `max_ms`) of the same summaries. A delay row has no FPS, and the window never adds a delay
+to a step. Each realtime message carries `camera_to_page`: connection id to `n`, `p50_ms`, `p95_ms` and `max_ms`
+over the last second, only for a connection with a sample in that second. A sample is the time from
+`FrameContext.timestamp` of a sent frame (the mean SkellyCam `arrival_ns` of its cameras) to the receipt of the
+page's `frameAcknowledgment` of that frame number, both on `time.perf_counter_ns` of the server's machine. The
+acknowledgment does not change. A frame that the page skips gives no sample. Each connection keeps at most 8 frames
+in flight. A connection is in the table only while its frame relay runs, so a reconnect starts empty.
+
+The decode and draw timings of the camera tiles (skellycam `TileTimings`) never go through the server. The main
+window shares them with the metrics window over the `BroadcastChannel` `freemocap-tile-timings`: the metrics window
+sends `{"kind": "want"}` once per second; the main window switches its timings on while a request is newer than
+3 s, and sends `{"kind": "summaries", "summaries": [...]}` once per second; the metrics window drops them when none
+came for 3 s. Each message is complete by itself. `receive_to_draw` starts when the frame loop of the main window
+takes the frame, in the same pass as its acknowledgment. The run summary shows "Camera to page", "Page to screen"
+(`receive_to_draw` of the slowest camera tile) and "Camera to screen, about": the sum of the two p50 values, labelled
+as a sum of two medians on two clocks, with no percentile. There is no total when a part has no value (also the
+display pause), or when more than one page gets frames. "Write video to disk" (`mkv_mux` p50 of each camera) is apart
+and not in the total. The legacy tracker and the camera node time their JPEG decode as the stage `frame_decode`,
+apart from `frame_read` and `charuco_detection`; the window labels it "JPEG decode (frame_decode)"
+([ADR-S23H](../../decisions/entries/S23H-decode-rows-plain-step-names-tile-timings-and-camera-to-screen.md)).
 
 On connect the relay sends the current value of the replace kinds (app_state), then streams frames. A
 later change sends a fresh full replacement. Calibration is NOT a websocket kind: the frontend loads it

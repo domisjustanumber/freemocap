@@ -1,4 +1,4 @@
-import type {CamerasHost} from '@skellycam/cameras';
+import type {CamerasGroup, CamerasHost} from '@skellycam/cameras';
 import {serverClient} from '@/services/server/sdk';
 import {useServer} from '@/services/server/server-context';
 import {CameraTileText} from '@/components/camera-tiles/CameraTileText';
@@ -7,6 +7,7 @@ import {selectCameraCheckRunning} from '@/store/slices/connection/connection-sel
 import {selectIsAnyRecording} from '@/store/slices/recording/recording-slice';
 import {CAMERA_SETTINGS_KEY} from '@/store/slices/realtime-cameras/realtime-cameras-slice';
 import type {RootState} from './root-state-types';
+import type {CameraGroupSnapshot} from './slices/connection/connection-types';
 
 const JSON_HEADERS = {'Content-Type': 'application/json'} as const;
 // FreeMoCap has no recording guard: the camera buttons are disabled during a recording
@@ -52,3 +53,9 @@ export const camerasHost: CamerasHost = {
     bottomLeft: cameraId => <CameraTileText cameraId={cameraId}/>,
     rowEnd: cameraId => <RealtimeCameraSwitch cameraId={cameraId}/>,
 };
+
+// The client refuses an app_state with a camera value that message-contract.ts does not list, and then the UI stops
+// updating. This line stops the type check when skellycam has a value or an empty field that the contract does not take.
+// `Plain` writes an interface as an object type, which the open objects of the contract take.
+type Plain<T> = T extends object ? {[K in keyof T]: Plain<T[K]>} : T;
+({}) as Plain<CamerasGroup> satisfies Pick<CameraGroupSnapshot, 'configs' | 'cameras'>;

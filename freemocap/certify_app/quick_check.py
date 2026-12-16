@@ -33,6 +33,7 @@ from dataclasses import asdict, dataclass, field, fields, replace
 from multiprocessing.sharedctypes import Synchronized
 from queue import Empty
 
+from fastapi import HTTPException
 from skellycam.core.ipc.process_management.managed_worker import ManagedWorker, WorkerMode
 from skellycam.core.ipc.process_management.worker_registry import WorkerRegistry
 from skellycam.core.types.type_overloads import SharedValue
@@ -70,13 +71,17 @@ BACKEND_HEARTBEAT_TIMEOUT_SECONDS = 300.0
 SPAWN_STAGGER_SECONDS = 0.25 if sys.platform == "win32" else 0.0
 
 
-class StartRefused(Exception):
-    """A refused start, of a check or of a pipeline. `status` is the HTTP status, `detail` the self-describing body."""
+class StartRefused(HTTPException):
+    """A refused start, of a check or of a pipeline. `status` is the HTTP status, `detail` the self-describing body.
+    FastAPI answers a raised one with that status and `{"detail": detail}`."""
 
     def __init__(self, status: int, detail: dict) -> None:
-        super().__init__(detail["message"])
+        super().__init__(status_code=status, detail=detail)
+        Exception.__init__(self, detail["message"])  # `args`, `str()` and `repr()` stay the message, as before
         self.status = status
-        self.detail = detail
+
+    __str__ = Exception.__str__
+    __repr__ = Exception.__repr__
 
 
 def _whole_package(package: str) -> Callable[[str], str]:

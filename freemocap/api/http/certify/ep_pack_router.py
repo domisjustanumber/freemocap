@@ -8,7 +8,6 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from freemocap.core.streaming.message_model import EpPackRun
-from freemocap.certify_app.quick_check import StartRefused
 
 ep_pack_router = APIRouter(prefix="/certify", tags=["Certification"])
 
@@ -40,10 +39,7 @@ def _refused(status: int, code: str, message: str) -> HTTPException:
 def _start(action: str, key: str) -> EpPackRunState:
     from freemocap.app.freemocap_application import get_freemocap_app
     app = get_freemocap_app()
-    try:
-        return EpPackRunState.of(app.ep_packs.start(action, key, app.pipeline_holds))
-    except StartRefused as error:
-        raise HTTPException(status_code=error.status, detail=error.detail) from None
+    return EpPackRunState.of(app.ep_packs.start(action, key, app.pipeline_holds))
 
 
 def _windows_ml_row(key: str):

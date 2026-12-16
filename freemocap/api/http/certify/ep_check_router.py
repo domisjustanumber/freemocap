@@ -9,7 +9,6 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from freemocap.certify_app.quick_check import StartRefused
 from freemocap.certify_app.quick_check_router import QuickCheckRunState
 from freemocap.core.pipeline.realtime.camera_node_config import CameraNodeConfig
 from freemocap.core.streaming.message_model import CertificationPair
@@ -72,10 +71,7 @@ def start_quick_check(request: QuickCheckRequest) -> QuickCheckRunState:
         raise HTTPException(status_code=409, detail={
             "code": "cannot-run", "reason_code": reason_code,
             "message": f"{app.quick_checks.describe(pair)} cannot run here: {reason_code}."})
-    try:
-        run = app.quick_checks.start(
-            pair=pair, detector_type=request.detector_type, seconds_estimate=plan.get("seconds_estimate"),
-            holds=app.pipeline_holds)
-    except StartRefused as error:
-        raise HTTPException(status_code=error.status, detail=error.detail) from None
+    run = app.quick_checks.start(
+        pair=pair, detector_type=request.detector_type, seconds_estimate=plan.get("seconds_estimate"),
+        holds=app.pipeline_holds)
     return QuickCheckRunState.of(run)

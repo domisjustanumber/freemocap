@@ -215,7 +215,7 @@ async def pipeline_apply_endpoint(
     except StartRefused as error:
         # every refusal comes before `begin`; its own failed task lets the client show it red (ADR-G19V)
         get_freemocap_app().startup_status.refused(error.detail["message"])
-        raise HTTPException(status_code=error.status, detail=error.detail) from None
+        raise
     except RealtimeStartupConfigurationError as error:
         raise HTTPException(status_code=409, detail=str(error)) from error
     except RealtimeStartupStopped as error:

@@ -30,11 +30,15 @@ accepted until the three package parts of [open-work.md](../open-work.md) land. 
    conversion leaves text that does not parse as it is.
 6. **Tile texts (changes items 1, 4, 9 and 10 of ADR-PKC9).** The tile of the package draws the image and no label.
    Its bottom-left slot holds `CameraTileText.tsx`: the charuco line, the statistics line and
-   "Cam N - <camera id>" with "D:". The camera list uses the label of the package, "Camera N · <name>". Items 2, 3,
-   5, 6, 7 and 8 of ADR-PKC9 stay.
+   the label of the camera list, "Cam N · <name>" (`shortCameraLabel`), with "D:". A long name ends with an ellipsis.
+   Items 2, 3, 5, 6, 7 and 8 of ADR-PKC9 stay.
 7. **Camera rows (changes ADR-R5WP).** The rows, the failures, the warnings, the untick, the retry and the virtual
    camera follow the package. Item 9 of ADR-R5WP stays (`freemocap/tests/test_realtime_lifecycle.py`).
-8. **Removed.** The auto-apply switch, "Recommend", "Clear saved settings" (the package has "Reset all" and "Reset"),
+8. **Apply limit.** The host ends an apply that gets no answer in 120 s, with the text "The cameras gave no answer in
+   120 s. Close the cameras, then connect them again." A correct apply of skellycam can wait for a detection, the
+   process starts, 30 s for the open answers and 30 s for the warm-up (`PARENT_WAIT_LIMIT_S`). The old limits of 3 s
+   and 15 s could end a correct slow open. The 60 s limit was only for "Recommend".
+9. **Removed.** The auto-apply switch, "Recommend", "Clear saved settings" (the package has "Reset all" and "Reset"),
    the frame rate of each camera (the package has one rate for the group) and the custom resolution.
 
 ## Reason
@@ -44,7 +48,7 @@ accepted until the three package parts of [open-work.md](../open-work.md) land. 
 
 ## Consequences
 
-- A detect error shows only the HTTP status: the server text and its code are lost. An apply has no time limit.
+- A detect error shows only the HTTP status: the server text and its code are lost.
 - The detect of the package removes stored settings that do not parse, as the old copy did.
 - The virtual-camera setting, the realtime switch of a row and the zoom of a live tile wait for the package.
 - The label of the "Update Cameras" and "Connect Cameras" buttons is white on white: `.primary>p` of `@skellycam/style`

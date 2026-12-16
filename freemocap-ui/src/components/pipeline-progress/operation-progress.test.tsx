@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {ProcessingPlanSchema, TaskRegistrySnapshotSchema, type TaskOperation} from '@/services/server/transport/message-contract';
-import reducer, {taskSnapshotReceived, selectGroupedPipelinesAll} from '@/store/slices/pipelines/pipelines-slice';
+import reducer, {pipelineSnackbarHidden, taskSnapshotReceived, selectGroupedPipelinesAll} from '@/store/slices/pipelines/pipelines-slice';
 import ProcessingTiming from './ProcessingTiming';
 import OperationProgressBars from './OperationProgressBars';
 import PipelineMetricsEntry from './PipelineMetricsEntry';
@@ -33,6 +33,16 @@ test('snapshot preserves independent completed, running and failed rows without 
     assert.deepEqual(reducer(state, taskSnapshotReceived(first)), state, 'stale snapshots cannot replace newer bars');
     state = reducer(state, taskSnapshotReceived(snapshot(2, next.tasks[0].operations, 'complete')));
     assert.deepEqual(state.activePipelines.recording.operations, next.tasks[0].operations, 'terminal snapshots retain backend rows');
+});
+
+test('a failure opens the progress pop-up that was closed during the run, and an old failure does not', () => {
+    let state = reducer(undefined, taskSnapshotReceived(snapshot(0, [])));
+    state = reducer(state, pipelineSnackbarHidden());
+    state = reducer(state, taskSnapshotReceived(snapshot(1, [], 'failed')));
+    assert.equal(state.snackbarVisible, true);
+    state = reducer(state, pipelineSnackbarHidden());
+    assert.equal(reducer(state, taskSnapshotReceived(snapshot(2, [], 'failed'))).snackbarVisible, false);
+    assert.equal(reducer(undefined, taskSnapshotReceived(snapshot(0, [], 'failed'))).snackbarVisible, false);
 });
 
 test('queued exports and synchronization without a destination survive reconnect and restart', () => {

@@ -34,6 +34,7 @@ from freemocap.core.pipeline.abcs.pipeline_ipc import PipelineIPC
 from freemocap.core.pipeline.posthoc.pipeline_phases import AggregatorPhase, PosthocPipelineType
 from freemocap.core.pipeline.posthoc.task_progress_reporter import TaskProgressReporter
 from freemocap.core.pipeline.posthoc.video_group_helper import VideoMetadata
+from freemocap.core.tasks.calibration.shared.calibration_recording_error import CalibrationRecordingError
 from freemocap.core.types.type_overloads import PipelineIdString, FrameNumberInt, TopicPublicationQueue
 from freemocap.pubsub.pubsub_manager import PubSubTopicManager
 from freemocap.core.pipeline.posthoc.progress_messages import AggregatorNodeProgressMessage, PipelineProgressMessage
@@ -286,7 +287,7 @@ class PosthocAggregationNode(AggregatorNode):
                 pipeline_type=str(pipeline_type),
                 phase=AggregatorPhase.FAILED,
                 progress_fraction=0.0,
-                detail=f"{type(e).__name__}: {e}",
+                detail=str(e) if isinstance(e, CalibrationRecordingError) else f"{type(e).__name__}: {e}",
                 recording_name=rec_name,
                 recording_path=rec_path_str,
             ))

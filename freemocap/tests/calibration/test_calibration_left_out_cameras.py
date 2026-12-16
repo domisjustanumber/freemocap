@@ -34,6 +34,7 @@ from freemocap.core.tasks.calibration.shared.calibration_camera_binding import (
     CalibrationMatchKind,
     bind_calibration_to_live_cameras,
 )
+from freemocap.core.tasks.calibration.shared.calibration_recording_error import CalibrationRecordingError
 from freemocap.core.tasks.calibration.shared.calibration_result import CalibrationResult
 from freemocap.core.tasks.calibration.shared.loaded_calibration import LoadedCalibration
 from freemocap.tests.calibration.test_posthoc_matching import recorded_request
@@ -97,7 +98,7 @@ def test_a_camera_with_no_board_is_left_out_and_the_others_equal_a_calibration_o
     assert three.reprojection_error_px == two.reprojection_error_px
     assert three.reprojection_error_px < 2.0
     assert list(three.left_out_cameras) == ["cam_c"]
-    assert "0 of 30 observation frames have at least 7 detected Charuco corners" in three.left_out_cameras["cam_c"]
+    assert three.left_out_cameras["cam_c"] == "it never saw the board"
     assert two.left_out_cameras == {}
 
 
@@ -109,11 +110,13 @@ def test_the_charuco_ground_plane_uses_only_the_cameras_that_stay(tmp_path):
 
 
 def test_two_of_three_cameras_with_no_board_fail_with_a_text_that_names_them(tmp_path):
-    with pytest.raises(ValueError) as raised:
+    with pytest.raises(CalibrationRecordingError) as raised:
         _calibrate(_frames(("cam_a", "cam_b", "cam_c"), lambda camera, frame: camera == "cam_b"), tmp_path)
-    message = str(raised.value)
-    assert "at least two cameras" in message and "Only 1 camera can be used: cam_b" in message
-    assert "'cam_a': 0 of 30 observation frames" in message and "'cam_c': 0 of 30 observation frames" in message
+    assert str(raised.value) == (
+        "Calibration needs at least two cameras that see the board, and only camera cam_b can be used. "
+        "Camera cam_a: it never saw the board. Camera cam_c: it never saw the board. "
+        "Show the board to at least two cameras at the same time, and record again. "
+        "If the cameras did see it, check the board settings.")
 
 
 def test_a_camera_that_sees_the_board_but_shares_no_view_is_left_out(tmp_path):
@@ -121,7 +124,7 @@ def test_a_camera_that_sees_the_board_but_shares_no_view_is_left_out(tmp_path):
     result = _calibrate(_frames(("cam_a", "cam_b", "cam_c"),
                                 lambda camera, frame: (frame < 20) != (camera == "cam_c")), tmp_path)
     assert [camera.id for camera in result.cameras] == ["cam_a", "cam_b"]
-    assert "shares no board view with the cameras that stay (cam_a, cam_b)" in result.left_out_cameras["cam_c"]
+    assert result.left_out_cameras["cam_c"] == "it never saw the board at the same time as cameras cam_a, cam_b"
 
 
 def test_the_saved_file_keeps_the_left_out_cameras_and_the_recorded_index(tmp_path):

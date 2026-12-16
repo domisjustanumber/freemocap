@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from skellycam.core.ipc.process_management.managed_worker import ManagedWorker, WorkerMode
 from skellycam.core.ipc.process_management.worker_registry import WorkerRegistry
 from skellycam.core.recorders.videos.recording_info import RecordingInfo
-from skellytracker.core.detectors.calibration import CharucoBoardSelector, CharucoBoardSelectionError
+from skellytracker.core.detectors.calibration import CharucoBoardSelector
 
 from freemocap.system.recording_structure.recording_structure import RecordingStructure
 from freemocap.core.pipeline.abcs.pipeline_ipc import PipelineIPC
@@ -16,6 +16,7 @@ from freemocap.core.pipeline.posthoc.posthoc_pipeline import PosthocPipeline
 from freemocap.core.pipeline.posthoc.progress_messages import PipelineProgressMessage
 from freemocap.core.pipeline.posthoc.video_group_helper import VideoGroupHelper
 from freemocap.core.tasks.calibration.calibration_task_config import PosthocCalibrationPipelineConfig
+from freemocap.core.tasks.calibration.shared.calibration_recording_error import CalibrationRecordingError
 from freemocap.core.tracking.board_selection import CharucoBoardMode
 from freemocap.core.tasks.calibration.posthoc_calibration_task import run_posthoc_calibration_task
 
@@ -85,7 +86,7 @@ class CalibrationPipeline:
                 finally:
                     group.close()
                 if selected is None:
-                    raise CharucoBoardSelectionError("AUTO could not detect a supported 5x3 or 7x5 calibration board in the recording.")
+                    raise CalibrationRecordingError("No camera saw a 5x3 or 7x5 calibration board in this recording.")
                 selected = selected.model_copy(update={"square_length_mm": config.charuco_board.square_length_mm})
                 config = config.model_copy(update={"charuco_board": selected, "board_mode": CharucoBoardMode.EXPLICIT})
                 logger.info("AUTO selected %sx%s calibration board; user-configured square length: %s mm", selected.squares_x, selected.squares_y, selected.square_length_mm)
@@ -104,7 +105,7 @@ class CalibrationPipeline:
             if self.ipc.should_continue:
                 self.pipeline.start()
         except Exception as error:
-            self._set_progress(phase=AggregatorPhase.FAILED, detail=f"{type(error).__name__}: {error}")
+            self._set_progress(phase=AggregatorPhase.FAILED, detail=str(error) if isinstance(error, CalibrationRecordingError) else f"{type(error).__name__}: {error}")
             self.ipc.shutdown_pipeline()
             logger.exception("Calibration preparation failed")
 

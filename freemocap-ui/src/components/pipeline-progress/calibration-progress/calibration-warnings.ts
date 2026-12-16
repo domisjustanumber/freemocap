@@ -1,11 +1,21 @@
 // The warnings of the calibration panel (ADR-GKX4).
-import {shortCameraLabel} from '@skellycam/cameras';
+import {labelText, shortCameraLabel} from '@skellycam/cameras';
 
 interface LabelledCamera {id: string; index: number; name: string}
 
+/** `text` with the label of each connected camera that it names. A recording names a camera by a longer start of its
+ *  camera key (`3b2d0d`) than the live id (`3b2d`). A camera that is not connected keeps its id. */
+export function recordedCameraText(text: string, cameras: LabelledCamera[]): string {
+    return labelText(text, text.split(/\W+/).flatMap(id => {
+        const camera = cameras.find(item => id.startsWith(item.id));
+        return camera ? [{...camera, id}] : [];
+    }));
+}
+
 /** One text for each camera that the loaded calibration left out (`metadata.left_out_cameras`: camera id -> reason). */
-export function leftOutTexts(leftOut: Record<string, string> | undefined): string[] {
-    return Object.entries(leftOut ?? {}).map(([cameraId, reason]) => `Camera ${cameraId} is not in this calibration: ${reason}.`);
+export function leftOutTexts(leftOut: Record<string, string> | undefined, cameras: LabelledCamera[]): string[] {
+    return Object.entries(leftOut ?? {}).map(([cameraId, reason]) =>
+        recordedCameraText(`Camera ${cameraId} is not in this calibration: ${reason}.`, cameras));
 }
 
 /** During a calibration recording: one text for each open camera that has not seen the board yet. A camera with no live

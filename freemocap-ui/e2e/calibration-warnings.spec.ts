@@ -39,7 +39,7 @@ test('the calibration panel warns for each camera that has not seen the board an
             w.setCharuco = (on: boolean) => store.dispatch(pipelineConfigUpdated({...store.getState().realtime.pipelineConfig,
                 camera_node_config: {...store.getState().realtime.pipelineConfig.camera_node_config, charuco_tracking_enabled: on}}));
             w.loadLeftOut = () => store.dispatch(calibrationLoadedFromBundle({path: 'C:/recordings/take/take_camera_calibration.toml',
-                cameras: [{}, {}], metadata: {aligned: false, left_out_cameras: {'ccc': '0 of 40 observation frames have at least 7 detected Charuco corners (0 frames contain corners; maximum corners in a frame: 0)'}}} as any));
+                cameras: [{}, {}], metadata: {aligned: false, left_out_cameras: {'ccc': 'it never saw the board'}}} as any));
             w.setMatches = (kinds: string[]) => store.dispatch(camerasReceived(['aaa', 'bbb', 'ccc'].map((id, index) =>
                 ({id, match_kind: kinds[index]})) as any));
             w.loadPlain = () => store.dispatch(calibrationLoadedFromBundle({path: 'C:/recordings/take/take_camera_calibration.toml',
@@ -102,8 +102,8 @@ test('the calibration panel warns for each camera that has not seen the board an
 
     // The calibrated panel names the left-out camera and its reason; it shows no board warning.
     await page.evaluate(() => { (window as any).loadLeftOut(); (window as any).renderPanel(false); });
-    await expect(page.getByText('Camera ccc is not in this calibration: 0 of 40 observation frames have at least 7 detected Charuco corners (0 frames contain corners; maximum corners in a frame: 0).', {exact: true})).toBeVisible();
-    await expect(page.getByText(/not seen the board|not checked for the board/)).toHaveCount(0);
+    await expect(page.getByText('Camera 2 · Kiyo Pro is not in this calibration: it never saw the board.', {exact: true})).toBeVisible();
+    await expect(page.getByText(/has not seen the board|not checked for the board/)).toHaveCount(0);
     await page.screenshot({path: testInfo.outputPath('calibration-left-out.png')});
 
     // While real-time processing runs (an alive pipeline), a live camera that the calibration does not describe.

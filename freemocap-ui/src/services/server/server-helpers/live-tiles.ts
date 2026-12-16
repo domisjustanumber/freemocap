@@ -1,10 +1,10 @@
-// The live camera preview through the shared tile of the skellycam player (src/player/). Each camera view owns a
+// The live camera preview through the shared tile of @skellycam/player. Each camera view owns a
 // Tile on its canvas and attaches it here. For each image payload, each camera's tile gets its JPEG view and the
 // overlay observation of the same frame; the tile decodes, draws the image, and calls the overlay draw on the main
 // thread. The tile's own texts stay off: the camera view shows the camera name, the rates and the statistics of the
 // overlay, in view pixels (ADR-PKC9), and the charuco line above them (ADR-6GRW).
 import {readImagePayload} from '@freemocap/client/images';
-import type {Tile} from '@/player/index.ts';
+import type {Tile} from '@skellycam/player';
 import {FrameCadence} from './frame-cadence';
 import {SkeletonOverlayRenderer, type OverlayCounts} from './image-overlay/skeleton-overlay-renderer';
 import type {SkeletonObservation} from './image-overlay/skeleton-types';

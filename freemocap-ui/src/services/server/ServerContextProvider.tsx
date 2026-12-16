@@ -18,7 +18,7 @@ export { useServer, useServerOptional, ServerContext, type ServerContextValue } 
 import {ConnectionState} from "@/services/server/server-helpers/websocket-connection";
 import {LiveTiles} from "@/services/server/server-helpers/live-tiles";
 import {CHECK_INTERVAL_MS, createSilenceWatchdog} from "@/services/server/server-helpers/silence-watchdog";
-import type {Tile} from "@/player/index.ts";
+import type {Tile} from "@skellycam/player";
 import {serverUrls} from "@/services";
 import {FramerateStore} from "@/services/server/server-helpers/framerate-store";
 import {LogStore} from "@/services/server/server-helpers/log-store";

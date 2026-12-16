@@ -9,8 +9,8 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import {openIfTake} from '../../take-route.ts';
-import {defaultTake, writeTake} from '../../../../player/tests/fixtures/take.ts';
-import {nodeTakeFiles} from '../../../../player/tests/fixtures/node-take-files.ts';
+import {defaultTake, writeTake} from '@skellycam/player/tests/fixtures/take.ts';
+import {nodeTakeFiles} from '@skellycam/player/tests/fixtures/node-take-files.ts';
 
 test('a generated take opens in the shared player; an mp4 folder and a refused folder do not', async () => {
     const root = mkdtempSync(path.join(tmpdir(), 'take-route-'));

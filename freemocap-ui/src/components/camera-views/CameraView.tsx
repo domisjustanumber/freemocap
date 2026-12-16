@@ -1,7 +1,7 @@
 import React, {memo, useEffect, useMemo, useRef} from 'react';
 import {useServer} from '@/services/server/ServerContextProvider';
 import {useZoomTransform} from '@/hooks/useZoomTransform';
-import {Tile} from '@/player/index.ts';
+import {Tile} from '@skellycam/player';
 import {cameraLabel} from '@/store/slices/cameras/cameras-types';
 
 interface CameraViewProps {

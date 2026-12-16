@@ -16,7 +16,7 @@
 // - With no charuco block, or while the overlay is hidden, there is no charuco line.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {Tile, type DecodedImage, type TileUpdate} from '@/player/index.ts';
+import {Tile, type DecodedImage, type TileUpdate} from '@skellycam/player';
 import {LiveTiles, charucoStatsText, overlayStatsText} from './live-tiles';
 import {appendOverlay, type SkeletonObservation} from './image-overlay/skeleton-types';
 import {OverlayLayer} from '../transport/frame-types';

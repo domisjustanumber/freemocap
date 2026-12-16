@@ -44,6 +44,11 @@ are in [AGENTS.md#ui-style](../../AGENTS.md#ui-style); the skill path of item 7 
 the shared files and the two lint files of items 1 and 8. `tools/check_ui_style.py` reads its tokens from
 `../skellycam`. The tile colours of item 4 go with `@skellycam/player`.
 
+FreeMoCap took `player` on 2026-12-16, and this entry supersedes
+[ADR-42TW](42TW-freemocap-ui-takes-the-skellycam-player-as-a-checked-copy.md). Its item 7 (two players for now) stays in
+[freemocap-ui/AGENTS.md#module-rules](../../freemocap-ui/AGENTS.md#module-rules). Its other items end: the app imports
+`@skellycam/player`, and SkellyCam runs the tests of the player.
+
 ## Reason
 
 - The two apps copy the same code in three directions. The copy tools, the hash records and the boundary tests exist

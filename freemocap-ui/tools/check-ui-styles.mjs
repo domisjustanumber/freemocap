@@ -3,8 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 const root = path.resolve(import.meta.dirname, '..');
-const files = fs.readdirSync(path.join(root, 'src'), {recursive:true}).map(f => f.split(path.sep).join('/')).filter(f => /\.(css|tsx?|jsx?)$/.test(f) && !f.startsWith('player/')).sort();
-// player/ is the copy of the skellycam player (tools/player_copy.py). The style of skellycam applies to it.
+const files = fs.readdirSync(path.join(root, 'src'), {recursive:true}).map(f => f.split(path.sep).join('/')).filter(f => /\.(css|tsx?|jsx?)$/.test(f)).sort();
 const sources = files.map(f => [f, fs.readFileSync(path.join(root,'src',f),'utf8').replace(/\/\*[\s\S]*?\*\//g,'')]);
 // The shared tokens and icons are in @skellycam/style (ADR-9KFC).
 const styles = path.join(root, 'node_modules/@skellycam/style/styles');

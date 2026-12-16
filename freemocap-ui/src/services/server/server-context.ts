@@ -5,7 +5,7 @@ import type { LogStore } from './server-helpers/log-store';
 import type { KeypointsCallback, KeypointsFrame, ModelFramesCallback, ModelsCallback } from '@/components/viewport3d/KeypointsSourceContext';
 import type { ResolvedModelFrame } from './transport/frame-types';
 import type { ModelDefinition } from './transport/message-contract';
-import type { Tile } from '@/player/index.ts';
+import type { Tile } from '@skellycam/player';
 
 export interface ServerContextValue {
     subscribeToDiagnostics: (cb: DiagnosticsCallback) => () => void;

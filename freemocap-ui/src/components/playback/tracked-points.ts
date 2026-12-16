@@ -2,7 +2,7 @@
 // OVERLAY_2D channels of the file it already downloads; each tile draws the points of the row of the image that it
 // shows, with the renderer of the live preview, in the draw callback of the shared tile.
 import {z} from 'zod';
-import type {CameraState, TileDraw} from '@/player/index.ts';
+import type {CameraState, TileDraw} from '@skellycam/player';
 import {RecordingChannelSchema, type PlaybackRun} from '@/services/recording/playback-data';
 import {OverlayLayer, type OverlayFrame} from '@/services/server/transport/frame-types';
 import {SkeletonOverlayRenderer} from '@/services/server/server-helpers/image-overlay/skeleton-overlay-renderer';

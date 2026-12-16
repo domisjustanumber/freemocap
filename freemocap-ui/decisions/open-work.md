@@ -66,7 +66,7 @@ result.
   [ADR-WHQ3](entries/WHQ3-recording-list-is-read-again-on-new-server-state.md)). Not verified `[NV]`: a real Electron
   app with an installed server. The read of the recording list when the playback page opens has no test.
 - **The "Cam" label of a take tile** ([ADR-PKC9](entries/PKC9-live-preview-texts-anchored-to-the-camera-view.md)).
-  The player copy makes "Camera <index> · <name>". Take the skellycam change into the copy when it lands.
+  `@skellycam/player` makes "Camera <index> · <name>". The change comes with the SkellyCam commit that it lands in.
 - **One player for all files** ([module rules](../AGENTS.md#module-rules)). The `<video>` player stays for the
   older recordings and the imported mp4 files. To use one player for all files, the player of skellycam must read
   the older files. This work depends on the legacy reader of skellycam.

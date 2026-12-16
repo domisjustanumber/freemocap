@@ -6,8 +6,8 @@ import ReactGridLayout, {noCompactor} from 'react-grid-layout';
 import 'react-grid-layout/css/styles.css';
 import 'react-resizable/css/styles.css';
 import {useTranslation} from 'react-i18next';
-import {Tile} from '@/player/index.ts';
-import type {CameraState, TakePlayer, TileUpdate} from '@/player/index.ts';
+import {Tile} from '@skellycam/player';
+import type {CameraState, TakePlayer} from '@skellycam/player';
 import {useGridLayout} from '@/hooks/useGridLayout';
 import {useZoomTransform} from '@/hooks/useZoomTransform';
 import type {TakeController} from './useTakeController';
@@ -32,14 +32,8 @@ export const TakeTile: React.FC<TakeTileProps> = ({player, camera, cameraState, 
     const cursorStyle: React.CSSProperties = {cursor};
 
     useEffect(() => {
-        const tile = new Tile(canvasRef.current!);
-        const update = tile.update.bind(tile);
         // ready: a first image, or a mark or black where the camera has no image to show
-        tile.update = async (u: TileUpdate) => {
-            const result = await update(u);
-            if (result === 'drawn' && (u.jpeg || u.mark || u.blank)) onDrawn(camera);
-            return result;
-        };
+        const tile = new Tile(canvasRef.current!, {onDrawn: () => onDrawn(camera)});
         tile.setOptions({draw: trackedPointsDraw(() => reader.current)});
         tileRef.current = tile;
         const detach = player.attachTile(camera, tile);

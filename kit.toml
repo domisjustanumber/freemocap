@@ -111,8 +111,7 @@ values = "e9a60566a15034658da0db1c3ffd7b3da1b198ddd892e684074d7b324df5bbdb"
 [check_ui_style]
 # The UI files that the check reads.
 ui_roots = ["freemocap-ui/src"]
-# src/player is the copy of the skellycam player (tools/player_copy.py). SkellyCam checks it.
-exclude = ["freemocap-ui/src/player"]
+exclude = []
 # Tests hold colours and raw elements as data.
 exclude_patterns = ["*.test.ts", "*.test.tsx"]
 # Only these files define colours, ramps and z-index values. The tokens are in @skellycam/style (ADR-9KFC).

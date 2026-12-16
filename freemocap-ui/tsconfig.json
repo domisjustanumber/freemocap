@@ -32,9 +32,6 @@
     "src",
     "src/lib/**/*"
   ],
-  "exclude": [
-    "src/player/tests"
-  ],
   "references": [
     {
       "path": "./tsconfig.node.json"

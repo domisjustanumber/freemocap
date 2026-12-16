@@ -29,7 +29,6 @@
     "e2e": "playwright test",
     "test:sdk": "tsc --noEmit && node tools/test-sdk-integration.mjs",
     "test:styles": "node tools/check-ui-styles.mjs",
-    "test:player": "node --experimental-strip-types --test --test-skip-pattern=T-TIM-24 \"src/player/tests/unit/**/*.test.ts\"",
     "test:harness": "playwright test --config playwright.harness.config.ts",
     "test:bench": "playwright test --config playwright.bench.config.ts",
     "test": "npm run test:sdk"
@@ -72,6 +71,7 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
     "@playwright/test": "1.63.0",
+    "@skellycam/player": "file:../../skellycam/skellycam-ui/packages/player",
     "@skellycam/style": "file:../../skellycam/skellycam-ui/packages/style",
     "@types/d3": "^7.4.3",
     "@types/js-yaml": "^4.0.9",

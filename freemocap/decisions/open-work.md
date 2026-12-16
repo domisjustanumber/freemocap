@@ -39,7 +39,7 @@ result.
   - [NV] until a real processing run of a take: the MKV, its sidecar and the manifest items. skellyspecs SFT-742
     needs that run of the golden takes G3 and G4.
   - A take has no annotated MP4 now. The UI plays the annotated MKV only when the shared player of skellycam opens
-    it. skellycam works on that player. `freemocap-ui` takes it with `tools/player_copy.py pull`. The processing
+    it. skellycam works on that player. `freemocap-ui` imports it as `@skellycam/player`. The processing
     graph of `freemocap-ui` (`stage-graph.ts`) still names the annotated videos `mp4`.
   - The Blender add-on loads only `.mp4` files (`parquet_scene.py` `videos` and `load_videos.py`). A take then gets
     no video planes in Blender. Ask the add-on to load the annotated MKV.

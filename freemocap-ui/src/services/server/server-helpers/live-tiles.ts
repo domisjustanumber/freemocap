@@ -39,7 +39,8 @@ export class LiveTiles {
         const entry: LiveTile = {tile, canvas, cadence: new FrameCadence(), stats: null, charucoCorners: null};
         const renderer = new SkeletonOverlayRenderer();
         this.tiles.set(cameraId, entry);
-        tile.setOptions({draw: (ctx, info) => {
+        // the camera label is in the bottomLeft slot of the camera host, so the tile draws none (ADR-PKC9)
+        tile.setOptions({showLabel: false, draw: (ctx, info) => {
             // drawData belongs to the shown image: a frame with no observation draws no old detections
             const observation = info.data as SkeletonObservation | null | undefined;
             const counts = this.skeletonVisible && observation ? renderer.draw(ctx, observation, info.width, info.height) : null;
@@ -49,6 +50,12 @@ export class LiveTiles {
         return () => {
             if (this.tiles.get(cameraId) === entry) this.tiles.delete(cameraId);
         };
+    }
+
+    /** The tile of `cameraId` for the live preview, or null when it goes: the `setTile` of the camera host. */
+    setTile(cameraId: string, tile: Tile | null, canvas: HTMLCanvasElement | null): void {
+        if (tile && canvas) this.attach(cameraId, tile, canvas);
+        else this.tiles.delete(cameraId);
     }
 
     /** Give each attached camera tile its image of `payload` and the overlay of that frame (`overlaysByFrame`:

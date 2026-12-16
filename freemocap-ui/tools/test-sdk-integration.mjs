@@ -3,7 +3,7 @@ import {readdirSync,mkdirSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 const output='../.test-artifacts/sdk-integration';
 mkdirSync(output,{recursive:true});
-const specialized=new Set(['camera-server-settings.test.ts','camera-control-requests.test.ts','operation-progress.test.tsx',
+const specialized=new Set(['operation-progress.test.tsx',
  'Checkbox.test.tsx','ValueSelector.test.tsx','stage-layout.test.ts','processing-outline.test.tsx','detector-setting-rows.test.tsx',
  'model-files-note.test.tsx',
  'realtime-switches.test.ts']);
@@ -14,8 +14,6 @@ const outputs=inputs.map(file=>`${output}/${file.split('/').at(-1).replace(/\.ts
 await Promise.all(inputs.map((file,index)=>build({preserveSymlinks: true, jsx: 'automatic', entryPoints:[file],outfile:outputs[index],bundle:true,
  platform:'node',format:'cjs',external:['cbor-extract'],loader:{'.yaml':'text'}})));
 const commands=[['--test',...outputs],
- ['tools/test-camera-settings.mjs',`${output}/camera-server-settings.test.cjs`],
- ['tools/test-camera-settings.mjs',`${output}/camera-control-requests.test.cjs`,'src/store/slices/cameras/camera-control-requests.test.ts'],
  ['src/components/pipeline-progress/run-operation-progress-tests.mjs'],
  ['src/components/realtime-processing/run-realtime-processing-tests.mjs']];
 for(const command of commands){const result=spawnSync(process.execPath,command,{stdio:'inherit'});if(result.status!==0)process.exit(result.status??1);}

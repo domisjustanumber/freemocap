@@ -23,7 +23,7 @@ test('the recording list is read again when the connection connects, a recording
         throw new Error('Unexpected request ' + input);
     };
     const snapshot = (recording_in_progress: boolean) => store.dispatch(serverStateReceived(
-        {server_pid: 1, state: {camera_groups: {g: {recording_in_progress}}, realtime_pipelines: []}} as never));
+        {server_pid: 1, state: {camera_groups: {g: {configs: {}, recording_in_progress}}, realtime_pipelines: []}} as never));
     try {
         store.dispatch(wsConnectionChanged(true));
         await settle();

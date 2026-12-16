@@ -76,10 +76,7 @@ src/
 │   │   ├── RecordingBrowser.tsx    # Recording list with metadata + manual path
 │   │   └── index.ts               # Barrel exports
 │   │
-│   ├── camera-views/            # CameraView, CameraViewsGrid
-│   ├── camera-config-panel/     # Resolution, framerate, exposure controls
-│   ├── camera-config-tree-view/ # Sidebar camera tree
-│   ├── camera-view-settings-overlay/  # Image scale slider
+│   ├── camera-tiles/            # FreeMoCap texts and controls for the tiles of @skellycam/cameras
 │   ├── framerate-viewer/        # Real-time FPS D3 charts
 │   ├── recording-info-panel/    # Recording path, start/stop, settings
 │   ├── video-folder-panel/      # Legacy folder picker (Electron IPC)
@@ -98,9 +95,10 @@ src/
 │
 ├── store/
 │   ├── store.ts                 # Redux store configuration
+│   ├── cameras-host.tsx         # The host of @skellycam/cameras
 │   ├── hooks.ts                 # useAppDispatch, useAppSelector
 │   └── slices/
-│       ├── cameras/             # Camera state, detection, config
+│       ├── realtime-cameras/    # Realtime inclusion of each camera (the camera state is in @skellycam/cameras)
 │       ├── recording/           # Recording state, start/stop thunks
 │       ├── videos/              # Video file state, folder selection
 │       ├── framerate/           # FPS tracking data

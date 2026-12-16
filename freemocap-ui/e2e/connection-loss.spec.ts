@@ -27,7 +27,7 @@ async function openPage(page: Page): Promise<string[]> {
             import {createRoot} from 'react-dom/client';
             import {ServerContextProvider, useServer} from './src/services/server/ServerContextProvider';
             import {transports} from '@/services/server/transport/TransportService';
-            import {createDefaultCameraConfig} from '@/store/slices/cameras/cameras-types';
+            import {createDefaultCameraConfig} from '@skellycam/cameras';
             const cameras = (ids: string[], states: Record<string, string> = {}, alive = true) => ({camera_groups: {group: {
                 id: 'group', alive, recording_in_progress: false,
                 configs: Object.fromEntries(ids.map((id, index) => [id, {...createDefaultCameraConfig(id, index, id), camera_id: id}])),

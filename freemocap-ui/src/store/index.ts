@@ -4,7 +4,6 @@ export { useAppDispatch, useAppSelector } from './hooks';
 
 
 // Re-export all slice actions and selectors for a nice 'barrel' design pattern, which makes imports cleaner
-export * from './slices/cameras';
 export * from './slices/recording';
 export * from './slices/videos';
 export * from './slices/realtime';

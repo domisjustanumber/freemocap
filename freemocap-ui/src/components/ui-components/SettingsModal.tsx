@@ -3,7 +3,6 @@ import {useElectronIPC} from '@/services';
 import {useAppDispatch, useAppSelector} from '@/store';
 import {recordingDirectoryChanged, selectIsAnyRecording} from '@/store/slices/recording';
 import {activeRecordingBaseDirectoryChanged} from '@/store/slices/active-recording';
-import {filterVirtualCamerasToggled, selectFilterVirtualCameras} from '@/store/slices/cameras';
 import {recordingsDirFromBaseFolder} from '@/utils/dataFolder';
 import {ButtonSm, Modal, Checkbox, SubactionHeader} from '@skellycam/style';
 import {useTutorial} from '@/components/tutorial';
@@ -23,7 +22,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({open, onClose}) => 
     const {isElectron, api} = useElectronIPC();
     const dispatch = useAppDispatch();
     const isRecording = useAppSelector(selectIsAnyRecording);
-    const filterVirtualCameras = useAppSelector(selectFilterVirtualCameras);
     const {startTour} = useTutorial();
 
     const [baseFolder, setBaseFolder] = useState<string>('');
@@ -189,19 +187,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({open, onClose}) => 
                 )}
             </div>
 
-            {/* Cameras */}
-            <div className="modal-section gap-1">
-                <SubactionHeader text="Cameras" className="text-gray"/>
-                <Checkbox
-                    label="Include virtual cameras when detecting devices"
-                    checked={!filterVirtualCameras}
-                    onChange={() => dispatch(filterVirtualCamerasToggled())}
-                />
-                <p className="text sm text-darkgray">
-                    Most users should leave this off — virtual cameras (OBS, Zoom, etc.) are usually noise.
-                    Enable it if your real camera is a virtual device.
-                </p>
-            </div>
+            {/* waits for: the virtual-camera filter of @skellycam/cameras (filterVirtualCamerasToggled,
+                selectFilterVirtualCameras). Then the section "Cameras" with the check box "Include virtual cameras when
+                detecting devices" comes back. Until then each detection leaves out the virtual cameras. */}
 
             {/* Getting started */}
             <div className="modal-section">

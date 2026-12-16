@@ -1,23 +1,23 @@
 import {useCallback, useEffect, useState} from 'react';
+import {camerasConnectOrUpdate, CAMERA_UNCHECKED_EVENT, turnOnRequest} from '@skellycam/cameras';
 import {store} from '@/store';
 import {useAppDispatch} from '@/store/hooks';
-import {camerasConnectOrUpdate} from '@/store/slices/cameras/cameras-thunks';
 import {applyRealtimePipeline} from '@/store/slices/realtime/realtime-thunks';
-import {CAMERA_UNCHECKED_EVENT, type CameraUncheckedDetail} from '@/store/certify-unchecked-listener';
+import type {FreemocapUncheckedDetail} from '@/store/certify-unchecked-listener';
 import {UncheckedCameraDialog} from '@/certify-app/UncheckedCameraDialog';
 import type {NotNowModel} from '@/certify-app/unchecked-camera';
 
 /**
  * freemocap's glue of the shared pop-up of an unchecked camera model (ADR-E9BT): the `camera-unchecked` event opens it
- * with the models of the 409, and `turnOn` sends the same turn-on again with the current settings, not a saved body.
- * Each event mounts a new pop-up.
+ * with the models of the 409, and `turnOn` sends the same turn-on again with the current settings, not a saved body:
+ * a realtime start, or else the camera turn-on of @skellycam/cameras. Each event mounts a new pop-up.
  */
 export function UncheckedCameraPrompt() {
     const dispatch = useAppDispatch();
-    const [prompt, setPrompt] = useState<CameraUncheckedDetail & {count: number} | null>(null);
+    const [prompt, setPrompt] = useState<FreemocapUncheckedDetail & {count: number} | null>(null);
     useEffect(() => {
         const onEvent = (event: Event) => {
-            const detail = (event as CustomEvent<CameraUncheckedDetail>).detail;
+            const detail = (event as CustomEvent<FreemocapUncheckedDetail>).detail;
             setPrompt(previous => ({...detail, count: (previous?.count ?? 0) + 1}));
         };
         window.addEventListener(CAMERA_UNCHECKED_EVENT, onEvent);
@@ -28,7 +28,7 @@ export function UncheckedCameraPrompt() {
         if (action === 'realtime') {
             void dispatch(applyRealtimePipeline({...store.getState().realtime.pipelineConfig, notNowModels}));
         } else {
-            void dispatch(camerasConnectOrUpdate({notNowModels}));
+            void dispatch(camerasConnectOrUpdate(turnOnRequest(notNowModels)));
         }
     }, [dispatch, action]);
     const close = useCallback(() => setPrompt(previous => previous && {...previous, models: []}), []);

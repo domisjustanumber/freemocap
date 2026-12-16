@@ -33,7 +33,9 @@ test('streaming toolbar opens a centered tracker dialog and restores the actual 
         // Only hardware/render leaves are replaced. Production StreamingViewPage,
         // SettingsOverlay, real trigger/state, tracker host, portal, store and CSS run.
         plugins:[{name:'hardware-leaves',setup(builder){
-            builder.onResolve({filter:/components\/(camera-views\/CameraViewsGrid|viewport3d\/ThreeJsCanvas)$/},args=>({path:args.path,namespace:'fixture-leaf'}));
+            builder.onResolve({filter:/components\/viewport3d\/ThreeJsCanvas$/},args=>({path:args.path,namespace:'fixture-leaf'}));
+            // The camera grid of the package, only where StreamingViewPage imports it; the store still loads the real package.
+            builder.onResolve({filter:/^@skellycam\/cameras$/},args=>args.importer.endsWith('StreamingViewPage.tsx')?{path:args.path,namespace:'fixture-leaf'}:undefined);
             builder.onLoad({filter:/.*/,namespace:'fixture-leaf'},()=>({loader:'tsx',resolveDir:resolve('.'),contents:`import React from 'react';
                 export function CameraViewsGrid(){const [clicks,setClicks]=React.useState(0);return <button style={{marginTop:100}} onClick={()=>setClicks(clicks+1)}>Camera view clicks: {clicks}</button>}
                 export function ThreeJsCanvas(){return <div>3D viewport</div>}` }));

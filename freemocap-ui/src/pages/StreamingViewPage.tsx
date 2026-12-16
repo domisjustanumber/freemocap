@@ -1,7 +1,7 @@
 import React, { useCallback, useState } from "react";
 import ErrorBoundary from "@/components/common/ErrorBoundary";
 import { Footer } from "@/components/ui-components/Footer";
-import { CameraViewsGrid } from "@/components/camera-views/CameraViewsGrid";
+import { CameraViewsGrid } from "@skellycam/cameras";
 import { Panel, PanelGroup, PanelResizeHandle } from "react-resizable-panels";
 import { ThreeJsCanvas } from "@/components/viewport3d/ThreeJsCanvas";
 import { SettingsOverlay } from "@/components/ui-components/SettingsOverlay";

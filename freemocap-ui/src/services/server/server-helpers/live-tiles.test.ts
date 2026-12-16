@@ -1,6 +1,6 @@
 // The live preview draws through the shared tile (ADR-PKC9):
-// - Each camera view (`CameraView.tsx`) makes a `Tile` of the player copy on its canvas, attaches it with `attachTile`,
-//   and closes it at unmount. The copy does not change.
+// - Each camera view of @skellycam/cameras makes a `Tile` on its canvas and gives it to `setTile` of the camera host,
+//   and closes it at unmount. The tile draws no label: the camera line is in the `bottomLeft` slot of the host.
 // - For each image payload, `LiveTiles.present` calls `tile.update` for each attached camera with the JPEG view,
 //   `rotationCwDeg: 0` (the server sends upright images), and as `drawData` the overlay of the same frame. No worker.
 // - The tile draws none of its own texts (`label`, `rateText`, `cameraState` and `mark` are `null`).
@@ -166,4 +166,15 @@ test('the charuco line gives the board size and the seen inner corners while the
     draw!(ctx, {data: observation('a', 4, 100, 100, 1, 1), width: 100, height: 100});
     assert.equal(tiles.getCharucoText('a', board), null, 'no charuco block: no charuco line');
     assert.equal(tiles.getCharucoText('b', board), null, 'no tile: no charuco line');
+});
+
+test('setTile of the camera host attaches a tile with no label of its own and detaches it with null', () => {
+    const tiles = new LiveTiles();
+    const options: {showLabel?: boolean}[] = [];
+    const tile = {update: () => Promise.resolve('drawn'), setOptions: (value: {showLabel?: boolean}) => options.push(value)} as unknown as Tile;
+    tiles.setTile('a', tile, {clientWidth: 4, clientHeight: 3} as HTMLCanvasElement);
+    assert.equal(options[0].showLabel, false);
+    assert.deepEqual(Object.keys(tiles.getDisplaySizes()), ['a']);
+    tiles.setTile('a', null, null);
+    assert.deepEqual(tiles.getDisplaySizes(), {});
 });

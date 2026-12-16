@@ -8,7 +8,7 @@ import {ImperativePanelGroupHandle, Panel, PanelGroup, PanelResizeHandle} from '
 import {IconButton} from '@skellycam/style';
 import {planSidebarSections} from '@/layout/content/sidebar-section-layout';
 
-import {CameraConfigTreeView} from '@/components/control-panels/camera-config-panel/camera-config-tree-view/CameraConfigTreeView';
+import {CameraConfigSidebarPanel} from '@skellycam/cameras';
 import {RecordingPathPanel} from "@/components/control-panels/recording-info-panel/RecordingPathPanel";
 import {RecordingControlPanel} from "@/components/control-panels/recording-info-panel/RecordingControlPanel";
 import {RecordingInfoPanel as ProcessMocapPanel} from "@/components/control-panels/recording-info-panel/ProcessMocapPanel";
@@ -41,7 +41,7 @@ const STREAMING_ONLY_SECTIONS = new Set<SectionId>(['cameras', 'recording_path',
 const PLAYBACK_ONLY_SECTIONS = new Set<SectionId>(['recordings', 'process_mocap']);
 
 const SECTION_COMPONENTS: Record<SectionId, React.FC> = {
-    cameras: CameraConfigTreeView,
+    cameras: CameraConfigSidebarPanel,
     calibration: CalibrationPanel,
     process_mocap: ProcessMocapPanel,
     recording_path: RecordingPathPanel,

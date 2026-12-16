@@ -1,45 +1,8 @@
 /* Shared rules for the control panels, language switcher and panel layout. */
 
-/* Camera config panel */
+/* Check box accent (RealtimePipelineStageTreeItem.tsx) */
 .accent-info {
   accent-color: var(--color-info);
-}
-
-.camera-config-panel {
-  margin-left: 20px;
-  border: 1px solid var(--color-border-secondary);
-  background-color: var(--color-surface-raised);
-}
-
-.camera-config-copy-button {
-  border: 1px solid var(--color-border-secondary);
-}
-
-.camera-config-section {
-  border-top: 1px solid var(--color-border-secondary);
-}
-
-/* Camera tree header (auto-apply state shown by icon colour, not opacity) */
-.auto-apply-on .icon {
-  background-color: var(--color-icon-active);
-}
-
-.auto-apply-off .icon {
-  background-color: var(--color-icon-dim);
-}
-
-.camera-connect-button {
-  color: var(--color-info);
-  border: 2px solid var(--color-info);
-}
-
-/* Camera tree item */
-.camera-warning-chip {
-  align-self: flex-start;
-}
-
-.camera-warning-text {
-  white-space: normal;
 }
 
 /* Import videos dialog */

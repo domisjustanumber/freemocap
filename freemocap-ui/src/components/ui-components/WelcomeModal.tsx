@@ -6,8 +6,7 @@ import { useServer } from '@/services/server/ServerContextProvider';
 import { LanguageSwitcher } from '@/components/languages/LanguageSwitcher';
 import { VersionChip } from '@/components/ui-components/VersionChip';
 import { useAppDispatch, useAppSelector } from '@/store';
-import { camerasConnectOrUpdate, detectCameras } from '@/store/slices/cameras/cameras-thunks';
-import { selectCameras, selectFilterVirtualCameras } from '@/store/slices/cameras/cameras-selectors';
+import { camerasConnectOrUpdate, detectCameras, selectCameras, USER_DETECT } from '@skellycam/cameras';
 import { EXTERNAL_URLS } from '@/constants/external-urls';
 import {ButtonSm, ButtonCard, IconButton, Checkbox} from '@skellycam/style';
 import { useTutorial } from '@/components/tutorial';
@@ -26,7 +25,6 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({ open, onClose }) => 
     const { isElectron, api } = useElectronIPC();
     const { connectedCameraIds } = useServer();
     const cameras = useAppSelector(selectCameras);
-    const filterVirtualCameras = useAppSelector(selectFilterVirtualCameras);
     const { startTour } = useTutorial();
     const prevCountRef = useRef(connectedCameraIds.length);
 
@@ -80,13 +78,13 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({ open, onClose }) => 
         onClose();
         if (cameras.length === 0) {
             try {
-                await dispatch(detectCameras({ filterVirtual: filterVirtualCameras })).unwrap();
+                await dispatch(detectCameras(USER_DETECT)).unwrap();
             } catch {
                 return;
             }
         }
         dispatch(camerasConnectOrUpdate());
-    }, [navigate, onClose, dispatch, cameras.length, filterVirtualCameras]);
+    }, [navigate, onClose, dispatch, cameras.length]);
 
     const handleGoToPlayback = useCallback(() => {
         navigate('/playback');

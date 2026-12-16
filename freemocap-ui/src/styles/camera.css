@@ -1,171 +1,6 @@
 /* ============================================================
-   Camera Page & Grid
+   Resize handle (PipelineProgressSnackbar.tsx)
    ============================================================ */
-
-.cameras-page {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  width: inherit;
-  overflow: hidden;
-  position: relative;
-  padding: 4px;
-  gap: 0;
-}
-
-.cameras-page-content {
-  flex: 1;
-  position: relative;
-  overflow: hidden;
-}
-
-.cameras-page-footer {
-  flex-shrink: 0;
-  padding: 4px;
-}
-
-.camera-grid-container {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-}
-
-/* The streaming camera grid stacks its own tile controls and resize handles
-   (z 10-100). Keep those inside the grid so toolbar menus and dialogs above
-   it are never covered. */
-.streaming-page-camera-feed-inner {
-  isolation: isolate;
-}
-
-.camera-grid-empty {
-  height: 100%;
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
-  gap: 4px;
-  text-align: center;
-  padding: 16px;
-  color: var(--color-text-muted);
-}
-
-/* ============================================================
-   Camera Cell
-   ============================================================ */
-
-.camera-cell {
-  position: relative;
-  overflow: hidden;
-  border-radius: 4px;
-  border: 1px solid var(--color-border-muted);
-  /* box-shadow dropped from the transition — animating it forces a repaint. */
-  transition: border-color 0.3s ease;
-}
-
-.camera-cell.recording {
-  border: 2px solid var(--color-status-record);
-}
-
-/* Recording pulse: a glow ring on ::after that animates ONLY opacity, which the
-   compositor handles on the GPU. The previous keyframes animated box-shadow +
-   border-color on every camera tile every frame → a full repaint per frame per
-   camera. Inset glow so the parent's overflow:hidden doesn't clip it. */
-.camera-cell.recording::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 4px;
-  box-shadow: inset 0 0 8px 2px color-mix(in srgb, var(--color-status-record) 40%, transparent);
-  pointer-events: none;
-  animation: recording-pulse-opacity 3s infinite ease-in-out;
-}
-
-@keyframes recording-pulse-opacity {
-  0%, 100% { opacity: 0.55; }
-  50% { opacity: 1; }
-}
-
-/* Recording border pulse: used by CameraViewsGrid inline animation.
-   Animates border-color and box-shadow on the compositor (only opacity changes
-   go to the GPU, but this runs on the camera grid container, not per-tile,
-   so repaint cost is bounded). */
-@keyframes recordingBorderPulse {
-  0% { border-color: var(--color-status-record); box-shadow: 0 0 4px color-mix(in srgb, var(--color-status-record) 40%, transparent); }
-  50% { border-color: var(--color-record-fill-dim); box-shadow: 0 0 8px color-mix(in srgb, var(--color-status-record) 15%, transparent); }
-  100% { border-color: var(--color-status-record); box-shadow: 0 0 4px color-mix(in srgb, var(--color-status-record) 40%, transparent); }
-}
-
-/* ============================================================
-   React Grid Layout Overrides
-   ============================================================ */
-
-.camera-grid-container .react-grid-placeholder {
-  background-color: var(--color-info-muted);
-  opacity: 0.15;
-  border-radius: 4px;
-}
-
-.camera-grid-container .react-grid-item > .react-resizable-handle {
-  z-index: var(--z-float);
-  opacity: 0.4;
-  transition: opacity 0.2s ease;
-}
-
-.camera-grid-container .react-grid-item:hover > .react-resizable-handle {
-  opacity: 1;
-}
-
-.camera-grid-container .react-grid-item > .react-resizable-handle::after {
-  width: 10px;
-  height: 10px;
-  right: 4px;
-  bottom: 4px;
-  /* border-right: 2px solid var(--color-white-alpha-50);
-  border-bottom: 2px solid var(--color-white-alpha-50); */
-}
-
-/* ============================================================
-   Resizable Camera View
-   ============================================================ */
-
-.resizable-camera-view {
-  position: absolute;
-  border: 1px solid var(--color-border-muted);
-  border-radius: 4px;
-  overflow: hidden;
-  /* hover/active only change border-color, so box-shadow had nothing to animate. */
-  transition: border-color 0.15s ease;
-}
-
-.resizable-camera-view:hover {
-  border-color: var(--color-white-alpha-40);
-}
-
-.resizable-camera-view.active {
-  border-color: var(--color-info-muted);
-}
-
-.resizable-move-area {
-  width: 100%;
-  height: 100%;
-  cursor: grab;
-}
-
-.resizable-move-area.dragging {
-  cursor: grabbing;
-}
-
-.resize-handle {
-  position: absolute;
-  bottom: 0;
-  right: 0;
-  width: 16px;
-  height: 16px;
-  cursor: nwse-resize;
-  z-index: var(--z-float);
-}
 
 .resize-handle::after {
   content: "";
@@ -184,146 +19,7 @@
 }
 
 /* ============================================================
-   View Settings Overlay
-   ============================================================ */
-
-.settings-overlay-trigger {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: var(--z-sticky);
-}
-
-.settings-overlay-panel {
-  position: absolute;
-  top: 30px;
-  right: 8px;
-  z-index: var(--z-float);
-  min-width: 220px;
-}
-
-/* ============================================================
-   Range Input
-   ============================================================ */
-
-.range-input {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 100%;
-  height: 4px;
-  background: var(--color-border-secondary);
-  border-radius: 4px;
-  outline: none;
-  cursor: pointer;
-}
-
-.range-input:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.range-input::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--color-info-muted);
-  cursor: pointer;
-  transition: background var(--speed-1);
-}
-
-.range-input:disabled::-webkit-slider-thumb {
-  background: var(--color-text-disabled);
-}
-
-.range-input::-webkit-slider-thumb:hover {
-  background: var(--metric-stddev);
-}
-
-.range-input::-moz-range-thumb {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--color-info-muted);
-  cursor: pointer;
-  border: none;
-}
-
-/* ============================================================
-   Camera Config Tree
-   ============================================================ */
-
-.camera-tree-root {
-  border-radius: 8px;
-  overflow: hidden;
-}
-
-.camera-tree-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 4px 8px;
-  background-color: var(--color-info-idle);
-  flex-shrink: 0;
-}
-
-.camera-section-header {
-  background-color: var(--color-bg-tertiary);
-}
-
-.camera-settings-button {
-  position: relative;
-  min-width: 0;
-  overflow: hidden;
-}
-
-.camera-section-header:hover {
-  background-color: var(--color-bg-elevated);
-}
-
-.camera-item-row {
-  background-color: var(--color-bg-secondary);
-  transition: background-color var(--speed-1);
-}
-
-.camera-item-row.expanded {
-  background-color: var(--color-bg-tertiary);
-}
-
-/* ============================================================
-   Camera Status
-   ============================================================ */
-
-.camera-status-connected {
-  color: var(--color-success);
-}
-
-.camera-status-available {
-  color: var(--color-info-muted);
-}
-
-.camera-status-error {
-  color: var(--color-danger);
-}
-
-.camera-status-connected {
-  background-color: var(--color-success);
-  color: var(--color-bg-primary);
-}
-
-.camera-status-available {
-  background-color: var(--color-info-muted);
-  color: var(--color-text-primary);
-}
-
-.camera-status-error {
-  background-color: var(--color-danger);
-  color: var(--color-text-primary);
-}
-
-/* ============================================================
-   Config Chips
+   Config Chips (RecordingBrowser.tsx)
    ============================================================ */
 
 .camera-config-chip {
@@ -335,48 +31,8 @@
 }
 
 /* ============================================================
-   Expanded Config Panel
-   ============================================================ */
-
-.config-panel {
-  margin-left: 20px;
-  margin-right: 4px;
-  margin-bottom: 4px;
-  padding: 8px;
-  border-radius: 4px;
-  border: 1px solid var(--color-border-secondary);
-  background-color: var(--color-bg-tertiary);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.config-panel-divider {
-  border-bottom: 1px solid var(--color-border-secondary);
-  padding-top: 4px;
-}
-
-/* ============================================================
    Start/Stop Recording Button
    ============================================================ */
-
-.record-button {
-  padding: 6px 8px;
-  min-height: 36px;
-  cursor: pointer;
-  border-radius: 4px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  transition: background-color var(--speed-1) ease-in-out;
-}
-
-.record-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
 
 .record-button-duration {
   font-family: var(--font-mono);
@@ -446,12 +102,6 @@
   white-space: nowrap;
 }
 
-.text-selector-constrained {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-}
-
 .directory-input-popup input.input-field {
   width: 100%;
 }
@@ -473,7 +123,6 @@
   /* border: 1px solid var(--color-border-secondary);
   border-radius: 4px; */
 }
-
 
 .recording-row-disabled {
   opacity: 0.9;
@@ -501,181 +150,13 @@
   flex-shrink: 0;
 }
 
-.playback-slider {
-  flex: 1;
-  height: 4px;
-  accent-color: var(--metric-stddev);
-  cursor: pointer;
-}
-
-.playback-slider::-webkit-slider-thumb {
-  width: 14px;
-  height: 14px;
-}
-
-.playback-timecode {
-  font-family: var(--font-mono);
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--color-success);
-  min-width: 70px;
-  text-align: right;
-  white-space: nowrap;
-}
-
-.playback-timecode.text-gray {
-  color: var(--color-text-muted);
-  text-align: left;
-}
-
-.playback-frame-badge {
-  font-family: var(--font-mono);
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--color-success);
-  background-color: var(--color-success-alpha-08);
-  border: 1px solid var(--color-success-alpha-20);
-  border-radius: 4px;
-  padding: 2px 8px;
-  white-space: nowrap;
-}
-
-.playback-fps-badge {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--color-warning-soft);
-  background-color: var(--color-warning-alpha-08);
-  border: 1px solid var(--color-warning-alpha-20);
-  border-radius: 4px;
-  padding: 2px 6px;
-  white-space: nowrap;
-}
-
-.playback-transport {
-  font-size: 14px;
-}
-
-.playback-play-btn {
-  font-size: 20px;
-  width: 40px;
-  height: 40px;
-  border: 2px solid var(--color-success);
-  color: var(--color-success);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.playback-play-btn:hover,
-.playback-play-btn.playing {
-  background-color: var(--color-success-alpha-10);
-}
-
-.playback-info-left {
-  min-width: 220px;
-  justify-content: flex-end;
-  margin-right: 8px;
-}
-
-.playback-info-right {
-  margin-left: 8px;
-}
-
 .playback-settings-popup {
   min-width: 260px;
 }
 
-.playback-sync-info {
-  padding: 6px 8px;
-  border-radius: 4px;
-  background-color: var(--color-warning-alpha-06);
-  border: 1px solid var(--color-warning-alpha-15);
-}
-
-.playback-sync-title {
-  color: var(--color-warning-soft);
-  font-weight: 600;
-}
-
 /* ============================================================
-   Camera Grid Cell Overlay
+   Recording path (RecordingPathPanel.tsx)
    ============================================================ */
-
-.camera-cell-overlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-
-  background: linear-gradient(
-    to bottom,
-    var(--color-surface-overlay) 0%,
-    transparent 100%
-  );
-
-  opacity: 0;
-  transition: opacity 0.15s ease;
-  z-index: var(--z-float);
-}
-
-.camera-cell:hover .camera-cell-overlay {
-  opacity: 1;
-}
-
-.camera-cell-toggle {
-  background-color: var(--color-surface-overlay);
-  border: 1px solid var(--color-border-muted);
-}
-
-.camera-cell-toggle:hover {
-  background-color: var(--color-bg-primary);
-}
-
-/* ============================================================
-   Config Panel Layout Helpers
-   ============================================================ */
-
-.config-panel .segmented-control-container {
-  max-width: 100%;
-  width: 100%;
-}
-
-.config-panel .segmented-control-button {
-  min-width: 0;
-  flex: 1;
-}
-
-/* ============================================================
-   Compact Config Panel
-   ============================================================ */
-
-.config-panel-compact {
-  overflow: hidden;
-}
-
-.config-panel-compact .name-dropdown-selector {
-  width: 100%;
-  display: block;
-}
-
-.config-panel-compact .name-dropdown-selector > button {
-  width: 100%;
-}
-
-.config-panel-compact .segmented-control-container {
-  max-width: 100%;
-  width: 100%;
-  flex-direction: column;
-}
-
-.config-panel-compact .segmented-control-button {
-  min-width: 0;
-  width: 100%;
-}
 
 .recording-path-tail {
   min-width: 0;
@@ -687,12 +168,8 @@
 }
 
 /* ============================================================
-   Camera view (CameraView.tsx): the tile and its statistics box
+   The texts of a live camera tile (CameraTileText.tsx, the bottomLeft slot of @skellycam/cameras)
    ============================================================ */
-
-.camera-view {
-  background-color: var(--color-surface-ground);
-}
 
 .camera-view-stats {
   background-color: var(--color-surface-overlay);
@@ -724,46 +201,4 @@
   display: inline-block;
   min-width: 5ch;
   text-align: right;
-}
-
-/* Camera grid tile (CameraViewsGrid.tsx): the border pulses while a recording runs. */
-.camera-grid-host {
-  min-height: 300px;
-}
-
-.camera-grid-tile {
-  border: 2px solid transparent;
-  transition: border 0.3s ease, box-shadow 0.3s ease;
-}
-
-.camera-grid-tile.recording {
-  border-color: var(--color-status-record);
-  animation: recordingBorderPulse 3s infinite ease-in-out;
-}
-
-/* Floating camera window (ResizableCameraView.tsx). */
-.camera-float {
-  border: 1px solid var(--color-border-hairline-strong);
-  box-shadow: var(--shadow-raised-low);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.camera-float.active {
-  border-color: var(--color-info);
-  box-shadow: var(--shadow-elevated-sharp);
-  transition: none;
-}
-
-.camera-float-body {
-  cursor: grab;
-}
-
-.camera-float-body.dragging {
-  cursor: grabbing;
-}
-
-.camera-float-resize {
-  width: 16px;
-  height: 16px;
-  cursor: nwse-resize;
 }

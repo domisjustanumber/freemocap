@@ -2,7 +2,9 @@ import {serverClient} from '@/services/server/sdk';
 import {createAsyncThunk} from "@reduxjs/toolkit";
 import {TemporalConfig} from '@/types/temporal-config';
 import {requestTemporalSettings} from '@/services/server/temporal-settings';
-import {RootState, selectRealtimeEnabledCameraConfigs, selectSelectedCameraConfigs} from "@/store";
+import {selectSelectedCameraConfigs} from "@skellycam/cameras";
+import type {RootState} from "@/store";
+import {selectRealtimeCameraIds} from "@/store/slices/realtime-cameras/realtime-cameras-slice";
 import {serverUrls} from "@/services";
 import {PipelineApplyResponse, RealtimePipelineConfig} from "@/store/slices/realtime/realtime-types";
 import {selectCalibrationConfig, selectLoadedCalibration} from "@/store/slices/calibration/calibration-slice";
@@ -40,7 +42,7 @@ export const applyRealtimePipeline = createAsyncThunk<
         // existing-group path.
         const selectedCameraConfigs = selectSelectedCameraConfigs(getState());
         const cameraConfigs = Object.keys(selectedCameraConfigs).length > 0 ? selectedCameraConfigs : null;
-        const realtimeEnabledIds = Object.keys(selectRealtimeEnabledCameraConfigs(getState()));
+        const realtimeEnabledIds = selectRealtimeCameraIds(getState());
         const realtimeCameraIds = realtimeEnabledIds.length > 0 ? realtimeEnabledIds : null;
         const calibrationConfig = selectCalibrationConfig(getState());
         if (getState().calibration.loadRequestId) throw new Error('Wait for the selected calibration to finish loading.');

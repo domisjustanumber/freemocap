@@ -56,7 +56,7 @@ test('child auto-connect survives provider initialization and delivers calibrati
         plugins: [{name: 'provider-boundaries', setup(builder) {
             builder.onResolve({filter: /^@\/store(?:\/.*)?$/}, args => ({path: args.path, namespace: 'store-stub'}));
             builder.onLoad({filter: /.*/, namespace: 'store-stub'}, () => ({loader: 'ts', contents: `
-                                const state = {pipelines: {recordingOwners: [], serverInstanceId: null as string|null, registryRevision: -1, activePipelines: {}}};
+                                const state = {cameras: {isPaused: false}, pipelines: {recordingOwners: [], serverInstanceId: null as string|null, registryRevision: -1, activePipelines: {}}};
                 export const store = {actions: [] as object[], getState: () => state, dispatch(action): void {
                     store.actions.push(action);
                     if(action.type === 'snapshot') state.pipelines = {recordingOwners: action.payload.recording_owners, serverInstanceId: action.payload.server_instance_id, registryRevision: action.payload.revision,

@@ -18,7 +18,7 @@ export { useServer, useServerOptional, ServerContext, type ServerContextValue } 
 import {ConnectionState} from "@/services/server/server-helpers/websocket-connection";
 import {LiveTiles} from "@/services/server/server-helpers/live-tiles";
 import {CHECK_INTERVAL_MS, createSilenceWatchdog} from "@/services/server/server-helpers/silence-watchdog";
-import type {Tile} from "@skellycam/player";
+import {TileTimings, type Tile} from "@skellycam/player";
 import {serverUrls} from "@/services";
 import {FramerateStore} from "@/services/server/server-helpers/framerate-store";
 import {LogStore} from "@/services/server/server-helpers/log-store";
@@ -30,10 +30,11 @@ import {
 import {store} from "@/store";
 
 import {serverStateReceived, wsConnectionChanged, serverDisconnected, streamErrorReceived} from "@/store/slices/connection/connection-slice";
+import type {CameraGroupSnapshot} from "@/store/slices/connection/connection-types";
 import {modelsReceived} from "@/store/slices/model";
 import {conventionReceived} from "@/store/slices/convention";
 import {camerasReceived} from "@/store/slices/camera-layout";
-import {selectConnectedCameras} from "@/store/slices/cameras/cameras-selectors";
+import {selectIsPaused} from "@skellycam/cameras";
 
 import {TransportService} from "@/services/server/transport/TransportService";
 import {
@@ -60,6 +61,8 @@ export const ServerContextProvider: React.FC<{ children: ReactNode }> = ({childr
     const [isConnected, setIsConnected] = useState<boolean>(false);
     const [isFailed, setIsFailed] = useState<boolean>(false);
     const [connectedCameraIds, setConnectedCameraIds] = useState<string[]>([]);
+    const [gridCameraIds, setGridCameraIds] = useState<string[]>([]);
+    const [tileTimings] = useState(() => new TileTimings());
 
     // Service instances
     const transportRef = useRef<TransportService | null>(null);
@@ -166,8 +169,10 @@ export const ServerContextProvider: React.FC<{ children: ReactNode }> = ({childr
             store.dispatch(serverStateReceived(message));
             // The server states which cameras are open. An image frame never adds or keeps a tile: a late one can come
             // after the cameras closed. The view of a closed, failed or dead camera unmounts and closes its tile.
-            const openIds = selectConnectedCameras(store.getState()).map(camera => camera.id).sort();
+            // A tile for each camera of a live group, also a failed one: its tile shows why, with Retry and Close.
+            const {gridIds, openIds} = liveCameraIdsOf(store.getState().connection.cameraGroups);
             setConnectedCameraIds(prevIds => sortedArraysEqual(prevIds, openIds) ? prevIds : openIds);
+            setGridCameraIds(prevIds => sortedArraysEqual(prevIds, gridIds) ? prevIds : gridIds);
         }));
         subs.push(transport.subscribeToProgress((message) => handleProgress(message)));
 
@@ -204,6 +209,7 @@ export const ServerContextProvider: React.FC<{ children: ReactNode }> = ({childr
                 modelsRef.current = null;
                 camerasRef.current = null;
                 setConnectedCameraIds([]);
+                setGridCameraIds([]);
                 transport.reset();
                 store.dispatch(serverDisconnected());
             }
@@ -228,16 +234,24 @@ export const ServerContextProvider: React.FC<{ children: ReactNode }> = ({childr
         }));
 
         const processFrameLoop = (): void => {
-            if (pendingAckFrameNumberRef.current !== null) {
+            // the pause of @skellycam/cameras freezes the display only: the frames are acknowledged, and an unpause
+            // shows the newest one
+            const paused = selectIsPaused(store.getState());
+            const ackFrameNumber = pendingAckFrameNumberRef.current;
+            if (ackFrameNumber !== null) {
                 transport.send({
                     type: 'frameAcknowledgment',
-                    frameNumber: pendingAckFrameNumberRef.current,
+                    frameNumber: ackFrameNumber,
                     displayImageSizes: liveTiles.getDisplaySizes(),
                 });
                 pendingAckFrameNumberRef.current = null;
+                // no present prunes the overlays during a pause
+                if (paused) for (const key of pendingOverlaysRef.current.keys()) {
+                    if (key < ackFrameNumber - 5) pendingOverlaysRef.current.delete(key);
+                }
             }
 
-            if (pendingPayloadRef.current !== null) {
+            if (pendingPayloadRef.current !== null && !paused) {
                 const payload = pendingPayloadRef.current;
                 pendingPayloadRef.current = null;
                 try {
@@ -287,9 +301,10 @@ export const ServerContextProvider: React.FC<{ children: ReactNode }> = ({childr
         transportRef.current?.send(data);
     }, []);
 
-    const attachTile = useCallback((cameraId: string, tile: Tile, canvas: HTMLCanvasElement): () => void => {
-        return liveTiles.attach(cameraId, tile, canvas);
+    const setTile = useCallback((cameraId: string, tile: Tile | null, canvas: HTMLCanvasElement | null): void => {
+        liveTiles.setTile(cameraId, tile, canvas);
     }, [liveTiles]);
+    const getTileTimings = useCallback((): TileTimings => tileTimings, [tileTimings]);
 
     const getFps = useCallback((cameraId: string): number | null => {
         return liveTiles.getFps(cameraId);
@@ -374,13 +389,15 @@ export const ServerContextProvider: React.FC<{ children: ReactNode }> = ({childr
         connect,
         disconnect,
         sendWebsocketMessage,
-        attachTile,
+        setTile,
+        getTileTimings,
         getFps,
         getOverlayStats,
         getCharucoStats,
         getFramerateStore,
         getLogStore,
         connectedCameraIds,
+        gridCameraIds,
         updateServerConnection,
         subscribeToKeypoints,
         getLatestKeypoints,
@@ -389,8 +406,8 @@ export const ServerContextProvider: React.FC<{ children: ReactNode }> = ({childr
         getModels,
         subscribeToModelFrames,
         getLatestModelFrames, subscribeToDiagnostics, getLatestDiagnostics,
-    }), [isConnected, isFailed, connectedCameraIds, connect, disconnect, sendWebsocketMessage,
-        attachTile, getFps, getOverlayStats, getCharucoStats, getFramerateStore, getLogStore,
+    }), [isConnected, isFailed, connectedCameraIds, gridCameraIds, connect, disconnect, sendWebsocketMessage,
+        setTile, getTileTimings, getFps, getOverlayStats, getCharucoStats, getFramerateStore, getLogStore,
         updateServerConnection, subscribeToKeypoints, getLatestKeypoints, setOverlayVisibility,
         subscribeToModels, getModels, subscribeToModelFrames, getLatestModelFrames, subscribeToDiagnostics, getLatestDiagnostics]);
 
@@ -400,6 +417,19 @@ export const ServerContextProvider: React.FC<{ children: ReactNode }> = ({childr
         </ServerContext.Provider>
     );
 };
+
+/** The states in which a camera streams, as in the preview of SkellyCam. */
+const STREAMING = new Set(['checking', 'too_slow', 'ready', 'recording', 'adjusting']);
+
+/** Each camera of the live camera groups, in the order of the camera index, then id; and the cameras that stream. */
+function liveCameraIdsOf(groups: CameraGroupSnapshot[]): {gridIds: string[]; openIds: string[]} {
+    const cameras = groups.filter(group => group.alive).flatMap(group => Object.entries(group.configs).map(([id, config]) =>
+        ({id, index: (config as {camera_index?: number}).camera_index ?? Number.MAX_SAFE_INTEGER,
+          state: group.cameras?.[id]?.status?.state ?? null})));
+    cameras.sort((a, b) => a.index - b.index || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    return {gridIds: cameras.map(camera => camera.id),
+            openIds: cameras.filter(camera => camera.state !== null && STREAMING.has(camera.state)).map(camera => camera.id)};
+}
 
 function handleProgress(message: ProgressMessage): void {
     applyTaskSnapshot(message.snapshot, store.getState().pipelines, store.dispatch);

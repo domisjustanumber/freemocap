@@ -22,7 +22,7 @@ import {
   selectLoadedCalibration,
   setCalibrationCleared,
 } from "@/store/slices/calibration";
-import { selectIsLoading } from "@/store/slices/cameras/cameras-selectors";
+import { selectIsLoading } from "@skellycam/cameras";
 import { selectPipelineError } from "@/store/slices/realtime";
 import { getTimestampString } from "@/store/slices/recording/getTimestampString";
 import "@/styles/calibration.css";

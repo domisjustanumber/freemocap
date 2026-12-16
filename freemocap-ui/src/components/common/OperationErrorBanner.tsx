@@ -6,7 +6,7 @@ import { selectCalibrationError, calibrationErrorCleared } from "@/store/slices/
 import { selectMocapError, mocapErrorCleared } from "@/store/slices/mocap/mocap-slice";
 import { selectPipelineError, pipelineErrorCleared } from "@/store/slices/realtime";
 import {streamErrorCleared} from '@/store/slices/connection/connection-slice';
-import { cameraErrorCleared } from "@/store/slices/cameras/cameras-slice";
+import { cameraErrorCleared } from "@skellycam/cameras";
 
 /**
  * Single place where a failed operation request surfaces to the user.

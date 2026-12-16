@@ -35,6 +35,7 @@ import {modelsReceived} from "@/store/slices/model";
 import {conventionReceived} from "@/store/slices/convention";
 import {camerasReceived} from "@/store/slices/camera-layout";
 import {selectIsPaused} from "@skellycam/cameras";
+import {framePass} from "@/services/server/server-helpers/frame-pass";
 
 import {TransportService} from "@/services/server/transport/TransportService";
 import {
@@ -234,32 +235,20 @@ export const ServerContextProvider: React.FC<{ children: ReactNode }> = ({childr
         }));
 
         const processFrameLoop = (): void => {
-            // the pause of @skellycam/cameras freezes the display only: the frames are acknowledged, and an unpause
-            // shows the newest one
-            const paused = selectIsPaused(store.getState());
-            const ackFrameNumber = pendingAckFrameNumberRef.current;
-            if (ackFrameNumber !== null) {
-                transport.send({
+            framePass({ack: pendingAckFrameNumberRef, payload: pendingPayloadRef, overlays: pendingOverlaysRef},
+                selectIsPaused(store.getState()),
+                frameNumber => transport.send({
                     type: 'frameAcknowledgment',
-                    frameNumber: ackFrameNumber,
+                    frameNumber,
                     displayImageSizes: liveTiles.getDisplaySizes(),
+                }),
+                payload => {
+                    try {
+                        presentPayload(payload);
+                    } catch (err) {
+                        console.error('Error processing frame:', err);
+                    }
                 });
-                pendingAckFrameNumberRef.current = null;
-                // no present prunes the overlays during a pause
-                if (paused) for (const key of pendingOverlaysRef.current.keys()) {
-                    if (key < ackFrameNumber - 5) pendingOverlaysRef.current.delete(key);
-                }
-            }
-
-            if (pendingPayloadRef.current !== null && !paused) {
-                const payload = pendingPayloadRef.current;
-                pendingPayloadRef.current = null;
-                try {
-                    presentPayload(payload);
-                } catch (err) {
-                    console.error('Error processing frame:', err);
-                }
-            }
 
             frameLoopRef.current = requestAnimationFrame(processFrameLoop);
         };

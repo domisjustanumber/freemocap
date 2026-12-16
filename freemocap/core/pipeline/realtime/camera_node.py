@@ -194,7 +194,15 @@ class CameraNode(SourceNode):
                 # Decode only for a detection: a frame with no detection is never decoded here (owner, 2026-12-15).
                 detect = (charuco_detector is not None and read.result is ReadResult.OK
                           and actual_frame_number > charuco_skip_until_frame_number)
+                t_decode_ns = perf_counter_ns() if timer is not None and detect else 0
                 image = upright_bgr(read) if detect else None
+                if timer is not None and detect:
+                    timer.record_task_event(span_event(
+                        task_id=camera_task_id(frame_number=actual_frame_number, camera_id=camera_id,
+                                               node_kind="camera", stage="frame_decode"),
+                        stage="frame_decode", node_kind="camera", camera_id=camera_id,
+                        frame_number=actual_frame_number, start_time_ns=t_decode_ns, end_time_ns=perf_counter_ns(),
+                    ))
                 charuco_observation = None
                 t_frame_start = time.perf_counter() if timer is not None else 0.0
 

@@ -38,10 +38,12 @@ export const CATEGORY_COLORS: Record<PipelineTaskCategory, string> = {
 /** Labels of freemocap's stages; a 2.0 span keeps its own `<node_id>.<span>` name. */
 export const PRETTY_STAGE_LABELS: Record<string, string> = {
     'skeleton_inference:frame_read': 'Frame read',
+    'skeleton_inference:frame_decode': 'JPEG decode (frame_decode)', // Deleted at skellytracker stage 2.4 (legacy tracker benchmark).
     'skeleton_inference:predict_batch': 'Batch inference',
     'skeleton_inference:pipeline.run': 'Tracker run (pipeline.run)',
     'skeleton_inference:frame.decode': 'JPEG decode (frame.decode)',
     'skeleton_inference:frame.upload': 'Frame upload to GPU (frame.upload)',
+    'camera:frame_decode': 'JPEG decode (frame_decode)',
     'camera:charuco_detection': 'Charuco detection',
     'video_read:graph.camera_batch_wait': 'Video read (all cameras)',
     // A legacy row comparable with a 2.0 span names it; the others have no 2.0 counterpart. // Deleted at skellytracker stage 2.4 (legacy tracker benchmark).
@@ -59,7 +61,7 @@ export const PRETTY_STAGE_LABELS: Record<string, string> = {
 };
 
 /** freemocap's skeleton stages in processing order; 2.0 node spans follow `pipeline.run` in the order they ran. */
-export const SKELETON_INFERENCE_STAGE_ORDER: readonly string[] = ['frame_read', 'predict_batch', PIPELINE_RUN_STAGE];
+export const SKELETON_INFERENCE_STAGE_ORDER: readonly string[] = ['frame_read', 'frame_decode', 'predict_batch', PIPELINE_RUN_STAGE];
 
 /** Stages drawn inside `predict_batch`. */
 const PREDICT_BATCH_CHILD_STAGES = new Set([PIPELINE_RUN_STAGE]);

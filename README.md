@@ -5,9 +5,9 @@ Recording storage and processing work starts with the maintained
 [Recording contract](RECORDING_CONTRACT.md): folder ownership, per-run settings,
 retention, compatibility, and reproducible validation.
 
-## Run the prerelease from source and send the certify reports
+## Run the prerelease from source
 
-These steps install the 2.0.0 prerelease from source. Then you send the certify reports of your system to us.
+These steps install the 2.0.0 prerelease from source.
 The systems are Windows x64, macOS on Apple Silicon (arm64) and Linux x86_64.
 Each step for macOS and Linux is not verified [NV]
 ([ADR-W3V7](decisions/entries/W3V7-other-systems-only-through-certify.md)).
@@ -28,17 +28,18 @@ characters. Run this command in that folder:
 git clone -b dom/github-dependencies https://github.com/domisjustanumber/freemocap
 ```
 
-`uv sync` installs the other packages (skellycam, skellytracker, skellyforge, skellysync, the Blender add-on,
-skellylogs and skellypings) from their GitHub branches, at the commits that `uv.lock` names.
-
 ### 3. Install
 
 ```bash
 cd freemocap
-uv sync --locked
-cd freemocap-ui
-npm ci
+uv run --locked python tools/setup_from_source.py
 ```
+
+This command installs the Python packages, puts a `skellycam` folder next to the `freemocap` folder, installs the UI and
+installs the recommended execution provider for your graphics card. On an NVIDIA card this is a download of 130 MB to
+1 GB. The command does not download the model files: the app offers them at its first start.
+
+To update later, run `git pull` and then the same command again.
 
 Do not use `uv lock`, `uv sync` without `--locked` or `npm install`. They can change `uv.lock` or
 `package-lock.json`. A changed lock file makes the certify report not valid as evidence.
@@ -64,17 +65,19 @@ An Electron window opens.
 
 ### 5. The first start
 
-On a new system, the Certification dialog opens and locks the app. Click **Run quick checks** to run the start check.
+On a new system, the Certification window opens and locks the app.
+
+1. Under **Model files**, click **Download** and wait until the download ends.
+2. Click **Run quick checks**.
 
 - Windows: the camera check opens each connected camera, records a 3-second test clip and then deletes it. Close
   other camera apps first.
 - macOS and Linux [NV]: the quick level opens no camera.
 
-### 6. Send the report
+### 6. Reports
 
-In the Certification dialog, click **Submit report**. To see the file before it goes, click **View report** first.
-If the app offers **Save file and open issue form**, click it. Then attach the saved file to the issue form.
-
+Reports are not collected yet. The app does not offer to send a report, and it does not offer the full benchmark.
+The results of the checks stay on your computer.
 
 ### Intel Mac
 

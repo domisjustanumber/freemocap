@@ -861,8 +861,13 @@ Origin: [ADR-NDV8](../../decisions/entries/NDV8-component-downloads-and-certify-
 2. **"Download components".** One content lists each absent model file of the pipeline and one row for the
    provider of the `add-pack` offer of skellytracker (`recommend()`), ticked at first, with its label, size, licence
    link and its JPEG decoder in the same row ("includes the GPU JPEG decoder"). There is no row when there is no
-   offer, and never a row for an experimental provider. One "Download" starts each ticked item. The content shows
-   the progress, a cancel and each failure. The model files and the provider fail independently.
+   offer, and never a row for an experimental provider. One "Download" starts each ticked item. The model files and
+   the provider fail independently. After "Download" the rows stay in place and the tick boxes lock. The last column
+   ("Status") shows each ticked row's status, as the certify tables do: "Waiting", the turning `loader-icon` with the
+   percentage, "Done", "Failed" or "Cancelled", from `model_download` (a row before `current_file` is done) and
+   `certification.pack_run` and `last_pack_result` only. Each failure text shows under the table. "Cancel download"
+   and "Cancel install" are in the button line. When each ticked item is done, the one footer button is the teal
+   "Continue", which closes the dialog ([ADR-Z1KK](../../decisions/entries/Z1KK-download-rows-stay-and-show-their-status.md)).
    - Certify off: a `Modal` of size `lg`, title "Download components", with no certify text. It opens by itself at
      the start only when a model file of the default pipeline is absent, one time in each app session. A missing
      provider alone never opens it. The welcome pop-up waits until it closes.
@@ -872,7 +877,8 @@ Origin: [ADR-NDV8](../../decisions/entries/NDV8-component-downloads-and-certify-
    some GPU providers". No row wraps at the normal window size. The button order is in the UI rules of
    `freemocap-ui/AGENTS.md`.
 4. **During an install.** The person can close the dialog and use the cameras, the recording and the processing.
-   The progress shows at the provider row and the pipeline row of the settings ([EP packs](#ep-packs) item 3).
+   The progress shows at the provider row of the dialog and the pipeline row of the settings ([EP packs](#ep-packs)
+   item 3).
 5. **Provider list** (real-time and post-hoc). The list is a `NameDropdownSelector` with `ariaLabel`. It holds
    "Auto" and each provider whose state is not `unsupported`, experimental providers too, installed or not. A
    provider that is not installed has the `download-icon` with the accessible label "Not installed".
@@ -880,7 +886,9 @@ Origin: [ADR-NDV8](../../decisions/entries/NDV8-component-downloads-and-certify-
      needs. When the install is done, the setting changes to it, also when the person closed the dialogs: the store
      keeps the pending choice for this app session (`freemocap-ui/src/store/provider-choice.ts`). After a cancel, a
      failure, a lost server or another choice in that setting, the old choice stays. A running pipeline does not
-     restart: the choice applies at its next start. The dialog shows only the install result of its own provider.
+     restart: the choice applies at its next start. The dialog shows only the install result of its own provider. It
+     does not close by itself when the install is done: "Continue" closes it
+     ([ADR-Z1KK](../../decisions/entries/Z1KK-download-rows-stay-and-show-their-status.md)).
    - An experimental provider (`catalog_status` `field-test`) shows "This provider is experimental. It may not work
      reliably on this system. If you have problems, choose Auto or CPU." For one with no download, the dialog has
      only that text, "Cancel" and "Use it", the first time on this system: "Use it" calls

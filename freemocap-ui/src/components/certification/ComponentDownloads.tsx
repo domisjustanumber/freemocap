@@ -1,11 +1,13 @@
 import {useEffect, useMemo, useState, useSyncExternalStore} from 'react';
 import {ButtonSm, Checkbox} from '@skellycam/style';
 import type {Certification, ModelDownload} from '@freemocap/client';
-import {megabytes, reportingOn} from '@skellycam/certify';
+import {CERTIFICATION_TEXT, megabytes, reportingOn} from '@skellycam/certify';
 import {useAppSelector} from '@/store';
 import {serverUrls} from '@/services';
-import {endedText, isActive, jobText, MODEL_FILES_TEXT, ModelFilesControl, type ModelFilesView} from '@/services/server/model-files';
-import {ModelFilesConsent} from '@/components/mocap-setup/model-files-note';
+import {
+    endedText, isActive, jobText, MODEL_FILES_TEXT, ModelFilesControl, type ModelFilesPlan, type ModelFilesView,
+} from '@/services/server/model-files';
+import {ModelFilesConsent, type RowStatus, sizeOrStatus} from '@/components/mocap-setup/model-files-note';
 import TrackerSettingsDialog from '@/components/mocap-setup/tracker-settings-dialog';
 import {useProviderCatalog} from '@/hooks/useProviderCatalog';
 import {isExperimental, needsDownload} from '@/services/server/execution-providers';
@@ -23,6 +25,14 @@ export const COMPONENTS_TEXT = {
     cancel: 'Cancel',
     close: 'Close',
     download: 'Download',
+    // The status texts of the certify tables (@skellycam/certify start-check.ts).
+    waiting: 'Waiting',
+    starting: 'Starting',
+    done: 'Done',
+    failed: 'Failed',
+    cancelled: 'Cancelled',
+    cancelDownload: 'Cancel download',
+    continue: CERTIFICATION_TEXT.continue,
     providerDone: (label: string) => `${label} installed`,
 } as const;
 
@@ -50,6 +60,14 @@ export const providerRow = (provider: ExecutionProviderOption) => ({
     bytes: provider.download_bytes ?? 0,
 });
 
+/** The table as it was when "Download" started it: its rows stay in place while the server's state gives their status. */
+export interface StartedDownloads {
+    plan: ModelFilesPlan;
+    ticked: readonly string[];
+    provider: ExecutionProviderOption | null;
+    providerTicked: boolean;
+}
+
 export interface ComponentDownloads {
     view: ModelFilesView;
     job: ModelDownload | null;
@@ -58,6 +76,8 @@ export interface ComponentDownloads {
     /** The EP that this dialog offers or offered: only its install result shows here. */
     shownKey: string | null;
     providerTicked: boolean;
+    /** The table of this window's "Download" on this server; null before it. */
+    started: StartedDownloads | null;
     certification: Certification | null;
     /** The server's refusal of this window's provider install; the answer to that request only. */
     refusal: string | null;
@@ -73,6 +93,65 @@ export interface ComponentDownloads {
     download: () => Promise<boolean>;
     cancelFiles: () => void;
     cancelProvider: () => void;
+}
+
+/** A plan with no file: the table then holds only the EP pack. */
+const noFiles = (pipeline: RtmPosePipeline): ModelFilesPlan =>
+    ({rtmpose_pipeline: pipeline, files: [], total_bytes: 0, hosts: [], no_address: [], complete: true});
+
+/** The ticked names that the plan read last still lists as absent. */
+const absentTicked = (view: ModelFilesView, ticked: readonly string[]) =>
+    ticked.filter(name => view.plan?.files.some(file => file.name === name));
+
+const WAITING: RowStatus = {kind: 'waiting', text: COMPONENTS_TEXT.waiting};
+const DONE: RowStatus = {kind: 'done', text: COMPONENTS_TEXT.done};
+const percent = (fraction: number) => `${Math.round(Math.min(1, Math.max(0, fraction)) * 100)}%`;
+
+/**
+ * The status of a ticked model file row after "Download", from the server's job only. skellytracker downloads the
+ * ticked files one after the other in the order of the plan, and the job names its current file, so a row before it
+ * is done, the current one shows its percentage and a row after it waits. After a failure or a cancel, a file that the
+ * plan read since no longer lists is on this system. Undefined: no "Download" yet, or an unticked row.
+ */
+export function fileStatus(name: string, {started, job, pipeline, view}: ComponentDownloads): RowStatus | undefined {
+    if (!started?.ticked.includes(name)) return undefined;
+    if (!job || job.rtmpose_pipeline !== pipeline) return WAITING;
+    if (!isActive(job)) {
+        if (job.state === 'done' || (view.plan && !view.plan.files.some(file => file.name === name))) return DONE;
+        return job.state === 'failed' ? {kind: 'failed', text: COMPONENTS_TEXT.failed} : {kind: 'cancelled', text: COMPONENTS_TEXT.cancelled};
+    }
+    const order = started.plan.files.filter(file => started.ticked.includes(file.name));
+    const at = order.findIndex(file => file.filename === job.current_file);
+    const index = order.findIndex(file => file.name === name);
+    if (at < 0 || index > at) return WAITING;
+    if (index < at) return DONE;
+    if (job.state === 'cancelling') return {kind: 'running', text: MODEL_FILES_TEXT.cancelling};
+    // The job's bytes count only the files of the job: the absent ones before the current file.
+    const before = order.slice(0, at).filter(file => absentTicked(view, [file.name]).length)
+        .reduce((sum, file) => sum + (file.bytes ?? 0), 0);
+    const bytes = order[at].bytes;
+    return {kind: 'running', text: bytes ? percent(((job.bytes_done ?? 0) - before) / bytes) : COMPONENTS_TEXT.starting};
+}
+
+/** The status of the ticked EP pack row after "Download", from `pack_run` and `last_pack_result` only. */
+export function providerStatus({started, certification}: ComponentDownloads): RowStatus | undefined {
+    const key = started?.providerTicked ? started.provider?.key : undefined;
+    if (!key) return undefined;
+    const run = certification?.pack_run;
+    const result = certification?.last_pack_result;
+    if (run?.execution_provider === key) return {kind: 'running', text: run.fraction == null ? COMPONENTS_TEXT.starting : percent(run.fraction)};
+    if (result?.action !== 'install' || result.execution_provider !== key) return WAITING;
+    return result.result === 'done' ? DONE
+        : result.result === 'cancelled' ? {kind: 'cancelled', text: COMPONENTS_TEXT.cancelled} : {kind: 'failed', text: COMPONENTS_TEXT.failed};
+}
+
+/** Each ticked item of the started table is done: the footer then has the teal "Continue". */
+export function allDone(downloads: ComponentDownloads): boolean {
+    const {started} = downloads;
+    if (!started) return false;
+    const statuses = [...started.ticked.map(name => fileStatus(name, downloads)), providerStatus(downloads)]
+        .filter((status): status is RowStatus => status !== undefined);
+    return statuses.length > 0 && statuses.every(status => status.kind === 'done');
 }
 
 /**
@@ -94,6 +173,8 @@ export function useComponentDownloads(pipeline: RtmPosePipeline, providerKey: st
     }, [control, endpoint, serverKey, isConnected, pipeline, ended, enabled]);
     const [providerTicked, setProviderTicked] = useState(true);
     const [refusal, setRefusal] = useState<{server: string; text: string} | null>(null);
+    const [startedOn, setStarted] = useState<StartedDownloads & {server: string} | null>(null);
+    const started = startedOn?.server === serverKey ? startedOn : null;
     const provider = enabled && isConnected ? offeredProvider(catalog.providers, catalog.autoOffers, providerKey) : undefined;
     const run = certification?.pack_run ?? null;
     const result = certification?.last_pack_result ?? null;
@@ -104,18 +185,23 @@ export function useComponentDownloads(pipeline: RtmPosePipeline, providerKey: st
     const shown = providerKey ?? provider?.key ?? offeredKey;
     const [hadFiles, setHadFiles] = useState(false);
     useEffect(() => { if (filesAbsent || isActive(job)) setHadFiles(true); }, [filesAbsent, job]);
-    const shows = enabled && isConnected && (filesAbsent || Boolean(provider) || isActive(job) || Boolean(view.error)
+    const shows = enabled && isConnected && (filesAbsent || Boolean(provider) || isActive(job) || Boolean(view.error) || Boolean(started)
         || Boolean(run && run.execution_provider === shown) || job?.state === 'done' && job.rtmpose_pipeline === pipeline);
     return {
-        view, job, pipeline, provider, shownKey: shown, providerTicked, certification,
+        view, job, pipeline, provider, shownKey: shown, providerTicked, started, certification,
         refusal: refusal?.server === serverKey ? refusal.text : null,
         filesAbsent, hadFiles, shows,
         toggleFile: name => control.toggle(name),
         toggleProvider: () => setProviderTicked(ticked => !ticked),
         download: async () => {
             setRefusal(null);
-            const files = filesAbsent && view.ticked?.length ? control.accept() : Promise.resolve();
-            const install = provider && providerTicked
+            // A second "Download" (after a failure) starts the same ticked items again in the same rows.
+            const plan = filesAbsent && !isActive(job) && view.plan ? view.plan : noFiles(pipeline);
+            const table = started ?? {plan, ticked: absentTicked({plan}, view.ticked ?? []), provider: provider ?? null, providerTicked};
+            setStarted({...table, server: serverKey});
+            const names = filesAbsent && !isActive(job) ? absentTicked(view, table.ticked) : [];
+            const files = names.length ? control.accept(names) : Promise.resolve();
+            const install = provider && table.providerTicked
                 ? requestEpPack(endpoint, 'install', provider.key, fetch, isExperimental(provider))
                     .catch(error => String(error))
                 : Promise.resolve(undefined);
@@ -128,46 +214,63 @@ export function useComponentDownloads(pipeline: RtmPosePipeline, providerKey: st
     };
 }
 
-/** A plan with no file: the table then holds only the EP pack. */
-const noFiles = (pipeline: RtmPosePipeline) =>
-    ({rtmpose_pipeline: pipeline, files: [], total_bytes: 0, hosts: [], no_address: [], complete: true});
 
 const action = (text: string, onClick: () => void) => <ButtonSm text={text} className="setting-action-button" onClick={onClick}/>;
 
-/** The body: the experimental warning, the absent files and the EP pack with a tick box each, then each running job
- * with its cancel and each end that is not done. The buttons never change label or disable. */
+/** The cancel of each running job of this window's "Download", for the button line under the table: the body keeps
+ * its height, so the rows do not move. */
+function CancelButtons({downloads: {started, job, pipeline, certification, cancelFiles, cancelProvider}}: {downloads: ComponentDownloads}) {
+    const run = certification?.pack_run;
+    return started && <>
+        {job?.state === 'running' && job.rtmpose_pipeline === pipeline
+            && <ButtonSm text={COMPONENTS_TEXT.cancelDownload} buttonType="secondary" onClick={cancelFiles}/>}
+        {run?.action === 'install' && run.execution_provider === started.provider?.key
+            && <ButtonSm text={EP_PACK_TEXT.cancel} buttonType="secondary" onClick={cancelProvider}/>}
+    </>;
+}
+
+/** The body: the experimental warning, the absent files and the EP pack with a tick box each. After "Download" the
+ * rows stay in place and the last column shows each ticked row's status (as the certify tables do); the cancel of each
+ * running job is in the button line (`CancelButtons`), and each end that is not done shows under the table. Before a "Download" of this window
+ * (a job that another window started) each running job shows as a line with its cancel. The buttons never change
+ * label or disable. */
 export function ComponentDownloadsBody({downloads, labelOf}: {downloads: ComponentDownloads; labelOf: (key: string) => string}) {
-    const {view, job, pipeline, provider, shownKey, providerTicked, certification, refusal, filesAbsent, hadFiles} = downloads;
+    const {view, job, pipeline, provider, shownKey, providerTicked, started, certification, refusal, filesAbsent, hadFiles} = downloads;
     const run = certification?.pack_run ?? null;
     const result = certification?.last_pack_result ?? null;
     const files = isActive(job) ? null : endedText(job, pipeline);
-    const row = provider && !run ? providerRow(provider) : null;
-    const consent = (filesAbsent && view.ticked && !isActive(job)) || row;
+    const live = provider && !run ? provider : null;
+    const table: StartedDownloads | null = started ?? ((filesAbsent && view.ticked && !isActive(job)) || live
+        ? {plan: filesAbsent && !isActive(job) && view.plan ? view.plan : noFiles(pipeline), ticked: view.ticked ?? [], provider: live, providerTicked}
+        : null);
+    const row = table?.provider ? providerRow(table.provider) : null;
+    const shownProvider = started?.provider ?? provider;
     return <div className="flex flex-col gap-2">
-        {provider && isExperimental(provider) && <p className="text sm text-warning" role="note">{COMPONENTS_TEXT.experimental}</p>}
-        {filesAbsent && !isActive(job) && <p className="text sm text-white">{COMPONENTS_TEXT.intro}</p>}
-        {consent && <ModelFilesConsent plan={filesAbsent && !isActive(job) && view.plan ? view.plan : noFiles(pipeline)}
-            ticked={view.ticked ?? []} onToggle={downloads.toggleFile}
-            extra={row ? {bytes: providerTicked ? row.bytes : 0, row: <tr>
+        {shownProvider && isExperimental(shownProvider) && <p className="text sm text-warning" role="note">{COMPONENTS_TEXT.experimental}</p>}
+        {table && table.plan.files.length > 0 && <p className="text sm text-white">{COMPONENTS_TEXT.intro}</p>}
+        {table && <ModelFilesConsent plan={table.plan} ticked={table.ticked} onToggle={downloads.toggleFile}
+            status={started ? name => fileStatus(name, downloads) : undefined}
+            extra={row ? {bytes: table.providerTicked ? row.bytes : 0, row: <tr>
                 <td><span className="model-files-name">
-                    <Checkbox className="pl-0" label={row.label} checked={providerTicked} onChange={downloads.toggleProvider}/>
+                    <Checkbox className="pl-0" label={row.label} checked={table.providerTicked} disabled={Boolean(started)}
+                              onChange={downloads.toggleProvider}/>
                     {row.includes && <span className="text md text-gray">{row.includes}</span>}</span></td>
                 <td className="text-gray text-nowrap">{row.licence
                     ? <a href={row.licence.url} target="_blank" rel="noopener noreferrer">{row.licence.name}</a> : MODEL_FILES_TEXT.notKnown}</td>
-                <td className="num text-gray">{megabytes(row.bytes)}</td>
+                {sizeOrStatus(megabytes(row.bytes), providerStatus(downloads))}
             </tr>} : undefined}/>}
-        {isActive(job) && <div className="settings-note settings-note-dismissable" role="status">
+        {!started && isActive(job) && <div className="settings-note settings-note-dismissable" role="status">
             <span>{jobText(job!)}</span>
             {job!.state === 'running' && action(MODEL_FILES_TEXT.cancel, downloads.cancelFiles)}
         </div>}
-        {run && <div className="settings-note settings-note-dismissable" role="status">
+        {!started && run && <div className="settings-note settings-note-dismissable" role="status">
             <span>{packProgressText(run, labelOf(run.execution_provider))}</span>
             {run.action === 'install' && action(EP_PACK_TEXT.cancel, downloads.cancelProvider)}
         </div>}
-        {hadFiles && job?.state === 'done' && job.rtmpose_pipeline === pipeline && !filesAbsent
+        {!started && hadFiles && job?.state === 'done' && job.rtmpose_pipeline === pipeline && !filesAbsent
             && <p className="settings-note" role="status">{MODEL_FILES_TEXT.present}</p>}
         {files && <p className={`settings-note${job?.state === 'failed' ? ' settings-note-error' : ''}`} role="status">{files}</p>}
-        {!run && result && result.action === 'install' && result.execution_provider === shownKey && <p
+        {!run && result && result.action === 'install' && result.execution_provider === shownKey && !(started && result.result === 'done') && <p
             className={`settings-note${result.result === 'done' ? '' : ' settings-note-error'}`} role="status">
             {packResultText(result, labelOf(result.execution_provider), false)}</p>}
         {view.error && <p className="settings-note settings-note-error" role="alert">{view.error}</p>}
@@ -175,13 +278,19 @@ export function ComponentDownloadsBody({downloads, labelOf}: {downloads: Compone
     </div>;
 }
 
-/** Whether a "Download" has anything to start. */
-const hasTicked = ({filesAbsent, view, provider, providerTicked, job, certification}: ComponentDownloads) =>
-    (filesAbsent && !isActive(job) && Boolean(view.ticked?.length)) || (Boolean(provider) && providerTicked && !certification?.pack_run);
+/** Whether a "Download" has anything to start: after a "Download", only a ticked item that is still absent (a retry).
+ * An EP whose install the server shows done waits for the EP list read again, not for a second install. */
+const hasTicked = ({filesAbsent, view, provider, providerTicked, started, job, certification}: ComponentDownloads) => {
+    const installed = certification?.last_pack_result;
+    return (filesAbsent && !isActive(job) && absentTicked(view, started?.ticked ?? view.ticked ?? []).length > 0)
+        || (Boolean(provider) && (started?.providerTicked ?? providerTicked) && !certification?.pack_run
+            && !(installed?.action === 'install' && installed.execution_provider === provider?.key && installed.result === 'done'));
+};
 
 /**
  * The "Download components" dialog: at a start with certify off, or for an EP chosen in a drop-down. "Skip" (or "Close"
- * when nothing is left to start) at the left of "Download". The person can close it while a download runs.
+ * when nothing is left to start) at the left of "Download". The person can close it while a download runs. When each
+ * ticked item is done, the one button is the teal "Continue", which closes it.
  */
 export function ComponentDownloadsDialog({downloads, labelOf, onClose, onStarted, skip = COMPONENTS_TEXT.skip}: {
     downloads: ComponentDownloads; labelOf: (key: string) => string; onClose: () => void; onStarted?: () => void;
@@ -190,7 +299,10 @@ export function ComponentDownloadsDialog({downloads, labelOf, onClose, onStarted
 }) {
     const pending = hasTicked(downloads);
     return <TrackerSettingsDialog compact title={COMPONENTS_TEXT.title} onClose={onClose} footer={<>
-        <ButtonSm text={pending ? skip : COMPONENTS_TEXT.close} buttonType="secondary" onClick={onClose}/>
+        <CancelButtons downloads={downloads}/>
+        {!pending && allDone(downloads)
+            ? <ButtonSm text={COMPONENTS_TEXT.continue} textColor="text-white" className="primary accent" onClick={onClose}/>
+            : <ButtonSm text={pending ? skip : COMPONENTS_TEXT.close} buttonType="secondary" onClick={onClose}/>}
         {pending && <ButtonSm text={COMPONENTS_TEXT.download} textColor="text-white" className="primary accent"
             onClick={() => void downloads.download().then(accepted => accepted && onStarted?.())}/>}
     </>}>
@@ -202,8 +314,10 @@ export function ComponentDownloadsDialog({downloads, labelOf, onClose, onStarted
 export function ComponentDownloadsSection({downloads, labelOf}: {downloads: ComponentDownloads; labelOf: (key: string) => string}) {
     return <div className="flex flex-col gap-2 bg-secondary p-2 br-1">
         <ComponentDownloadsBody downloads={downloads} labelOf={labelOf}/>
-        {hasTicked(downloads) && <span className="flex flex-row flex-end">
-            <ButtonSm text={COMPONENTS_TEXT.download} textColor="text-white" className="primary accent" onClick={() => void downloads.download()}/>
+        {(downloads.started || hasTicked(downloads)) && <span className="flex flex-row gap-2 flex-end">
+            <CancelButtons downloads={downloads}/>
+            {hasTicked(downloads)
+                && <ButtonSm text={COMPONENTS_TEXT.download} textColor="text-white" className="primary accent" onClick={() => void downloads.download()}/>}
         </span>}
     </div>;
 }

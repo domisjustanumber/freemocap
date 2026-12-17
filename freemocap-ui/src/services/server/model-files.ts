@@ -17,6 +17,8 @@ export const MODEL_FILES_TEXT = {
     title: 'Download model files',
     source: (hosts: readonly string[]) => `FreeMoCap downloads these files from ${hosts.join(', ')}. They stay on this system.`,
     total: 'Total',
+    size: 'Size',
+    status: 'Status',
     notKnown: 'not known',
     // skellytracker's ep_catalog.yaml at 38ccc3d8: `cpu` runs fp32 only; each GPU EP takes fp16 first.
     serves: (precision: string) => precision === 'fp16' ? 'for some GPU providers' : 'for the CPU provider',
@@ -146,9 +148,9 @@ export class ModelFilesControl {
         this.set({...this.view, ticked: undefined});
     }
 
-    /** Start the download of the ticked files and close the dialog; a refusal shows beside the row. */
-    async accept(): Promise<void> {
-        const started = ++this.generation, {endpoint, pipeline} = this.context, files = this.view.ticked ?? [];
+    /** Start the download of the ticked files (or of `files`) and close the dialog; a refusal shows beside the row. */
+    async accept(files: readonly string[] = this.view.ticked ?? []): Promise<void> {
+        const started = ++this.generation, {endpoint, pipeline} = this.context;
         this.set({plan: this.view.plan});
         const refusal = await this.requests.start(endpoint, pipeline, files).catch(error => describeError(error) || String(error));
         if (started === this.generation && refusal) this.set({...this.view, error: MODEL_FILES_TEXT.couldNotStart + refusal});

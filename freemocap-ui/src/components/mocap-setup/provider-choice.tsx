@@ -1,4 +1,4 @@
-import {useEffect, useState} from 'react';
+import {useState} from 'react';
 import {store} from '@/store';
 import {providerInstallChosen, type ProviderSetting} from '@/store/provider-choice';
 import {ButtonSm, NameDropdownSelector} from '@skellycam/style';
@@ -42,10 +42,6 @@ export function dialogFor(provider: Parameters<typeof needsDownload>[0] | undefi
 export function useProviderChoice(providers: ExecutionProviderChoices, setting: ProviderSetting, value: ExecutionProviderName | null) {
     const [dialog, setDialog] = useState<ProviderDialog | null>(null);
     const {certification} = providers;
-    // The install is done and the store applied it: the dialog of that EP has nothing left to do.
-    useEffect(() => {
-        if (dialog?.kind === 'download' && value === dialog.key) setDialog(null);
-    }, [dialog, value]);
     return {
         dialog,
         /** Opens the dialog that the choice needs; false when the choice can apply at once. */

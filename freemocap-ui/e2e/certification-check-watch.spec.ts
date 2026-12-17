@@ -170,11 +170,14 @@ test('certify on: the first-start window offers the absent model files above the
         const {store} = await import('/src/store/store.ts');
         const {serverStateReceived} = await import('/src/store/slices/connection/connection-slice.ts');
         store.dispatch(serverStateReceived({server_pid: 7, state: {camera_groups: {}, realtime_pipelines: [],
-            model_download: {rtmpose_pipeline: 'default', state: 'running', bytes_done: 50_000_000, total_bytes: 200_000_000, downloaded: []},
+            model_download: {rtmpose_pipeline: 'default', state: 'running', bytes_done: 50_000_000, total_bytes: 200_000_000,
+                current_file: 'rtmw-l-256_fp32.onnx', downloaded: []},
             certification: {host: {name: 'h', os: 'o'}, items: [], gpu_held_by: [], pending_reports: [], start_required: true, start_results: [],
                 reporting_enabled: true}}} as never));
     });
-    await expect(dialog).toContainText('Downloading: 50.0 MB of 200.0 MB');
+    // The rows stay; the size column shows each file's status (ADR-Z1KK).
+    await expect(dialog.locator('.model-files-table td[role="status"]')).toHaveText(['50%', 'Waiting']);
+    await expect(dialog.getByRole('button', {name: 'Cancel download', exact: true})).toBeVisible();
     await expect(download).toHaveCount(0);
     await expect(dialog.getByRole('button', {name: 'Run quick checks'})).toBeEnabled();
 });

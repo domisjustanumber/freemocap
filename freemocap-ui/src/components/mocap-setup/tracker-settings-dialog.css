@@ -33,6 +33,14 @@
   vertical-align: middle;
 }
 
+/* A file name and the providers that it serves: one line, one gap, one baseline. */
+.model-files-name {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  white-space: nowrap;
+}
+
 @media (max-width: 640px) {
   .tracker-settings-body {
     padding: 8px;

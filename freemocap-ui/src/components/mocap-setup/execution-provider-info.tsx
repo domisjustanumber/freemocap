@@ -1,5 +1,5 @@
 import type {ExecutionProviderOffer, ExecutionProviderOption} from '@/types/execution-provider';
-import {isOffered} from '@/services/server/execution-providers';
+import {isExperimental, isOffered, needsDownload} from '@/services/server/execution-providers';
 
 /** What the EP menu and the legacy-key notice say about an EP that is not usable here: skellytracker's install sentence. */
 export function NotUsableNote({provider}: {provider: ExecutionProviderOption}) {
@@ -25,16 +25,19 @@ export function AutoOffersNote({offers, providers}: {
     </div>;
 }
 
-/** The explanation of the execution provider row: skellytracker's sentence for each EP of the server's host. */
-export function executionProviderInfo(providers: readonly ExecutionProviderOption[]) {
+/** The explanation of the execution provider row: skellytracker's sentence for each EP of the server's host. With
+ * certify off (`certifyOn` false) it says nothing about checks. */
+export function executionProviderInfo(providers: readonly ExecutionProviderOption[], certifyOn = true) {
     return {
         title: 'Execution provider',
         text: <>
             <p><strong>Auto</strong> — the recommendation of SkellyTracker for this computer.</p>
             {providers.map(provider => <p key={provider.key}>
                 <strong>{provider.label}</strong> — {provider.description}
-                {!isOffered(provider) && <> <NotUsableNote provider={provider}/></>}
-                {provider.checks.filter(check => check.usable && !check.certified && check.local_result === 'passed').map(check =>
+                {isExperimental(provider) && <em> Experimental.</em>}
+                {needsDownload(provider) ? <em> Not installed: choose it to download it.</em>
+                    : certifyOn && !isOffered(provider) && <> <NotUsableNote provider={provider}/></>}
+                {certifyOn && provider.checks.filter(check => check.usable && !check.certified && check.local_result === 'passed').map(check =>
                     <em key={check.device_key}> {provider.devices.find(({key}) => key === check.device_key)?.name ?? check.device_key}:
                         passed on this system, not yet reviewed.</em>)}
             </p>)}

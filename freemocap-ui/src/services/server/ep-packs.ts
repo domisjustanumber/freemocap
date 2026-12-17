@@ -39,15 +39,15 @@ export function packProgressText(run: EpPackRun, label: string): string {
     return `Installing ${label}: ${run.fraction === undefined ? 'starting' : `${Math.round(run.fraction * 100)}%`}`;
 }
 
-/** How the last install or remove ended, from `certification.last_pack_result`. */
-export function packResultText({action, result, reason, message}: EpPackResult, label: string): string {
+/** How the last install or remove ended, from `certification.last_pack_result`. `windowsMl`: the EP has a Remove. */
+export function packResultText({action, result, reason, message}: EpPackResult, label: string, windowsMl = true): string {
     const verb = action === 'install' ? 'Install' : 'Remove';
     if (result === 'done') {
         if (action === 'install') return `${label} installed`;
         return reason === 'was-present'
             ? `${label} removed from this app; its package was on this system before and stays` : `${label} removed`;
     }
-    if (result === 'cancelled') return `Install of ${label} cancelled. Remove takes away anything it added.`;
+    if (result === 'cancelled') return `Install of ${label} cancelled.${windowsMl ? ' Remove takes away anything it added.' : ''}`;
     if (result === 'failed' && action === 'remove' && reason === 'no-record') {
         return `Nothing to remove: no install of ${label} by this app is recorded`;
     }
@@ -57,14 +57,15 @@ export function packResultText({action, result, reason, message}: EpPackResult, 
     return `${verb} of ${label} could not run: ${why}`;
 }
 
-/** Start an install or remove of one EP. Null when accepted, else the server's reason. */
+/** Start an install or remove of one EP. Null when accepted, else the server's reason. `fieldTest`: the person chose an
+ * experimental EP after its warning, so the server records the opt-in first. */
 export async function requestEpPack(baseUrl: string, action: EpPackAction, executionProvider: string,
-    request: typeof fetch = fetch): Promise<string | null> {
+    request: typeof fetch = fetch, fieldTest = false): Promise<string | null> {
     const responses = createHttpClient({baseUrl, fetch: request}).responses;
-    const body = {body: {execution_provider: executionProvider}};
     const response = action === 'install'
-        ? await responses.install_ep_pack_freemocap_certify_ep_pack_install_post(body)
-        : await responses.remove_ep_pack_freemocap_certify_ep_pack_remove_post(body);
+        ? await responses.install_ep_pack_freemocap_certify_ep_pack_install_post(
+            {body: {execution_provider: executionProvider, ...(fieldTest ? {field_test: true} : {})}})
+        : await responses.remove_ep_pack_freemocap_certify_ep_pack_remove_post({body: {execution_provider: executionProvider}});
     if (response.ok) return null;
     const answer: unknown = await response.json().catch(() => null);
     return describeError(answer) || `${EP_PACK_TEXT.couldNotStart(action)}HTTP ${response.status}`;
@@ -74,4 +75,18 @@ export async function requestEpPack(baseUrl: string, action: EpPackAction, execu
 export async function requestEpPackCancel(baseUrl: string, request: typeof fetch = fetch): Promise<void> {
     const response = await createHttpClient({baseUrl, fetch: request}).responses.cancel_ep_pack_freemocap_certify_ep_pack_delete({});
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
+}
+
+/** "Use it" after a warning: `opt_in` records the opt-in to an experimental EP with no download; `clear_failure` clears
+ * the failure of an EP on this machine. Null when done, else the server's reason. */
+export async function requestProviderChoice(baseUrl: string, kind: 'opt_in' | 'clear_failure', executionProvider: string,
+    request: typeof fetch = fetch): Promise<string | null> {
+    const responses = createHttpClient({baseUrl, fetch: request}).responses;
+    const body = {body: {execution_provider: executionProvider}};
+    const response = kind === 'opt_in'
+        ? await responses.opt_in_field_test_freemocap_onnx_execution_providers_opt_in_post(body)
+        : await responses.clear_local_failure_freemocap_onnx_execution_providers_clear_failure_post(body);
+    if (response.ok) return null;
+    const answer: unknown = await response.json().catch(() => null);
+    return describeError(answer) || `HTTP ${response.status}`;
 }

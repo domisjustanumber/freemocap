@@ -6,7 +6,7 @@
 // - "Download" reads a fresh plan and opens "Download model files": "freemocap downloads these files from <host>.
 //   They stay on this system.", one row for each absent file (tick box, file name, precision text, licence id of the
 //   model, size), the total of the ticked files, "Download" and "Cancel". Each file is ticked at first. There is no
-//   accept step for the licence. fp16 is "for GPU providers"; fp32 is "for the CPU provider". When an absent file of
+//   accept step for the licence. fp16 is "for some GPU providers"; fp32 is "for the CPU provider". When an absent file of
 //   a precision is not ticked, a line says "With these files only, a run on the CPU provider cannot start." (fp32) or
 //   "... on a GPU provider cannot start." (fp16). Sizes are in MB with one decimal (1 MB = 1,000,000 bytes).
 // - The note shows "Not enough free disk space for the model files." for `disk-full`, "No connection to the download
@@ -36,7 +36,7 @@ const job = (more: Partial<ModelDownload>): ModelDownload =>
 
 test('the plan gives rows, the total of the ticked files and the warnings of a missing precision', () => {
     assert.deepEqual(planRows(ABSENT).map(row => [row.filename, row.size, row.licence, row.serves]), [
-        [FP16, '115.0 MB', 'Apache-2.0', 'for GPU providers'], [FP32, '229.0 MB', 'Apache-2.0', 'for the CPU provider']]);
+        [FP16, '115.0 MB', 'Apache-2.0', 'for some GPU providers'], [FP32, '229.0 MB', 'Apache-2.0', 'for the CPU provider']]);
     assert.equal(planRows({...ABSENT, files: [file(FP16, 'fp16', null)]})[0].size, 'not known');
     const both = ABSENT.files.map(row => row.name);
     assert.equal(tickedTotal(ABSENT, both), '344.0 MB');
@@ -124,7 +124,7 @@ test('the row goes absent, dialog, start, running, done and present', async () =
     assert.deepEqual(view.ticked, ABSENT.files.map(row => row.name));
     html = renderToStaticMarkup(<ModelFilesConsent plan={ABSENT} ticked={view.ticked ?? []} onToggle={() => {}}/>);
     assert.ok(html.includes('freemocap downloads these files from huggingface.co. They stay on this system.'));
-    assert.ok(html.includes(FP16) && html.includes('for GPU providers') && html.includes('for the CPU provider') && html.includes('344.0 MB'));
+    assert.ok(html.includes(FP16) && html.includes('for some GPU providers') && html.includes('for the CPU provider') && html.includes('344.0 MB'));
     control.toggle(`${RTMW}:${FP32}`);
     html = renderToStaticMarkup(<ModelFilesConsent plan={ABSENT} ticked={control.snapshot().ticked ?? []} onToggle={() => {}}/>);
     assert.ok(html.includes('115.0 MB') && html.includes(MODEL_FILES_TEXT.noCpu));

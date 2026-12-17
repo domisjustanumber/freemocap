@@ -15,6 +15,8 @@ import { SettingsModal } from "@/components/ui-components/SettingsModal";
 import { CertificationDialog, appLocked } from "@skellycam/certify";
 import { FreemocapCertifyApp } from "@/components/certification/certify-app-values";
 import { UncheckedCameraPrompt } from "@/components/certification/UncheckedCameraPrompt";
+import { FirstStartDownloads } from "@/components/certification/ComponentDownloads";
+import { certifyIsOn } from "@/services/server/execution-providers";
 import { TutorialProvider, TourController } from "@/components/tutorial";
 
 const WELCOME_SESSION_KEY = 'freemocap.welcomeShown';
@@ -45,6 +47,10 @@ export const AppContent = function () {
     // open after the check ends, so its results show until the person closes it.
     // A running full benchmark locks the app the same way, until it ends or a cancel is asked.
     const locked = useAppSelector(state => appLocked(state.connection.certification));
+    // Certify off (no relay address): no certify dialog and no pop-up of an unchecked camera; also before the first state.
+    const certifyOn = useAppSelector(state => certifyIsOn(state.connection.certification));
+    // With certify off the "Download components" dialog can open at the start; the welcome pop-up waits for it.
+    const [downloadsOpen, setDownloadsOpen] = React.useState(false);
     React.useEffect(() => { if (locked) setCertificationOpen(true); }, [locked]);
 
     React.useEffect(() => {
@@ -68,11 +74,12 @@ export const AppContent = function () {
                                 <BaseContentRouter />
                             </BasePanelLayout>
                             {/* Not under the Certification dialog: a first launch shows it once the dialog is closed. */}
-                            <WelcomeModal open={welcomeOpen && !certificationOpen && !locked} onClose={() => setWelcomeOpen(false)} />
+                            <WelcomeModal open={welcomeOpen && !(certifyOn && certificationOpen) && !locked && !downloadsOpen} onClose={() => setWelcomeOpen(false)} />
                             <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />
                         </div>
-                        <CertificationDialog open={certificationOpen || locked} onClose={closeCertification} required={locked} />
-                        <UncheckedCameraPrompt />
+                        {certifyOn && <CertificationDialog open={certificationOpen || locked} onClose={closeCertification} required={locked} />}
+                        {certifyOn && <UncheckedCameraPrompt />}
+                        <FirstStartDownloads onOpenChange={setDownloadsOpen} />
                         <TourController />
                     </PlaybackProvider>
                 </TutorialProvider>

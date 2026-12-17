@@ -5,8 +5,11 @@ import '@/styles/mocap-settings.css';
 import './mocap-processing.css';
 import './tracker-settings-dialog.css';
 
-/** `footer` replaces the "Done" button. */
-export default function TrackerSettingsDialog({title, onClose, children, footer}: {title: string; onClose: () => void; children: ReactNode; footer?: ReactNode}) {
+/** `footer` replaces the "Done" button. `compact`: a plain dialog of size lg with no window controls, for example a
+ * download dialog, with the same Escape, Tab and press handling. */
+export default function TrackerSettingsDialog({title, onClose, children, footer, compact = false}: {
+    title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; compact?: boolean;
+}) {
     const dialog = useRef<HTMLDivElement>(null);
     useEffect(() => {
         const previous = document.activeElement as HTMLElement | null;
@@ -27,8 +30,9 @@ export default function TrackerSettingsDialog({title, onClose, children, footer}
                 else if (!event.shiftKey && document.activeElement === last) {event.preventDefault(); first.focus();}
             }
         }}>
-        <Modal open title={title} onClose={onClose} size="xl" windowControls closeOnEscape={false} panelRef={dialog}
-            className="tracker-settings-modal" bodyClassName="tracker-settings-body settings-layout"
+        <Modal open title={title} onClose={onClose} size={compact ? 'lg' : 'xl'} windowControls={!compact} closeOnEscape={false}
+            panelRef={dialog} className={compact ? undefined : 'tracker-settings-modal'}
+            bodyClassName={compact ? undefined : 'tracker-settings-body settings-layout'}
             footer={footer ?? <ButtonSm text="Done" className="primary accent" textColor="text-white" onClick={onClose}/>}>
             {children}
         </Modal>

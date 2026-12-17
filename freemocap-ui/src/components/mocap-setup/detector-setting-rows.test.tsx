@@ -58,7 +58,7 @@ function quickCheckStub(more: Partial<QuickCheckControls> = {}, calls: unknown[]
 const PROVIDERS: ExecutionProviderChoices = {
     providers: [CPU, GPU], autoOffers: [], options: executionProviderOptions(null, [CPU, GPU]), info: executionProviderInfo([CPU, GPU]),
     takesExecutionProvider: detector => detector === 'rtmpose', devicesOf: () => [], providerOf: () => undefined,
-    pairToCheck: () => undefined, certification: null, quickCheck: quickCheckStub(),
+    pairToCheck: () => undefined, certification: null, quickCheck: quickCheckStub(), certifyOn: true, reload: () => {},
     modelFiles: {control: new ModelFilesControl(), endpoint: '', serverKey: '', isConnected: false, job: null},
 };
 
@@ -82,6 +82,9 @@ const labels = (html: string): string[] => rowsOf(html).map(labelOf);
 const rowLabelled = (html: string, label: string): string => rowsOf(html).find(row => labelOf(row) === label) ?? '';
 /** The labels of the dimmed rows. */
 const dimmed = (html: string): string[] => rowsOf(html).filter(row => / setting-row-inactive[ "]/.test(row.match(ROW)?.[0] ?? '')).map(labelOf);
+/** The values and labels of the Execution provider drop-down, from its control's props (its list is closed in markup). */
+const providerOptions = (props: DetectorRowsProps): {value: string; label: string}[] =>
+    (rowElement(DetectorSettingRows(props), 'Execution provider')?.control?.props as unknown as {options: {value: string; label: string}[]}).options;
 /** The values a row's select offers. */
 const optionsOf = (row: string): string[] => [...row.matchAll(/<option value="([^"]*)"/g)].map(match => match[1]);
 
@@ -197,7 +200,7 @@ test('the execution provider explanation is the sentence of each EP, with the in
     const text = renderToStaticMarkup(<>{PROVIDERS.info.text}</>);
     assert.match(text, /<strong>CPU<\/strong> — Runs on the processor\./);
     assert.match(text, /<strong>GPU EP<\/strong> — Runs on a GPU\. <em>Not usable here\. Run `install gpu-ep`\.<\/em>/);
-    assert.deepEqual(optionsOf(rowLabelled(detectorRows('rtmpose', 'all'), 'Execution provider')), ['auto', 'cpu']);
+    assert.deepEqual(providerOptions(detectorProps('rtmpose', 'all')).map(option => option.value), ['auto', 'cpu']);
 });
 
 test('outlier rows dim with their switch', () => {
@@ -345,15 +348,17 @@ function checkedProviders(certification: Certification | null, quickCheck: Quick
 }
 const plain = (markup: string) => markup.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 /** The text of each button that is not a row's explanation or a stepper. */
-const actions = (markup: string) => [...markup.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g)].map(match => plain(match[1]))
+const actions = (markup: string) => [...markup.matchAll(/<button(?![^>]*aria-haspopup)[^>]*>([\s\S]*?)<\/button>/g)].map(match => plain(match[1]))
     .filter(text => text !== '' && !/^(Decrease|Increase) /.test(text));
 
 test('an unchecked EP is in the menu, marked; choosing it opens the prompt and keeps the selection (F1, F6)', () => {
     const calls: unknown[][] = [], changes: Partial<DetectorSettingsValue>[] = [];
     const providers = checkedProviders(CERTIFICATION, quickCheckStub({}, calls));
     const html = detectorRows('rtmpose', 'all', {providers});
-    assert.deepEqual(optionsOf(rowLabelled(html, 'Execution provider')), ['auto', 'cpu', 'gpu-ep']);
-    assert.match(rowLabelled(html, 'Execution provider'), />GPU EP \(not checked on this system\)</);
+    void html;
+    const options = providerOptions(detectorProps('rtmpose', 'all', {providers}));
+    assert.deepEqual(options.map(option => option.value), ['auto', 'cpu', 'gpu-ep']);
+    assert.equal(options.at(-1)?.label, 'GPU EP (not checked on this system)');
     const rows = DetectorSettingRows(detectorProps('rtmpose', 'all', {providers, onChange: change => changes.push(change)}));
     handlerOf(rows, 'Execution provider')('gpu-ep');
     assert.deepEqual(changes, [], 'the selection stays until a pass');
@@ -380,7 +385,9 @@ test('the Device row marks each GPU with its own state and asks for that pair (F
 
 test('before the first certification state the menu offers only usable pairs, as before', () => {
     const html = detectorRows('rtmpose', 'all', {providers: checkedProviders(null, quickCheckStub())});
-    assert.deepEqual(optionsOf(rowLabelled(html, 'Execution provider')), ['auto', 'cpu']);
+    void html;
+    assert.deepEqual(providerOptions(detectorProps('rtmpose', 'all', {providers: checkedProviders(null, quickCheckStub())}))
+        .map(option => option.value), ['auto', 'cpu']);
     assert.deepEqual(actions(html), []);
 });
 

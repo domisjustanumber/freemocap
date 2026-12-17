@@ -19,7 +19,7 @@ export const MODEL_FILES_TEXT = {
     total: 'Total',
     notKnown: 'not known',
     // skellytracker's ep_catalog.yaml at 38ccc3d8: `cpu` runs fp32 only; each GPU EP takes fp16 first.
-    serves: (precision: string) => precision === 'fp16' ? 'for GPU providers' : 'for the CPU provider',
+    serves: (precision: string) => precision === 'fp16' ? 'for some GPU providers' : 'for the CPU provider',
     noCpu: 'With these files only, a run on the CPU provider cannot start.',
     noGpu: 'With these files only, a run on a GPU provider cannot start.',
     noAddress: (names: readonly string[]) => `These files have no download address: ${names.join(', ')}`,
@@ -40,9 +40,9 @@ export const planRows = (plan: ModelFilesPlan) => plan.files.map(file => ({
     size: file.bytes === null ? MODEL_FILES_TEXT.notKnown : megabytes(file.bytes), serves: MODEL_FILES_TEXT.serves(file.precision),
 }));
 
-/** The total size of the ticked files. */
-export const tickedTotal = (plan: ModelFilesPlan, ticked: readonly string[]): string => megabytes(plan.files
-    .filter(file => ticked.includes(file.name)).reduce((sum, file) => sum + (file.bytes ?? 0), 0));
+/** The total size of the ticked files, and of `more` bytes (a ticked EP pack). */
+export const tickedTotal = (plan: ModelFilesPlan, ticked: readonly string[], more = 0): string => megabytes(plan.files
+    .filter(file => ticked.includes(file.name)).reduce((sum, file) => sum + (file.bytes ?? 0), more));
 
 /** The warnings of the ticked set: an unticked absent file of a precision leaves the providers of that precision unable to start. */
 export const tickedWarnings = (plan: ModelFilesPlan, ticked: readonly string[]): string[] => (['fp32', 'fp16'] as const)

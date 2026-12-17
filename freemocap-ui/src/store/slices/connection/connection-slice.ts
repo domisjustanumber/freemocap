@@ -10,6 +10,7 @@ const initialState: ConnectionState = {
     realtimePipelines: [],
     certification: null,
     modelDownload: null,
+    cpuFallbacks: [],
 };
 
 export const connectionSlice = createSlice({
@@ -35,6 +36,7 @@ export const connectionSlice = createSlice({
             state.realtimePipelines = action.payload.state.realtime_pipelines ?? [];
             state.certification = action.payload.state.certification ?? null;
             state.modelDownload = action.payload.state.model_download ?? null;
+            state.cpuFallbacks = action.payload.state.cpu_fallbacks ?? [];
         },
         // WebSocket dropped — clear server-derived state so nothing goes stale.
         serverDisconnected: (state) => {
@@ -45,6 +47,7 @@ export const connectionSlice = createSlice({
             state.realtimePipelines = [];
             state.certification = null;
             state.modelDownload = null;
+            state.cpuFallbacks = [];
         },
     },
 });

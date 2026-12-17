@@ -54,22 +54,60 @@ export function offeredDevices(provider: ExecutionProviderOption | undefined): E
 /** Whether the menu offers an EP: usable, and for an EP with GPU checks usable on at least one GPU. */
 export const isOffered = ({usable, checks}: ExecutionProviderOption) => usable && (!checks.length || checks.some(check => check.usable));
 
+/** Certify is on: the server has a relay address (ADR-3H7Y). Off also before the first state, so nothing flashes.
+ * shortcut: the same test as `reportingOn` of `@skellycam/certify`, whose index does not export it; import it once it does. */
+export const certifyIsOn = (certification: Certification | null | undefined): boolean => certification?.reporting_enabled === true;
+
+/** The EP needs a download before it can run: its pack (or Windows ML package) is not installed. */
+export const needsDownload = ({installed, state}: ExecutionProviderOption): boolean =>
+    installed === false && (state === 'not_installed' || state === 'field_test');
+
+/** An EP in skellytracker's field test: it may not work reliably here. */
+export const isExperimental = (provider: ExecutionProviderOption): boolean => provider.catalog_status === 'field-test';
+
+/** An experimental EP with no download whose opt-in this machine has not recorded yet. */
+export const needsOptIn = (provider: ExecutionProviderOption): boolean => provider.state === 'field_test' && !needsDownload(provider);
+
+/** An EP that failed on this machine before: a failed quick check or two unclean exits (skellytracker's reason code). */
+export const failedHere = ({reason_code}: ExecutionProviderOption): boolean =>
+    reason_code === 'quick-check-failed' || reason_code === 'unclean-exits';
+
+/** The label of the icon beside an EP that needs a download. */
+export const NOT_INSTALLED = 'Not installed';
+
+export interface ExecutionProviderMenuOption {
+    label: string;
+    value: ExecutionProviderName | null;
+    /** The download icon beside an EP that is not installed, with its accessible name. */
+    iconClass?: string;
+    iconLabel?: string;
+}
+
 /**
  * Auto, then the server's offered EPs in its order; a saved key that is not offered stays visible as itself.
  * With the server's certification items (F1, F2), an EP with GPU checks is offered from its menu pairs instead, its
  * label marked with the state of the pair that a device choice of Auto would take. The CPU EP is marked "full precision".
+ * Also each EP that can run on this machine once it is downloaded or confirmed (experimental), with the download icon
+ * when it needs a download; with certify off (`certifyOn` false), each EP that is not `unsupported`, with no check marker.
  */
 export function executionProviderOptions(selected: ExecutionProviderName | null,
-    providers: readonly ExecutionProviderOption[], items?: readonly CertificationItem[]): {label: string; value: ExecutionProviderName | null}[] {
-    const byPairs = (provider: ExecutionProviderOption) => items !== undefined && provider.checks.length > 0;
-    const shown = providers.filter(provider => byPairs(provider) ? menuPairs(provider, items).length > 0 : isOffered(provider));
+    providers: readonly ExecutionProviderOption[], items?: readonly CertificationItem[], certifyOn = true): ExecutionProviderMenuOption[] {
+    const byPairs = (provider: ExecutionProviderOption) => certifyOn && items !== undefined && provider.checks.length > 0
+        && !needsDownload(provider);
+    const canRun = (provider: ExecutionProviderOption) => provider.state !== undefined && provider.state !== 'unsupported'
+        && (!certifyOn || needsDownload(provider) || provider.state === 'field_test');
+    const shown = providers.filter(provider => canRun(provider)
+        || (byPairs(provider) ? menuPairs(provider, items).length > 0 : isOffered(provider)));
     const label = (provider: ExecutionProviderOption) => {
         // skellytracker's EP catalog (core/eps/ep_catalog.yaml) gives `cpu` only fp32; each GPU EP prefers fp16.
-        const marker = provider.key === 'cpu' ? 'full precision'
-            : byPairs(provider) ? PAIR_MARKERS[autoPair(menuPairs(provider, items))?.state ?? 'reviewed'] : '';
+        const pairs = byPairs(provider) ? menuPairs(provider, items) : [];
+        const marker = provider.key === 'cpu' ? 'full precision' : pairs.length ? PAIR_MARKERS[autoPair(pairs)?.state ?? 'reviewed'] : '';
         return marker ? `${provider.label} (${marker})` : provider.label;
     };
-    const options = [{label: 'Auto', value: null}, ...shown.map(provider => ({label: label(provider), value: provider.key}))];
+    const options: ExecutionProviderMenuOption[] = [{label: 'Auto', value: null}, ...shown.map(provider => ({
+        label: label(provider), value: provider.key,
+        ...(needsDownload(provider) ? {iconClass: 'download-icon', iconLabel: NOT_INSTALLED} : {}),
+    }))];
     if (selected === null || shown.some(({key}) => key === selected)) return options;
     // A saved choice's name comes from the EPs or the certification items, whichever arrived first; before either (no
     // EPs read yet) a placeholder, never its key. A key the server's EPs do not list keeps showing as saved.

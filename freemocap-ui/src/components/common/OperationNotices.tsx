@@ -2,10 +2,11 @@ import type {CpuFallback} from '@freemocap/client';
 import {useAppSelector} from '@/store';
 import {CAMERAS_CHANGED_TEXT, realtimeIndication} from '@/services/server/realtime-progress';
 
-/** The notice of a run whose Auto choice could not start its GPU provider and that runs on the CPU. */
+/** The notice of a run whose Auto choice could not start its GPU provider and that runs on the CPU. The CPU comes first:
+ * the Pipeline Progress panel can cover the end of the line. */
 export function cpuFallbackText(fallback: CpuFallback): string {
     const run = fallback.mode === 'posthoc' ? 'Post-hoc processing' : 'Real-time processing';
-    return `${fallback.label} could not start on this system. ${run} uses the CPU provider.`;
+    return `${run} uses the CPU: ${fallback.label} could not start on this system.`;
 }
 
 /**

@@ -238,7 +238,7 @@ test('Auto that fell back to the CPU shows a notice from the server state', asyn
     await openApp(page, fake(COMPLETE));
     await sendState(page, false, {cpu_fallbacks: [{pipeline_id: 'rt-1', mode: 'realtime', execution_provider: 'pack-ep', label: 'Pack EP'}]});
     const notice = page.getByRole('status').filter({hasText: 'Pack EP could not start on this system.'});
-    await expect(notice).toHaveText('Pack EP could not start on this system. Real-time processing uses the CPU provider.',
+    await expect(notice).toHaveText('Real-time processing uses the CPU: Pack EP could not start on this system.',
         {timeout: 60000});
     if (SHOTS) await page.screenshot({path: `${SHOTS}/cpu-notice.png`});
     await sendState(page, false);

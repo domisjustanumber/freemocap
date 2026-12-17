@@ -1,6 +1,6 @@
 """freemocap's build identity in its certify reports (ADR-NAN5): its commit and tree state, the items of
 `package.dependencies` (report format 1.11.0, 3.2) and the `app` block of the report file. The shared report file
-builder of `freemocap/certify_app/report_file.py` takes the `app` block as an app value (`freemocap/certify_values.py`).
+builder of `skellycam/certify_app/report_file.py` takes the `app` block as an app value (`freemocap/certify_values.py`).
 """
 import importlib.metadata
 import json

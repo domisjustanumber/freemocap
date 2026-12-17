@@ -29,7 +29,7 @@ import skellylogs
 import yaml
 
 from freemocap import certification
-from freemocap.certify_app import report_file
+from skellycam.certify_app import report_file
 
 _real_blender = certification._blender  # before the `quick` fixture replaces it
 

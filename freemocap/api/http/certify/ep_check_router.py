@@ -1,5 +1,5 @@
 """The quick check of one EP on one GPU (F9): its plan and its start. Its cancel is the shared
-`DELETE /certify/quick_check` of `freemocap/certify_app/quick_check_router.py`.
+`DELETE /certify/quick_check` of `skellycam/certify_app/quick_check_router.py`.
 
 The running check, its progress and every EP's state ride the `certification` field of `app_state`. A refusal answers
 this request with the current reason (other work runs, a check runs, the EP cannot run here); nothing is queued.
@@ -9,7 +9,7 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from freemocap.certify_app.quick_check_router import QuickCheckRunState
+from skellycam.certify_app.quick_check_router import QuickCheckRunState
 from freemocap.core.pipeline.realtime.camera_node_config import CameraNodeConfig
 from freemocap.core.streaming.message_model import CertificationPair
 

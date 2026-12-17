@@ -2,7 +2,7 @@
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
 from pydantic import BaseModel
 
-from freemocap.certify_app.quick_check_router import admitted
+from skellycam.certify_app.quick_check_router import admitted
 from freemocap.api.http.posthoc import export_jobs
 from freemocap.api.http.recordings.recording_access import RecordingReadRoute
 from freemocap.api.http.recordings.recording_location import recording_location

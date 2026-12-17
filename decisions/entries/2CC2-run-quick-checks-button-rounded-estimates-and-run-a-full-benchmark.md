@@ -4,9 +4,9 @@
 [current-work-plans/02-pipeline/certification.md#full-benchmark](../../current-work-plans/02-pipeline/certification.md#full-benchmark),
 [current-work-plans/02-pipeline/certification.md#the-locks](../../current-work-plans/02-pipeline/certification.md#the-locks),
 [current-work-plans/02-pipeline/certification.md#user-facing-wording-and-the-dialog](../../current-work-plans/02-pipeline/certification.md#user-facing-wording-and-the-dialog),
-[freemocap-ui/src/certify-app-tests/start-check-section.test.tsx](../../freemocap-ui/src/certify-app-tests/start-check-section.test.tsx),
-[freemocap-ui/src/certify-app-tests/start-check.test.ts](../../freemocap-ui/src/certify-app-tests/start-check.test.ts),
-[freemocap-ui/src/certify-app-tests/full-benchmark-consent.test.tsx](../../freemocap-ui/src/certify-app-tests/full-benchmark-consent.test.tsx),
+`freemocap-ui/src/certify-app-tests/start-check-section.test.tsx`,
+`freemocap-ui/src/certify-app-tests/start-check.test.ts`,
+`freemocap-ui/src/certify-app-tests/full-benchmark-consent.test.tsx`,
 [freemocap-ui/e2e/certification-check-watch.spec.ts](../../freemocap-ui/e2e/certification-check-watch.spec.ts),
 2026-12-10 (PR: pending). It was accepted on 2026-12-10 (owner, hand review, relayed by the coordinator).
 
@@ -96,3 +96,5 @@ in the e2e spec the hung state, a double click (one request) and the refusal of 
 - Show "about 30 seconds" for a package with no checks: the text would be false.
 
 _Edited 2026-12-14 (PR: pending): link repair._
+
+_Edited 2026-12-16 (PR: pending): link repair._

@@ -193,7 +193,7 @@ def test_the_benchmark_session_reads_the_post_hoc_timings_as_the_dataset_tools_d
 
 
 def test_the_full_check_passes_the_test_media_folder_and_the_clean_up_choice_only_after_earlier_success(bench):
-    from freemocap.certify_app.relay import certify_folder
+    from skellycam.certify_app.relay import certify_folder
     calls = []
 
     def camera(result="pass"):  # skellycam's level full runs first (ADR-7RFY); a stand-in, so that no camera opens

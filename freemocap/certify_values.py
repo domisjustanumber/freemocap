@@ -1,4 +1,4 @@
-"""freemocap's values for the shared certify folder `freemocap/certify_app` (`CertifyApp`, `certify_app.app.current`).
+"""freemocap's values for the shared certify folder `skellycam/certify_app` (`CertifyApp`, `certify_app.app.current`).
 
 The folder reads them in each process of the app, also in the spawn child of a check, so this module imports the heavy
 parts (skellytracker, the application) only inside the functions that need them.
@@ -8,7 +8,7 @@ from functools import cache
 from pathlib import Path
 
 import freemocap
-from freemocap.certify_app.app import CertifyApp
+from skellycam.certify_app.app import CertifyApp
 
 
 @cache

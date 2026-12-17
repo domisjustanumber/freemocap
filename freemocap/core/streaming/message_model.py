@@ -680,8 +680,8 @@ class RealtimePipelineSnapshot:
     """`cameras_changed` when a camera change stopped the pipeline (not a failure), with the same lifetime as `error`."""
 
 
-# The shared part of the certification state is the folder's (freemocap/certify_app/state.py); its names stay here.
-from freemocap.certify_app.state import (  # noqa: E402, F401
+# The shared part of the certification state is the folder's (skellycam/certify_app/state.py); its names stay here.
+from skellycam.certify_app.state import (  # noqa: E402, F401
     CertificationHost,
     CertificationPair,
     CertificationRun,

@@ -5,7 +5,7 @@ import {
     PAIR_MARKERS, pairLabel, quickCheckProgressText, quickCheckResultText,
 } from '@/services/server/execution-providers';
 import type {DetectorSettingsValue} from './detector-setting-rows';
-import {CERTIFICATION_TEXT} from '@/certify-app/certification-hand-in';
+import {CERTIFICATION_TEXT} from '@skellycam/certify';
 import {openCertification} from '@/components/certification/certify-app-values';
 
 /**

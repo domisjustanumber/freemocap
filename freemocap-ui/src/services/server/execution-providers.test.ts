@@ -182,7 +182,7 @@ test('the six result lines, a cancel included, from last_result', () => {
 });
 
 test('the common reason codes have the texts of the report file, as whole sentences; a note for the team is no reason', () => {
-    const writer = readFileSync('../freemocap/certify_app/report_file.py', 'utf8').match(/^COMMON_TEXTS = \{([^}]*)\}/m)![1];
+    const writer = readFileSync('../../skellycam/skellycam/certify_app/report_file.py', 'utf8').match(/^COMMON_TEXTS = \{([^}]*)\}/m)![1];
     const texts = Object.fromEntries([...writer.matchAll(/"([a-z-]+)": (?:"([^"]+)"|None)/g)].map(([, code, text]) => [code, text ?? null]));
     assert.equal(Object.keys(texts).length, 12);
     assert.deepEqual(COMMON_REASON_TEXT, texts);

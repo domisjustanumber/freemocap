@@ -2,10 +2,12 @@ import {createHttpClient} from '@freemocap/client/http';
 import type {Certification} from '@freemocap/client';
 import type {ExecutionProviderCatalog, ExecutionProviderDevice, ExecutionProviderName, ExecutionProviderOption} from '@/types/execution-provider';
 import {describeError} from '@/store/slices/thunk-helpers';
-import {requestQuickCheckCancel as sharedQuickCheckCancel} from '@/certify-app/http';
-import {QUICK_CHECK_TEXT, quickCheckProgressText as sharedProgressText, reasonText as sharedReasonText} from '@/certify-app/texts';
+import {
+    QUICK_CHECK_TEXT, quickCheckProgressText as sharedProgressText, reasonText as sharedReasonText,
+    requestQuickCheckCancel as sharedQuickCheckCancel,
+} from '@skellycam/certify';
 
-export {COMMON_REASON_TEXT, QUICK_CHECK_TEXT, quickCheckResultText, withReason} from '@/certify-app/texts';
+export {COMMON_REASON_TEXT, QUICK_CHECK_TEXT, quickCheckResultText, withReason} from '@skellycam/certify';
 
 export type CertificationItem = Certification['items'][number];
 export type CertificationRun = NonNullable<Certification['run']>;
@@ -148,11 +150,11 @@ export function pairLabel(pair: {execution_provider: string; device_key?: string
     return `${item?.label ?? pair.execution_provider} on ${item?.device_name ?? pair.device_key ?? 'its device'}`;
 }
 
-/** The running check as F10 words it, with freemocap's pair names (`src/certify-app/texts.ts`). */
+/** The running check as F10 words it, with freemocap's pair names (`texts.ts` of `@skellycam/certify`). */
 export const quickCheckProgressText = (run: CertificationRun, items?: readonly CertificationItem[], machine = 'this system'): string =>
     sharedProgressText(run, pair => pairLabel(pair, items), machine);
 
-/** The shared reason texts (`src/certify-app/texts.ts`), then freemocap's EP install and remove codes (skellytracker's
+/** The shared reason texts (`texts.ts` of `@skellycam/certify`), then freemocap's EP install and remove codes (skellytracker's
  * Windows ML remove codes, and freemocap's own); any other code shows as sent. */
 const EP_PACK_REASON_TEXT: Readonly<Record<string, string | null>> = {
     'package-not-removed': 'Windows did not remove its package',

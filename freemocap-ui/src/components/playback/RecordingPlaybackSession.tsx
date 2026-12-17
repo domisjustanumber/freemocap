@@ -11,7 +11,7 @@ import {PlaybackMain} from '@/components/playback/PlaybackMain';
 import {loadsForTrackedPoints} from '@/components/playback/tracked-points';
 import {hasTakeBridge} from '@/components/playback/take-route';
 import {serverUrls} from '@/constants/server-urls';
-import {isLocalHost} from '@/certify-app/certification-hand-in';
+import {isLocalHost} from '@skellycam/certify';
 import {usePlaybackContext} from '@/components/playback/PlaybackContext';
 import {useElectronIPC} from '@/services';
 import {useTranslation} from 'react-i18next';

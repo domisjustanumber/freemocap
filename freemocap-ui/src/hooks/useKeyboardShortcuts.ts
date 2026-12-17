@@ -1,7 +1,7 @@
 // src/hooks/useKeyboardShortcuts.ts
 import {useEffect} from "react";
 import {useAppSelector} from "@/store";
-import {appLocked} from "@/certify-app/full-benchmark";
+import {appLocked} from "@skellycam/certify";
 
 /**
  * Registers global keyboard shortcuts that should be active app-wide.

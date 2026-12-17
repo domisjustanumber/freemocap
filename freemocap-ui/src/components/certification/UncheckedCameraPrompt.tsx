@@ -4,8 +4,7 @@ import {store} from '@/store';
 import {useAppDispatch} from '@/store/hooks';
 import {applyRealtimePipeline} from '@/store/slices/realtime/realtime-thunks';
 import type {FreemocapUncheckedDetail} from '@/store/certify-unchecked-listener';
-import {UncheckedCameraDialog} from '@/certify-app/UncheckedCameraDialog';
-import type {NotNowModel} from '@/certify-app/unchecked-camera';
+import {UncheckedCameraDialog, type NotNowModel} from '@skellycam/certify';
 
 /**
  * freemocap's glue of the shared pop-up of an unchecked camera model (ADR-E9BT): the `camera-unchecked` event opens it

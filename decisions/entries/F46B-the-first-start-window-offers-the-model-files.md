@@ -1,8 +1,6 @@
 # F46B — The first-start window offers the model files before the quick check
 
-**Status:** absorbed into
-[current-work-plans/02-pipeline/certification.md#start-check](../../current-work-plans/02-pipeline/certification.md#start-check),
-2026-12-16 (absorbed at landing; PR: pending). It was accepted on 2026-12-16 (owner).
+**Status:** superseded by [NDV8](NDV8-component-downloads-and-certify-off.md), 2026-12-17 (PR: pending).
 
 ## Decision
 

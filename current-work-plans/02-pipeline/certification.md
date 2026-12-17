@@ -104,7 +104,8 @@ Origin: [ADR-YZC3](../../decisions/entries/YZC3-start-check-required-run-and-loc
 [ADR-6YY0](../../decisions/entries/6YY0-quick-level-budget-session-checks-and-preview-payload.md) item 6,
 [ADR-7RFY](../../decisions/entries/7RFY-skellycam-checkout-and-its-certify-in-the-start-check.md) item 6,
 [ADR-KW7P](../../decisions/entries/KW7P-start-check-lock-by-platform-and-one-record-at-the-end.md),
-[ADR-F46B](../../decisions/entries/F46B-the-first-start-window-offers-the-model-files.md).
+[ADR-F46B](../../decisions/entries/F46B-the-first-start-window-offers-the-model-files.md),
+[ADR-NDV8](../../decisions/entries/NDV8-component-downloads-and-certify-off.md).
 
 0. **Platform.** The platform is `host.os.key` of report format 3.10, for example `windows-11-x86_64`. A regular
    system update keeps the platform. A new main OS version or another processor type is a new platform. The function
@@ -136,13 +137,15 @@ Origin: [ADR-YZC3](../../decisions/entries/YZC3-start-check-required-run-and-loc
    then stays open, so that its results show. After a cancel, the app stays locked, also when the own part of
    freemocap passed, because a cancelled run writes no record ([ADR-KW7P](../../decisions/entries/KW7P-start-check-lock-by-platform-and-one-record-at-the-end.md)). A cancel in the part of skellycam skips the later
    packages, and the lock stays. A restart with no record of this platform brings the lock back.
-7. **Model files.** Above the start check, the dialog shows the absent model files of the default detection pipeline
-   with the source, the licence, the size and a "Download" button. It uses the plan, the consent rule, the routes and
-   the job of the model file download ([ADR-4YW3](../../decisions/entries/4YW3-model-file-download-from-the-pipeline-row.md)). Nothing downloads before "Download". The
-   section shows while a file is absent, while a download runs, and after a download of this server session. The
-   download does not stop the quick check, and an absent file does not refuse it. The shared dialog takes the section
-   through the app value `beforeStartCheck`; an app with no model files gives none. A setup command downloads no model
-   file ([ADR-F46B](../../decisions/entries/F46B-the-first-start-window-offers-the-model-files.md)).
+7. **Components.** Above the start check, the dialog shows the content "Download components" of
+   [Certify off and component downloads](#certify-off-and-component-downloads) item 2, and `dialogSize` is `lg`
+   while it shows. It uses the plan, the consent rule, the routes and the job of the model file download
+   ([ADR-4YW3](../../decisions/entries/4YW3-model-file-download-from-the-pipeline-row.md)). Nothing downloads before
+   "Download". The content shows while a file is absent, while a download runs, and after a download of this server
+   session. The download does not stop the quick check, and an absent file does not refuse it. An install never
+   starts a quick check by itself. The shared dialog takes the content through the app value `beforeStartCheck`; an
+   app with no model files gives none. A setup command downloads no model file
+   ([ADR-F46B](../../decisions/entries/F46B-the-first-start-window-offers-the-model-files.md), [ADR-NDV8](../../decisions/entries/NDV8-component-downloads-and-certify-off.md)).
 
 ## Level quick: the checks of freemocap
 
@@ -330,7 +333,8 @@ Origin: [ADR-FG8V](../../decisions/entries/FG8V-busy-rule-and-admission-lock.md)
 [ADR-BMA1](../../decisions/entries/BMA1-windows-ml-ep-pack-install-and-remove.md) item 3,
 [ADR-YZC3](../../decisions/entries/YZC3-start-check-required-run-and-lock.md) item 5,
 [ADR-5ZRX](../../decisions/entries/5ZRX-full-benchmark-offer-consent-lock-and-clean-up.md) item 5,
-[ADR-X7JD](../../decisions/entries/X7JD-menu-actions-locked-during-the-certification-locks.md).
+[ADR-X7JD](../../decisions/entries/X7JD-menu-actions-locked-during-the-certification-locks.md),
+[ADR-NDV8](../../decisions/entries/NDV8-component-downloads-and-certify-off.md) item 5.
 
 In this section, a check is an EP pair quick check, the start check or the full benchmark.
 
@@ -339,10 +343,11 @@ In this section, a check is an EP pair quick check, the start check or the full 
    (`realtime`), a recording (`recording`), a connected camera group with no realtime pipeline (`cameras`), a
    post-hoc mocap or calibration pipeline (`posthoc`), a sync job (`sync`), an export of each kind, Blender included
    (`export`), the file copy of a video import (`import`), the Blender add-on install (`blender-addon`), an EP pack
-   install or remove (`ep-pack`), and a camera detection (`detect`).
+   remove (`ep-pack`), and a camera detection (`detect`).
 2. **No work starts during a check.** While a check runs, the server refuses each of those starts with 409
-   `quick-check-running` and the facts of the run. While an EP pack job runs, it refuses them with 409
-   `ep-pack-running`.
+   `quick-check-running` and the facts of the run. While an EP pack remove runs, it refuses them with 409
+   `ep-pack-running`. An EP pack install takes no claim and refuses no start: an install does not register the
+   package in ONNX Runtime, so it has no conflict with a running session ([ADR-NDV8](../../decisions/entries/NDV8-component-downloads-and-certify-off.md)).
 3. **Start check required.** While the start check is required, the server refuses each camera start and each
    pipeline start with 409 `start-check-required` and one sentence.
 4. **Always allowed.** Reads, the cancel of a check, the shutdown, the close of cameras, the stop of a recording, the
@@ -723,7 +728,8 @@ to 3, [ADR-4ZPY](../../decisions/entries/4ZPY-hand-in-leaves-out-a-refused-repor
       the dialog is only "Continue". The button keeps the progress of a running check, the mark of a camera that is not checked and the name of the host;
     - each `hand_in` route and the two `full_benchmark` routes answer 409 `reporting-off`;
     - the retry at the server start sends nothing;
-    - the start check, "Check now" and the quick check of one pair work as before;
+    - certify is off: the app needs no check and shows no certify surface
+      ([Certify off and component downloads](#certify-off-and-component-downloads), [ADR-NDV8](../../decisions/entries/NDV8-component-downloads-and-certify-off.md));
     - the stores keep their reports, which are pending when reporting is on again.
 
     The switch does not change the command line or `certify("full")` in Python. A report has no field for it. SkellyCam
@@ -811,23 +817,87 @@ Origin: [ADR-NAN5](../../decisions/entries/NAN5-build-identity-by-the-shared-tre
 
 ## EP packs
 
-Origin: [ADR-BMA1](../../decisions/entries/BMA1-windows-ml-ep-pack-install-and-remove.md).
+Origin: [ADR-BMA1](../../decisions/entries/BMA1-windows-ml-ep-pack-install-and-remove.md),
+[ADR-NDV8](../../decisions/entries/NDV8-component-downloads-and-certify-off.md) items 5 and 6.
 
-1. **Which EPs.** The app offers the controls only for an EP whose `PackStatus.source` is `windows-ml` (today `amdgpu`
-   and `migraphx`). The state must not be `unsupported`, and not `field_test` (a field-test EP with no opt-in). The
-   wheel packs (`cuda`, `trt-rtx`) get no install or remove control.
-2. **Controls.** Install shows only for `not_installed`. Remove always shows for a shown EP. Remove asks first, with
-   "Remove" and "Keep". The app has no Repair button: the user removes, then installs.
-3. **Busy rule.** An install or a remove is refused while a pipeline or a check runs. While it runs, it refuses each
-   other start ([Busy rule and locks](#busy-rule-and-locks)).
+1. **Which EPs.** The install is for each EP whose `installed` is false and whose state is `not_installed` or
+   `field_test`, wheel packs and Windows ML packs. The person starts it from the provider list or from the dialog
+   "Download components" ([Certify off and component downloads](#certify-off-and-component-downloads)). The remove
+   control shows only for an EP whose `PackStatus.source` is `windows-ml` (today `amdgpu` and `migraphx`), whose state
+   is not `unsupported` and not `field_test`. A wheel pack (`cuda`, `trt-rtx`) gets no remove control [ADR-NDV8](../../decisions/entries/NDV8-component-downloads-and-certify-off.md).
+2. **Controls.** In the panel beside the EP setting, Install shows only for `not_installed`. Remove always shows for a
+   shown EP. Remove asks first, with "Remove" and "Keep". The app has no Repair button: the user removes, then
+   installs.
+3. **Busy rule.** An install takes no claim. Only a running install or remove refuses it (409 `ep-pack-running`). A
+   remove is refused while a pipeline or a check runs, because a running session holds the package
+   (`package-in-use`). While a remove runs, it refuses each other start ([Busy rule and locks](#busy-rule-and-locks),
+   [ADR-NDV8](../../decisions/entries/NDV8-component-downloads-and-certify-off.md)). A server shutdown cancels a running install.
 4. **Job.** One install or remove runs at a time, in a thread of the backend (`freemocap/system/certify/ep_packs.py`).
    The routes are `POST /freemocap/certify/ep_pack/install`, `POST /freemocap/certify/ep_pack/remove` and
    `DELETE /freemocap/certify/ep_pack`. The progress and the last result ride `app_state.state.certification`
-   (`pack_run`, `last_pack_result`).
+   (`pack_run`, `last_pack_result`). The install request has `field_test`: with it, the server calls
+   `opt_in_field_test` after its plan check. The install answers 400 `no-pack` when the EP has no pack to download,
+   and 409 `cannot-install` when it is installed or skellytracker refuses it ([ADR-NDV8](../../decisions/entries/NDV8-component-downloads-and-certify-off.md)).
 5. **Place.** The panel stays beside the EP setting (`freemocap-ui/src/components/mocap-setup/ep-pack-panel.tsx`). It
    moves into the Certification dialog when the dialog gets its EP list.
 6. **Texts.** The texts of `freemocap-ui/src/services/server/ep-packs.ts` are confirmed as written. A refusal names the
    EP by its label and the action as "provider pack install" or "provider pack remove".
+
+## Certify off and component downloads
+
+Origin: [ADR-NDV8](../../decisions/entries/NDV8-component-downloads-and-certify-off.md).
+
+1. **Certify off.** Certify is off when `skellycam.certify_app.relay.reporting_enabled()` is false. The UI reads
+   `reportingOn(certification)`. With certify off, the product works with no check and no certify prompt:
+   - The server calls `set_check_rule(reporting_enabled())` of skellytracker one time before
+     `FreemocapApplication.create` makes its `InferenceService` (`apply_check_rule()` in
+     `freemocap/core/tracking/execution_providers.py`), and each tool that makes an `InferenceService` calls it too.
+     The server sets `ask_unchecked = reporting_enabled()`. `POST /freemocap/certify/quick_check` answers 409
+     `reporting-off`. The command line and `certify()` in Python stay.
+   - The UI shows no Certification button, no certify dialog, no "app locked", no pop-up for an unchecked camera, no
+     quick check panel, no "not checked" label or check text in the provider list and its information, and no
+     "File report". Nothing of certify shows before the first server state.
+   - With certify on, the checks stay as strict as before.
+2. **"Download components".** One content lists each absent model file of the pipeline and one row for the
+   provider of the `add-pack` offer of skellytracker (`recommend()`), ticked at first, with its label, size, licence
+   link and its JPEG decoder in the same row ("includes the GPU JPEG decoder"). There is no row when there is no
+   offer, and never a row for an experimental provider. One "Download" starts each ticked item. The content shows
+   the progress, a cancel and each failure. The model files and the provider fail independently.
+   - Certify off: a `Modal` of size `lg`, title "Download components", with no certify text. It opens by itself at
+     the start only when a model file of the default pipeline is absent, one time in each app session. A missing
+     provider alone never opens it. The welcome pop-up waits until it closes.
+   - Certify on: the same content is in the slot `beforeStartCheck` ([Start check](#start-check) item 7).
+3. **Layout.** The tick boxes align with the left edge of the "File" header. A heading is never indented more than
+   the text under it. The file name and its "for ..." label have one gap and one baseline. The fp16 text is "for
+   some GPU providers". No row wraps at the normal window size. The button order is in the UI rules of
+   `freemocap-ui/AGENTS.md`.
+4. **During an install.** The person can close the dialog and use the cameras, the recording and the processing.
+   The progress shows at the provider row and the pipeline row of the settings ([EP packs](#ep-packs) item 3).
+5. **Provider list** (real-time and post-hoc). The list is a `NameDropdownSelector` with `ariaLabel`. It holds
+   "Auto" and each provider whose state is not `unsupported`, experimental providers too, installed or not. A
+   provider that is not installed has the `download-icon` with the accessible label "Not installed".
+   - A choice of a provider that is not installed opens the same dialog for it, with the absent model files that it
+     needs. When the install is done, the setting changes to it, also when the person closed the dialogs: the store
+     keeps the pending choice for this app session (`freemocap-ui/src/store/provider-choice.ts`). After a cancel, a
+     failure, a lost server or another choice in that setting, the old choice stays. A running pipeline does not
+     restart: the choice applies at its next start. The dialog shows only the install result of its own provider.
+   - An experimental provider (`catalog_status` `field-test`) shows "This provider is experimental. It may not work
+     reliably on this system. If you have problems, choose Auto or CPU." For one with no download, the dialog has
+     only that text, "Cancel" and "Use it", the first time on this system: "Use it" calls
+     `POST /freemocap/onnx/execution_providers/opt_in` (`opt_in_field_test`; 400 `unknown-ep` or `not-field-test`).
+     For one with a download, the install sends `field_test` ([EP packs](#ep-packs) item 4). With certify on, the
+     quick check is still necessary after the opt-in.
+   - Certify off and a provider that failed here (`quick-check-failed` or `unclean-exits`): Auto skips it, and it
+     stays in the list. A choice of it shows that it failed on this system before, with "Cancel" and "Use it".
+     "Use it" calls `POST /freemocap/onnx/execution_providers/clear_failure` (`clear_local_failure`).
+   - There is no remove control for a wheel pack. The Windows ML panel stays.
+6. **CPU fallback.** When the saved choice is Auto and its GPU provider cannot start (`EpUnavailableError`,
+   `SessionCreationError` or `VRAMExhaustionError`), the run starts on the CPU provider. The run record has
+   `cpu_fallback` (`execution_provider`, `label`), and `app_state.cpu_fallbacks` (`pipeline_id`, `mode`,
+   `execution_provider`, `label`) gives each such run. The UI shows a notice that names the provider and says that
+   the run uses the CPU, from the current state only. When the fp32 model files are absent, the run stops with a
+   text that says so. A named provider still stops with its error. A CPU failure and other errors are not hidden and
+   not retried.
 
 ## User-facing wording and the dialog
 

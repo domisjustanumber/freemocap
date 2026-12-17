@@ -265,6 +265,7 @@ def test_an_app_state_without_certification_still_encodes():
 @pytest.fixture
 def route_client(monkeypatch):
     import skellytracker
+    monkeypatch.setenv("FREEMOCAP_CERTIFY_RELAY_URL", "http://127.0.0.1:9")  # certify on: a start needs an address
     from skellycam.certify_app import quick_check_router as module
     started = []
     checks = _checks()
@@ -380,3 +381,11 @@ async def test_the_realtime_and_posthoc_starts_refuse_a_saved_ep_that_skellytrac
     with pytest.raises(StartRefused) as refused:
         await FreemocapApplication.create_posthoc_mocap_pipeline(app, recording_info=_take(), mocap_config=posthoc)
     assert refused.value.detail["device_key"] == DEVICE
+
+
+def test_with_certify_off_the_quick_check_start_answers_reporting_off(route_client, monkeypatch):
+    """Owner, 2026-12-17: with no relay address there is no quick check; the plan route still answers."""
+    client, application, started, plans = route_client
+    monkeypatch.setenv("FREEMOCAP_CERTIFY_RELAY_URL", "")
+    refused = client.post("/certify/quick_check", json={"execution_provider": EP, "device_key": DEVICE})
+    assert refused.status_code == 409 and refused.json()["detail"]["code"] == "reporting-off" and started == []

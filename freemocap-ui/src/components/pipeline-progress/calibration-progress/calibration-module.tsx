@@ -532,7 +532,7 @@ const CalibrationModule = ({
       >
         <div className="group-1 flex flex-col items-start">
           <p className="text-gray text-nowrap text md text-align-left">
-            Charuco board
+            ChArUco board
           </p>
         </div>
 

@@ -44,6 +44,10 @@ STAGE = "body"
 RUNNING_MODES = {"realtime": "live", "posthoc": "video"}
 MODEL_FILES_ABSENT = "Model files not on this system. Download them in the Skeleton detection pipeline row of the settings."
 """The user's text when a run cannot start because model files of its pipeline are absent (ADR-V7Y4)."""
+CPU_FALLBACK_FILES_ABSENT = ("Auto chose {label}, which could not start on this system. The CPU provider can run "
+                             "instead, but its model files are not on this system. Download them in the Skeleton "
+                             "detection pipeline row of the settings.")
+"""The user's text when Auto's GPU EP fails to start and the CPU's fp32 model files are absent."""
 
 
 class ModelFilesAbsentError(RuntimeError):
@@ -110,24 +114,48 @@ def start_detector_run(*, detector_type: str, camera_ids: Sequence[str], running
     `preprocess` is skellytracker's place of the frame preprocessing (`auto`, `cpu` or `gpu`); the record keeps it.
     `rtmpose_pipeline` is the user's RTMPose pipeline choice (`RTMPOSE_PIPELINE_KEYS`).
     An absent ONNX file raises `ModelFilesAbsentError`; a missing extra raises skellytracker's error unchanged.
+    When Auto's GPU EP does not start (`EpUnavailableError`, `SessionCreationError`, `VRAMExhaustionError`), the run
+    starts on the CPU and the record's `cpu_fallback` names the GPU EP (key and label); else it is None.
     """
-    from skellytracker.core.errors import MissingDependencyError
+    from skellytracker.core.errors import (
+        EpUnavailableError, MissingDependencyError, SessionCreationError, VRAMExhaustionError,
+    )
     from skellytracker.core.pipelines import check_pipeline, export_pipeline, start_pipeline
     config = load_detector_pipeline(detector_type, rtmpose_pipeline)
     provider, options, device = (run_ep_choice(execution_provider, execution_device) if check_pipeline(config).needs_execution_provider
                                  else (None, None, None))
+
+    def start(provider, options, device):
+        try:
+            return start_pipeline(config if timing_sink is None else _with_every_timing_span(config), camera_ids=list(camera_ids),
+                                  running_mode=running_mode, execution_provider=provider, ep_options=options, device=device,
+                                  preprocess=preprocess, timing_sink=timing_sink)
+        except MissingDependencyError as error:
+            if error.extra is not None:
+                raise
+            logger.error("A run cannot start: the model files %s are not on this system (%s)", ", ".join(error.files), error)
+            raise ModelFilesAbsentError(MODEL_FILES_ABSENT) from error
+
+    cpu_fallback = None
     try:
-        run = start_pipeline(config if timing_sink is None else _with_every_timing_span(config), camera_ids=list(camera_ids),
-                             running_mode=running_mode, execution_provider=provider, ep_options=options, device=device,
-                             preprocess=preprocess, timing_sink=timing_sink)
-    except MissingDependencyError as error:
-        if error.extra is not None:
+        run = start(provider, options, device)
+    except (EpUnavailableError, SessionCreationError, VRAMExhaustionError) as error:
+        # Only Auto falls back, and only from a GPU EP: an EP chosen by name, and a CPU failure, stop the run.
+        if execution_provider not in (None, "auto") or provider in (None, "cpu"):
             raise
-        logger.error("A run cannot start: the model files %s are not on this system (%s)", ", ".join(error.files), error)
-        raise ModelFilesAbsentError(MODEL_FILES_ABSENT) from error
+        from skellytracker.core.eps import status
+        label = next((row.label for row in status().eps if row.key == provider), provider)
+        logger.warning("Auto chose %s, which could not start (%s); the run uses the CPU", provider, error)
+        try:
+            run = start("cpu", None, None)
+        except ModelFilesAbsentError as cpu_error:
+            raise ModelFilesAbsentError(CPU_FALLBACK_FILES_ABSENT.format(label=label)) from cpu_error
+        cpu_fallback = {"execution_provider": provider, "label": label}
+        provider, options, device = "cpu", None, None
     record = {"pipeline": export_pipeline(config, resolved=True), "running_mode": running_mode,
               "execution": {"selected": execution_provider, "selected_device": execution_device,
-                            "requested": provider, "options": options, "device": device, "preprocess": preprocess}}
+                            "requested": provider, "options": options, "device": device, "preprocess": preprocess,
+                            "cpu_fallback": cpu_fallback}}
     return run, record
 
 

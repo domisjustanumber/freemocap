@@ -131,6 +131,9 @@ A change of the shared style goes to `../skellycam/skellycam-ui/packages/` first
 - Tooltips: use `Tooltip`. It uses TooltipSurface and the top layer. Do not copy tooltip markup.
 - Dialogs: use the modal shell (`Modal` and `ModalWindowControls`, see `MODAL-CONTRACT.md`) and
   the z-index tokens. Do not make an overlay in a screen.
+- Button order: put the action button or the next-step button at the right. Put a less important
+  button, for example "Cancel" or "Skip", at its left
+  ([ADR-NDV8](../decisions/entries/NDV8-component-downloads-and-certify-off.md)).
 - Errors on a surface: use `Callout` with the `error` tone.
 - Tables: `.data-table`. Chips and badges: `.chip`.
 - Settings screens use the settings layout. Toolbars, side panels and camera tiles use Pooya's kit.

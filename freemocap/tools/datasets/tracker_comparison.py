@@ -20,6 +20,7 @@ from skellycam.core.ipc.process_management.worker_registry import WorkerRegistry
 from freemocap.core.pipeline.dataflow.tracker_adapter import SkellyTrackerAdapter, TrackedCameraFrame, recording_timestamps_ms
 from freemocap.core.pipeline.dataflow.video_sources import RecordingVideoSources, VideoSourceFinished
 from freemocap.core.pipeline.inference_service import InferenceService, InferenceRegistration, InferenceMode, InferenceRequest
+from freemocap.core.tracking.execution_providers import apply_check_rule
 from freemocap.core.pipeline.performance_report import PerformanceReport
 from freemocap.core.pipeline.posthoc.video_group_helper import VideoGroupHelper
 from freemocap.core.tracking.execution_providers import execution_provider_rows
@@ -99,7 +100,7 @@ def run_comparison(*, recording: Path, detector: str, execution_provider: str, o
 
     save()
     if detector == "charuco":
-        report.update(status="unsupported", reason="Charuco detection runs outside the skellytracker 2.0 pipeline run (create_detector); there is no inference-service path to compare.")
+        report.update(status="unsupported", reason="ChArUco detection runs outside the skellytracker 2.0 pipeline run (create_detector); there is no inference-service path to compare.")
         save()
         return report
     takes_execution_provider = detector_takes_execution_provider(detector)
@@ -161,6 +162,7 @@ def run_comparison(*, recording: Path, detector: str, execution_provider: str, o
         for mode in ("baseline", "adapter"):
             flag = multiprocessing.Value("b", False)
             registry = WorkerRegistry(global_kill_flag=flag, worker_mode=WorkerMode.THREAD)
+            apply_check_rule()
             service = InferenceService(worker_registry=registry)
             performance = PerformanceReport()
             count = 0

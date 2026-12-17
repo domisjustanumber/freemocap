@@ -1,8 +1,9 @@
-"""Install and remove of a Windows ML EP (F15 step 5, F16): start one, and cancel a running install.
+"""Install of an EP pack (a wheel pack or a Windows ML EP) and remove of a Windows ML EP: start one, and cancel a
+running install.
 
 The running job and how it ended ride `certification.pack_run` and `certification.last_pack_result` of `app_state`;
 the EP's new state comes from skellytracker's status, read again when the job ends. A refusal answers this request
-with the current reason; nothing is queued.
+with the current reason; nothing is queued. The routes work also while certify is off.
 """
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
@@ -13,7 +14,12 @@ ep_pack_router = APIRouter(prefix="/certify", tags=["Certification"])
 
 
 class EpPackRequest(BaseModel):
-    execution_provider: str = Field(description="skellytracker's key of a Windows ML EP of this host.")
+    execution_provider: str = Field(description="skellytracker's key of an EP of this host.")
+
+
+class EpPackInstallRequest(EpPackRequest):
+    field_test: bool = Field(False, description="The person chose this experimental EP (field test) after its warning: "
+                                                "record skellytracker's opt-in, then install.")
 
 
 class EpPackRunState(BaseModel):
@@ -51,28 +57,33 @@ def _windows_ml_row(key: str):
 
 
 @ep_pack_router.post("/ep_pack/install", status_code=202, responses={
-    400: {"description": "`not-windows-ml`"},
-    409: {"description": "`cannot-install` (the EP is not missing, or skellytracker refuses it, for example a field-test "
-                         "EP with no opt-in), `pipelines-running` (with `gpu_held_by`: any work), `quick-check-running`, "
-                         "or `ep-pack-running`"}})
-def install_ep_pack(request: EpPackRequest) -> EpPackRunState:
-    """Install the Windows ML package of one EP that is not installed; Windows may download it.
+    400: {"description": "`no-pack` (the EP needs no download on this system, or skellytracker does not list it)"},
+    409: {"description": "`cannot-install` (the EP is installed, or skellytracker refuses it, for example a field-test "
+                         "EP with no `field_test`), or `ep-pack-running`"}})
+def install_ep_pack(request: EpPackInstallRequest) -> EpPackRunState:
+    """Install the pack of one EP that is not installed: a wheel pack of skellytracker's EP store, or the Windows ML
+    package of the EP (Windows may download it). With `field_test`, first record the person's opt-in to the EP.
 
-    Refused while any work runs, a quick check runs, or another install or remove runs; while it runs every other start
-    is refused. Follow it in `app_state.certification.pack_run`; cancel it with `DELETE /certify/ep_pack`."""
+    It takes no claim: cameras, recording and processing go on while it runs, and the new EP is usable at the next
+    start of processing. Refused only while another install or remove runs. Follow it in
+    `app_state.certification.pack_run`; cancel it with `DELETE /certify/ep_pack`."""
     from skellytracker.core import eps
     from skellytracker.core.errors import EpRequestError, EpUnavailableError
+    from freemocap.system.certify.ep_packs import provider_row
     key = request.execution_provider
-    row = _windows_ml_row(key)
-    # Only a missing package: an install over a present one would record it as `was_present`, and Remove would then
-    # never take away what this app added.
-    if row.state != "not_installed":
-        raise _refused(409, "cannot-install", f"{row.label} is {row.state.replace('_', ' ')} here; install only adds a "
-                                              "missing package.")
+    row = provider_row(key)
+    if row is None or row.state == "unsupported" or row.installed is None:
+        raise _refused(400, "no-pack", f"{row.label if row else key} has no pack to download on this system.")
+    # Only a missing package: an install over a present Windows ML package would record it as `was_present`, and
+    # Remove would then never take away what this app added.
+    if row.installed:
+        raise _refused(409, "cannot-install", f"{row.label} is installed here; install only adds a missing pack.")
     try:
-        eps.plan_install([key])  # the same refusals the install would give, before anything starts
+        eps.plan_install([key], field_test=request.field_test)  # the same refusals the install would give
     except (EpRequestError, EpUnavailableError) as error:
         raise _refused(409, "cannot-install", str(error)) from None
+    if request.field_test:
+        eps.opt_in_field_test(key)
     return _start("install", key)
 
 
@@ -82,7 +93,9 @@ def install_ep_pack(request: EpPackRequest) -> EpPackRunState:
 def remove_ep_pack(request: EpPackRequest) -> EpPackRunState:
     """Remove the Windows ML package of one EP that this app installed; a package that was on the machine before stays.
 
-    Refused like an install. How it ended shows in `app_state.certification.last_pack_result`."""
+    Refused while any work runs, a quick check runs, or another install or remove runs (a running session holds the
+    package); while it runs every other start is refused. How it ended shows in
+    `app_state.certification.last_pack_result`."""
     _windows_ml_row(request.execution_provider)
     return _start("remove", request.execution_provider)
 

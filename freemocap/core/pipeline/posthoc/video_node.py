@@ -153,7 +153,7 @@ class VideoNode(SourceNode):
             )
             if cache is not None:
                 logger.info(
-                    f"VideoNode [{camera_id}]: reusing {len(cache)} realtime Charuco "
+                    f"VideoNode [{camera_id}]: reusing {len(cache)} realtime ChArUco "
                     f"observations — only uncached frames will be detected"
                 )
 
@@ -354,7 +354,7 @@ def _build_recording_frame_cache(
     )
     if recording_to_connection is None:
         logger.warning(
-            f"VideoNode [{camera_id}]: have a realtime Charuco cache but no "
+            f"VideoNode [{camera_id}]: have a realtime ChArUco cache but no "
             f"timestamps CSV to align it — detecting all frames to stay correct"
         )
         return None
@@ -391,7 +391,7 @@ def _load_cache_by_connection_frame(
 
     cache_path = recording_path / "output_data" / CACHE_FILENAME
     if not cache_path.exists():
-        logger.debug(f"No Charuco observation cache at {cache_path}")
+        logger.debug(f"No ChArUco observation cache at {cache_path}")
         return None
 
     try:
@@ -399,7 +399,7 @@ def _load_cache_by_connection_frame(
             cache_data = pickle.load(f)
     except Exception:
         logger.warning(
-            f"Failed to load Charuco observation cache from {cache_path} — "
+            f"Failed to load ChArUco observation cache from {cache_path} — "
             f"falling back to normal detection",
             exc_info=True,
         )
@@ -462,7 +462,7 @@ def _load_cache_by_connection_frame(
             return None
 
     logger.info(
-        f"Loaded {len(obs_by_connection_frame)} cached Charuco observations "
+        f"Loaded {len(obs_by_connection_frame)} cached ChArUco observations "
         f"for camera {camera_id} from {cache_path}"
     )
     return obs_by_connection_frame

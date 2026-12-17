@@ -368,6 +368,27 @@
   color: var(--color-text-disabled);
 }
 
+/* A NameDropdownSelector in a setting row (the execution provider list) has the height, inset and text of
+   SettingSelectInput beside it (ADR-NDV8). */
+.setting-dropdown-input > .button.sm.dropdown {
+  height: 32px;
+  padding: 0 8px 0 11px;
+  background: var(--color-surface-control);
+  border: 1px solid var(--color-border-control);
+  border-radius: 6px;
+  box-shadow: var(--shadow-raised-lip);
+}
+
+.setting-dropdown-input > .button.sm.dropdown:hover {
+  border-color: var(--color-text-disabled);
+}
+
+.setting-dropdown-input > .button.sm.dropdown p {
+  color: var(--color-text-primary);
+  font-size: 12px;
+  font-weight: 500;
+}
+
 /* ---------------------------------------------------------
    NESTED SECTION
    A section inside a section body sits one rung further up, so it

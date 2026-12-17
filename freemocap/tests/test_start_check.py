@@ -185,6 +185,7 @@ def test_import_freemocap_loads_no_certification_and_the_two_names_resolve_lazil
 
 def test_the_start_check_is_not_needed_when_no_packages_quick_plan_has_a_check_to_run(base, monkeypatch):
     import skellytracker
+    monkeypatch.setenv("FREEMOCAP_CERTIFY_RELAY_URL", "http://127.0.0.1:9")  # with certify off nothing is needed
     tracker = {"package": "skellytracker", "total": 0, "details": {"checks": ["dml@x-0"], "not_run": {}}}
     monkeypatch.setattr(certification, "certify_plan", lambda level: {"package": "freemocap", "total": 0})
     monkeypatch.setattr(skellytracker, "certify_plan", lambda level: tracker)

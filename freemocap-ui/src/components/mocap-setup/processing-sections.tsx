@@ -91,7 +91,7 @@ export function useProcessingSections(mode: 'recording' | 'playback'): Processin
             </>},
         stage('observations', 1, <>
             <SettingsSummaryChip>{detector}</SettingsSummaryChip>
-            <SettingsSummaryChip tone="quiet">{config.charucoTrackingEnabled ? '+ Charuco' : ''}</SettingsSummaryChip>
+            <SettingsSummaryChip tone="quiet">{config.charucoTrackingEnabled ? '+ ChArUco' : ''}</SettingsSummaryChip>
         </>, <MocapDetectorSettings/>),
         stage('triangulation', 2, <SettingsSummaryChip>
             {config.triangulation.use_outlier_rejection ? `outlier rejection · ≥${config.triangulation.minimum_cameras_for_triangulation} cams` : ''}

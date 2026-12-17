@@ -180,7 +180,7 @@ def run_posthoc_calibration_task(
     _reporter = reporter or TaskProgressReporter.noop()
     camera_ids = list(video_metadata.keys())
 
-    _reporter.report(stage=CalibrationStage.VALIDATING_OBSERVATIONS, detail="Validating charuco observations")
+    _reporter.report(stage=CalibrationStage.VALIDATING_OBSERVATIONS, detail="Validating ChArUco observations")
 
     # ---- Validate all observations have charuco stage ----
     charuco_observations_by_frame: list[dict[CameraIdString, Observation]] = []
@@ -189,13 +189,13 @@ def run_posthoc_calibration_task(
         for camera_id, obs in frame_obs.items():
             if "charuco" not in obs.stages:
                 raise TypeError(
-                    f"Expected charuco Observation for video {camera_id} frame {frame_idx}, "
+                    f"Expected ChArUco Observation for video {camera_id} frame {frame_idx}, "
                     f"but observation has stages: {list(obs.stages.keys())}"
                 )
             frame_charuco[camera_id] = obs
         charuco_observations_by_frame.append(frame_charuco)
     views_per_camera = {camera_id: len(charuco_observations_by_frame) for camera_id in camera_ids}
-    logger.debug(f"Received (video id: charuco observation count): {views_per_camera}")
+    logger.debug(f"Received (video id: ChArUco observation count): {views_per_camera}")
 
     # ---- Create shared board definition ----
     board = _create_board(task_config=task_config)

@@ -12,6 +12,7 @@ import {AutoOffersNote} from './execution-provider-info';
 import {QuickCheckPanel} from './quick-check-panel';
 import {EpPackPanel} from './ep-pack-panel';
 import {ModelFilesNote} from './model-files-note';
+import {ExecutionProviderControl} from './provider-choice';
 import {type DetectionPipelineOption, detectionPipelineValue} from './detector-options';
 
 export const DETECTOR_INFO = {
@@ -46,9 +47,9 @@ export const CONFIDENCE_INFO = {
 };
 
 export const CHARUCO_INFO = {
-    title: "Charuco board detection settings",
+    title: "ChArUco board detection settings",
     text: <>
-        <p><strong>Board layout and square size</strong> come from Charuco Board Settings.</p>
+        <p><strong>Board layout and square size</strong> come from ChArUco Board Settings.</p>
         <p><strong>AUTO</strong> selects the layout. You must still enter the <em>measured square size.</em></p>
     </>,
 };
@@ -56,7 +57,7 @@ export const CHARUCO_INFO = {
 export const BOARD_GROUP_INFO = {
     title: "Board",
     text: <>
-        <p>A Charuco board detected alongside the skeleton, reconstructed as its own rigid object in the same capture volume.</p>
+        <p>A ChArUco board detected alongside the skeleton, reconstructed as its own rigid object in the same capture volume.</p>
         <p><em>Useful as a known reference for the ground plane and for checking reconstruction accuracy against a real measured object.</em></p>
     </>,
 };
@@ -118,6 +119,7 @@ export function DetectorSettingRows({value, onChange, detectors, providers, cont
         const pair = providers.pairToCheck(provider, device);
         quickCheck.choose(pair && provider !== null ? {pair, change: {provider, device}} : null);
         if (!pair) onChange(change);
+        return !pair;
     };
 
     return <>
@@ -134,11 +136,11 @@ export function DetectorSettingRows({value, onChange, detectors, providers, cont
         {rtmw && <ModelFilesNote source={providers.modelFiles} pipeline={value.pipeline}/>}
 
         {takesProvider && <SettingRow inactive={inactive} label="Execution provider" info={providers.info}
-            control={<SettingSelectInput label="Execution provider" value={value.provider ?? 'auto'}
-                options={providers.options.map(option => ({...option, value: option.value ?? 'auto' as const}))}
-                onChange={(provider: ExecutionProviderName | 'auto') => {
+            control={<ExecutionProviderControl value={value.provider} setting={context} pipeline={value.pipeline} providers={providers}
+                options={providers.options.map(option => ({...option, value: option.value ?? 'auto'}))}
+                onChange={(provider: string) => {
                     const chosen = provider === 'auto' ? null : provider;
-                    choose(chosen, null, {provider: chosen, device: null});
+                    return choose(chosen, null, {provider: chosen, device: null});
                 }}/>}/>}
 
         {takesProvider && value.provider === null && <AutoOffersNote offers={providers.autoOffers} providers={providers.providers}/>}

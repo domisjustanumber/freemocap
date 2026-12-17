@@ -1,6 +1,16 @@
 """The EP rows of skellytracker for the application, never per-frame work."""
 
 
+def apply_check_rule() -> bool:
+    """Switch skellytracker's quick-check rule on only while certify is on (a relay address is set), and return the
+    switch. Each process that builds a session calls it once, before its first run (skellytracker ADR-8S4F)."""
+    from skellycam.certify_app.relay import reporting_enabled
+    from skellytracker.core.eps import set_check_rule
+    enabled = reporting_enabled()
+    set_check_rule(enabled)
+    return enabled
+
+
 def execution_provider_status():
     """skellytracker's `EpStatus` of this host: its EP rows and its recommendations. It loads no library."""
     from skellytracker.core import eps

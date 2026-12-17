@@ -53,6 +53,13 @@ def pytest_configure(config):
     config.option.basetemp = mkdtemp(prefix="fmc-")
 
 
+@pytest.fixture(autouse=True)
+def keep_the_check_rule(monkeypatch):
+    """A test that builds the app switches skellytracker's check rule for the process; each test starts with it as it was."""
+    from skellytracker.core.eps import gate
+    monkeypatch.setattr(gate, "_check_rule", gate._check_rule)
+
+
 @pytest.fixture(scope="session", autouse=True)
 def websocket_log_queue() -> None:
     """Create the websocket log queue before any test runs.

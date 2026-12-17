@@ -44,9 +44,7 @@ installs the recommended execution provider for your graphics card. On an NVIDIA
 To update later, run `git pull` and then the same command again.
 
 Do not use `uv lock`, `uv sync` without `--locked` or `npm install`. They can change `uv.lock` or
-`package-lock.json`. A changed lock file makes the certify report not valid as evidence.
-A new file of your own in the `freemocap` folder or in one of its code folders also makes the report not valid.
-Put your own files in `plans/` or `research/`.
+`package-lock.json`, and the next `git pull` can then stop.
 
 ### 4. Start the server and the UI
 
@@ -67,19 +65,14 @@ An Electron window opens.
 
 ### 5. The first start
 
-On a new system, the Certification window opens and locks the app.
+On a new system, the window **Download components** opens. It lists the model files that FreeMoCap needs.
+Click **Download**. You can close the window and use the app while the download runs.
+The app needs no test before you use it.
 
-1. Under **Model files**, click **Download** and wait until the download ends.
-2. Click **Run quick checks**.
-
-- Windows: the camera check opens each connected camera, records a 3-second test clip and then deletes it. Close
-  other camera apps first.
-- macOS and Linux [NV]: the quick level opens no camera.
-
-### 6. Reports
-
-Reports are not collected yet. The app does not offer to send a report, and it does not offer the full benchmark.
-The results of the checks stay on your computer.
+To use another execution provider, open **Processing settings**, then **2D tracking**, then **Execution provider**.
+A cloud icon marks a provider that is not installed. Choose it to download it.
+**Auto** uses the best installed provider. An experimental provider shows a warning, and it can fail on your system.
+If processing gives bad results or stops, choose **CPU** and tell us the name of your graphics card.
 
 ### Intel Mac
 
@@ -176,7 +169,7 @@ ___
 ## Install/run from source code (i.e. the code in this repo)
 
 For the 2.0.0 prerelease, use the steps in
-[Run the prerelease from source and send the certify reports](#run-the-prerelease-from-source-and-send-the-certify-reports).
+[Run the prerelease from source](#run-the-prerelease-from-source).
 
 This repo's dependencies (`skellytracker`, `skellycam`, etc.) are pulled from
 private git repos via [`uv`](https://github.com/astral-sh/uv), so `conda` +

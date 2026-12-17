@@ -1,4 +1,4 @@
-import type {CameraGroupConfig, CameraStatus, Certification, ModelDownload} from '@freemocap/client';
+import type {CameraGroupConfig, CameraStatus, Certification, CpuFallback, ModelDownload} from '@freemocap/client';
 
 /** One camera group as reported in the server's pushed APP_STATE snapshot. */
 export interface CameraGroupSnapshot {
@@ -32,6 +32,8 @@ export interface AppStateSnapshot {
     certification?: Certification;
     /** The model file download of the RTMPose pipeline choice, running or ended; absent before the first one. */
     model_download?: ModelDownload;
+    /** Each running run whose Auto choice could not start its GPU provider, so it runs on the CPU. */
+    cpu_fallbacks?: CpuFallback[];
     /** skellycam's count of camera device notifications, and that count at the start of the last detection: the camera
      * list of @skellycam/cameras detects again when they differ. */
     device_changes?: number | null;
@@ -56,4 +58,5 @@ export interface ConnectionState {
     realtimePipelines: RealtimePipelineSnapshot[];
     certification: Certification | null;
     modelDownload: ModelDownload | null;
+    cpuFallbacks: CpuFallback[];
 }

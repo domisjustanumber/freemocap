@@ -454,5 +454,15 @@ export const operationDefinitions = {
     "method": "DELETE",
     "path": "/freemocap/onnx/model_files/download",
     "asset": false
+  },
+  "opt_in_field_test_freemocap_onnx_execution_providers_opt_in_post": {
+    "method": "POST",
+    "path": "/freemocap/onnx/execution_providers/opt_in",
+    "asset": false
+  },
+  "clear_local_failure_freemocap_onnx_execution_providers_clear_failure_post": {
+    "method": "POST",
+    "path": "/freemocap/onnx/execution_providers/clear_failure",
+    "asset": false
   }
 } as const;

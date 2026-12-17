@@ -45,9 +45,9 @@ some of them before that. Ask the owner for the result before you build a part t
 
 | Question | Last answer |
 |---|---|
-| Does the download prompt show before the required start check, in the same dialog? | Yes, then shelved |
+| Does the download prompt show before the required start check, in the same dialog? | Yes: above the start check, in the same dialog (settled 2026-12-17, [ADR-NDV8](../decisions/entries/NDV8-component-downloads-and-certify-off.md)) |
 | Do two environment variables give the bundled folders to each process? | Yes, then shelved |
-| Does an EP install start the quick check by itself? | Yes, only when the pair has no valid pass. Then shelved |
+| Does an EP install start the quick check by itself? | No (settled 2026-12-17, [ADR-NDV8](../decisions/entries/NDV8-component-downloads-and-certify-off.md)) |
 | Do the offline kinds ship only the installer, with no portable zip and no server zip? | No clear answer |
 
 The repair of the minimal installer does not depend on these questions.

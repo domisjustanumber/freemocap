@@ -97,7 +97,7 @@ export const PosthocPipelineConfigTree: React.FC<PipelineConfigTreeProps> = ({
                 onToggle={handleToggle2dTracking}
 
                 summaryWhenCollapsed={
-                    [charucoEnabled && "Charuco", skeletonEnabled && "Skeleton"]
+                    [charucoEnabled && "ChArUco", skeletonEnabled && "Skeleton"]
                         .filter(Boolean)
                         .join(" + ") || "Off"
                 }
@@ -105,7 +105,7 @@ export const PosthocPipelineConfigTree: React.FC<PipelineConfigTreeProps> = ({
                 {/* Charuco */}
                 <RealtimePipelineStageTreeItem
                     itemId="2d-charuco"
-                    label="Charuco"
+                    label="ChArUco"
                     checked={charucoEnabled}
                     onToggle={onCharucoToggle}
 
@@ -166,7 +166,8 @@ export const PosthocPipelineConfigTree: React.FC<PipelineConfigTreeProps> = ({
                                 <NameDropdownSelector
                                     key={activeExecutionProvider ?? "auto"}
                                     DropdownclassName="z-111"
-                                    options={executionProviderOptions.options.map(({label}) => label)}
+                                    // An EP that needs a download or a warning first is chosen in the processing settings.
+                                    options={executionProviderOptions.options.filter(option => !option.iconClass).map(({label}) => label)}
                                     initialValue={executionProviderOptions.options.find(({value}) => value === activeExecutionProvider)?.label ?? "Auto"}
                                     onChange={(label) => setPosthocExecutionProvider(
                                         executionProviderOptions.options.find((option) => option.label === label)?.value ?? null

@@ -13,6 +13,11 @@ import SettingToggleSwitch from '@/components/common/settings-layout/setting-tog
 import SettingSelectInput from '@/components/common/settings-layout/setting-select-input';
 import {TemporalFilterControls} from '@/components/control-panels/realtime-panel/TemporalFilterControls';
 import {StreamingOutputsPanel} from '@/components/control-panels/streaming-outputs/StreamingOutputsPanel';
+import {ButtonSm} from '@skellycam/style';
+import {useTranslation} from 'react-i18next';
+import {useAppDispatch, useAppSelector} from '@/store/hooks';
+import {logPipelineTimesChanged} from '@/store/slices/mocap';
+import {openPipelineMetricsWindow} from '@/services/electron-ipc/open-pipeline-metrics-window';
 import './realtime-processing.css';
 import '@/components/mocap-setup/mocap-processing.css';
 
@@ -22,6 +27,9 @@ const PREPROCESS_OPTIONS = [{value: 'auto', label: 'Auto'}, {value: 'cpu', label
 /** Presentation reuses posthoc sections; all commands and observations use the existing realtime interfaces. */
 export default function RealtimeProcessingSettings({onClose}: {onClose: () => void}) {
     const detectorOptions = useDetectorOptions(REALTIME_DETECTION_PIPELINE_OPTIONS);
+    const {t} = useTranslation();
+    const dispatch = useAppDispatch();
+    const logPipelineTimes = useAppSelector(state => state.mocap.config.logPipelineTimes);
     const {pipelineConfig, cameraNodeConfig: camera, aggregatorConfig: aggregator, applyOrUpdatePipelineConfig} = useRealtimePipelineSync();
     const provider = pipelineConfig.skeleton_inference_node_config.execution_provider ?? null;
     const device = pipelineConfig.skeleton_inference_node_config.execution_device ?? null;
@@ -50,6 +58,8 @@ export default function RealtimeProcessingSettings({onClose}: {onClose: () => vo
                     enabled => applyOrUpdatePipelineConfig({...pipelineConfig, camera_node_config: {...camera, skeleton_tracking_enabled: enabled}}))}/>
                 <DetectorSettingRows value={value} onChange={changeDetector} detectors={detectorOptions}
                     providers={providers} context="realtime" rows="all"/>
+                <SettingRow label="Track ChArUco board" info={{title: 'Track ChArUco board', text: 'Detect the configured ChArUco board alongside the person tracker.'}} control={toggle('Track ChArUco board', camera.charuco_tracking_enabled,
+                    enabled => applyOrUpdatePipelineConfig({...pipelineConfig, camera_node_config: {...camera, charuco_tracking_enabled: enabled}}))}/>
                 {import.meta.env.DEV && value.detector === 'rtmpose' && <SettingRow label="Legacy tracker (benchmark)" info={{title: 'Legacy tracker (benchmark)', // Deleted at skellytracker stage 2.4 (legacy tracker benchmark).
                     text: 'Development only. Run the old skellytracker Tracker (YOLOX and RTMW x-l 256x192) instead of the 2.0 pipeline, to compare their timing in the pipeline metrics window. It runs on CPU or CUDA: Auto and TensorRT RTX use CUDA when it is usable, else CPU. Its scores are the old raw scores: points below 0.0025 are dropped, not the RTMW confidence threshold of 2.0 runs.'}} // Deleted at skellytracker stage 2.4 (legacy tracker benchmark).
                     control={toggle('Legacy tracker (benchmark)', pipelineConfig.skeleton_inference_node_config.legacy_tracker_benchmark ?? false, enabled => applyOrUpdatePipelineConfig({ // Deleted at skellytracker stage 2.4 (legacy tracker benchmark).
@@ -59,8 +69,11 @@ export default function RealtimeProcessingSettings({onClose}: {onClose: () => vo
                     control={<SettingSelectInput label="Preprocess (benchmark)" value={pipelineConfig.skeleton_inference_node_config.preprocess ?? 'auto'}
                         options={PREPROCESS_OPTIONS} onChange={preprocess => applyOrUpdatePipelineConfig({
                             ...pipelineConfig, skeleton_inference_node_config: {...pipelineConfig.skeleton_inference_node_config, preprocess}})}/>}/>}
-                <SettingRow label="Track Charuco board" info={{title: 'Track Charuco board', text: 'Detect the configured Charuco board alongside the person tracker.'}} control={toggle('Track Charuco board', camera.charuco_tracking_enabled,
-                    enabled => applyOrUpdatePipelineConfig({...pipelineConfig, camera_node_config: {...camera, charuco_tracking_enabled: enabled}}))}/>
+                <SettingRow label={t('logPipelineTimes')} info={{title: t('logPipelineTimes'), text: t('logPipelineTimesHint')}}
+                    control={toggle(t('logPipelineTimes'), logPipelineTimes, enabled => dispatch(logPipelineTimesChanged(enabled)))}/>
+                <SettingRow label="Pipeline metrics" info={{title: 'Pipeline metrics', text: 'Open the window that shows the time of each pipeline step, for real-time processing and for processing a recording. A run shows times only when "Log pipeline times (benchmark)" was on when the run started.'}}
+                    control={<ButtonSm text={t('openPipelineMetrics')} iconClass="externallink-icon" className="setting-action-button"
+                        textColor="text-white" onClick={() => void openPipelineMetricsWindow()}/>}/>
             </>},
         {id: 'triangulation', number: 2, title: 'Triangulation', stage: null, summary: null,
             toggle: toggle('Triangulation', aggregator.triangulation_enabled, enabled => applyOrUpdatePipelineConfig({

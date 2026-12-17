@@ -1,12 +1,15 @@
-"""Install and remove of a Windows ML EP (F15 step 5, F16): skellytracker's `eps.install` and `eps.remove`, one at a time.
+"""Install of an EP pack (a wheel pack or a Windows ML EP) and remove of a Windows ML EP: skellytracker's `eps.install`
+and `eps.remove`, one at a time.
 
-The work runs in a thread of the backend: `install()` takes a progress callback and a cancel with `is_set()`, and both
-calls run Windows' own installer, so no child process of freemocap is needed. Its progress and its end ride
-`certification.pack_run` and `certification.last_pack_result` of `app_state`, as the quick check's do.
+The work runs in a thread of the backend: `install()` takes a progress callback and a cancel with `is_set()`, so no child
+process of freemocap is needed. Its progress and its end ride `certification.pack_run` and
+`certification.last_pack_result` of `app_state`, as the quick check's do.
 
-Busy rule (F16, H1): a start is admitted under the quick check's admission lock only while nothing runs, and the job
-holds a claim of kind `ep-pack` until it ends, so `pipeline_holds()` lists it (a check is refused) and every other
-start is refused with `ep-pack-running`. Nothing is queued.
+An install takes no claim: skellytracker stages it beside a running session, so cameras, recording, processing and checks
+go on (owner, 2026-12-17). A remove keeps the busy rule (F16, H1): a session that runs holds the Windows ML package, so
+Windows refuses the remove (`package-in-use`). It is admitted under the quick check's admission lock only while nothing
+runs, and it holds a claim of kind `ep-pack` until it ends, so every other start is refused with `ep-pack-running`.
+Nothing is queued.
 """
 import logging
 import threading
@@ -25,7 +28,8 @@ SHUTDOWN_GRACE_SECONDS = 5.0
 
 def _install(key: str, progress, cancel) -> EpPackResult:
     from skellytracker.core import eps
-    result = eps.install(eps.plan_install([key]), progress=progress, cancel=cancel)
+    # `field_test`: the route records the person's opt-in first; with no opt-in it refuses before the start.
+    result = eps.install(eps.plan_install([key], field_test=True), progress=progress, cancel=cancel)
     if key in result.ok:
         return EpPackResult("install", key, "done")
     if key in result.cancelled:
@@ -42,10 +46,16 @@ def _remove(key: str, progress, cancel) -> EpPackResult:
     return EpPackResult("remove", key, "done", "was-present" if result.was_present else None)
 
 
+def provider_row(key: str):
+    """skellytracker's status row of an EP of this host, or None for a key it does not list."""
+    from freemocap.core.tracking.execution_providers import execution_provider_rows
+    return next((row for row in execution_provider_rows() if row.key == key), None)
+
+
 def windows_ml_row(key: str):
     """skellytracker's status row of a Windows ML EP of this host, or None for any other key."""
-    from freemocap.core.tracking.execution_providers import execution_provider_rows
-    return next((row for row in execution_provider_rows() if row.key == key and row.source == "windows-ml"), None)
+    row = provider_row(key)
+    return row if row is not None and row.source == "windows-ml" else None
 
 
 @dataclass
@@ -63,16 +73,22 @@ class EpPackManager:
         """`holds` lists what runs (claims included); it is read under the admission lock and must not take it."""
         checks = self.quick_checks
         with checks.admission_lock:
-            checks.refuse_pipeline_start(f"provider pack {action}")  # a check, or another install or remove, runs
-            held = holds()
-            if held:  # `pipelines-running` and `gpu_held_by` are the historical names of any work (H1)
+            if self.run is not None:
                 raise StartRefused(409, {
-                    "code": "pipelines-running",
-                    "message": f"The provider pack {action} of {checks.ep_name(key)} cannot start while other work "
-                               f"runs: {checks.held_text(held)}. Stop it first.",
-                    "gpu_held_by": [{"kind": hold.kind, "id": hold.id} for hold in held]})
-            self._claim = PipelineHold(EP_PACK_KIND, key)
-            checks.claims.append(self._claim)
+                    "code": "ep-pack-running", "execution_provider": self.run.execution_provider,
+                    "message": f"An install or remove of the {checks.ep_name(self.run.execution_provider)} EP is "
+                               f"running; the provider pack {action} was refused. Start again when it ends."})
+            if action == "remove":
+                checks.refuse_pipeline_start(f"provider pack {action}")  # a check runs
+                held = holds()
+                if held:  # `pipelines-running` and `gpu_held_by` are the historical names of any work (H1)
+                    raise StartRefused(409, {
+                        "code": "pipelines-running",
+                        "message": f"The provider pack {action} of {checks.ep_name(key)} cannot start while other "
+                                   f"work runs: {checks.held_text(held)}. Stop it first.",
+                        "gpu_held_by": [{"kind": hold.kind, "id": hold.id} for hold in held]})
+                self._claim = PipelineHold(EP_PACK_KIND, key)
+                checks.claims.append(self._claim)
             run = self.run = EpPackRun(action, key)
             self._ended, self._cancel = None, threading.Event()
         self._thread = threading.Thread(target=self._work, args=(action, key, self._cancel), name=f"EpPack-{action}",

@@ -9,7 +9,7 @@ import multiprocessing
 import asyncio
 from freemocap.core.recording.recording_access import RecordingAccess
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from multiprocessing.sharedctypes import Synchronized
 
 from fastapi import FastAPI
@@ -39,6 +39,7 @@ from skelly_synchronize.core.models import SyncRequest
 from freemocap.core.streaming.outputs.manager import StreamingOutputManager
 from freemocap.core.streaming.pipeline_timing_relay import PipelineTimingRelay
 from freemocap.core.streaming.message_model import PipelineHold
+from freemocap.core.tracking.execution_providers import apply_check_rule
 from freemocap.core.tracking.model_download import ModelDownloadManager
 from freemocap.system.certify.ep_packs import EpPackManager
 from freemocap.system.certify.checks import QuickCheckManager, refuse_unavailable_execution_provider
@@ -113,12 +114,14 @@ class FreemocapApplication:
         access = RecordingAccess()
         fastapi_app.state.recording_access = access
 
+        # Certify off (no relay address): no quick check is needed for an EP, and no camera model is asked about.
+        certify_on = apply_check_rule()
         inference_service = InferenceService(worker_registry=worker_registry)
         inference_service.start()
         camera_group_manager = get_or_create_camera_group_manager(app=fastapi_app)
         # The gate of an unchecked camera model (skellycam's certify gate, host-api 6b; ADR-E9BT): its 409
         # `camera-unchecked` opens the pop-up of the UI. It is off by default; a certify child keeps it off.
-        camera_group_manager.ask_unchecked = True
+        camera_group_manager.ask_unchecked = certify_on
         return cls(
             inference_service=inference_service,
             global_kill_flag=global_kill_flag,
@@ -420,8 +423,17 @@ class FreemocapApplication:
             ],
             "calibration_cleared": self.calibration_cleared,
             "model_download": self.model_downloads.run,
+            "cpu_fallbacks": self.cpu_fallbacks(),
             "certification": self.ep_packs.add_to(self.quick_checks.snapshot(self.pipeline_holds(cameras))),
         }
+
+    def cpu_fallbacks(self) -> list:
+        """The realtime and posthoc runs that use the CPU because Auto's GPU EP did not start; a posthoc run by the
+        id of its pipeline."""
+        posthoc = [replace(fallback, pipeline_id=str(pipeline_id))
+                   for pipeline_id, pipeline in list(self.posthoc_pipeline_manager.pipelines.items()) if pipeline.alive
+                   for service in list(getattr(pipeline, "inference_services", ())) for fallback in service.cpu_fallbacks()]
+        return [*self.inference_service.cpu_fallbacks(), *posthoc]
 
     def pipeline_holds(self, cameras: dict | None = None) -> tuple[PipelineHold, ...]:
         """Everything that does work and so refuses a quick check (H1): realtime pipelines (a startup in progress

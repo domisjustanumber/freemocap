@@ -20,7 +20,7 @@ const NONE: Local = {confirm: null, refusal: null};
 
 /**
  * Install and Remove of each Windows ML EP of the server's host (F15 step 5), beside the EP setting: its state, the running
- * install's progress with "Cancel install", the confirmation before a remove, the server's refusal, and how the last
+ * install's progress (of any pack) with "Cancel install", the confirmation before a remove, the server's refusal, and how the last
  * install or remove ended. Everything shown comes from the server; the buttons never change label or disable.
  */
 export function EpPackPanel({providers}: {providers: ExecutionProviderChoices}) {
@@ -28,7 +28,9 @@ export function EpPackPanel({providers}: {providers: ExecutionProviderChoices}) 
         const controls = packControls(provider);
         return controls ? [{provider, controls}] : [];
     });
-    return rows.length ? <EpPackRows providers={providers} rows={rows}/> : null;
+    // The progress and the end of an install of any pack show here too: the download dialog can be closed while it runs.
+    const {pack_run: run, last_pack_result: result} = providers.certification ?? {};
+    return rows.length || run || result ? <EpPackRows providers={providers} rows={rows}/> : null;
 }
 
 function EpPackRows({providers, rows}: {
@@ -81,6 +83,7 @@ function EpPackRows({providers, rows}: {
         {local.refusal && <p className="settings-note settings-note-error" role="alert">
             {local.refusal.text}</p>}
         {result && !run && <p className="settings-note" role="status">
-            {packResultText(result, labelOf(result.execution_provider))}</p>}
+            {packResultText(result, labelOf(result.execution_provider),
+                providers.providers.find(provider => provider.key === result.execution_provider)?.source === 'windows-ml')}</p>}
     </>;
 }

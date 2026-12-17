@@ -374,11 +374,11 @@
       },
       "camera_frame_decode": {
         "short": "JPEG decode",
-        "long": "Time to decode and turn one camera's JPEG for the Charuco detection. A frame with no detection is not decoded."
+        "long": "Time to decode and turn one camera's JPEG for the ChArUco detection. A frame with no detection is not decoded."
       },
       "camera_charuco_detection": {
-        "short": "Charuco detection",
-        "long": "Time to find the Charuco board in one camera's image."
+        "short": "ChArUco detection",
+        "long": "Time to find the ChArUco board in one camera's image."
       },
       "no_description": "No description is available for this stage."
     },
@@ -389,7 +389,6 @@
       "run": "skellytracker 2.0 node span: one run of this node. For a glue node this is box choice, gating or smoothing; for MediaPipe it is the whole model call."
     }
   },
-  "pipelineActions": "Pipeline actions",
-  "logPipelineTimes": "Log pipeline times",
-  "logPipelineTimesHint": "Off by default. Saved, and used by real-time processing and by processing a recording. It is read when a run starts: after switching it, stop and start Real-time processing (click the lightning bolt twice); the next recording you process uses it."
+  "logPipelineTimes": "Log pipeline times (benchmark)",
+  "logPipelineTimesHint": "Off by default. Saved, and used by real-time processing and by processing a recording. It is read when a run starts: after switching it, stop and start Real-time processing (click it twice); the next recording you process uses it."
 }

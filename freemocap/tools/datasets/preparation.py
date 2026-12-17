@@ -192,6 +192,7 @@ def _run_worker(request_path: Path, phases) -> None:
     from skellylogs.handlers.websocket_log_queue_handler import create_websocket_log_queue
     from skellytracker.core.detectors.calibration import CharucoBoardDefinition
     from freemocap.core.pipeline.inference_service import InferenceService
+    from freemocap.core.tracking.execution_providers import apply_check_rule
     from freemocap.core.pipeline.posthoc.posthoc_pipeline_manager import PosthocPipelineManager
     from freemocap.core.tasks.calibration.calibration_task_config import PosthocCalibrationPipelineConfig
     from freemocap.core.tasks.calibration.shared.calibration_paths import find_recording_calibration
@@ -217,6 +218,7 @@ def _run_worker(request_path: Path, phases) -> None:
     flag = multiprocessing.Value("b", False)
     registry = WorkerRegistry(global_kill_flag=flag, worker_mode=WorkerMode.THREAD)
     registry.start_heartbeat()
+    apply_check_rule()
     service = InferenceService(worker_registry=registry)
     manager = PosthocPipelineManager(global_kill_flag=flag, worker_registry=registry, inference_service=service)
     info = RecordingInfo(recording_directory=str(recording.parent), recording_name=recording.name, mic_device_index=-1)

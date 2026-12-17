@@ -24,6 +24,11 @@ Skeleton detection pipeline row of the settings." The row name is from ADR-KFW1.
 and posthoc and to each pipeline choice. The skellytracker error is its `__cause__`, and the server log keeps the file
 names. A missing extra stays the skellytracker error. The error type selects the text: no code reads the text of a
 skellytracker error.
+
+Start failure of Auto (owner, 2026-12-17): when the GPU EP that Auto chose raises `EpUnavailableError`,
+`SessionCreationError` or `VRAMExhaustionError` at the start, the run starts on `cpu`, and `execution.cpu_fallback` of
+the record names that EP (key and label). An EP chosen by name, a CPU failure and each other error stop the run with
+their error. When the CPU's fp32 files are absent, `ModelFilesAbsentError` says so with the EP's label.
 """
 from types import SimpleNamespace
 
@@ -161,7 +166,8 @@ def test_auto_passes_the_options_and_device_of_the_recommendation_to_the_run(mon
     monkeypatch.setattr(pipelines, "export_pipeline", lambda config, resolved: {"exported": config, "resolved": resolved})
     run, record = pipeline_runs.start_detector_run(detector_type="rtmpose", camera_ids=["0"], running_mode="live")
     assert run == "run" and record["execution"] == {"selected": None, "selected_device": None, "requested": "gpu-ep",
-                                                    "options": {"prefer_nhwc": "1"}, "device": "gpu:0", "preprocess": "auto"}
+                                                    "options": {"prefer_nhwc": "1"}, "device": "gpu:0", "preprocess": "auto",
+                                                    "cpu_fallback": None}
     assert (started["execution_provider"], started["ep_options"], started["device"]) == ("gpu-ep", {"prefer_nhwc": "1"}, "gpu:0")
 
 
@@ -313,7 +319,7 @@ def test_the_record_of_a_real_run_is_the_exported_pipeline_and_the_ep_choice_as_
     assert {node: model["size"] for node, model in models.items()} == {
         node: nodes[node]["params"]["size"] for node in (pipeline_runs.RTMW_NODE, pipeline_runs.PERSON_NODE)}
     assert record["execution"] == {"selected": "cpu", "selected_device": None, "requested": "cpu", "options": None, "device": None,
-                                   "preprocess": "auto"}
+                                   "preprocess": "auto", "cpu_fallback": None}
 
 
 def test_the_stored_confidence_is_the_score_after_the_gate_and_raw_score_is_not_stored(rtmw_schema):
@@ -379,3 +385,75 @@ def test_a_real_timed_run_sends_its_header_and_span_events_to_the_sink():
     assert all(event.parent_task_ids == [run_event.task_id] for stage, event in events.items() if stage != "pipeline.run")
     assert all(run_event.start_time_ns <= event.start_time_ns <= event.end_time_ns <= run_event.end_time_ns
                for event in events.values())
+
+
+def _auto_on_gpu(monkeypatch, start):
+    """Auto recommends `gpu-ep`; `start(provider)` stands in for skellytracker's start of the run."""
+    import skellytracker.core.pipelines as pipelines
+    from skellytracker.core import eps
+    started = []
+    monkeypatch.setattr(eps, "recommend", lambda form: SimpleNamespace(
+        chosen=SimpleNamespace(ep_key="gpu-ep", device_key="gpu:0"), options=()))
+    monkeypatch.setattr(eps, "status", lambda: SimpleNamespace(eps=(SimpleNamespace(key="gpu-ep", label="GPU EP"),)))
+    monkeypatch.setattr(pipeline_runs, "load_detector_pipeline", lambda *args: "config")
+    monkeypatch.setattr(pipelines, "check_pipeline", lambda config: SimpleNamespace(needs_execution_provider=True))
+    monkeypatch.setattr(pipelines, "export_pipeline", lambda config, resolved: {})
+    monkeypatch.setattr(pipelines, "start_pipeline",
+                        lambda config, **kwargs: started.append(kwargs["execution_provider"]) or start(kwargs["execution_provider"]))
+    return started
+
+
+def _fails_on(provider, error):
+    def start(given):
+        if given == provider:
+            raise error
+        return "run"
+    return start
+
+
+@pytest.mark.parametrize("error", ["unavailable", "session", "vram"])
+def test_auto_whose_gpu_ep_does_not_start_runs_on_the_cpu_and_the_record_names_the_ep(monkeypatch, error):
+    from skellytracker.core.errors import EpUnavailableError, SessionCreationError, VRAMExhaustionError
+    raised = {"unavailable": EpUnavailableError("no device"), "session": SessionCreationError("no session"),
+              "vram": VRAMExhaustionError("no memory")}[error]
+    started = _auto_on_gpu(monkeypatch, _fails_on("gpu-ep", raised))
+    run, record = pipeline_runs.start_detector_run(detector_type="rtmpose", camera_ids=["0"], running_mode="live")
+    assert run == "run" and started == ["gpu-ep", "cpu"]
+    assert record["execution"]["requested"] == "cpu" and record["execution"]["device"] is None
+    assert record["execution"]["cpu_fallback"] == {"execution_provider": "gpu-ep", "label": "GPU EP"}
+
+
+def test_an_ep_chosen_by_name_a_cpu_failure_and_other_errors_are_not_retried(monkeypatch):
+    from skellytracker.core.errors import EpUnavailableError, SessionCreationError
+    started = _auto_on_gpu(monkeypatch, _fails_on("gpu-ep", EpUnavailableError("no device")))
+    with pytest.raises(EpUnavailableError):
+        pipeline_runs.start_detector_run(detector_type="rtmpose", camera_ids=["0"], running_mode="live",
+                                         execution_provider="gpu-ep")
+    assert started == ["gpu-ep"]
+    started = _auto_on_gpu(monkeypatch, _fails_on("cpu", SessionCreationError("no session")))
+    with pytest.raises(SessionCreationError):
+        pipeline_runs.start_detector_run(detector_type="rtmpose", camera_ids=["0"], running_mode="live",
+                                         execution_provider="cpu")
+    started = _auto_on_gpu(monkeypatch, _fails_on("gpu-ep", ValueError("a bug")))
+    with pytest.raises(ValueError):
+        pipeline_runs.start_detector_run(detector_type="rtmpose", camera_ids=["0"], running_mode="live")
+    assert started == ["gpu-ep"]
+    started = _auto_on_gpu(monkeypatch, _fails_on("gpu-ep", absent_files_error()))
+    with pytest.raises(pipeline_runs.ModelFilesAbsentError):
+        pipeline_runs.start_detector_run(detector_type="rtmpose", camera_ids=["0"], running_mode="live")
+    assert started == ["gpu-ep"]
+
+
+def test_auto_falls_back_but_absent_cpu_model_files_say_so_plainly(monkeypatch):
+    from skellytracker.core.errors import SessionCreationError
+
+    def start(given):
+        if given == "gpu-ep":
+            raise SessionCreationError("no session")
+        raise absent_files_error()
+
+    _auto_on_gpu(monkeypatch, start)
+    with pytest.raises(pipeline_runs.ModelFilesAbsentError) as raised:
+        pipeline_runs.start_detector_run(detector_type="rtmpose", camera_ids=["0"], running_mode="live")
+    assert str(raised.value).startswith("Auto chose GPU EP, which could not start on this system. The CPU provider can "
+                                        "run instead, but its model files are not on this system.")

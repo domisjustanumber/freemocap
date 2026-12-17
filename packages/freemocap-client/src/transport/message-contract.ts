@@ -466,6 +466,15 @@ export const ModelDownloadSchema = z.object({
   downloaded: z.array(z.string()),
 });
 
+export const CpuFallbackSchema = z.object({
+  pipeline_id: z.string(),
+  /** realtime or posthoc. */
+  mode: z.string(),
+  /** skellytracker's key and label of the GPU EP that Auto chose and that did not start. */
+  execution_provider: z.string(),
+  label: z.string(),
+});
+
 export const AppStateMessageSchema = z.object({
   kind: z.literal("app_state"),
   ...ENVELOPE,
@@ -502,6 +511,8 @@ export const AppStateMessageSchema = z.object({
     /** The model file download of the RTMPose pipeline choice: the running one, or how the last one ended; absent before
      * the first one of the server session. `state` is running, cancelling, done, failed or cancelled. */
     model_download: ModelDownloadSchema.optional(),
+    /** Each run that uses the CPU because the GPU EP that Auto chose did not start; it stays while the run runs. */
+    cpu_fallbacks: z.array(CpuFallbackSchema).optional(),
     /** skellycam's count of camera device notifications, and that count at the start of the last detection (null
      * before the first): the camera list detects again when they differ. */
     device_changes: z.number().int().nullish(),
@@ -661,6 +672,7 @@ export type FramerateMessage = z.infer<typeof FramerateMessageSchema>;
 export type AppStateMessage = z.infer<typeof AppStateMessageSchema>;
 export type Certification = z.infer<typeof CertificationSchema>;
 export type ModelDownload = z.infer<typeof ModelDownloadSchema>;
+export type CpuFallback = z.infer<typeof CpuFallbackSchema>;
 export type ProgressMessage = z.infer<typeof ProgressMessageSchema>;
 
 // ── The union ───────────────────────────────────────────────────────────

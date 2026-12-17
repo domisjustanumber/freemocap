@@ -122,7 +122,7 @@ def no_real_camera_certify(monkeypatch):
     refusing stand-in when the test gave no `camera_certify`. shortcut: a process that a test starts itself, which then
     creates a job, must pass its own stand-in (see `backend_that_dies` of test_full_benchmark.py)."""
     import skellycam
-    from freemocap.certify_app.quick_check import CheckJob
+    from skellycam.certify_app.quick_check import CheckJob
     monkeypatch.setattr(skellycam, "certify", camera_certify_refused)
     monkeypatch.setattr(skellycam, "certify_plan", camera_certify_refused)
     create = CheckJob.create.__func__
@@ -141,7 +141,7 @@ def no_unchecked_camera_models(monkeypatch):
     """Each state snapshot reads the unchecked camera models of the app (ADR-E9BT). freemocap reads them from the camera
     manager of the running app, which a test has not. Here the app lists none, unless the test gives its own value."""
     import dataclasses
-    from freemocap.certify_app import app as certify_app
+    from skellycam.certify_app import app as certify_app
     monkeypatch.setattr(certify_app, "_app", dataclasses.replace(certify_app.current(), unchecked_cameras=lambda: []))
 
 def pytest_sessionfinish(session, exitstatus):

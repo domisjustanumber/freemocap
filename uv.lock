@@ -1626,7 +1626,7 @@ dependencies = [
 [[package]]
 name = "skellycam"
 version = "2.0.0a6"
-source = { git = "https://github.com/domisjustanumber/skellycam?branch=dom%2Fnative-jpeg#39ebcddd8aecdbfe4ab338c6a922158b4efff4c7" }
+source = { git = "https://github.com/domisjustanumber/skellycam?branch=dom%2Fnative-jpeg#17dc090d0bc2edf37917f20b0b7a81ddc8596ff8" }
 dependencies = [
     { name = "av" },
     { name = "beartype" },

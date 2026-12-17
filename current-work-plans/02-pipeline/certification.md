@@ -108,7 +108,7 @@ Origin: [ADR-YZC3](../../decisions/entries/YZC3-start-check-required-run-and-loc
 
 0. **Platform.** The platform is `host.os.key` of report format 3.10, for example `windows-11-x86_64`. A regular
    system update keeps the platform. A new main OS version or another processor type is a new platform. The function
-   `platform_key()` in `freemocap/certify_app/start_check.py` gives it. For freemocap it calls `skellycam.platform_key()` (skellycam
+   `platform_key()` in `skellycam/certify_app/start_check.py` gives it. For freemocap it calls `skellycam.platform_key()` (skellycam
    ADR-99EA, [ADR-QF5F](../../decisions/entries/QF5F-start-check-platform-from-skellycam-platform-key.md)). The versions of the packages are not part of the rule ([ADR-KW7P](../../decisions/entries/KW7P-start-check-lock-by-platform-and-one-record-at-the-end.md)).
 1. **Reviewed OS row.** A reviewed row says "this platform is certified for freemocap". The rows are the Python
    value `reviewed_rows` in `freemocap/certify_values.py`, so a frozen build needs no data file. A
@@ -311,7 +311,7 @@ Origin: [ADR-5ZRX](../../decisions/entries/5ZRX-full-benchmark-offer-consent-loc
     count a `<label>:jpeg:<name>` row and the `not-run` rows of a pair that cannot run. The total then equals the
     `total` of the plan of each package, which is exact since format 1.10.0 (spec 2.6, skellycertify
     [ADR-ZW66](https://github.com/domisjustanumber/skellycertify/blob/27134868550e17fa6bc5bb4f0f60d5c11852cb73/decisions/entries/ZW66-what-a-check-writes-and-the-aims-of-both-levels.md)).
-    `_counted()` of `freemocap/certify_app/quick_check.py` holds the rule.
+    `_counted()` of `skellycam/certify_app/quick_check.py` holds the rule.
 17. **OpenCV checks.** The full benchmark requests the OpenCV checks of skellycam on macOS and Linux. On Windows it
     does not request them, and only the Media Foundation route runs. The start check never requests them.
     `opencv_checks_requested()` in `freemocap/certification.py` is the one definition. It returns
@@ -359,7 +359,7 @@ In this section, a check is an EP pair quick check, the start check or the full 
    shows the end.
 6. **No queue.** A refusal is the answer to that request only. The server stores no gate and queues nothing. After
    the check ends, the user starts the work again.
-7. **One lock.** `CheckManager.admission_lock` in `freemocap/certify_app/quick_check.py` closes the race of
+7. **One lock.** `CheckManager.admission_lock` in `skellycam/certify_app/quick_check.py` closes the race of
    two starts in one instant. A check reads the holders and sets its run under the lock. Each other start checks for
    a run and registers a claim (`PipelineHold(kind, "starting")`) under the lock. The lock is never held across a long
    start. `FreemocapApplication.pipeline_holds()` is the one list of what runs.
@@ -388,7 +388,7 @@ In this section, a check is an EP pair quick check, the start check or the full 
   - each change of `certification.run` in the server state is progress. The same run again is not progress;
   - heartbeat: while a check runs (the start check, a quick check or the full benchmark) and its process is alive
     (`CheckJob.is_alive`), the server counts `certification.run.heartbeat` up by 1 every 30 s
-    (`HEARTBEAT_SECONDS` in `freemocap/certify_app/quick_check.py`). Each new value changes the run, so it starts
+    (`HEARTBEAT_SECONDS` in `skellycam/certify_app/quick_check.py`). Each new value changes the run, so it starts
     the 180 s again, also when no progress comes. "Alive" means only that the process runs
     ([ADR-X57J](../../decisions/entries/X57J-certify-heartbeat-every-30-s-and-restart-lines.md));
   - hung: the client is connected, a check runs, and its run did not change for 180 s: no progress and no heartbeat
@@ -426,7 +426,7 @@ Origin: [ADR-7RFY](../../decisions/entries/7RFY-skellycam-checkout-and-its-certi
    ([Busy rule and locks](#busy-rule-and-locks) item 1). freemocap closes no camera by itself.
 2. **A hung camera.** The start check and the full benchmark refuse with 409 `camera-not-responding` and `camera_ids`
    while `camera_group_manager.hung_camera_ids` of skellycam is not empty. The refusal is in the two start routes of
-   `freemocap/certify_app/quick_check_router.py`, not in `pipeline_holds`. The text is "The <check> cannot start: a
+   `skellycam/certify_app/quick_check_router.py`, not in `pipeline_holds`. The text is "The <check> cannot start: a
    camera stopped responding (<ids>). Replug it. If the <check> is still refused, start FreeMoCap again." freemocap reads the field in
    one function and never changes it. The field is not a decided field of the host API of skellycam. A test fails
    when skellycam removes or renames it.
@@ -453,7 +453,7 @@ Origin: [ADR-7RFY](../../decisions/entries/7RFY-skellycam-checkout-and-its-certi
 3. **Stop grace.** A stop or an abandon of a running part waits for `certify()` to return. In the part of skellycam it
    waits for `CAMERA_CANCEL_GRACE_SECONDS` at most (53 s + 14.5 s for each camera, sized for 8 cameras: 169 s;
    [ADR-CK2N](../../decisions/entries/CK2N-longer-wait-for-the-cancel-of-a-camera-check.md)), in
-   `freemocap/certify_app/quick_check.py`. The other parts keep the grace of 5 s (`CANCEL_GRACE_SECONDS`). After
+   `skellycam/certify_app/quick_check.py`. The other parts keep the grace of 5 s (`CANCEL_GRACE_SECONDS`). After
    the grace, the kill of the process tree stays as the last resort. The owner has not decided the kill after the
    bound of skellycam.
 4. **skellycam's quick part.** With no camera plugged in, its camera rows read "not checked". Nothing fails, and the
@@ -517,7 +517,7 @@ Origin: [ADR-FS03](../../decisions/entries/FS03-crash-record-and-incomplete-repo
 1. **Crash record.** While a check runs, freemocap writes the name of the running check to a small file:
    `<base data folder>/certify/running-check.json` (the level, the pair and the newest progress message). It rewrites
    the file at each new progress message. It removes the file at each ordinary end of the check
-   (`freemocap/certify_app/crash_record.py`).
+   (`skellycam/certify_app/crash_record.py`).
 2. **Found at launch.** A crash record found at launch records the running check as `fail` with `crashed`, and the
    unfinished checks as `not-run` with `interrupted`. The exit code of a crash is the failure fact `exit_code` in
    `facts` (format 1.13.0, 5.8 rule 9). The check is not run again automatically. Its report is in the
@@ -550,7 +550,7 @@ Origin: [ADR-8BP8](../../decisions/entries/8BP8-report-file-and-format-1-10-0.md
    a crash record and the file declare `skellycertify.report/1.13.0-alpha.3`. A move to a later format needs the owner.
 2. **No rewrite.** The writer keeps the schema id of each module report. freemocap never rewrites or changes the
    report of a package. Old pending reports with old ids pass through unchanged.
-3. **One file.** The file is `certify-report-<yyyymmddThhmmssZ>.md`. `freemocap/certify_app/report_file.py` builds
+3. **One file.** The file is `certify-report-<yyyymmddThhmmssZ>.md`. `skellycam/certify_app/report_file.py` builds
    it at hand-in from `read_report()` of the chosen reports, as a pure function of the module reports, the note and
    the `app` block. Several modules of one package and modules of several packages can be in one file. The modules
    are in the order of `created_utc`, then of report id, so the same reports give the same bytes. The file is kept
@@ -590,7 +590,7 @@ Origin: [ADR-8BP8](../../decisions/entries/8BP8-report-file-and-format-1-10-0.md
    The file prints it as "skipped (not installed)". The file prints a `skipped` item with the reason `declined` as
    "skipped (declined)". freemocap writes no such item.
 7. **Note.** `clean_note()` in `report_file.py` cleans the note. `cleanNote` in
-   `freemocap-ui/src/certify-app/certification-hand-in.ts` mirrors it. The shared cases are in
+   `skellycam-ui/packages/certify/certification-hand-in.ts` mirrors it. The shared cases are in
    `clean-note-cases.json`. The dialog shows the cleaned text while the user types. The note stops at 2000
    characters. The note is written before the user views the file, because it is part of the file.
 8. **Harmless printing.** A value that looks like an IPv4 address and link markup are printed harmlessly in the
@@ -615,7 +615,7 @@ Origin: [ADR-8BP8](../../decisions/entries/8BP8-report-file-and-format-1-10-0.md
     of skellycam (`specs/certify.md` section 9.4) is not built. The guard of freemocap is a second guard. It does not
     replace the filter of skellycam or the privacy rules of the spec. The builder refuses; it never rewrites.
 11. **Leave out, do not refuse all.** At hand-in, `build_shareable_report_file` in
-    `freemocap/certify_app/report_file.py` tests each module report alone against privacy rules 1 to 11 and the
+    `skellycam/certify_app/report_file.py` tests each module report alone against privacy rules 1 to 11 and the
     second guard. It leaves out each module report that they refuse, and builds the file from the other reports. When
     it leaves out each report, it refuses the build, and the detail holds each reason. A rule of the whole file, the
     note or the `app` block refuses the whole file.
@@ -666,7 +666,7 @@ to 3, [ADR-4ZPY](../../decisions/entries/4ZPY-hand-in-leaves-out-a-refused-repor
    holds. A passed quick check alone gives no hand-in prompt. A failure report is always offered, also for a pair with
    a reviewed row.
 3. **One file in each step.** The view, the send, the outbox entry, the retry and the issue form use the same file.
-   `report_file_for` in `freemocap/certify_app/relay.py` gives the left-out reports. The outbox entry holds only
+   `report_file_for` in `skellycam/certify_app/relay.py` gives the left-out reports. The outbox entry holds only
    the ids of the reports in the file. A relay 200 marks only these reports `covered`, and "opened" marks only these
    reports. A left-out report stays `pending`. When the person accepts the file ("send" or "opened"), each report
    left out of it goes in `<base data folder>/certify/left-out.json`. Then `pending_reports` of the `certification`
@@ -714,9 +714,13 @@ to 3, [ADR-4ZPY](../../decisions/entries/4ZPY-hand-in-leaves-out-a-refused-repor
 
     The address is the reporting switch ([ADR-3H7Y](../../decisions/entries/3H7Y-no-relay-address-turns-certify-reporting-off.md)).
     With an address, reporting is on. With no address, reporting is off. Only the configuration counts: the answer of
-    `GET /health` (item 9) does not change the switch. `certification.reporting_enabled` gives it to the UI. When
+    `GET /health` (item 9) does not change the switch. `certification.reporting_enabled` gives it to the UI. The UI
+    shows reporting only when the value is `true`. With `false`, with no field or with no state, reporting is off in
+    the UI ([ADR-V99Y](../../decisions/entries/V99Y-freemocap-takes-the-certify-code-of-skellycam.md)). When
     reporting is off:
-    - the UI shows no full benchmark, no hand-in, no issue form and no suffix on the Certification button;
+    - the UI shows no full benchmark, no hand-in, no issue form and no count of reports on the Certification button,
+      and it sends no request to the `hand_in` and `full_benchmark` routes. When the app is not locked, the footer of
+      the dialog is only "Continue". The button keeps the progress of a running check, the mark of a camera that is not checked and the name of the host;
     - each `hand_in` route and the two `full_benchmark` routes answer 409 `reporting-off`;
     - the retry at the server start sends nothing;
     - the start check, "Check now" and the quick check of one pair work as before;
@@ -854,7 +858,7 @@ Origin: [ADR-NG3E](../../decisions/entries/NG3E-user-facing-wording-of-certifica
 3. **Reason sentences.** The UI shows a plain sentence for each reason code that it knows (`REASON_TEXT` in
    `freemocap-ui/src/services/server/execution-providers.ts`), not the raw code. A common code of the report format
    (5.3) has the sentence of the report format, word for word (`COMMON_REASON_TEXT` in the same file; a test compares it
-   with `COMMON_TEXTS` of `freemocap/certify_app/report_file.py`). freemocap has its own wording only for the other
+   with `COMMON_TEXTS` of `skellycam/certify_app/report_file.py`). freemocap has its own wording only for the other
    codes. A note for the team (`not-built`) is not shown as a reason: the text then ends before its colon, for example
    "Not run" ([ADR-R8ZH](../../decisions/entries/R8ZH-the-dialog-shows-the-report-texts-of-the-common-reason-codes.md)). The camera reason texts of item 15 do not change. The JSON
    block of a report file keeps the codes and the check names. Its Markdown shows the texts of the owners of the codes
@@ -867,10 +871,10 @@ Origin: [ADR-NG3E](../../decisions/entries/NG3E-user-facing-wording-of-certifica
    - the row words "Partly done", "Failed" for a crashed check and "Skipped" for a Blender that is not installed;
    - the texts of the Certification dialog that the owner wrote (item 7);
    - the words "Pass", "Warning" and "Fail" and the camera reason texts (item 15);
-   - the reason sentences of item 3 (`REASON_TEXT` of `freemocap-ui/src/certify-app/texts.ts`) and of the EP pack
+   - the reason sentences of item 3 (`REASON_TEXT` of `skellycam-ui/packages/certify/texts.ts`) and of the EP pack
      codes (`EP_PACK_REASON_TEXT` of `freemocap-ui/src/services/server/execution-providers.ts`) ([ADR-4MF1](../../decisions/entries/4MF1-owner-answers-to-the-certification-questions.md) item 1).
 5. **Button.** The "Certification" button is in the main navigation strip, right after the Streaming and Playback
-   tabs (`src/certify-app/CertificationDialog.tsx`, `src/layout/BasePanelLayout.tsx` of `freemocap-ui`).
+   tabs (`CertificationDialog.tsx` of `@skellycam/certify`, `src/layout/BasePanelLayout.tsx` of `freemocap-ui`).
    It is always visible and never disabled, and its label is fixed. A suffix comes from the current server state:
    `· quick check 1 of 3` while a check runs, else `· N failure(s) to file` when a pending report has a failure, else
    `· N to file`. The button is dimmed while disconnected.
@@ -929,7 +933,7 @@ Origin: [ADR-NG3E](../../decisions/entries/NG3E-user-facing-wording-of-certifica
       (`issueFormProminent`), the send button is grey.
 11. **View reports.** "View reports" opens the report in a second pop-up, not in the first dialog. The pop-up reads the
     file as Markdown: the summary for a person at the top, the JSON below it. The Markdown reader is in-house
-    (`src/certify-app/report-markdown.ts` of `freemocap-ui`) and interprets no HTML.
+    (`report-markdown.ts` of `@skellycam/certify`) and interprets no HTML.
 12. **Report footer.** The footer of the report pop-up has the close action at the left and the send action at the
     right, in blue. The send action is "Send report and open FreeMoCap" ("Send reports ..." for two or more reports)
     while the relay can take the file, else "Save file and open issue form". The pop-up shows the share heading, so that it is clear what the send does.
@@ -946,7 +950,7 @@ Origin: [ADR-NG3E](../../decisions/entries/NG3E-user-facing-wording-of-certifica
     - The Status column of the check table and of the full benchmark table reads "Pass" in green (`text-success`),
       "Warning: <reason>" in yellow (`--color-warning-text`) and "Fail" or "Fail: <reason>" in red
       (`settings-note-error`), for each package (`STATUS_TEXT` and `statusColour` in
-      `freemocap-ui/src/certify-app/start-check.ts`). The other states keep their texts.
+      `skellycam-ui/packages/certify/start-check.ts`). The other states keep their texts.
     - A camera of skellycam is not usable when its summary item is `fail` or `partial` and it has a reason that is not a
       note for the FreeMoCap team, or when its item is `skipped` because it is busy (reason `camera-in-use`). Its reason
       is the code of its first failed check, else of its first `not-run` check with a reason. A camera with a `pass`
@@ -954,8 +958,8 @@ Origin: [ADR-NG3E](../../decisions/entries/NG3E-user-facing-wording-of-certifica
       passed.
     - The notes for the FreeMoCap team are `not-built`, `same-model`, `no-native-jpeg`, `no-sequence`, `no-quick-sync`,
       `no-auto-focus`, `auto-off-as-found` and `focus-before-unknown` (`INFO_CODES` in
-      `freemocap/certify_app/start_check.py`, `CAMERA_INFO_CODES` in
-      `freemocap-ui/src/certify-app/report-markdown.ts`). The UI never shows them. The JSON block of the report
+      `skellycam/certify_app/start_check.py`, `CAMERA_INFO_CODES` in
+      `skellycam-ui/packages/certify/report-markdown.ts`). The UI never shows them. The JSON block of the report
       file keeps them.
     - skellycam shows "Warning" with each camera that is not usable when another camera passed, or when no camera that is
       not usable has a failed check. It shows "Fail" with each camera that is not usable when no camera passed and one of
@@ -964,7 +968,7 @@ Origin: [ADR-NG3E](../../decisions/entries/NG3E-user-facing-wording-of-certifica
       before, with the raw check name.
     - The server sends this in the skellycam row of `start_results` and `full_results`: `camera_outcome` (`pass`,
       `warning` or `fail`) and `cameras` (`{name, reason}` of each camera that is not usable;
-      `camera_presentation` in `freemocap/certify_app/start_check.py`). The `result` of the row and the report file
+      `camera_presentation` in `skellycam/certify_app/start_check.py`). The `result` of the row and the report file
       keep the `fail` of skellycam. The rule changes no lock, no marker and no button: the result of skellycam never kept
       the app locked ([Start check](#start-check) item 4).
     - The status names each camera and the text of its reason code, for example "Warning: Logitech C922 — does not send
@@ -977,7 +981,7 @@ Origin: [ADR-NG3E](../../decisions/entries/NG3E-user-facing-wording-of-certifica
     - "View report" shows the exact text of the file. It adds only colour to the cells of each `Result` column: `pass`
       green, `fail` red, the `fail`, `partial` or `skipped (busy)` of a camera that the dialog shows as a warning yellow,
       and no colour for a check whose reason is a note for the team. The pop-up finds these cameras from the JSON block
-      of the file by the same rule (`warnedCameras` in `freemocap-ui/src/certify-app/report-markdown.ts`). The
+      of the file by the same rule (`warnedCameras` in `skellycam-ui/packages/certify/report-markdown.ts`). The
       table of the checks that did not pass of format 1.12.0 has no `Result` column, so it has no colour. The table of
       format 1.11.0 or earlier keeps its colours ([ADR-XBM5](../../decisions/entries/XBM5-format-1-12-0-reason-texts-in-the-report-file.md)).
     - These rules are not built: "a camera fail is a fail when the system was never seen before"; `no-mjpg-mode` only
@@ -1097,36 +1101,36 @@ Origin: [ADR-WP3Z](../../decisions/entries/WP3Z-shared-test-media-folder.md),
 
 ## Shared certify folders
 
-Origin: [ADR-3EPR](../../decisions/entries/3EPR-shared-certify-folders-that-skellycam-copies.md).
+Origin: [ADR-3EPR](../../decisions/entries/3EPR-shared-certify-folders-that-skellycam-copies.md), superseded by
+[ADR-V99Y](../../decisions/entries/V99Y-freemocap-takes-the-certify-code-of-skellycam.md).
 
-1. The certify code that freemocap and SkellyCam share is in `freemocap/certify_app/` (the server code) and
-   `freemocap-ui/src/certify-app/` (the UI). freemocap owns the original. SkellyCam pulls a copy, records the
-   freemocap commit and checks a hash. freemocap has no copy tool and no copy check.
-2. A module of `freemocap/certify_app/` imports only another module of the folder (with a relative import), the
-   standard library, `fastapi`, `pydantic`, `httpx`, `psutil` and `skellycam`.
-   `tools/tests/test_certify_app_boundary.py` checks this.
-3. A file of `freemocap-ui/src/certify-app/` imports only another file of the folder, `react`, `react-dom`, `clsx` and
-   the five files `@/components/ui-components/{ButtonSm,Callout,Checkbox,Modal,SubactionHeader}` that re-export
-   `@skellycam/style` ([ADR-9KFC](../../decisions/entries/9KFC-skellycam-owns-four-shared-packages-that-freemocap-imports.md)).
-   `tools/tests/test_certify_app_ui_boundary.py` checks this.
-4. All else comes from the values of the app. The server folder reads `certify_app()` of the module
-   `<root package>.certify_values` (`freemocap/certify_values.py`), which returns a `CertifyApp`. The UI folder reads
-   `CertifyAppValues` from the provider of `context.tsx`
-   (`freemocap-ui/src/components/certification/certify-app-values.tsx`). `INTERFACE_VERSION` of
-   `freemocap/certify_app/app.py` changes when `CertifyApp` or a public function of the folder changes. It is 3
-   ([ADR-E9BT](../../decisions/entries/E9BT-the-pop-up-of-an-unchecked-camera-model.md)).
-5. The lock of the start check is an option of the app with an extra condition of the app (`lock_on_new_platform`,
+1. SkellyCam owns the certify code that the two apps share: the Python folder `skellycam.certify_app` (the server code)
+   and the npm source package `@skellycam/certify` (the UI). freemocap has no copy. A change of the shared code goes to
+   `../skellycam` first.
+2. freemocap-ui links `@skellycam/certify` with a `file:` entry in `devDependencies`, as the other packages of
+   [ADR-9KFC](../../decisions/entries/9KFC-skellycam-owns-four-shared-packages-that-freemocap-imports.md). The app
+   imports it only by its name. It uses only the names that `index.ts` of the package exports. When freemocap needs
+   another name, SkellyCam adds it to the export list first.
+3. All else comes from the values of the app. `freemocap/__init__.py` sets `SKELLYCAM_CERTIFY_VALUES` to
+   `freemocap.certify_values`, so `current()` of `skellycam/certify_app/app.py` reads `certify_app()` of
+   `freemocap/certify_values.py`, also in a spawn child. `freemocap.spec` holds `freemocap.certify_values` as a hidden
+   import. `freemocap/tests/test_certify_app_second_app.py` checks the values in the process and in a spawn child.
+   The UI reads `CertifyAppValues` from `CertifyAppProvider`
+   (`freemocap-ui/src/components/certification/certify-app-values.tsx`). That file also checks the hand-written wire
+   types of the package against the generated client types, so `tsc` fails when they differ.
+4. The lock of the start check is an option of the app with an extra condition of the app (`lock_on_new_platform`,
    `lock_condition`). The default is on. The gate of the full benchmark does not use them.
-6. The folder runs the jobs that the app gives (`CertifyApp.jobs`). The cancel stays `DELETE /certify/quick_check`.
-7. The shared state dataclasses of `freemocap/certify_app/state.py` and their encoding `to_plain` have the field
+5. The folder runs the jobs that the app gives (`CertifyApp.jobs`). The cancel stays `DELETE /certify/quick_check`.
+6. The shared state dataclasses of `skellycam/certify_app/state.py` and their encoding `to_plain` have the field
    names and types of freemocap's `CertificationSnapshot`. The wire shape of freemocap does not change.
-8. The UI texts are one object, `certifyTexts(appName)`, in English only.
-9. The tests of the folders are outside the folders, in `freemocap/tests/` and `freemocap-ui/src/certify-app-tests/`.
-   They also run each folder with the values of a second app that is not freemocap.
-10. freemocap's own parts stay outside the folders: the EP and GPU parts of the check manager and the jobs of its
-    packages (`freemocap/system/certify/checks.py`), the build identity (`freemocap/system/certify/build_identity.py`),
-    the quick check of one EP on one GPU (`freemocap/api/http/certify/ep_check_router.py`) and its own checks
-    (`freemocap/certification.py`).
+7. The UI texts are one object, `certifyTexts(appName)`, in English only.
+8. SkellyCam holds the tests of the shared code (`skellycam/tests/certify/`, `skellycam-ui/packages/certify/tests/`).
+   freemocap keeps the tests of its values, its routes, its app, its EP checks and its benchmarks, and the browser
+   tests of the dialog in the app (`freemocap-ui/e2e/certification-*.spec.ts`).
+9. freemocap's own parts stay outside the shared code: the EP and GPU parts of the check manager and the jobs of its
+   packages (`freemocap/system/certify/checks.py`), the build identity (`freemocap/system/certify/build_identity.py`),
+   the quick check of one EP on one GPU (`freemocap/api/http/certify/ep_check_router.py`) and its own checks
+   (`freemocap/certification.py`).
 
 ## Tests
 

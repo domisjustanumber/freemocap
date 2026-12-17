@@ -18,14 +18,14 @@ from skellycam.core.ipc.process_management.worker_registry import WorkerRegistry
 
 from freemocap import certification
 from freemocap.core.streaming.message_model import CertificationHost, CertificationItem, CertificationRun, StartCheckResult
-from freemocap.certify_app import crash_record
+from skellycam.certify_app import crash_record
 from freemocap.core.streaming.message_model import CertificationPair
-from freemocap.certify_app.quick_check import (CAMERA_CANCEL_GRACE_SECONDS, CANCEL_GRACE_SECONDS, CheckJob, StartRefused,
+from skellycam.certify_app.quick_check import (CAMERA_CANCEL_GRACE_SECONDS, CANCEL_GRACE_SECONDS, CheckJob, StartRefused,
                                               _counted, _ended)
 from freemocap.system.certify import checks
 from freemocap.system.certify.checks import QuickCheckManager, full_check_job
 from freemocap.system.certify.checks import full_rows as _full_rows
-from freemocap.certify_app.relay import hand_in_reports, report_file_for, report_incomplete
+from skellycam.certify_app.relay import hand_in_reports, report_file_for, report_incomplete
 
 EP, DEVICE = "fake-ep", "gpu:10de:2484:0"
 LABEL = "fake-ep@10de-2484-0"
@@ -373,7 +373,7 @@ def test_a_full_benchmark_found_at_launch_fails_its_pair_only_for_a_probe_or_vid
 def test_the_full_benchmark_routes_give_the_plans_in_run_order_and_start_with_the_clean_up_choice(monkeypatch, tmp_path):
     import skellycam
     import skellytracker
-    from freemocap.certify_app import quick_check_router as module
+    from skellycam.certify_app import quick_check_router as module
     download = {"name": "test-video.mp4", "bytes": 12_000_000, "source": "https://media.example/v.mp4", "sha256": "ab" * 32}
     monkeypatch.setenv("FREEMOCAP_TEST_MEDIA_DIR", str(tmp_path))
     monkeypatch.setattr(certification, "_pairs", lambda: [])
@@ -507,8 +507,8 @@ def test_the_full_plan_and_run_of_skellycam_get_the_same_opencv_checks_request(m
     import threading  # not multiprocessing: it needs the real platform
     import skellycam
     import skellytracker
-    from freemocap.certify_app import quick_check_router as module
-    from freemocap.certify_app import start_check
+    from skellycam.certify_app import quick_check_router as module
+    from skellycam.certify_app import start_check
     monkeypatch.setattr(sys, "platform", platform)
     monkeypatch.setenv("FREEMOCAP_TEST_MEDIA_DIR", str(tmp_path))
     monkeypatch.setenv("FREEMOCAP_BASE_FOLDER", str(tmp_path))
@@ -533,7 +533,7 @@ def test_the_skellycam_row_of_a_full_run_carries_how_the_dialog_shows_its_camera
     """The full benchmark table shows skellycam's cameras as the start check does (owner, Q317; ADR-3BJ7)."""
     import threading
     from freemocap.core.streaming.message_model import StartCheckCamera
-    from freemocap.certify_app import start_check
+    from skellycam.certify_app import start_check
     from freemocap.tests.test_start_check import camera_warned
     monkeypatch.setenv("FREEMOCAP_TEST_MEDIA_DIR", str(tmp_path))
     monkeypatch.setenv("FREEMOCAP_BASE_FOLDER", str(tmp_path))

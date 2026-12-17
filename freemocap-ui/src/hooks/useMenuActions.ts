@@ -13,7 +13,7 @@ import {isElectron, useElectronIPC} from '@/services/electron-ipc/electron-ipc';
 import {recordingsDirFromBaseFolder} from '@/utils/dataFolder';
 import {SUPPORTED_LOCALES} from '@/i18n';
 import {useTutorial} from '@/components/tutorial';
-import {appLocked} from '@/certify-app/full-benchmark';
+import {appLocked} from '@skellycam/certify';
 import type {MenuAction} from '../../electron/main/services/menu-builder';
 
 // i18n keys that the menu builder needs for translated labels

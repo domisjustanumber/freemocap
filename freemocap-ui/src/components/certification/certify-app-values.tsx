@@ -3,13 +3,13 @@ import type {Certification, components} from '@freemocap/client';
 import {serverUrls} from '@/services';
 import {useAppSelector} from '@/store';
 import {pairLabel} from '@/services/server/execution-providers';
-import {CertifyAppProvider, type CertifyAppValues} from '@/certify-app/context';
-import {isLocalHost} from '@/certify-app/certification-hand-in';
-import {certifyTexts} from '@/certify-app/texts';
+import {
+    CertifyAppProvider, certifyTexts, isLocalHost,
+    type CertifyAppValues, type CertifyState, type HandInList, type PackagePlan, type ReportFile, type SendOutcome,
+} from '@skellycam/certify';
 import {FirstStartModelFiles} from './FirstStartModelFiles';
-import type {CertifyState, HandInList, PackagePlan, ReportFile, SendOutcome} from '@/certify-app/types';
 
-/** freemocap's values of the certify screens (`src/certify-app/`, the folder that SkellyCam copies). */
+/** freemocap's values of the certify screens of `@skellycam/certify`. */
 export const APP_NAME = 'FreeMoCap';
 export const CERTIFY_TEXTS = certifyTexts(APP_NAME);
 /** The start check's packages, in the order they run; the table shows them before the plan arrives. */
@@ -33,7 +33,7 @@ export function FreemocapCertifyApp({children}: {children: React.ReactNode}) {
     return <CertifyAppProvider value={value}>{children}</CertifyAppProvider>;
 }
 
-// The folder's hand-written wire types against the generated client types: `tsc` fails when the server changes them.
+// The package's hand-written wire types against the generated client types: `tsc` fails when the server changes them.
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
 const sameWire: [Same<PackagePlan, components['schemas']['PackagePlan']>, Same<HandInList, components['schemas']['HandInList']>,
     Same<ReportFile, components['schemas']['ReportFile']>, Same<SendOutcome, components['schemas']['SendOutcome']>] = [true, true, true, true];

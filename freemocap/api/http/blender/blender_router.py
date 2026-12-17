@@ -9,7 +9,7 @@ from fastapi import APIRouter, HTTPException, Request
 from concurrent.futures import CancelledError
 from threading import Event
 from filelock import FileLock
-from freemocap.certify_app.quick_check_router import admitted
+from skellycam.certify_app.quick_check_router import admitted
 from freemocap.api.http.recordings.recording_location import recording_path_location
 from freemocap.core.recording.recording_access import RecordingBusyError
 from freemocap.core.recording.exports.publication import artifact_path

@@ -9,6 +9,8 @@ import {appUrl} from './fixtures/app-server';
 
 const CORS = {'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': '*', 'Access-Control-Allow-Headers': '*'};
 const plan = (name: string) => ({package: name, seconds_estimate: 30, total: 5, risks: [], system_changes: [], checks: [], downloads: []});
+/** The plan of the model files section (ADR-F46B): each file is on this system, so the section does not show. */
+const NO_MODEL_FILES = {rtmpose_pipeline: 'default', files: [], total_bytes: 0, hosts: [], no_address: [], complete: true};
 
 /** The server state with this certification run (none: no run). */
 const sendState = (page: Page, run?: object) => page.evaluate(async run => {
@@ -24,6 +26,7 @@ test('the dialog shows a hung check and a stopped server, and clears each when p
     await page.clock.install();
     await page.route(/:53117\//, route => route.fulfill(route.request().url().includes('/start_check/plan')
         ? {json: {packages: ['skellycam', 'freemocap', 'skellytracker'].map(plan)}, headers: CORS}
+        : route.request().url().includes('/onnx/model_files') ? {json: NO_MODEL_FILES, headers: CORS}
         : {status: 404, json: {}, headers: CORS}));
     let serverUp = true;
     let socket: {close: () => Promise<void>} | undefined;
@@ -89,6 +92,7 @@ test('a double click sends one start, and a refusal because a quick check alread
         const request = route.request();
         if (request.method() === 'OPTIONS') return route.fulfill({status: 204, headers: CORS});
         if (request.url().includes('/start_check/plan')) return route.fulfill({json: {packages: ['skellycam', 'freemocap', 'skellytracker'].map(plan)}, headers: CORS});
+        if (request.url().includes('/onnx/model_files')) return route.fulfill({json: NO_MODEL_FILES, headers: CORS});
         if (request.method() === 'POST' && request.url().endsWith('/start_check')) {
             starts += 1;
             if (starts === 1) await new Promise<void>(release => { answerStart = release; });  // held until the test lets it go
@@ -122,4 +126,50 @@ test('a double click sends one start, and a refusal because a quick check alread
     await sendState(page, {level: 'full', items: [], state: 'running', done: 1, package: 'skellytracker', rows: []});
     await dialog.getByRole('button', {name: 'Run quick checks'}).click();
     await expect(dialog.getByRole('alert')).toHaveText(/The full benchmark is running; the quick check start was refused/);
+});
+
+test('the first-start window offers the absent model files above the check, and shows the download (ADR-F46B)', async ({page}) => {
+    test.setTimeout(120000);
+    const names = ['rtmw-wholebody133:rtmw-l-256_fp32.onnx', 'yolox-person:yolox-m_fp32.onnx'];
+    const files = names.map(name => ({name, filename: name.split(':')[1], model: name.split(':')[0], size: 'm', precision: 'fp32',
+        bytes: 100_000_000, licence: 'Apache-2.0'}));
+    let sent: unknown;
+    await page.route(/:53117\//, async route => {
+        const request = route.request(), url = request.url();
+        if (request.method() === 'OPTIONS') return route.fulfill({status: 204, headers: CORS});
+        if (url.includes('/start_check/plan')) return route.fulfill({json: {packages: ['skellycam', 'freemocap', 'skellytracker'].map(plan)}, headers: CORS});
+        if (url.endsWith('/onnx/model_files/download')) {
+            sent = request.postDataJSON();
+            return route.fulfill({status: 202, json: {rtmpose_pipeline: 'default', state: 'running', bytes_done: 0, downloaded: []}, headers: CORS});
+        }
+        if (url.includes('/onnx/model_files')) return route.fulfill({json: {...NO_MODEL_FILES, files, total_bytes: 200_000_000,
+            hosts: ['huggingface.co'], complete: false}, headers: CORS});
+        return route.fulfill({status: 404, json: {}, headers: CORS});
+    });
+    await page.routeWebSocket(/:53117\//, () => undefined);
+    await page.addInitScript(() => sessionStorage.setItem('freemocap.welcomeShown', 'true'));
+    await page.goto(await appUrl());
+    await expect(page.getByRole('button', {name: 'Certification'}).first()).toBeVisible({timeout: 60000});
+    await sendState(page);
+
+    const dialog = page.getByRole('dialog', {name: 'Certify FreeMoCap on this system'});
+    const download = dialog.getByRole('button', {name: 'Download', exact: true});
+    await expect(download).toBeVisible();
+    await expect(dialog).toContainText('200.0 MB');
+    const top = async (name: string) => (await dialog.getByRole('button', {name, exact: true}).boundingBox())!.y;
+    expect(await top('Download')).toBeLessThan(await top('Run quick checks'));
+    await page.screenshot({path: test.info().outputPath('model-files.png')});
+    await download.click();
+    await expect.poll(() => sent).toEqual({rtmpose_pipeline: 'default', files: names});
+
+    await page.evaluate(async () => {
+        const {store} = await import('/src/store/store.ts');
+        const {serverStateReceived} = await import('/src/store/slices/connection/connection-slice.ts');
+        store.dispatch(serverStateReceived({server_pid: 7, state: {camera_groups: {}, realtime_pipelines: [],
+            model_download: {rtmpose_pipeline: 'default', state: 'running', bytes_done: 50_000_000, total_bytes: 200_000_000, downloaded: []},
+            certification: {host: {name: 'h', os: 'o'}, items: [], gpu_held_by: [], pending_reports: [], start_required: true, start_results: []}}} as never));
+    });
+    await expect(dialog).toContainText('Downloading: 50.0 MB of 200.0 MB');
+    await expect(download).toHaveCount(0);
+    await expect(dialog.getByRole('button', {name: 'Run quick checks'})).toBeEnabled();
 });

@@ -14,7 +14,7 @@ import { MissingCalibrationDialog } from "@/components/control-panels/recording-
 import { OperationErrorBanner } from "@/components/common/OperationErrorBanner";
 import { OperationNotices } from "@/components/common/OperationNotices";
 import { MainNavTabs } from "@/components/ui-components/MainNavTabs";
-import { CertificationButton } from "@/certify-app/CertificationDialog";
+import { CertificationButton } from "@skellycam/certify";
 import { useAppSelector } from "@/store";
 
 // The camera views are the primary content: the sidebar and the console may grow

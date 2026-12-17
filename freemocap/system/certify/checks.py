@@ -1,4 +1,4 @@
-"""freemocap's side of the certify checks of `freemocap/certify_app`: its packages in their run order, its job of one EP
+"""freemocap's side of the certify checks of `skellycam/certify_app`: its packages in their run order, its job of one EP
 on one GPU, and its EP and GPU parts of the `certification` state.
 
 The start check runs skellycam, freemocap, then skellytracker (`start_check_job`); the full benchmark runs skellycam,
@@ -14,8 +14,8 @@ import socket
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from freemocap.certify_app.quick_check import CheckManager, StartRefused, _full_rows
-from freemocap.certify_app.start_check import PackageRun, run_full_check, run_start_check
+from skellycam.certify_app.quick_check import CheckManager, StartRefused, _full_rows
+from skellycam.certify_app.start_check import PackageRun, run_full_check, run_start_check
 from freemocap.core.streaming.message_model import (
     CertificationAuto,
     CertificationHost,
@@ -139,7 +139,7 @@ def start_check_job(progress, cancel, wrap=lambda certify, cameras_part=False: c
     frames file when the folder does not hold it (format 2.8). skellycam's test takes go to `<base data folder>/certify`,
     and freemocap keeps skellycam's reports in its hand-in list. skellycam checks the cameras of `cameras` (certify
     labels; None: each camera) and fills `wedged_out`; `only_cameras` runs only its part ("Check now")."""
-    from freemocap.certify_app.app import certify_folder
+    from skellycam.certify_app.app import certify_folder
     from freemocap.system.default_paths import get_test_media_dir
     media = get_test_media_dir()
     camera, own, tracker = _certifies(wrap, certify, own_certify, camera_certify)
@@ -165,7 +165,7 @@ def full_check_job(progress, cancel, wrap=lambda certify, cameras_part=False: ce
     in Blender settings, for freemocap's Blender export (None: the best guess). skellycam's run gets
     `opencv_checks=opencv_checks_requested()`, as its plan does (ADR-Z7EQ)."""
     from freemocap.certification import certify_plan, opencv_checks_requested
-    from freemocap.certify_app.app import certify_folder
+    from skellycam.certify_app.app import certify_folder
     from freemocap.system.default_paths import get_test_media_dir
     media = get_test_media_dir()
     camera, own, tracker = _certifies(wrap, certify, own_certify, camera_certify)
@@ -258,7 +258,7 @@ def status_parts(status, pending: list[dict]) -> tuple[CertificationHost, tuple[
 
 
 def read_status_parts():
-    from freemocap.certify_app.relay import hand_in_reports
+    from skellycam.certify_app.relay import hand_in_reports
     from freemocap.core.tracking.execution_providers import execution_provider_status
     return status_parts(execution_provider_status(), hand_in_reports())  # freemocap's and skellytracker's
 

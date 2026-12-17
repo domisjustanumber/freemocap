@@ -4,7 +4,7 @@
 [current-work-plans/02-pipeline/certification.md#report-file-and-privacy](../../current-work-plans/02-pipeline/certification.md#report-file-and-privacy),
 [current-work-plans/02-pipeline/certification.md#user-facing-wording-and-the-dialog](../../current-work-plans/02-pipeline/certification.md#user-facing-wording-and-the-dialog),
 [freemocap/tests/test_certify_report_file.py](../../freemocap/tests/test_certify_report_file.py),
-[freemocap-ui/src/certify-app-tests/report-markdown.test.ts](../../freemocap-ui/src/certify-app-tests/report-markdown.test.ts),
+`freemocap-ui/src/certify-app-tests/report-markdown.test.ts`,
 2026-12-10 (PR: pending). It was accepted on 2026-12-10 (owner, relayed by skellycertify ADR-MC3T; owner, Q324 to
 Q326).
 
@@ -78,3 +78,5 @@ The owner answered on 2026-12-10: "Q324- Q326 yes".
 - Colour the `Reason` cell of part 8: the cell is a text for the person and does not tell the result.
 
 _Edited 2026-12-14 (PR: pending): link repair._
+
+_Edited 2026-12-16 (PR: pending): link repair._

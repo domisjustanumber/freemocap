@@ -9,6 +9,10 @@ __package_name__ = "freemocap"
 __repo_url__ = f"https://github.com/freemocap/{__package_name__}/"
 __repo_issues_url__ = f"{__repo_url__}issues"
 
+import os
+# `skellycam.certify_app.app.current()` takes freemocap's values from this module; a spawn child inherits it.
+os.environ["SKELLYCAM_CERTIFY_VALUES"] = "freemocap.certify_values"
+
 from beartype.claw import beartype_this_package
 beartype_this_package()
 

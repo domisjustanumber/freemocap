@@ -38,7 +38,7 @@ task. Delete an item when its work is done. The PR that closes an item records t
   [ADR-W99Y](entries/W99Y-3d-uses-the-calibrated-cameras-and-ignores-the-others.md)). [NV]: the warnings of a
   calibration recording with a real board, and live 3D with a left-out camera.
 - **The shared packages of SkellyCam** ([ADR-9KFC](entries/9KFC-skellycam-owns-four-shared-packages-that-freemocap-imports.md)).
-  Not done: `certify`, the one pin and the Python module list.
+  Not done: the one pin and the Python module list.
 - **The `cameras` switch with real cameras** ([ADR-RS8B](entries/RS8B-freemocap-takes-the-camera-screens-of-skellycam-cameras.md)).
   Not verified `[NV]`: the touch zoom of a live and a playback tile, and the apply limit of 120 s with real cameras.
 

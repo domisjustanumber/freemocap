@@ -119,7 +119,7 @@ also for `over-frame-period`, which only a `record-only` check writes. An except
 - `recording-missing`: the recording was not ready, so the post-hoc benchmarks and the Blender export did not run.
 - `ep-not-passed`: skellytracker's status does not call the EP on that GPU usable after its checks of this run.
 - `not-installed`: no Blender executable was found ("Blender: not installed"); the benchmark never installs it.
-- `reason-lost`: in the report of an interrupted run (`certify_app/crash_record.py`), a check that ended before the
+- `reason-lost`: in the report of an interrupted run (`skellycam/certify_app/crash_record.py`), a check that ended before the
   crash; the progress kept its result, not its reason.
 
 The common code `raised` (format 5.3, skellyspecs ADR-9BCA): a step raised an exception. The fact `error` gives its class
@@ -128,7 +128,7 @@ name, for example `PermissionError` (never its message). Up to format 1.12.0 the
 A check that fails on a caught exception has `facts` (format 1.13.0, 5.8 rule 9 and 5.9): `error`, the class name, and
 `hresult`, `errno` or `code` when the error has a number (`_error_facts`); `numbers` keeps the measurements. The report of
 an interrupted run gives its crashed check `facts.exit_code` when the exit code of the certify child is known
-(`certify_app/crash_record.py`). `failure_facts` of each entry of `specs/certify-checks.yaml` lists the facts that the
+(`skellycam/certify_app/crash_record.py`). `failure_facts` of each entry of `specs/certify-checks.yaml` lists the facts that the
 check can write. `host.os` has `key`, the OS key of format 3.10 (for example `windows-11-x86_64`), and `distro`, the `ID`
 of a Linux distribution; each item of `host.gpus` has `driver_stack` from skellytracker's `probe_host()`.
 
@@ -164,8 +164,8 @@ from pathlib import Path
 from queue import Empty, Queue
 
 import freemocap
-# The hand-in list is the shared store of freemocap/certify_app; `freemocap.pending_reports` and its kin stay here.
-from freemocap.certify_app.report_store import (  # noqa: F401
+# The hand-in list is the shared store of skellycam/certify_app; `freemocap.pending_reports` and its kin stay here.
+from skellycam.certify_app.report_store import (  # noqa: F401
     REPORT_ID,
     REPORT_STATES,
     SCHEMA_PREFIX,
@@ -178,7 +178,7 @@ from freemocap.certify_app.report_store import (  # noqa: F401
     reports_dir,
     write_json as _write_json,
 )
-from freemocap.certify_app.start_check import OS_KEY  # noqa: E402 - format 1.13.0, 3.10
+from skellycam.certify_app.start_check import OS_KEY  # noqa: E402 - format 1.13.0, 3.10
 
 logger = logging.getLogger(__name__)
 
@@ -1154,7 +1154,7 @@ def _os_key(host, arch: str) -> tuple[str | None, str | None]:
     """`(key, distro)` of `host.os` (format 1.13.0, 3.3 and 3.10): the OS key, for example `windows-11-x86_64`, and the
     `ID` of a Linux distribution. It is the rule of skellytracker's `_os_key()` (private there), so both packages give
     one key on one system. A part that the host does not give, and a key of another form, give `None`."""
-    from freemocap.certify_app.report_file import REASON_RE
+    from skellycam.certify_app.report_file import REASON_RE
     distro, build = None, str(host.os_build or "")
     if host.os_name == "Windows":
         name, version = "windows", ("11" if int(build) >= 22000 else "10") if build.isdigit() else None

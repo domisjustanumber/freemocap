@@ -29,7 +29,7 @@ const STATE_TEXT: Record<Exclude<MetricsState, 'ready' | 'timing-disabled'>, str
     'not-running': 'This pipeline is not running.',
 };
 
-const TURN_ON = 'To turn it on: in the main window, click the sliders icon "Pipeline actions" next to the Real-time processing button and switch on "Log pipeline times" (it is off by default and saved).';
+const TURN_ON = 'To turn it on: in the main window, open Processing settings, 2D tracking, and switch on "Log pipeline times (benchmark)" (it is off by default and saved).';
 
 /** What the window says when the chosen run started with timing off, and exactly how to turn it on. */
 export const TIMING_OFF_TEXT: Record<RunTimingSnapshot['mode'], string> = {

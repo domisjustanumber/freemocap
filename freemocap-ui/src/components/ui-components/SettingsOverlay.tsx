@@ -10,7 +10,6 @@ import type {
 import {ToggleComponent, IconButton, ValueSelector, SegmentedControl} from "@skellycam/style";
 import { Row } from "@/components/ui-components/Row";
 import { useRealtimePipelineSync } from "@/hooks/useRealtimePipelineSync";
-import RTPPipelineActionsFlyout from "@/components/pipeline-progress/realtime/realtimepipeline-actions-flyout";
 
 
 interface SettingsOverlayProps {
@@ -29,7 +28,6 @@ export const SettingsOverlay: React.FC<SettingsOverlayProps> = ({
 
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const [processingSettingsOpen, setProcessingSettingsOpen] = useState(false);
-  const [actionsOpen, setActionsOpen] = useState(false);
   const [isAuto, setIsAuto] = useState<boolean>(settings.columns === null);
   const [manualColumns, setManualColumns] = useState<number>(
     settings.columns ?? 2,
@@ -75,25 +73,13 @@ export const SettingsOverlay: React.FC<SettingsOverlayProps> = ({
 
   return (
     <>
-      <div data-onboarding="realtime:pipeline" className="streaming-bar-setting-action-bar z-2 pos-abs flex flex-row gap-3 top-0 right-0">
+      <div data-onboarding="realtime:pipeline" className="streaming-bar-setting-action-bar z-2 pos-abs flex flex-row items-center gap-3 top-0 right-0">
         <div className="live-action-buttons-container flex flex-row gap-4">
 
           {/* GROUP 3 */}
-          <div className="p-1 live-action-buttons-group-3 flex flex-row items-center gap-3">
+          <div className="p-1 live-action-buttons-group-3 flex flex-row gap-3">
 
             <RealtimeProcessingButton connected={isConnected} loading={isPipelineLoading} onToggle={handleLiveStreamClick}/>
-            <div className="modal-container pos-rel">
-              <IconButton
-                icon="settings-icon"
-                onClick={() => setActionsOpen(!actionsOpen)}
-                tooltip={!actionsOpen}
-                tooltipText={t("pipelineActions")}
-                ariaLabel={t("pipelineActions")}
-                tooltipPosition="pos-bottom"
-                className={`is-menu icon-size-25 ${actionsOpen ? "active" : ""}`}
-              />
-              <RTPPipelineActionsFlyout open={actionsOpen} onClose={() => setActionsOpen(false)}/>
-            </div>
             <button type="button" className="button sm secondary br-1" onClick={() => setProcessingSettingsOpen(true)}>
               Processing settings
             </button>

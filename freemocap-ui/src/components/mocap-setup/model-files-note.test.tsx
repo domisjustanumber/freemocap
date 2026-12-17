@@ -6,7 +6,7 @@
 // - "Download" reads a fresh plan and opens "Download model files": "freemocap downloads these files from <host>.
 //   They stay on this system.", one row for each absent file (tick box, file name, precision text, licence id of the
 //   model, size), the total of the ticked files, "Download" and "Cancel". Each file is ticked at first. There is no
-//   accept step for the licence. fp16 is "for some GPU providers"; fp32 is "for the CPU provider". When an absent file of
+//   accept step for the licence. fp16 is "for some GPU providers" (ADR-NDV8); fp32 is "for the CPU provider". When an absent file of
 //   a precision is not ticked, a line says "With these files only, a run on the CPU provider cannot start." (fp32) or
 //   "... on a GPU provider cannot start." (fp16). Sizes are in MB with one decimal (1 MB = 1,000,000 bytes).
 // - The note shows "Not enough free disk space for the model files." for `disk-full`, "No connection to the download

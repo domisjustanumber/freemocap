@@ -13,3 +13,7 @@ export const clientAliases = Object.entries({
     find: new RegExp(`^@freemocap/client${suffix}$`),
     replacement: fileURLToPath(new URL(`../../packages/freemocap-client/src/${entry}`, import.meta.url)),
 }));
+
+// The @skellycam links of package.json (ADR-9KFC). Vite must serve them from source: a pre-bundled copy in its cache
+// keeps the old code after a change in ../skellycam, because the cache key is only the lock file and the config here.
+export const skellycamPackages = ['@skellycam/cameras', '@skellycam/certify', '@skellycam/player', '@skellycam/style'];

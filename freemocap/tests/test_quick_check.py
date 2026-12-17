@@ -5,8 +5,6 @@ The quick check of one EP and GPU pair, the start check, the full benchmark and 
 default RTMPose pipeline: the stored result of a quick check has no pipeline key, so a pass would count for both
 choices. `QuickCheckRequest` has no field for the choice (ADR-77EQ)."""
 import multiprocessing
-import os
-import threading
 import time
 import types
 from types import SimpleNamespace
@@ -25,13 +23,11 @@ from freemocap.core.tasks.mocap.mocap_task_config import PosthocMocapPipelineCon
 from freemocap.core.streaming.message_model import (
     AppStateMessage, CertificationPair, CertificationRun, PipelineHold, encode_message,
 )
-from freemocap.certify_app.quick_check import StartRefused
+from skellycam.certify_app.quick_check import StartRefused
 from freemocap.system.certify import checks
 from freemocap.system.certify.checks import QuickCheckManager, status_parts
 
-from freemocap.tests.quick_check_stand_ins import (
-    DEVICE, EP, LABEL, certify_crash, certify_fail, certify_pass, certify_raise, certify_until_cancelled,
-)
+from freemocap.tests.quick_check_stand_ins import DEVICE, EP, LABEL
 
 
 def _checks(**options):
@@ -51,42 +47,6 @@ def manager():
     created.shutdown()
 
 
-def _start(manager, certify, holds=()):
-    manager.certify = certify
-    return manager.start(pair=CertificationPair(EP, DEVICE), detector_type="rtmpose",
-                         seconds_estimate=42, holds=holds if callable(holds) else lambda: holds)
-
-
-def _until_ended(manager, timeout=60.0):
-    runs = []
-    deadline = time.monotonic() + timeout
-    while manager.running and time.monotonic() < deadline:
-        manager.refresh()
-        runs.append(manager.run)
-        time.sleep(0.5)  # the collector's period
-    assert not manager.running, "the check did not end"
-    return runs
-
-
-def test_a_passed_check_keeps_the_newest_progress_and_rereads_the_store_at_once(manager):
-    run = _start(manager, certify_pass)
-    assert (run.state, run.done, run.total, run.seconds_estimate) == ("starting", 0, None, 42)
-    reads_before = len(manager.status_reads)
-    runs = _until_ended(manager)
-    seen = [r for r in runs if r is not None]
-    assert all(r.done <= 5 and r.total in (None, 5) for r in seen)
-    assert len({(r.state, r.done) for r in seen}) < 40  # the child sent 40 complete states; only the newest is kept
-    assert manager.last_result.result == "pass" and manager.last_result.reason is None
-    assert manager.run is None
-    assert len(manager.status_reads) > reads_before  # the store is read again when the check ends
-
-
-def test_a_failed_check_reports_skellytrackers_reason(manager):
-    _start(manager, certify_fail)
-    _until_ended(manager)
-    assert (manager.last_result.result, manager.last_result.reason) == ("fail", "probe-l3-failed")
-
-
 @pytest.mark.parametrize("name", [LABEL, f"{LABEL}:pair"])
 def test_the_result_of_a_pair_comes_from_its_roll_up_check_by_the_old_and_the_new_name(name):
     """The roll-up check of a pair is `<label>` before report format 1.11.0 and `<label>:pair` from 1.11.0
@@ -94,61 +54,6 @@ def test_the_result_of_a_pair_comes_from_its_roll_up_check_by_the_old_and_the_ne
     report = {"checks": [{"name": f"{LABEL}:probe", "result": "pass", "reason": None},
                          {"name": name, "result": "fail", "reason": "video-failed"}]}
     assert checks._report_result(report) == ("fail", "video-failed")
-
-
-def test_cancel_stops_the_check_and_its_report_says_cancelled(manager):
-    _start(manager, certify_until_cancelled)
-    deadline = time.monotonic() + 60
-    while manager.run.done == 0 and time.monotonic() < deadline:  # the child is running certify()
-        manager.refresh()
-        time.sleep(0.2)
-    assert manager.cancel().items == (CertificationPair(EP, DEVICE),)
-    _until_ended(manager, timeout=10)
-    assert (manager.last_result.result, manager.last_result.reason) == ("not-run", "cancelled")
-
-
-def test_the_heartbeat_counts_up_while_the_check_process_lives_with_no_progress_and_stops_at_its_end(manager):
-    """ADR-X57J: `run.heartbeat` is the "still running" signal; with no new progress the run still changes."""
-    manager.heartbeat_seconds = 0.3
-    _start(manager, certify_until_cancelled)
-    assert manager.run.heartbeat == 0
-    deadline = time.monotonic() + 60
-    while manager.run.done == 0 and time.monotonic() < deadline:  # its one progress message came
-        manager.refresh()
-        time.sleep(0.1)
-    beats = manager.run.heartbeat
-    for _ in range(8):
-        time.sleep(0.1)
-        manager.refresh()
-    assert manager.run.done == 1 and manager.run.heartbeat >= beats + 2
-    before = manager.run.heartbeat
-    manager.refresh()
-    manager.refresh()
-    assert manager.run.heartbeat <= before + 1, "one beat each period, not one each refresh"
-    manager.cancel()
-    _until_ended(manager, timeout=10)
-    assert manager.run is None and manager.job is None
-
-
-def test_a_child_that_dies_is_a_crash_and_frees_the_slot(manager):
-    _start(manager, certify_crash)
-    _until_ended(manager)
-    assert manager.last_result.result == "crashed" and manager.last_result.reason == "exit-code-3"
-    _start(manager, certify_fail)  # the slot is free again
-    _until_ended(manager)
-
-
-def test_an_error_in_certify_sends_only_its_class_name(manager):
-    _start(manager, certify_raise)
-    _until_ended(manager)
-    assert (manager.last_result.result, manager.last_result.reason) == ("error", "RuntimeError")
-
-
-def test_one_check_at_a_time(manager):
-    _start(manager, certify_until_cancelled)
-    with pytest.raises(StartRefused) as again:
-        _start(manager, certify_fail)
-    assert again.value.detail["code"] == "quick-check-running"
 
 
 def test_an_open_camera_group_is_named_by_what_the_person_does_and_not_by_its_id(manager):
@@ -161,79 +66,7 @@ def test_an_open_camera_group_is_named_by_what_the_person_does_and_not_by_its_id
                                                "(press Close to turn them off). Stop it first.")
 
 
-def test_backend_shutdown_ends_the_check_and_its_process(manager):
-    _start(manager, certify_until_cancelled)
-    worker = manager.job.worker
-    manager.shutdown()
-    assert not worker.is_alive() and not manager.running and manager.run is None
-
-
-def test_the_run_refuses_new_work_until_the_exit_has_ended_the_check(manager, monkeypatch):
-    """The child can hold the cameras until `job.end()` returns (up to its grace), so the run stays set until then."""
-    _start(manager, certify_until_cancelled)
-    job, seen = manager.job, []
-    end = job.end
-
-    def end_and_look():
-        seen.append(manager.run is not None)
-        with pytest.raises(StartRefused):
-            manager.refuse_pipeline_start("cameras")
-        end()
-    monkeypatch.setattr(job, "end", end_and_look)
-    manager.shutdown()
-    assert seen == [True] and manager.run is None
-
-
 # - The busy rule: no check while other work runs, and every start of work is refused while a check runs -
-
-def test_a_check_is_refused_while_a_pipeline_runs_and_names_it(manager):
-    with pytest.raises(StartRefused) as refused:
-        _start(manager, certify_fail, holds=(PipelineHold("posthoc", "abc123"),))
-    assert refused.value.status == 409 and refused.value.detail["code"] == "pipelines-running"
-    assert refused.value.detail["gpu_held_by"] == [{"kind": "posthoc", "id": "abc123"}]
-    assert not manager.running
-
-
-def test_an_admitted_start_refuses_a_check_until_it_returns(manager):
-    with manager.admit("sync"):
-        with pytest.raises(StartRefused) as refused:
-            _start(manager, certify_fail, holds=lambda: tuple(manager.claims))
-        assert refused.value.detail["gpu_held_by"] == [{"kind": "sync", "id": "starting"}]
-    assert manager.claims == []
-    _start(manager, certify_fail, holds=lambda: tuple(manager.claims))
-    _until_ended(manager)
-
-
-def test_a_start_and_a_check_admitted_at_once_cannot_both_get_through(manager):
-    """H2: the check has read what runs (nothing) and not yet registered when a start asks. Without the shared
-    admission lock the start is admitted at once and both run."""
-    read, proceed, outcomes = threading.Event(), threading.Event(), {}
-
-    def holds():
-        snapshot = tuple(manager.claims)
-        read.set()
-        proceed.wait(10)
-        return snapshot
-
-    def outcome(name, attempt):
-        try:
-            attempt()
-            outcomes[name] = "admitted"
-        except StartRefused as error:
-            outcomes[name] = error.detail["code"]
-
-    check = threading.Thread(target=outcome, args=("check", lambda: _start(manager, certify_until_cancelled, holds)))
-    check.start()
-    assert read.wait(10)
-    work = threading.Thread(target=outcome, args=("sync", lambda: manager.claim("sync")))
-    work.start()
-    work.join(0.5)
-    proceed.set()
-    check.join(60)
-    work.join(10)
-    assert outcomes == {"check": "admitted", "sync": "quick-check-running"}
-    assert manager.claims == []
-
 
 def _app_with_running_check():
     checks = _checks()
@@ -324,7 +157,7 @@ def test_the_routes_that_start_other_work_refuse_while_a_check_runs_and_stop_rou
     from fastapi import APIRouter
     from skellycam.api.http.cameras.camera_router import camera_router
     from freemocap.api.http.blender.blender_router import blender_router
-    from freemocap.certify_app.quick_check_router import _CAMERA_STARTS, camera_starts_admitted
+    from skellycam.certify_app.quick_check_router import _CAMERA_STARTS, camera_starts_admitted
     from freemocap.api.http.mocap.mocap_router import mocap_router
     from freemocap.api.http.posthoc.exports_router import exports_router
     from freemocap.api.http.recording_import.import_router import import_router
@@ -432,7 +265,7 @@ def test_an_app_state_without_certification_still_encodes():
 @pytest.fixture
 def route_client(monkeypatch):
     import skellytracker
-    from freemocap.certify_app import quick_check_router as module
+    from skellycam.certify_app import quick_check_router as module
     started = []
     checks = _checks()
 

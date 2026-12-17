@@ -254,6 +254,8 @@ Origin: [ADR-5ZRX](../../decisions/entries/5ZRX-full-benchmark-offer-consent-loc
    of a finished start check of this platform whose freemocap row is `pass`, of each version, admit it
    (`start_check_needed(full=True)`, [ADR-KW7P](../../decisions/entries/KW7P-start-check-lock-by-platform-and-one-record-at-the-end.md)). `start_required` does not change for this. The server refuses a start
    before that pass with `start-check-not-passed`.
+   When reporting is off, the app does not offer it, and its routes answer 409 `reporting-off` ([Hand-in](#hand-in)
+   item 10).
 3. **Consent step.** Before the run, the dialog shows a consent step in line. It has a table of the downloads (name,
    source host, size and the total), the time estimate of each package, the checkbox "remove benchmark data after a
    successful run", on by default, and Start and Cancel. Nothing downloads before Start.
@@ -645,7 +647,8 @@ Origin: [ADR-5XXN](../../decisions/entries/5XXN-hand-in-relay-and-test-mode.md),
 to 3, [ADR-4ZPY](../../decisions/entries/4ZPY-hand-in-leaves-out-a-refused-report.md) items 2 and 3, [ADR-4MF1](../../decisions/entries/4MF1-owner-answers-to-the-certification-questions.md) item 10,
 [ADR-7RFY](../../decisions/entries/7RFY-skellycam-checkout-and-its-certify-in-the-start-check.md) item 12,
 [ADR-D2XS](../../decisions/entries/D2XS-certification-dialog-footer-view-reports-under-the-list-and-the-owner-texts.md),
-[ADR-00BA](../../decisions/entries/00BA-certify-relay-address-from-a-variable-or-an-ignored-file.md).
+[ADR-00BA](../../decisions/entries/00BA-certify-relay-address-from-a-variable-or-an-ignored-file.md),
+[ADR-3H7Y](../../decisions/entries/3H7Y-no-relay-address-turns-certify-reporting-off.md).
 
 1. **Nothing automatic.** A run sends nothing. A file goes out only after the person chose to send it. The app must
    offer the exact file. "Send reports + Continue" sends at once. A different button ("View reports") opens the exact
@@ -699,7 +702,20 @@ to 3, [ADR-4ZPY](../../decisions/entries/4ZPY-hand-in-leaves-out-a-refused-repor
        with the relay off, and prints one line that says so.
     3. no address.
 
-    The address has no UI. With no address the relay is off, and the hand-in offers only the issue form.
+    The address has no UI.
+
+    The address is the reporting switch ([ADR-3H7Y](../../decisions/entries/3H7Y-no-relay-address-turns-certify-reporting-off.md)).
+    With an address, reporting is on. With no address, reporting is off. Only the configuration counts: the answer of
+    `GET /health` (item 9) does not change the switch. `certification.reporting_enabled` gives it to the UI. When
+    reporting is off:
+    - the UI shows no full benchmark, no hand-in, no issue form and no suffix on the Certification button;
+    - each `hand_in` route and the two `full_benchmark` routes answer 409 `reporting-off`;
+    - the retry at the server start sends nothing;
+    - the start check, "Check now" and the quick check of one pair work as before;
+    - the stores keep their reports, which are pending when reporting is on again.
+
+    The switch does not change the command line or `certify("full")` in Python. A report has no field for it. SkellyCam
+    has the same switch, because the server part is in the shared folder.
 11. **Issue form.** "Save file and open issue form" saves the file with a browser download and opens
     `issues/new?template=certify-report.yml`. It counts as handed in (`opened`). The route `not_sent` marks the
     reports pending again and deletes each outbox file that holds them. The dialog has no "Not sent" button. "Do not

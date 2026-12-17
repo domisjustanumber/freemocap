@@ -323,4 +323,5 @@ class QuickCheckManager(CheckManager):
                                      auto=auto, gpu_held_by=shared.gpu_held_by, pending_reports=shared.pending_reports,
                                      start_required=shared.start_required, start_results=shared.start_results,
                                      full_results=shared.full_results, full_rows=shared.full_rows,
-                                     unchecked_cameras=shared.unchecked_cameras, camera_results=shared.camera_results)
+                                     unchecked_cameras=shared.unchecked_cameras, camera_results=shared.camera_results,
+                                     reporting_enabled=shared.reporting_enabled)

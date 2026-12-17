@@ -191,6 +191,7 @@ def build_app_state_message() -> bytes:
         pack_run=EpPackRun(action="install", execution_provider="golden-ml-ep", phase="download", fraction=0.25),
         last_pack_result=EpPackResult(action="remove", execution_provider="golden-ml-ep", result="failed",
                                       reason="package-not-removed"),
+        reporting_enabled=True,
     )
     model_download = ModelDownloadRun(rtmpose_pipeline="high_res", state="running", bytes_done=57_000_000,
                                       total_bytes=344_000_000, current_file="rtmw-wholebody133-l-384_b3_fp16.onnx")

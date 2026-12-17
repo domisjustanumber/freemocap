@@ -402,6 +402,11 @@ def test_the_full_benchmark_routes_give_the_plans_in_run_order_and_start_with_th
     app = FastAPI()
     app.include_router(module.quick_check_router)
     client = TestClient(app)
+    monkeypatch.setenv("FREEMOCAP_CERTIFY_RELAY_URL", "")  # no relay address: reporting is off (ADR-3H7Y)
+    for off in (client.get("/certify/full_benchmark/plan"),
+                client.post("/certify/full_benchmark", json={"remove_data": True, "downloads": []})):
+        assert (off.status_code, off.json()["detail"]["code"]) == (409, "reporting-off") and started == []
+    monkeypatch.setenv("FREEMOCAP_CERTIFY_RELAY_URL", "http://127.0.0.1:9")
     plan = client.get("/certify/full_benchmark/plan", params={"blenderExePath": "C:/chosen/blender.exe"}).json()["packages"]
     own = certification.certify_plan("full", test_media_dir=str(tmp_path))  # no pair: data-folder, recording, blender
     assert [(row["package"], row["total"], row["seconds_estimate"]) for row in plan] == [

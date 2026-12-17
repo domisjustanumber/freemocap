@@ -26,8 +26,6 @@ task. Delete an item when its work is done. The PR that closes an item records t
   the absent state on a real system.
 - **The text for absent model files at a start** ([ADR-V7Y4](entries/V7Y4-user-text-when-model-files-are-absent-at-a-start.md)).
   `[NV]`: the text in the real app, for realtime and posthoc.
-- **A prompt at the first start for model files** ([ADR-4YW3](entries/4YW3-model-file-download-from-the-pipeline-row.md); skellytracker ADR-S4T7 item 8). It is not built. The owner
-  decides it.
 - **Training-data licences of the model files** ([ADR-4YW3](entries/4YW3-model-file-download-from-the-pipeline-row.md)). The sidecars of skellytracker list the licences of the training
   data. `rtmw-wholebody133.yaml` lists PoseTrack18 with CC BY-NC 4.0 and some datasets with `unknown`. The plan carries
   only the licence id of the model. The owner decides what the app shows about them for the release.

@@ -103,7 +103,8 @@ and 2, [ADR-RCP7](../../decisions/entries/RCP7-quick-level-target-time-and-no-sk
 Origin: [ADR-YZC3](../../decisions/entries/YZC3-start-check-required-run-and-lock.md) items 1 to 6 and 9,
 [ADR-6YY0](../../decisions/entries/6YY0-quick-level-budget-session-checks-and-preview-payload.md) item 6,
 [ADR-7RFY](../../decisions/entries/7RFY-skellycam-checkout-and-its-certify-in-the-start-check.md) item 6,
-[ADR-KW7P](../../decisions/entries/KW7P-start-check-lock-by-platform-and-one-record-at-the-end.md).
+[ADR-KW7P](../../decisions/entries/KW7P-start-check-lock-by-platform-and-one-record-at-the-end.md),
+[ADR-F46B](../../decisions/entries/F46B-the-first-start-window-offers-the-model-files.md).
 
 0. **Platform.** The platform is `host.os.key` of report format 3.10, for example `windows-11-x86_64`. A regular
    system update keeps the platform. A new main OS version or another processor type is a new platform. The function
@@ -135,6 +136,13 @@ Origin: [ADR-YZC3](../../decisions/entries/YZC3-start-check-required-run-and-loc
    then stays open, so that its results show. After a cancel, the app stays locked, also when the own part of
    freemocap passed, because a cancelled run writes no record ([ADR-KW7P](../../decisions/entries/KW7P-start-check-lock-by-platform-and-one-record-at-the-end.md)). A cancel in the part of skellycam skips the later
    packages, and the lock stays. A restart with no record of this platform brings the lock back.
+7. **Model files.** Above the start check, the dialog shows the absent model files of the default detection pipeline
+   with the source, the licence, the size and a "Download" button. It uses the plan, the consent rule, the routes and
+   the job of the model file download ([ADR-4YW3](../../decisions/entries/4YW3-model-file-download-from-the-pipeline-row.md)). Nothing downloads before "Download". The
+   section shows while a file is absent, while a download runs, and after a download of this server session. The
+   download does not stop the quick check, and an absent file does not refuse it. The shared dialog takes the section
+   through the app value `beforeStartCheck`; an app with no model files gives none. A setup command downloads no model
+   file ([ADR-F46B](../../decisions/entries/F46B-the-first-start-window-offers-the-model-files.md)).
 
 ## Level quick: the checks of freemocap
 

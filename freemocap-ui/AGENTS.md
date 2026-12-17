@@ -50,7 +50,7 @@ The guard does not see a request of Node code, for example `fetch` in a spec or 
 Import a package only by its name and an export. A change of the shared style, player, camera screens or certify screens goes to
 `../skellycam/skellycam-ui/packages/` first ([root `AGENTS.md`](../AGENTS.md#5-decision-log)).
 `src/store/cameras-host.tsx` is the host of `@skellycam/cameras`. FreeMoCap keeps the realtime inclusion of each camera,
-its switch at the end of a camera row and the texts of a live tile. Only the package reads and writes the
+its switch in the `beforeSettings` slot of a camera row and the texts of a live tile. Only the package reads and writes the
 virtual-camera setting. The playback tiles use the zoom hook of the package
 ([ADR-RS8B](../decisions/entries/RS8B-freemocap-takes-the-camera-screens-of-skellycam-cameras.md)).
 SkellyCam runs the unit tests of the packages. This app runs the tests of its own code.

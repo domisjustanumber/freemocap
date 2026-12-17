@@ -137,7 +137,6 @@
   "clickConnectCamerasToRetry": "Click Connect Cameras to retry.",
   "clickUpdateSettingsToRetry": "Open the camera settings and click Update Settings to retry.",
   "addLight": "Add light",
-  "exposureSearchFailed": "Exposure search failed",
   "usbLinkVirtual": "virtual",
   "usbLinkVirtualTooltip": "A virtual camera: it cannot be opened",
   "stopRecordingFirst": "Stop the recording first",

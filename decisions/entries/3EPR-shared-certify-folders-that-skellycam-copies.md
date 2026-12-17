@@ -1,12 +1,9 @@
 # 3EPR — Two shared certify folders that SkellyCam copies, with their import boundaries
 
-**Status:** absorbed into [AGENTS.md#5-decision-log](../../AGENTS.md#5-decision-log),
-[current-work-plans/02-pipeline/certification.md#shared-certify-folders](../../current-work-plans/02-pipeline/certification.md#shared-certify-folders),
-[freemocap/AGENTS.md#module-rules](../../freemocap/AGENTS.md#module-rules),
-[freemocap-ui/AGENTS.md#module-rules](../../freemocap-ui/AGENTS.md#module-rules),
-[tools/tests/test_certify_app_boundary.py](../../tools/tests/test_certify_app_boundary.py),
-[tools/tests/test_certify_app_ui_boundary.py](../../tools/tests/test_certify_app_ui_boundary.py), 2026-12-14 (PR:
-pending). It was accepted on 2026-12-14 (owner, relayed by the coordinator; part 4 of the request of skellycam for
+**Status:** superseded by [V99Y](V99Y-freemocap-takes-the-certify-code-of-skellycam.md), 2026-12-16 (PR: pending).
+It was absorbed into AGENTS.md, current-work-plans/02-pipeline/certification.md, freemocap/AGENTS.md,
+freemocap-ui/AGENTS.md, `tools/tests/test_certify_app_boundary.py` and `tools/tests/test_certify_app_ui_boundary.py` on
+2026-12-14, and accepted on 2026-12-14 (owner, relayed by the coordinator; part 4 of the request of skellycam for
 shared certify screens).
 
 ## Decision
@@ -64,3 +61,5 @@ shared certify screens).
 - A shared Python or npm package: a publication step that the owner does not want now.
 - The tests in the copied folders: skellycam-ui runs its tests with `node --experimental-strip-types`, which cannot
   run the `.tsx` tests.
+
+_Edited 2026-12-16 (PR: pending): link repair._

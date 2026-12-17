@@ -28,13 +28,10 @@ Run `npm install` before the first build or test.
 Run the tests with `npm run test`.
 Run the type check with `npx tsc --noEmit`.
 Run the Playwright tests with `npm run e2e` (see [Playwright tests](#playwright-tests)).
-`src/certify-app/` is the shared certify folder that skellycam copies. Its files import only each other, `react`,
-`react-dom`, `clsx` and the five files `@/components/ui-components/{ButtonSm,Callout,Checkbox,Modal,SubactionHeader}`
-that re-export `@skellycam/style`
-([ADR-9KFC](../decisions/entries/9KFC-skellycam-owns-four-shared-packages-that-freemocap-imports.md)).
-The app gives its values through
-`src/components/certification/certify-app-values.tsx`. Its tests are in `src/certify-app-tests/`
-([ADR-3EPR](../decisions/entries/3EPR-shared-certify-folders-that-skellycam-copies.md)).
+The certify screens come from `@skellycam/certify`. Import only the names that its `index.ts` exports. The app gives
+its values through `src/components/certification/certify-app-values.tsx`. SkellyCam holds the unit tests of the
+package. The browser tests of the dialog in the app are in `e2e/certification-*.spec.ts`
+([ADR-V99Y](../decisions/entries/V99Y-freemocap-takes-the-certify-code-of-skellycam.md)).
 Do each manual UI check yourself: drive the UI with Playwright, then report what you saw.
 Ask the user only for the part that Playwright cannot do, for example a check that needs a person in view of a camera.
 A Playwright test must send no request outside its own servers.
@@ -47,10 +44,10 @@ For a server in another process, the spec must call `allowPort`.
 No test can allow port 53117, because it is the real FreeMoCap server of the person.
 The guard does not see a request of Node code, for example `fetch` in a spec or in an Electron main process
 ([ADR-G9NA](../decisions/entries/G9NA-network-guard-of-the-playwright-tests.md)).
-`package.json` links `@skellycam/style`, `@skellycam/player` and `@skellycam/cameras` from
+`package.json` links `@skellycam/style`, `@skellycam/player`, `@skellycam/cameras` and `@skellycam/certify` from
 `../skellycam/skellycam-ui/packages/` as `devDependencies`
 ([ADR-9KFC](../decisions/entries/9KFC-skellycam-owns-four-shared-packages-that-freemocap-imports.md)).
-Import a package only by its name and an export. A change of the shared style, player or camera screens goes to
+Import a package only by its name and an export. A change of the shared style, player, camera screens or certify screens goes to
 `../skellycam/skellycam-ui/packages/` first ([root `AGENTS.md`](../AGENTS.md#5-decision-log)).
 `src/store/cameras-host.tsx` is the host of `@skellycam/cameras`. FreeMoCap keeps the realtime inclusion of each camera,
 its switch at the end of a camera row and the texts of a live tile. Only the package reads and writes the

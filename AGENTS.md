@@ -309,15 +309,14 @@ full-SHA permalink when the entry is on the default branch of that repository
 skellytracker and skellycertify use the same decision-log rules.
 Each repository keeps its own copy of the rules and of the tools.
 Do not import a file, a test or a tool from another repository.
-The exceptions are the packages `@skellycam/style`, `@skellycam/player` and `@skellycam/cameras`. freemocap-ui links
-them from `../skellycam/skellycam-ui/packages/`
+The exceptions are the four packages `@skellycam/style`, `@skellycam/player`, `@skellycam/cameras` and
+`@skellycam/certify`, and the Python folder `skellycam.certify_app` of SkellyCam. freemocap-ui links the packages from
+`../skellycam/skellycam-ui/packages/`. freemocap imports `skellycam.certify_app` from the `skellycam` package
 ([ADR-9KFC](decisions/entries/9KFC-skellycam-owns-four-shared-packages-that-freemocap-imports.md),
-[ADR-RS8B](decisions/entries/RS8B-freemocap-takes-the-camera-screens-of-skellycam-cameras.md)).
-A change of the shared style, player or camera screens goes to `../skellycam/skellycam-ui/packages/` first.
-In the other direction, skellycam takes a checked copy of the two certify folders `freemocap/certify_app/` and
-`freemocap-ui/src/certify-app/` of freemocap. This copy is an exception in the rules of skellycam. freemocap owns the
-original and keeps only the boundary tests of the folders
-([ADR-3EPR](decisions/entries/3EPR-shared-certify-folders-that-skellycam-copies.md)).
+[ADR-RS8B](decisions/entries/RS8B-freemocap-takes-the-camera-screens-of-skellycam-cameras.md),
+[ADR-V99Y](decisions/entries/V99Y-freemocap-takes-the-certify-code-of-skellycam.md)).
+A change of the shared style, player, camera screens or certify code goes to `../skellycam` first.
+No repository holds a copied folder of another repository.
 A change of the rules needs one PR in each repository.
 Cite the mirror entry of the other repository, for example skellycertify ADR-0001 or
 skellytracker ADR-2XW6.

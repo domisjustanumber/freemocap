@@ -51,7 +51,7 @@ export const camerasHost: CamerasHost = {
     useGuard: () => NO_GUARD,
     storageKeys: {settings: CAMERA_SETTINGS_KEY, filterVirtual: 'freemocap:cameras.filterVirtualCameras'},
     bottomLeft: cameraId => <CameraTileText cameraId={cameraId}/>,
-    rowEnd: cameraId => <RealtimeCameraSwitch cameraId={cameraId}/>,
+    beforeSettings: cameraId => <RealtimeCameraSwitch cameraId={cameraId}/>,
 };
 
 // The client refuses an app_state with a camera value that message-contract.ts does not list, and then the UI stops

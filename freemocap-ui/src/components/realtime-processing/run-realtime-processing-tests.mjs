@@ -13,6 +13,7 @@ const TESTS = [
     'src/components/mocap-setup/processing-outline.test.tsx',
     'src/components/mocap-setup/detector-setting-rows.test.tsx',
     'src/components/mocap-setup/model-files-note.test.tsx',
+    'src/components/certification/first-start-model-files.test.tsx',
     'src/components/realtime-processing/realtime-switches.test.ts',
 ];
 const OUTPUT = '../.test-artifacts/realtime-processing-tests';

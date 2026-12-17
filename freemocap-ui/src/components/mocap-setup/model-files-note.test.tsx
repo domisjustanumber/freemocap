@@ -3,8 +3,8 @@
 // - Under the "Skeleton detection pipeline" drop-down of `DetectorSettingRows` (realtime and posthoc), for an RTMW
 //   option (ADR-KFW1), a note shows the state of the model files of the chosen pipeline, from the plan of the server. When files are absent, it shows "Model files not on
 //   this system" and "Download". No code reads a reason text of skellytracker.
-// - "Download" reads a fresh plan and opens "Download model files": "freemocap downloads these files from <host>.
-//   They stay on this system.", one row for each absent file (tick box, file name, precision text, licence id of the
+// - "Download" reads a fresh plan and opens "Download model files": "FreeMoCap downloads these files from <host>.
+//   They stay on this system." (ADR-NDV8), one row for each absent file (tick box, file name, precision text, licence id of the
 //   model, size), the total of the ticked files, "Download" and "Cancel". Each file is ticked at first. There is no
 //   accept step for the licence. fp16 is "for some GPU providers" (ADR-NDV8); fp32 is "for the CPU provider". When an absent file of
 //   a precision is not ticked, a line says "With these files only, a run on the CPU provider cannot start." (fp32) or
@@ -123,7 +123,7 @@ test('the row goes absent, dialog, start, running, done and present', async () =
     const view = control.snapshot();
     assert.deepEqual(view.ticked, ABSENT.files.map(row => row.name));
     html = renderToStaticMarkup(<ModelFilesConsent plan={ABSENT} ticked={view.ticked ?? []} onToggle={() => {}}/>);
-    assert.ok(html.includes('freemocap downloads these files from huggingface.co. They stay on this system.'));
+    assert.ok(html.includes('FreeMoCap downloads these files from huggingface.co. They stay on this system.'));
     assert.ok(html.includes(FP16) && html.includes('for some GPU providers') && html.includes('for the CPU provider') && html.includes('344.0 MB'));
     control.toggle(`${RTMW}:${FP32}`);
     html = renderToStaticMarkup(<ModelFilesConsent plan={ABSENT} ticked={control.snapshot().ticked ?? []} onToggle={() => {}}/>);

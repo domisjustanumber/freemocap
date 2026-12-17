@@ -136,7 +136,7 @@ export function DetectorSettingRows({value, onChange, detectors, providers, cont
         {rtmw && <ModelFilesNote source={providers.modelFiles} pipeline={value.pipeline}/>}
 
         {takesProvider && <SettingRow inactive={inactive} label="Execution provider" info={providers.info}
-            control={<ExecutionProviderControl value={value.provider} pipeline={value.pipeline} providers={providers}
+            control={<ExecutionProviderControl value={value.provider} setting={context} pipeline={value.pipeline} providers={providers}
                 options={providers.options.map(option => ({...option, value: option.value ?? 'auto'}))}
                 onChange={(provider: string) => {
                     const chosen = provider === 'auto' ? null : provider;

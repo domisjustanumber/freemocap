@@ -15,7 +15,7 @@ export const MODEL_FILES_TEXT = {
     cancel: 'Cancel',
     cancelling: 'Cancelling',
     title: 'Download model files',
-    source: (hosts: readonly string[]) => `freemocap downloads these files from ${hosts.join(', ')}. They stay on this system.`,
+    source: (hosts: readonly string[]) => `FreeMoCap downloads these files from ${hosts.join(', ')}. They stay on this system.`,
     total: 'Total',
     notKnown: 'not known',
     // skellytracker's ep_catalog.yaml at 38ccc3d8: `cpu` runs fp32 only; each GPU EP takes fp16 first.

@@ -16,7 +16,8 @@ import type {ModelFilesPlan} from '@/services/server/model-files';
 import {executionProviderOptions} from '@/services/server/execution-providers';
 import type {ExecutionProviderOption} from '@/types/execution-provider';
 import {COMPONENTS_TEXT, type ComponentDownloads, ComponentDownloadsBody, offeredProvider, providerRow} from './ComponentDownloads';
-import {dialogFor, installOutcome} from '@/components/mocap-setup/provider-choice';
+import {dialogFor} from '@/components/mocap-setup/provider-choice';
+import {installOutcome} from '@/store/provider-choice';
 
 const base = {description: '', install_hint: null, uses_gpu: true, devices: [], checks: [], source: 'pypi', catalog_status: 'ready',
     reason_code: null, download_bytes: 0, licences: [], jpeg_decoder: null};
@@ -48,7 +49,7 @@ const ABSENT: ModelFilesPlan = {rtmpose_pipeline: 'default', files: [file], tota
     no_address: [], complete: false};
 const nothing = () => undefined;
 const downloads = (more: Partial<ComponentDownloads>): ComponentDownloads => ({
-    view: {plan: ABSENT, ticked: [file.name]}, job: null, pipeline: 'default', provider: PACK, providerTicked: true,
+    view: {plan: ABSENT, ticked: [file.name]}, job: null, pipeline: 'default', provider: PACK, shownKey: 'pack-ep', providerTicked: true,
     certification: null, refusal: null, filesAbsent: true, shows: true, toggleFile: nothing, toggleProvider: nothing,
     download: async () => true, cancelFiles: nothing, cancelProvider: nothing, ...more});
 const body = (more: Partial<ComponentDownloads>) => renderToStaticMarkup(
@@ -78,6 +79,8 @@ test('a running download and a running install each show their progress and canc
     const ended = plain(body({job: {...job, state: 'failed', error_code: 'offline'}, certification: failed}));
     assert.match(ended, /Download failed: No connection to the download host\./);
     assert.match(ended, /Install of Pack EP failed: no network/);
+    const other = {last_pack_result: {action: 'install', execution_provider: 'other-ep', result: 'cancelled'}} as unknown as Certification;
+    assert.doesNotMatch(plain(body({certification: other})), /Install of/, 'an old install of another EP does not show');
 });
 
 test('the drop-down lists the EPs that can run here, with the download icon; certify off shows no marker', () => {

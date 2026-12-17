@@ -1,8 +1,9 @@
 import {useMemo} from "react";
+import {reportingOn} from "@skellycam/certify";
 import {useAppSelector} from "@/store/hooks";
 import type {ExecutionProviderName} from "@/types/execution-provider";
 import {
-    certifyIsOn, detectorShowsExecutionProvider, executionProviderOptions, menuDevices, pairToCheck,
+    detectorShowsExecutionProvider, executionProviderOptions, menuDevices, pairToCheck,
 } from "@/services/server/execution-providers";
 import {executionProviderInfo} from "@/components/mocap-setup/execution-provider-info";
 import {useQuickCheck} from "@/hooks/useQuickCheck";
@@ -15,7 +16,7 @@ export function useExecutionProviderOptions(selected: ExecutionProviderName | nu
     const {isConnected, certification, modelDownload} = useAppSelector(state => state.connection);
     const {catalog, loaded, key, endpoint, reload} = useProviderCatalog();
     // Certify off (no relay address): no check markers, no quick check and no check texts (owner, 2026-12-17).
-    const certifyOn = certifyIsOn(certification);
+    const certifyOn = reportingOn(certification);
     const info = useMemo(() => executionProviderInfo(catalog.providers, certifyOn), [catalog, certifyOn]);
     const items = certifyOn ? certification?.items : undefined;
     const providerOf = (provider: ExecutionProviderName | null) => catalog.providers.find(({key}) => key === provider);

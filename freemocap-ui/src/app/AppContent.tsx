@@ -12,11 +12,10 @@ import { getLocaleDirection } from "@/i18n";
 import { fetchAllRecordings } from "@/store/slices/recording-status/recording-status-thunks";
 import { WelcomeModal } from "@/components/ui-components/WelcomeModal";
 import { SettingsModal } from "@/components/ui-components/SettingsModal";
-import { CertificationDialog, appLocked } from "@skellycam/certify";
+import { CertificationDialog, appLocked, reportingOn } from "@skellycam/certify";
 import { FreemocapCertifyApp } from "@/components/certification/certify-app-values";
 import { UncheckedCameraPrompt } from "@/components/certification/UncheckedCameraPrompt";
 import { FirstStartDownloads } from "@/components/certification/ComponentDownloads";
-import { certifyIsOn } from "@/services/server/execution-providers";
 import { TutorialProvider, TourController } from "@/components/tutorial";
 
 const WELCOME_SESSION_KEY = 'freemocap.welcomeShown';
@@ -51,8 +50,8 @@ export const AppContent = function () {
     // Certify off: no certify surface. While no server answers, the last server's answer stays, so that an open dialog
     // can say that the server stopped; before the first answer it is off, so nothing flashes.
     const [lastCertifyOn, setLastCertifyOn] = React.useState(false);
-    React.useEffect(() => { if (certification !== null) setLastCertifyOn(certifyIsOn(certification)); }, [certification]);
-    const certifyOn = certification === null ? lastCertifyOn : certifyIsOn(certification);
+    React.useEffect(() => { if (certification !== null) setLastCertifyOn(reportingOn(certification)); }, [certification]);
+    const certifyOn = certification === null ? lastCertifyOn : reportingOn(certification);
     // With certify off the "Download components" dialog can open at the start; the welcome pop-up waits for it.
     const [downloadsOpen, setDownloadsOpen] = React.useState(false);
     React.useEffect(() => { if (locked) setCertificationOpen(true); }, [locked]);

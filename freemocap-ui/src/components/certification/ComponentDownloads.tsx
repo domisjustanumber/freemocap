@@ -1,14 +1,14 @@
 import {useEffect, useMemo, useState, useSyncExternalStore} from 'react';
 import {ButtonSm, Checkbox} from '@skellycam/style';
 import type {Certification, ModelDownload} from '@freemocap/client';
-import {megabytes} from '@skellycam/certify';
+import {megabytes, reportingOn} from '@skellycam/certify';
 import {useAppSelector} from '@/store';
 import {serverUrls} from '@/services';
 import {endedText, isActive, jobText, MODEL_FILES_TEXT, ModelFilesControl, type ModelFilesView} from '@/services/server/model-files';
 import {ModelFilesConsent} from '@/components/mocap-setup/model-files-note';
 import TrackerSettingsDialog from '@/components/mocap-setup/tracker-settings-dialog';
 import {useProviderCatalog} from '@/hooks/useProviderCatalog';
-import {certifyIsOn, isExperimental, needsDownload} from '@/services/server/execution-providers';
+import {isExperimental, needsDownload} from '@/services/server/execution-providers';
 import {EP_PACK_TEXT, packProgressText, packResultText, requestEpPack, requestEpPackCancel} from '@/services/server/ep-packs';
 import type {RtmPosePipeline} from '@/store/slices/mocap';
 import type {ExecutionProviderOffer, ExecutionProviderOption} from '@/types/execution-provider';
@@ -55,6 +55,8 @@ export interface ComponentDownloads {
     job: ModelDownload | null;
     pipeline: RtmPosePipeline;
     provider: ExecutionProviderOption | undefined;
+    /** The EP that this dialog offers or offered: only its install result shows here. */
+    shownKey: string | null;
     providerTicked: boolean;
     certification: Certification | null;
     /** The server's refusal of this window's provider install; the answer to that request only. */
@@ -94,11 +96,14 @@ export function useComponentDownloads(pipeline: RtmPosePipeline, providerKey: st
     const run = certification?.pack_run ?? null;
     const result = certification?.last_pack_result ?? null;
     const filesAbsent = Boolean(view.plan && !view.plan.complete && view.plan.files.length);
-    const shown = providerKey ?? provider?.key;
+    // The offered EP leaves the offer once it is installed; its result still belongs to this dialog.
+    const [offeredKey, setOfferedKey] = useState<string | null>(null);
+    useEffect(() => { if (provider) setOfferedKey(provider.key); }, [provider]);
+    const shown = providerKey ?? provider?.key ?? offeredKey;
     const shows = enabled && isConnected && (filesAbsent || Boolean(provider) || isActive(job) || Boolean(view.error)
         || Boolean(run && run.execution_provider === shown) || job?.state === 'done' && job.rtmpose_pipeline === pipeline);
     return {
-        view, job, pipeline, provider, providerTicked, certification,
+        view, job, pipeline, provider, shownKey: shown, providerTicked, certification,
         refusal: refusal?.server === serverKey ? refusal.text : null,
         filesAbsent, shows,
         toggleFile: name => control.toggle(name),
@@ -128,7 +133,7 @@ const action = (text: string, onClick: () => void) => <ButtonSm text={text} clas
 /** The body: the experimental warning, the absent files and the EP pack with a tick box each, then each running job
  * with its cancel and each end that is not done. The buttons never change label or disable. */
 export function ComponentDownloadsBody({downloads, labelOf}: {downloads: ComponentDownloads; labelOf: (key: string) => string}) {
-    const {view, job, pipeline, provider, providerTicked, certification, refusal, filesAbsent} = downloads;
+    const {view, job, pipeline, provider, shownKey, providerTicked, certification, refusal, filesAbsent} = downloads;
     const run = certification?.pack_run ?? null;
     const result = certification?.last_pack_result ?? null;
     const files = isActive(job) ? null : endedText(job, pipeline);
@@ -158,7 +163,7 @@ export function ComponentDownloadsBody({downloads, labelOf}: {downloads: Compone
         {job?.state === 'done' && job.rtmpose_pipeline === pipeline && !filesAbsent
             && <p className="settings-note" role="status">{MODEL_FILES_TEXT.present}</p>}
         {files && <p className={`settings-note${job?.state === 'failed' ? ' settings-note-error' : ''}`} role="status">{files}</p>}
-        {!run && result && result.action === 'install' && <p
+        {!run && result && result.action === 'install' && result.execution_provider === shownKey && <p
             className={`settings-note${result.result === 'done' ? '' : ' settings-note-error'}`} role="status">
             {packResultText(result, labelOf(result.execution_provider), false)}</p>}
         {view.error && <p className="settings-note settings-note-error" role="alert">{view.error}</p>}
@@ -208,7 +213,7 @@ const SESSION_KEY = 'freemocap.componentsOffered';
 export function FirstStartDownloads({onOpenChange}: {onOpenChange: (open: boolean) => void}) {
     const certification = useAppSelector(state => state.connection.certification);
     // Before the first state nothing is known: certify on shows the same content in its own dialog.
-    const certifyOff = certification !== null && !certifyIsOn(certification);
+    const certifyOff = certification !== null && !reportingOn(certification);
     const downloads = useComponentDownloads(FIRST_PIPELINE, null, certifyOff);
     const {catalog} = useProviderCatalog();
     const [open, setOpen] = useState(false);

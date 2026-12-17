@@ -1,6 +1,7 @@
 import {useEffect, useState} from 'react';
+import {store} from '@/store';
+import {providerInstallChosen, type ProviderSetting} from '@/store/provider-choice';
 import {ButtonSm, NameDropdownSelector} from '@skellycam/style';
-import type {Certification} from '@freemocap/client';
 import type {ExecutionProviderChoices} from '@/hooks/useExecutionProviderOptions';
 import type {ExecutionProviderName} from '@/types/execution-provider';
 import type {RtmPosePipeline} from '@/store/slices/mocap';
@@ -9,6 +10,7 @@ import {type ExecutionProviderMenuOption, failedHere, needsDownload, needsOptIn}
 import {requestProviderChoice} from '@/services/server/ep-packs';
 import {COMPONENTS_TEXT, ComponentDownloadsDialog, useComponentDownloads} from '@/components/certification/ComponentDownloads';
 import TrackerSettingsDialog from './tracker-settings-dialog';
+import '@/components/common/settings-layout/settings-layout.css';
 
 /** The texts of the confirmation of an EP that needs no download (owner, 2026-12-17). */
 export const PROVIDER_CHOICE_TEXT = {
@@ -31,41 +33,19 @@ export function dialogFor(provider: Parameters<typeof needsDownload>[0] | undefi
     return !certifyOn && failedHere(provider) ? 'failed' : null;
 }
 
-/** An install that this window started for a choice: it applies when the server shows that install done. */
-export interface InstallIntent {key: string; before: string; sawRun: boolean}
-
-/** Where the install stands, from the server's current state only: running, done (the choice applies) or ended any other
- * way, also when the server is gone (the old choice stays). */
-export function installOutcome(intent: InstallIntent, certification: Certification | null): 'running' | 'done' | 'ended' {
-    if (!certification) return 'ended';
-    const {pack_run: run, last_pack_result: result} = certification;
-    if (run?.execution_provider === intent.key) return 'running';
-    if (!intent.sawRun && JSON.stringify(result ?? null) === intent.before) return 'running'; // accepted, not yet in a state
-    return result?.action === 'install' && result.execution_provider === intent.key && result.result === 'done' ? 'done' : 'ended';
-}
-
 /**
  * The choice of an EP in the drop-down: an EP that needs a download opens "Download components" for it, an experimental
- * EP with no download and (certify off) an EP that failed here ask first. `apply` makes the choice; it runs when the
- * install is done or after "Use it". The choice applies at the next start of processing.
+ * EP with no download and (certify off) an EP that failed here ask first. "Use it" applies the choice at once. An
+ * install puts the choice in the store, which applies it when the install is done, also after the dialogs closed
+ * (`store/provider-choice.ts`). The choice applies at the next start of processing.
  */
-export function useProviderChoice(providers: ExecutionProviderChoices, apply: (provider: ExecutionProviderName) => void) {
+export function useProviderChoice(providers: ExecutionProviderChoices, setting: ProviderSetting, value: ExecutionProviderName | null) {
     const [dialog, setDialog] = useState<ProviderDialog | null>(null);
-    const [intent, setIntent] = useState<InstallIntent | null>(null);
     const {certification} = providers;
+    // The install is done and the store applied it: the dialog of that EP has nothing left to do.
     useEffect(() => {
-        if (!intent) return;
-        const outcome = installOutcome(intent, certification);
-        if (outcome === 'running') {
-            if (!intent.sawRun && certification?.pack_run?.execution_provider === intent.key) setIntent({...intent, sawRun: true});
-            return;
-        }
-        setIntent(null);
-        if (outcome === 'done') {
-            apply(intent.key);
-            setDialog(current => current?.key === intent.key ? null : current);
-        }
-    }, [intent, certification, apply]);
+        if (dialog?.kind === 'download' && value === dialog.key) setDialog(null);
+    }, [dialog, value]);
     return {
         dialog,
         /** Opens the dialog that the choice needs; false when the choice can apply at once. */
@@ -75,7 +55,8 @@ export function useProviderChoice(providers: ExecutionProviderChoices, apply: (p
             return kind !== null;
         },
         close: () => setDialog(null),
-        installStarted: (key: string) => setIntent({key, before: JSON.stringify(certification?.last_pack_result ?? null), sawRun: false}),
+        installStarted: (key: string) => store.dispatch(providerInstallChosen({setting, key, from: value,
+            before: JSON.stringify(certification?.last_pack_result ?? null), sawRun: false})),
     };
 }
 
@@ -126,16 +107,16 @@ function ConfirmProvider({dialog, label, providers, onClose, onUse}: {
  * A choice that needs a dialog opens it first; `onChange` gets each other choice, and returns false when the choice
  * did not apply (a quick check first). The drop-down then shows the setting again.
  */
-export function ExecutionProviderControl({value, options, providers, pipeline, onChange}: {
-    value: ExecutionProviderName | null; options: (ExecutionProviderMenuOption & {value: string})[];
+export function ExecutionProviderControl({value, setting, options, providers, pipeline, onChange}: {
+    value: ExecutionProviderName | null; setting: ProviderSetting; options: (ExecutionProviderMenuOption & {value: string})[];
     providers: ExecutionProviderChoices; pipeline: RtmPosePipeline; onChange: (provider: string) => boolean;
 }) {
     const apply = (key: string) => onChange(key);
-    const choice = useProviderChoice(providers, apply);
+    const choice = useProviderChoice(providers, setting, value);
     // The drop-down shows its own pick at once: a pick that does not apply remounts it, so it shows the setting again.
     const [picks, setPicks] = useState(0);
     return <>
-        <NameDropdownSelector key={picks} className="flex-1" ariaLabel="Execution provider" initialValue={value ?? 'auto'} options={options}
+        <NameDropdownSelector key={picks} className="flex-1 setting-dropdown-input" ariaLabel="Execution provider" initialValue={value ?? 'auto'} options={options}
             onChange={provider => {
                 if (choice.open(provider === 'auto' ? null : provider) || !onChange(provider)) setPicks(count => count + 1);
             }}/>

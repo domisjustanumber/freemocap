@@ -2,9 +2,9 @@ import React, {useCallback, useMemo} from 'react';
 import type {Certification, components} from '@freemocap/client';
 import {serverUrls} from '@/services';
 import {useAppSelector} from '@/store';
-import {certifyIsOn, pairLabel} from '@/services/server/execution-providers';
+import {pairLabel} from '@/services/server/execution-providers';
 import {
-    CertifyAppProvider, certifyTexts, isLocalHost,
+    CertifyAppProvider, certifyTexts, isLocalHost, reportingOn,
     type CertifyAppValues, type CertifyState, type HandInList, type PackagePlan, type ReportFile, type SendOutcome,
 } from '@skellycam/certify';
 import {ComponentDownloadsSection, FIRST_PIPELINE, useComponentDownloads} from './ComponentDownloads';
@@ -25,7 +25,7 @@ export function FreemocapCertifyApp({children}: {children: React.ReactNode}) {
     const endpoint = serverUrls.getHttpUrl();
     // Certify on: the model files and the EP pack of the default pipeline are offered above the start check, in a
     // wide dialog while they show. With certify off the "Download components" dialog of AppContent offers them.
-    const downloads = useComponentDownloads(FIRST_PIPELINE, null, certifyIsOn(certification));
+    const downloads = useComponentDownloads(FIRST_PIPELINE, null, reportingOn(certification));
     const {catalog} = useProviderCatalog();
     const labelOf = useCallback((key: string) => catalog.providers.find(provider => provider.key === key)?.label ?? key, [catalog]);
     const value = useMemo((): CertifyAppValues => ({

@@ -79,13 +79,30 @@ test('certify off: the dialog offers the absent files and the provider one time,
         'includes the GPU JPEG decoder', 'Vendor licence', '420.0 MB']) await expect(dialog).toContainText(text);
     await expect(dialog).not.toContainText(/certif/i);
     await expect(page.getByRole('button', {name: 'Certification'})).toHaveCount(0);
-    // No row wraps, and each tick box aligns with the left edge of the "File" header.
     if (SHOTS) await page.screenshot({path: `${SHOTS}/first-start-dialog.png`});
-    const header = dialog.getByRole('columnheader', {name: 'File'});
-    const textLeft = await header.evaluate(cell => cell.getBoundingClientRect().left + parseFloat(getComputedStyle(cell).paddingLeft));
-    for (const box of await dialog.getByRole('checkbox').all()) {
-        expect(Math.abs((await box.boundingBox())!.x - textLeft)).toBeLessThanOrEqual(1);
-    }
+    // One left edge: the paragraphs, the "File" header, the visible tick boxes and "Total". One right edge: "Size", the
+    // sizes and the footer button. getBoundingClientRect, with the padding of a cell and the 12 px box of a tick box.
+    const edges = await dialog.evaluate(root => {
+        const textLeft = (el: Element) => el.getBoundingClientRect().left + parseFloat(getComputedStyle(el).paddingLeft);
+        const textRight = (el: Element) => el.getBoundingClientRect().right - parseFloat(getComputedStyle(el).paddingRight);
+        const all = (selector: string) => [...root.querySelectorAll(selector)];
+        return {
+            left: {
+                paragraphs: all('p.text.sm').map(el => el.getBoundingClientRect().left),
+                file: textLeft(all('th')[0]),
+                boxes: all('input[type="checkbox"]').map(el => { const r = el.getBoundingClientRect(); return r.left + (r.width - 12) / 2; }),
+                total: textLeft(all('tbody tr:last-child td')[0]),
+            },
+            right: {
+                size: textRight(all('th')[2]),
+                sizes: all('td.num').map(textRight),
+                button: [...root.querySelectorAll('button')].filter(el => el.textContent === 'Download').map(el => el.getBoundingClientRect().right)[0],
+            },
+        };
+    });
+    console.log(`component dialog edges: ${JSON.stringify(edges)}`);
+    for (const left of [...edges.left.paragraphs, ...edges.left.boxes, edges.left.total]) expect(left).toBeCloseTo(edges.left.file, 0);
+    for (const right of [...edges.right.sizes, edges.right.button]) expect(right).toBeCloseTo(edges.right.size, 0);
     // One line of text in each row: a wrapped row is two text lines higher than the 45 px of the tick box.
     for (const cell of await dialog.locator('tbody tr').all()) expect((await cell.boundingBox())!.height).toBeLessThan(50);
     const skip = (await dialog.getByRole('button', {name: 'Skip'}).boundingBox())!;
@@ -138,6 +155,20 @@ test('a provider that is not installed has the download icon; its choice applies
     await openApp(page, server);
     await sendState(page, false);
     const {settings, list} = await openProviderList(page);
+    // The provider list has the height, inset and text colour of the select beside it.
+    const look = (locator: typeof list) => locator.evaluate(el => {
+        const text = el.querySelector('p');
+        const style = getComputedStyle(el);
+        return {height: el.getBoundingClientRect().height, color: getComputedStyle(text ?? el).color,
+            inset: Math.round(text ? text.getBoundingClientRect().left - el.getBoundingClientRect().left
+                : parseFloat(style.paddingLeft) + parseFloat(style.borderLeftWidth))};
+    });
+    const select = settings.getByRole('combobox', {name: 'Skeleton detection pipeline', exact: true});
+    const [listLook, selectLook] = [await look(list), await look(select)];
+    console.log(`provider list ${JSON.stringify(listLook)}, select ${JSON.stringify(selectLook)}`);
+    expect(listLook.height).toBe(selectLook.height);
+    expect(listLook.color).toBe(selectLook.color);
+    expect(listLook.inset).toBe(selectLook.inset);
     // The list is a portal at the body: find its entries by role.
     await expect(page.getByRole('option', {name: /Pack EP/})).toBeVisible();
     await expect(page.getByRole('option', {name: /Plain EP/})).toBeVisible();
@@ -153,7 +184,7 @@ test('a provider that is not installed has the download icon; its choice applies
     await expect(dialog).toHaveCount(0);
     await expect(list).toContainText('Auto');
 
-    // Download: the choice waits for the server to show the install done.
+    // Download: the choice waits for the server to show the install done, also when both dialogs closed.
     await list.click();
     await page.getByRole('option', {name: /Pack EP/}).click();
     dialog = page.getByRole('dialog', {name: 'Download components'});
@@ -161,9 +192,12 @@ test('a provider that is not installed has the download icon; its choice applies
     await expect.poll(() => server.installs).toEqual([{execution_provider: 'pack-ep'}]);
     await sendState(page, false, {}, {pack_run: {action: 'install', execution_provider: 'pack-ep', phase: 'download'}});
     await expect(list).toContainText('Auto');
+    await dialog.getByRole('button', {name: 'Close', exact: true}).click();
+    await settings.getByRole('button', {name: 'Done', exact: true}).click();
+    await expect(settings).toHaveCount(0);
     await sendState(page, false, {}, {last_pack_result: {action: 'install', execution_provider: 'pack-ep', result: 'done'}});
+    await page.getByRole('button', {name: 'Processing settings', exact: true}).click();
     await expect(list).toContainText('Pack EP');
-    await expect(settings).toBeVisible();
 });
 
 test('a refused install keeps the old choice and says why', async ({page}) => {

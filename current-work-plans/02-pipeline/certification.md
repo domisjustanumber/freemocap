@@ -877,8 +877,10 @@ Origin: [ADR-NDV8](../../decisions/entries/NDV8-component-downloads-and-certify-
    "Auto" and each provider whose state is not `unsupported`, experimental providers too, installed or not. A
    provider that is not installed has the `download-icon` with the accessible label "Not installed".
    - A choice of a provider that is not installed opens the same dialog for it, with the absent model files that it
-     needs. When the install is done, the setting changes to it. After a cancel or a failure, the old choice stays.
-     A running pipeline does not restart: the choice applies at its next start.
+     needs. When the install is done, the setting changes to it, also when the person closed the dialogs: the store
+     keeps the pending choice for this app session (`freemocap-ui/src/store/provider-choice.ts`). After a cancel, a
+     failure, a lost server or another choice in that setting, the old choice stays. A running pipeline does not
+     restart: the choice applies at its next start. The dialog shows only the install result of its own provider.
    - An experimental provider (`catalog_status` `field-test`) shows "This provider is experimental. It may not work
      reliably on this system. If you have problems, choose Auto or CPU." For one with no download, the dialog has
      only that text, "Cancel" and "Use it", the first time on this system: "Use it" calls

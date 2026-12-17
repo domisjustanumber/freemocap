@@ -54,10 +54,6 @@ export function offeredDevices(provider: ExecutionProviderOption | undefined): E
 /** Whether the menu offers an EP: usable, and for an EP with GPU checks usable on at least one GPU. */
 export const isOffered = ({usable, checks}: ExecutionProviderOption) => usable && (!checks.length || checks.some(check => check.usable));
 
-/** Certify is on: the server has a relay address (ADR-3H7Y). Off also before the first state, so nothing flashes.
- * shortcut: the same test as `reportingOn` of `@skellycam/certify`, whose index does not export it; import it once it does. */
-export const certifyIsOn = (certification: Certification | null | undefined): boolean => certification?.reporting_enabled === true;
-
 /** The EP needs a download before it can run: its pack (or Windows ML package) is not installed. */
 export const needsDownload = ({installed, state}: ExecutionProviderOption): boolean =>
     installed === false && (state === 'not_installed' || state === 'field_test');

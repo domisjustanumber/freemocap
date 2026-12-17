@@ -1,4 +1,4 @@
-import {useEffect, useSyncExternalStore} from 'react';
+import {type ReactNode, useEffect, useSyncExternalStore} from 'react';
 import {ButtonSm, Checkbox} from '@skellycam/style';
 import type {RtmPosePipeline} from '@/store/slices/mocap';
 import {
@@ -42,23 +42,28 @@ export function ModelFilesRow({view, job, pipeline, onDownload, onCancel}: {
     </>;
 }
 
-/** The body of the dialog: the source, the files with a tick box each, the total of the ticked files and the warnings. */
-export function ModelFilesConsent({plan, ticked, onToggle}: {plan: ModelFilesPlan; ticked: readonly string[]; onToggle: (name: string) => void}) {
-    return <div className="flex flex-col gap-2 p-2">
-        <p className="text sm text-white">{MODEL_FILES_TEXT.source(plan.hosts)}</p>
+/** The body of the dialog: the source, the files with a tick box each, the total of the ticked files and the warnings.
+ * `extra` is one more row of the table (the EP pack of the "Download components" dialog) and its ticked bytes. */
+export function ModelFilesConsent({plan, ticked, onToggle, extra}: {
+    plan: ModelFilesPlan; ticked: readonly string[]; onToggle: (name: string) => void; extra?: {row: ReactNode; bytes: number};
+}) {
+    return <div className="flex flex-col gap-2">
+        {plan.files.length > 0 && <p className="text sm text-white">{MODEL_FILES_TEXT.source(plan.hosts)}</p>}
         <table className="data-table model-files-table">
             <thead><tr>
                 <th>File</th><th>Licence</th><th className="num">Size</th>
             </tr></thead>
             <tbody>
             {planRows(plan).map(row => <tr key={row.name}>
-                <td><Checkbox label={row.filename} checked={ticked.includes(row.name)} onChange={() => onToggle(row.name)}/>
-                    <span className="text-gray">{row.serves}</span></td>
-                <td className="text-gray">{row.licence}</td>
+                <td><span className="model-files-name">
+                    <Checkbox className="pl-0" label={row.filename} checked={ticked.includes(row.name)} onChange={() => onToggle(row.name)}/>
+                    <span className="text md text-gray">{row.serves}</span></span></td>
+                <td className="text-gray text-nowrap">{row.licence}</td>
                 <td className="num text-gray">{row.size}</td>
             </tr>)}
+            {extra?.row}
             <tr><td className="text-white">{MODEL_FILES_TEXT.total}</td><td/>
-                <td className="num text-white">{tickedTotal(plan, ticked)}</td></tr>
+                <td className="num text-white">{tickedTotal(plan, ticked, extra?.bytes)}</td></tr>
             </tbody>
         </table>
         {tickedWarnings(plan, ticked).map(text => <p key={text} className="text sm settings-note-error">{text}</p>)}
@@ -77,9 +82,9 @@ export function ModelFilesNote({source, pipeline}: {source: ModelFilesSource; pi
     return <>
         <ModelFilesRow view={view} job={job} pipeline={pipeline} onCancel={() => control.cancel()}
                        onDownload={() => void control.read(endpoint, serverKey, pipeline, true)}/>
-        {view.plan && view.ticked && <TrackerSettingsDialog title={MODEL_FILES_TEXT.title} onClose={() => control.close()} footer={<>
-            <ButtonSm text={MODEL_FILES_TEXT.download} textColor="text-white" className="primary accent" onClick={() => void control.accept()}/>
+        {view.plan && view.ticked && <TrackerSettingsDialog compact title={MODEL_FILES_TEXT.title} onClose={() => control.close()} footer={<>
             <ButtonSm text={MODEL_FILES_TEXT.cancel} buttonType="secondary" onClick={() => control.close()}/>
+            <ButtonSm text={MODEL_FILES_TEXT.download} textColor="text-white" className="primary accent" onClick={() => void control.accept()}/>
         </>}>
             <ModelFilesConsent plan={view.plan} ticked={view.ticked} onToggle={name => control.toggle(name)}/>
         </TrackerSettingsDialog>}

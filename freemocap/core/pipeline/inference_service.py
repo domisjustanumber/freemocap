@@ -340,6 +340,15 @@ class InferenceService:
                      "models": [dict(model) for model in client.provider_status]}
                     for client in self._clients if not client._closed]
 
+    def cpu_fallbacks(self) -> list:
+        """Each open run of this service that started on the CPU because Auto's GPU EP did not start."""
+        from freemocap.core.streaming.message_model import CpuFallback
+        with self._condition:
+            return [CpuFallback(pipeline_id=client.registration.pipeline_id, mode=client.registration.mode.value,
+                                **fallback)
+                    for client in self._clients if not client._closed
+                    for fallback in [((client.run_record or {}).get("execution") or {}).get("cpu_fallback")] if fallback]
+
     def close(self) -> None:
         with self._condition:
             self._closed = True

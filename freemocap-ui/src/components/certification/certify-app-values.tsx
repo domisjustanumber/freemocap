@@ -1,13 +1,14 @@
-import React, {useMemo} from 'react';
+import React, {useCallback, useMemo} from 'react';
 import type {Certification, components} from '@freemocap/client';
 import {serverUrls} from '@/services';
 import {useAppSelector} from '@/store';
 import {pairLabel} from '@/services/server/execution-providers';
 import {
-    CertifyAppProvider, certifyTexts, isLocalHost,
+    CertifyAppProvider, certifyTexts, isLocalHost, reportingOn,
     type CertifyAppValues, type CertifyState, type HandInList, type PackagePlan, type ReportFile, type SendOutcome,
 } from '@skellycam/certify';
-import {FirstStartModelFiles} from './FirstStartModelFiles';
+import {ComponentDownloadsSection, FIRST_PIPELINE, useComponentDownloads} from './ComponentDownloads';
+import {useProviderCatalog} from '@/hooks/useProviderCatalog';
 
 /** freemocap's values of the certify screens of `@skellycam/certify`. */
 export const APP_NAME = 'FreeMoCap';
@@ -22,14 +23,20 @@ export function FreemocapCertifyApp({children}: {children: React.ReactNode}) {
     const {isConnected, serverPid, certification} = useAppSelector(state => state.connection);
     const blenderExePath = useAppSelector(state => state.blender?.blenderExePath ?? null);
     const endpoint = serverUrls.getHttpUrl();
+    // Certify on: the model files and the EP pack of the default pipeline are offered above the start check, in a
+    // wide dialog while they show. With certify off the "Download components" dialog of AppContent offers them.
+    const downloads = useComponentDownloads(FIRST_PIPELINE, null, reportingOn(certification));
+    const {catalog} = useProviderCatalog();
+    const labelOf = useCallback((key: string) => catalog.providers.find(provider => provider.key === key)?.label ?? key, [catalog]);
     const value = useMemo((): CertifyAppValues => ({
         appName: APP_NAME, packages: START_CHECK_PACKAGES, httpBase: `${endpoint}/freemocap`,
         serverKey: `${endpoint}:${serverPid}:${isConnected}`, connected: isConnected, remote: !isLocalHost(serverUrls.getHost()),
         certification, startOptions: {blenderExePath}, onOpen: openCertification,
-        beforeStartCheck: <FirstStartModelFiles/>,
+        beforeStartCheck: downloads.shows ? <ComponentDownloadsSection downloads={downloads} labelOf={labelOf}/> : undefined,
+        dialogSize: downloads.shows ? 'lg' : 'md',
         pairLabel: pair => pairLabel(pair, certification?.items),
         startCheckOptional: `Checks the cameras and runs ${APP_NAME}'s own checks and the check of each GPU execution provider that have no reviewed result on this system.`,
-    }), [endpoint, serverPid, isConnected, certification, blenderExePath]);
+    }), [endpoint, serverPid, isConnected, certification, blenderExePath, downloads, labelOf]);
     return <CertifyAppProvider value={value}>{children}</CertifyAppProvider>;
 }
 

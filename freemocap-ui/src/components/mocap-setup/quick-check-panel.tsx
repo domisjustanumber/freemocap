@@ -26,8 +26,8 @@ export function QuickCheckPanel({value, onChange, providers}: {
         settle();
     }, [passed, onChange, settle]);
 
-    // Hands only takes no execution provider, so it has no quick check.
-    if (value.detector === 'mediapipe_hands') return null;
+    // Hands only takes no execution provider, so it has no quick check; with certify off there is no quick check.
+    if (value.detector === 'mediapipe_hands' || !providers.certifyOn) return null;
     const detector = {detector_type: value.detector};
     const {prompt} = quickCheck;
     const selected = prompt ? undefined : providers.pairToCheck(value.provider, value.device);

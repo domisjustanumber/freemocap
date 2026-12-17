@@ -1,6 +1,7 @@
 // The Certification dialog and its "View reports" pop-up: long content scrolls in the body between the header and the
 // footer, and no content (the JSON data block, the summary, the list of reports) shows under or below the footer. With
-// reporting off (ADR-3H7Y) the dialog has no reports and no full benchmark, and sends no hand-in or benchmark request.
+// reporting off, certify is off (ADR-3H7Y, ADR-NDV8): the app shows no Certification button and no certify dialog, and
+// sends no certify request.
 import {test, expect, type Locator, type Page} from './fixtures/network-guard';
 import {appUrl} from './fixtures/app-server';
 
@@ -27,7 +28,7 @@ async function openDialog(page: Page, pendingCount: number, reporting = true): P
     await page.addInitScript(() => sessionStorage.setItem('freemocap.welcomeShown', 'true'));
     await page.setViewportSize({width: 1200, height: 800});
     await page.goto(await appUrl());
-    await expect(page.getByRole('button', {name: 'Certification'}).first()).toBeVisible({timeout: 60000});
+    await expect(page.getByRole('button', {name: 'Processing settings', exact: true})).toBeVisible({timeout: 60000});
     await page.evaluate(async ({count, reporting}) => {
         const {store} = await import('/src/store/store.ts');
         const {serverStateReceived} = await import('/src/store/slices/connection/connection-slice.ts');
@@ -36,7 +37,7 @@ async function openDialog(page: Page, pendingCount: number, reporting = true): P
             reporting_enabled: reporting,
             pending_reports: Array.from({length: count}, (_, index) => ({report_id: `r${index}`, has_failure: index % 2 === 0}))}}} as never));
     }, {count: pendingCount, reporting});
-    await page.getByRole('button', {name: 'Certification'}).first().click();
+    if (reporting) await page.getByRole('button', {name: 'Certification'}).first().click();
     return sent;
 }
 
@@ -81,18 +82,13 @@ test('a long list of reports scrolls above the footer of the dialog, and nothing
     expect((await dialog.getByText('Quick system checks to run:').boundingBox())!.y).toBeLessThan((await dialog.boundingBox())!.y);
 });
 
-test('with reporting off the dialog offers no reports and no full benchmark, and sends no hand-in or benchmark request', async ({page}) => {
+test('with certify off the app shows no certify surface and sends no certify request', async ({page}) => {
     test.setTimeout(120000);
     const sent = await openDialog(page, 3, false);
-    const dialog = page.getByRole('dialog', {name: 'Certify FreeMoCap on this system'});
-    await expect(dialog.getByRole('button', {name: 'Run quick checks'})).toBeVisible();
-    await expect(dialog.getByText('Help FreeMoCap by sharing your (anonymous) results')).toHaveCount(0);
-    await expect(dialog.getByRole('button', {name: 'View reports'})).toHaveCount(0);
-    await expect(dialog.getByRole('button', {name: 'Run a full benchmark'})).toHaveCount(0);
+    await page.waitForTimeout(1000);
+    await expect(page.getByRole('button', {name: 'Certification'})).toHaveCount(0);
+    await expect(page.getByRole('dialog', {name: 'Certify FreeMoCap on this system'})).toHaveCount(0);
     await expect(page.getByRole('button', {name: /to file/})).toHaveCount(0);
-    // The app is not locked: the footer is only "Continue", and it closes the dialog.
-    await expect(dialog.getByRole('button', {name: /Continue/})).toHaveText(['Continue']);
-    await dialog.getByRole('button', {name: 'Continue'}).click();
-    await expect(dialog).toHaveCount(0);
-    expect(sent.filter(path => /\/certify\/(hand_in|full_benchmark)/.test(path))).toEqual([]);
+    await expect(page.getByText(/not checked/i)).toHaveCount(0);
+    expect(sent.filter(path => /\/certify\//.test(path))).toEqual([]);
 });

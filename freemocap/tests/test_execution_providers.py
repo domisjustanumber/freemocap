@@ -48,10 +48,14 @@ def test_provider_route_gives_each_ep_as_skellytracker_does_in_its_order_without
     check = SimpleNamespace(device_key='gpu:0', name='Some GPU', certified=True, local_result='failed', usable=False,
                             local_cause='unclean-exits')
     rows = (SimpleNamespace(key='gpu-ep', label='GPU EP', description='Runs on a GPU.', usable=True, install_hint=None,
-                            uses_gpu=True, devices=(device,), checks=(check,), source='pypi', state='ready'),
+                            uses_gpu=True, devices=(device,), checks=(check,), source='pypi', state='ready',
+                            catalog_status='ready', reason_code=None, installed=True, download_bytes=0, licences=(),
+                            jpeg_decoder='installed'),
             SimpleNamespace(key='other-ep', label='Other EP', description='Needs a pack.', usable=False,
                             install_hint='Run `install other-ep`.', uses_gpu=True, devices=(), checks=(),
-                            source='windows-ml', state='not_installed'))
+                            source='windows-ml', state='not_installed', catalog_status='field-test',
+                            reason_code='not-installed', installed=False, download_bytes=100,
+                            licences=(('Some licence', 'https://example.org/licence'),), jpeg_decoder=None))
     offer = SimpleNamespace(kind='add-pack', ep_key='other-ep', pack_id='other-pack', download_bytes=100, disk_bytes=300,
                             licence_url='https://example.org/licence', note='Run `install other-ep`.')
     status = SimpleNamespace(eps=rows, performance=SimpleNamespace(offers=(offer,)))
@@ -64,10 +68,13 @@ def test_provider_route_gives_each_ep_as_skellytracker_does_in_its_order_without
             {'key': 'gpu-ep', 'label': 'GPU EP', 'description': 'Runs on a GPU.', 'usable': True, 'install_hint': None,
              'uses_gpu': True, 'devices': [{'key': 'gpu:0', 'name': 'Some GPU', 'vram_total_bytes': 8 * 2**30}],
              'checks': [{'device_key': 'gpu:0', 'certified': True, 'local_result': 'failed', 'usable': False,
-                         'local_cause': 'unclean-exits'}], 'source': 'pypi', 'state': 'ready'},
+                         'local_cause': 'unclean-exits'}], 'source': 'pypi', 'state': 'ready', 'catalog_status': 'ready',
+             'reason_code': None, 'installed': True, 'download_bytes': 0, 'licences': [], 'jpeg_decoder': 'installed'},
             {'key': 'other-ep', 'label': 'Other EP', 'description': 'Needs a pack.', 'usable': False,
              'install_hint': 'Run `install other-ep`.', 'uses_gpu': True, 'devices': [], 'checks': [],
-             'source': 'windows-ml', 'state': 'not_installed'}],
+             'source': 'windows-ml', 'state': 'not_installed', 'catalog_status': 'field-test',
+             'reason_code': 'not-installed', 'installed': False, 'download_bytes': 100,
+             'licences': [{'name': 'Some licence', 'url': 'https://example.org/licence'}], 'jpeg_decoder': None}],
         'detector_takes_execution_provider': {'rtmpose': True, 'mediapipe': False, 'mediapipe_hands': False},
         'auto_offers': [{'kind': 'add-pack', 'ep_key': 'other-ep', 'download_bytes': 100, 'disk_bytes': 300,
                          'licence_url': 'https://example.org/licence', 'note': 'Run `install other-ep`.'}]}
@@ -205,3 +212,28 @@ def test_the_suggestion_is_skellytrackers_answer_for_the_saved_key():
         assert suggested_execution_provider('old-ep') == 'new-ep'
     call.assert_called_once_with('old-ep')
     assert suggested_execution_provider('not-an-ep-key') is None  # the real call: never raises for a string
+
+
+def test_the_opt_in_of_an_experimental_ep_and_the_clear_of_a_local_failure_reach_skellytracker(monkeypatch):
+    """Owner, 2026-12-17: "Use it" after the experimental warning records skellytracker's opt-in; "Use it" after the
+    warning of a failure here clears that failure. Both read the status again; an EP that cannot run here is refused."""
+    from freemocap.api.http.onnx.onnx_router import onnx_router
+    from skellytracker.core import eps
+    rows = [SimpleNamespace(key='trial-ep', label='Trial EP', state='field_test', catalog_status='field-test'),
+            SimpleNamespace(key='gpu-ep', label='GPU EP', state='ready', catalog_status='ready'),
+            SimpleNamespace(key='none-ep', label='None EP', state='unsupported', catalog_status='ready')]
+    monkeypatch.setattr('freemocap.core.tracking.execution_providers.execution_provider_rows', lambda: rows)
+    calls, changed = [], []
+    monkeypatch.setattr(eps, 'opt_in_field_test', lambda key: calls.append(('opt-in', key)))
+    monkeypatch.setattr(eps, 'clear_local_failure', lambda key: calls.append(('clear', key)))
+    application = SimpleNamespace(quick_checks=SimpleNamespace(status_changed=lambda: changed.append(True)))
+    monkeypatch.setattr('freemocap.app.freemocap_application.get_freemocap_app', lambda: application)
+    app = FastAPI()
+    app.include_router(onnx_router, prefix='/freemocap')
+    client = TestClient(app)
+    post = lambda route, key: client.post(f'/freemocap/onnx/execution_providers/{route}', json={'execution_provider': key})
+    assert post('opt_in', 'trial-ep').status_code == 200 and post('clear_failure', 'gpu-ep').status_code == 200
+    assert calls == [('opt-in', 'trial-ep'), ('clear', 'gpu-ep')] and len(changed) == 2
+    assert post('opt_in', 'gpu-ep').json()['detail']['code'] == 'not-field-test'
+    assert post('clear_failure', 'none-ep').json()['detail']['code'] == 'unknown-ep'
+    assert post('opt_in', 'nope').status_code == 400 and len(calls) == 2

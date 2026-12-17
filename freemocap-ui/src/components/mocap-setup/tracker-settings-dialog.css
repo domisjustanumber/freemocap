@@ -29,12 +29,37 @@
 }
 
 /* The model files table: a tick box beside the text of each row. */
-.model-files-table td {
+.data-table.model-files-table td {
   vertical-align: middle;
+}
+
+/* A file name and the providers that it serves: one line, one gap, one baseline. */
+.model-files-name {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  white-space: nowrap;
 }
 
 @media (max-width: 640px) {
   .tracker-settings-body {
     padding: 8px;
   }
+}
+
+/* The paragraphs, the "File" header, the visible tick boxes and "Total" share the left edge of the dialog text; "Size"
+   and the sizes share the right edge of the footer buttons (ADR-NDV8). */
+.data-table.model-files-table th:first-child,
+.data-table.model-files-table td:first-child {
+  padding-left: 0;
+}
+
+.data-table.model-files-table th:last-child,
+.data-table.model-files-table td:last-child {
+  padding-right: 0;
+}
+
+/* The visible tick box is 4px inside its 20px hit area: the hit area moves out by that much. */
+.model-files-name > .checkbox {
+  margin-left: -4px;
 }

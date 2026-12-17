@@ -321,8 +321,10 @@ async def test_the_lifespan_watches_the_devices_and_stops_the_watch_before_anyth
     assert events == ["notifier-stopped", "collector-cancelled", "outputs-closed", "cameras-closed", "app-closed"]
 
 
-def test_the_application_turns_on_skellycams_gate_of_an_unchecked_model(monkeypatch):
-    """`FreemocapApplication.create` sets `ask_unchecked` of the camera manager. Stand-in services: nothing starts."""
+@pytest.mark.parametrize("certify_on", [True, False])
+def test_the_application_turns_on_skellycams_gate_of_an_unchecked_model_only_while_certify_is_on(monkeypatch, certify_on):
+    """`FreemocapApplication.create` sets `ask_unchecked` of the camera manager to skellytracker's check rule, which
+    follows certify (owner, 2026-12-17). Stand-in services: nothing starts."""
     from unittest.mock import Mock
     from freemocap.app import freemocap_application as application_module
     cameras = SimpleNamespace(ask_unchecked=False)
@@ -330,6 +332,7 @@ def test_the_application_turns_on_skellycams_gate_of_an_unchecked_model(monkeypa
                  "SyncJobManager", "QuickCheckManager"):
         monkeypatch.setattr(application_module, name, Mock())
     monkeypatch.setattr(application_module, "get_or_create_camera_group_manager", lambda app: cameras)
+    monkeypatch.setattr(application_module, "apply_check_rule", lambda: certify_on)
     made = []
 
     def stand_in_class(**fields):
@@ -339,4 +342,4 @@ def test_the_application_turns_on_skellycams_gate_of_an_unchecked_model(monkeypa
     app = FastAPI()
     app.state.global_kill_flag, app.state.worker_registry = FLAG, None
     application_module.FreemocapApplication.create.__func__(stand_in_class, app)
-    assert cameras.ask_unchecked is True and made[0]["camera_group_manager"] is cameras
+    assert cameras.ask_unchecked is certify_on and made[0]["camera_group_manager"] is cameras

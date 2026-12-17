@@ -34,6 +34,17 @@ export interface ExecutionProviderOption {
      *  always sends both, optional so other uses of this type need not name them. */
     source?: string;
     state?: string;
+    /** `field-test` for an experimental EP, else `ready`. */
+    catalog_status?: string;
+    /** skellytracker's reason why the EP is not usable, e.g. `quick-check-failed`; null when it is usable. */
+    reason_code?: string | null;
+    /** Whether the EP store holds its pack; null for an EP that needs no pack. */
+    installed?: boolean | null;
+    /** The download of its pack and of the pack's component when that is not installed. */
+    download_bytes?: number;
+    licences?: {name: string; url: string}[];
+    /** The pack's GPU JPEG decoder component: `installed`, `missing` or `other_version`; null for none. */
+    jpeg_decoder?: string | null;
 }
 
 /** An offer of skellytracker's Auto recommendation for the server's host (install a pack, update a driver), as it gives it. */

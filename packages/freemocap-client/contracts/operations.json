@@ -714,6 +714,32 @@
       ]
     },
     {
+      "method": "POST",
+      "path": "/freemocap/onnx/execution_providers/opt_in",
+      "operation_id": "opt_in_field_test_freemocap_onnx_execution_providers_opt_in_post",
+      "handler": "opt_in_field_test",
+      "source": "freemocap/api/http/onnx/onnx_router.py",
+      "owner": "Core integration",
+      "validation": [
+        "request path/query/body serialization matches declared aliases and optionality",
+        "response and error bodies retain contract distinctions",
+        "network failure and request abort surfaced without blind mutation retry"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/freemocap/onnx/execution_providers/clear_failure",
+      "operation_id": "clear_local_failure_freemocap_onnx_execution_providers_clear_failure_post",
+      "handler": "clear_local_failure",
+      "source": "freemocap/api/http/onnx/onnx_router.py",
+      "owner": "Core integration",
+      "validation": [
+        "request path/query/body serialization matches declared aliases and optionality",
+        "response and error bodies retain contract distinctions",
+        "network failure and request abort surfaced without blind mutation retry"
+      ]
+    },
+    {
       "method": "GET",
       "path": "/freemocap/onnx/model_files",
       "operation_id": "get_model_files_freemocap_onnx_model_files_get",

@@ -1,5 +1,5 @@
-"""Install and remove of a Windows ML EP (F15 step 5): the job with stand-ins for skellytracker's install and remove,
-the busy rule both ways, the `certification` fields, the routes, and skellytracker's real `install()` with a stand-in
+"""Install of an EP pack and remove of a Windows ML EP (F15 step 5): the job with stand-ins for skellytracker's install
+and remove, the busy rule of a remove both ways, an install with no claim, the `certification` fields, the routes, and skellytracker's real `install()` with a stand-in
 for Windows ML. Nothing here installs, downloads or removes a real package."""
 import multiprocessing
 import threading
@@ -62,7 +62,7 @@ def _until_ended(manager, timeout=10.0):
     assert manager.run is None, "the job did not end"
 
 
-def test_an_install_shows_its_progress_and_on_its_end_frees_the_rule_and_rereads_the_status():
+def test_an_install_shows_its_progress_takes_no_claim_and_on_its_end_rereads_the_status():
     gate = Gate()
     manager = _manager(gate)
     run = manager.start("install", KEY, _holds(manager))
@@ -71,7 +71,7 @@ def test_an_install_shows_its_progress_and_on_its_end_frees_the_rule_and_rereads
     while manager.run.fraction is None and time.monotonic() < deadline:
         time.sleep(0.01)
     assert (manager.run.phase, manager.run.fraction) == ("download", 0.25)
-    assert manager.quick_checks.claims == [PipelineHold("ep-pack", KEY)]
+    assert manager.quick_checks.claims == []  # cameras, recording and processing go on beside an install (owner)
     manager.refresh()
     assert manager.run is not None  # still running: refresh reaps only an ended job
     manager.quick_checks.refresh()
@@ -102,10 +102,10 @@ def test_an_error_in_the_work_gives_only_its_class_name():
     assert manager.last_result == EpPackResult("install", KEY, "error", "OSError")
 
 
-def test_an_install_is_refused_while_other_work_or_a_check_runs():
+def test_a_remove_is_refused_while_other_work_or_a_check_runs_and_an_install_is_not():
     manager = _manager()
     with pytest.raises(StartRefused) as busy:
-        manager.start("install", KEY, _holds(manager, PipelineHold("cameras", "g1")))
+        manager.start("remove", KEY, _holds(manager, PipelineHold("cameras", "g1")))
     assert busy.value.detail["code"] == "pipelines-running"
     assert busy.value.detail["gpu_held_by"] == [{"kind": "cameras", "id": "g1"}]
     manager.quick_checks.job = object()
@@ -114,20 +114,23 @@ def test_an_install_is_refused_while_other_work_or_a_check_runs():
         manager.start("remove", KEY, _holds(manager))
     assert checking.value.detail["code"] == "quick-check-running"
     assert manager.run is None and manager.quick_checks.claims == []
+    manager.start("install", KEY, _holds(manager, PipelineHold("cameras", "g1")))
+    assert manager.run.action == "install" and manager.quick_checks.claims == []
+    manager.shutdown()
 
 
-def test_while_an_install_runs_every_start_a_check_and_another_install_are_refused():
+def test_while_a_remove_runs_every_start_a_check_and_an_install_are_refused():
     gate = Gate()
     manager = _manager(gate)
     checks = manager.quick_checks
-    manager.start("install", KEY, _holds(manager))
+    manager.start("remove", KEY, _holds(manager))
     for kind in ("realtime", "recording", "cameras", "posthoc", "sync", "export"):
         with pytest.raises(StartRefused) as refused:
             checks.claim(kind)
         assert refused.value.detail["code"] == "ep-pack-running" and refused.value.detail["execution_provider"] == KEY
         assert kind in refused.value.detail["message"]
     with pytest.raises(StartRefused) as second:
-        manager.start("remove", "migraphx", _holds(manager))
+        manager.start("install", "pack-ep", _holds(manager))
     assert second.value.detail["code"] == "ep-pack-running"
     with pytest.raises(StartRefused) as check:
         checks.start(pair=CertificationPair("other-ep", "gpu:0"), detector_type="rtmpose",
@@ -136,7 +139,22 @@ def test_while_an_install_runs_every_start_a_check_and_another_install_are_refus
     assert check.value.detail["gpu_held_by"] == [{"kind": "ep-pack", "id": KEY}]
     gate.release.set()
     _until_ended(manager)
-    checks.release(checks.claim("realtime"))  # admitted again once the install ended
+    checks.release(checks.claim("realtime"))  # admitted again once the remove ended
+
+
+def test_while_an_install_runs_other_work_starts_and_only_another_install_or_remove_is_refused():
+    gate = Gate()
+    manager = _manager(gate)
+    checks = manager.quick_checks
+    manager.start("install", KEY, _holds(manager))
+    for kind in ("realtime", "recording", "cameras", "posthoc", "sync", "export"):
+        checks.release(checks.claim(kind))
+    for action in ("install", "remove"):
+        with pytest.raises(StartRefused) as second:
+            manager.start(action, "migraphx", _holds(manager))
+        assert second.value.detail["code"] == "ep-pack-running"
+    gate.release.set()
+    _until_ended(manager)
 
 
 def test_refusals_name_the_provider_pack_and_its_ep_by_name():
@@ -147,11 +165,11 @@ def test_refusals_name_the_provider_pack_and_its_ep_by_name():
     checks.read_status = lambda: ("host", (CertificationItem(execution_provider=KEY, label="AMD GPU", device_key="gpu:0"),),
                                   None, ())
     checks.refresh()
-    manager.start("install", KEY, _holds(manager))
+    manager.start("remove", KEY, _holds(manager))
     with pytest.raises(StartRefused) as second:
         manager.start("install", KEY, _holds(manager))
     assert second.value.detail["message"] == ("An install or remove of the AMD GPU EP is running; the provider pack install "
-                                              "start was refused. Start again when it ends.")
+                                              "was refused. Start again when it ends.")
     with pytest.raises(StartRefused) as check:
         checks.start(pair=CertificationPair("other-ep", "gpu:0"), detector_type="rtmpose",
                      seconds_estimate=None, holds=_holds(manager))
@@ -179,7 +197,7 @@ def test_install_and_remove_results_map_skellytrackers_records(monkeypatch):
     from skellytracker.core import eps
     from skellytracker.core.eps.records import InstallPlan, InstallResult, RemoveResult
     plan = InstallPlan(windows_ml_keys=(KEY,))
-    monkeypatch.setattr(eps, "plan_install", lambda keys: plan if keys == [KEY] else None)
+    monkeypatch.setattr(eps, "plan_install", lambda keys, field_test=False: plan if keys == [KEY] and field_test else None)
     results = iter([InstallResult(ok=(KEY,)), InstallResult(cancelled=(KEY,)),
                     InstallResult(failed=((KEY, "failed", "The Windows ML package of the EP 'amdgpu' did not install"),))])
     monkeypatch.setattr(eps, "install", lambda given, *, progress, cancel: given is plan and next(results))
@@ -219,7 +237,7 @@ def test_skellytrackers_real_install_passes_progress_and_cancel_to_windows_ml(mo
         raise _download.CancelledError(key)
 
     monkeypatch.setattr(installer.windows_ml, "install", windows_ml_install)
-    monkeypatch.setattr(eps, "plan_install", lambda keys: installer.InstallPlan(windows_ml_keys=tuple(keys)))
+    monkeypatch.setattr(eps, "plan_install", lambda keys, field_test=False: installer.InstallPlan(windows_ml_keys=tuple(keys)))
     manager = EpPackManager(quick_checks=_checks())
     manager.start("install", KEY, _holds(manager))
     assert started.wait(10) and manager.run.fraction == 0.5
@@ -247,8 +265,9 @@ def test_the_pack_fields_ride_certification_and_decode_on_their_own():
 
 # - Routes -
 
-def _row(key=KEY, source="windows-ml", state="not_installed"):
-    return SimpleNamespace(key=key, label=key.upper(), source=source, state=state)
+def _row(key=KEY, source="windows-ml", state="not_installed", installed=False, catalog_status="ready"):
+    return SimpleNamespace(key=key, label=key.upper(), source=source, state=state, installed=installed,
+                           catalog_status=catalog_status)
 
 
 @pytest.fixture
@@ -256,19 +275,22 @@ def route_client(monkeypatch):
     from skellytracker.core import eps
     from skellytracker.core.errors import EpUnavailableError
     from freemocap.api.http.certify import ep_pack_router as module
-    rows = [_row(), _row("other-ep", "azure", "ready"), _row("migraphx", state="ready")]
+    rows = [_row(), _row("other-ep", "azure", "ready", True), _row("migraphx", state="ready", installed=True),
+            _row("pack-ep", "pypi"), _row("plain-ep", "builtin", "field_test", None, "field-test"),
+            _row("trial", "pypi", "field_test", False, "field-test")]
     monkeypatch.setattr("freemocap.core.tracking.execution_providers.execution_provider_rows", lambda: rows)
-    refused = set()
+    refused, opted_in = set(), []
 
-    def plan_install(keys):
-        if keys[0] in refused:
+    def plan_install(keys, field_test=False):
+        if keys[0] in refused or (keys[0] == "trial" and not field_test):
             raise EpUnavailableError(f"The EP '{keys[0]}' is not available: it is in a field test.")
         return eps.InstallPlan(windows_ml_keys=tuple(keys))
 
     monkeypatch.setattr(eps, "plan_install", plan_install)
+    monkeypatch.setattr(eps, "opt_in_field_test", opted_in.append)
     gate = Gate()
     manager = _manager(gate)
-    application = SimpleNamespace(ep_packs=manager, holds=())
+    application = SimpleNamespace(ep_packs=manager, holds=(), opted_in=opted_in)
     application.pipeline_holds = lambda: (*application.holds, *manager.quick_checks.claims)
     monkeypatch.setattr("freemocap.app.freemocap_application.get_freemocap_app", lambda: application)
     app = FastAPI()
@@ -281,18 +303,18 @@ def route_client(monkeypatch):
 def test_routes_install_remove_cancel_and_refuse(route_client):
     client, application, rows, refused, gate = route_client
     assert client.delete("/certify/ep_pack").json() == {"run": None}
-    assert client.post("/certify/ep_pack/install", json={"execution_provider": "other-ep"}).json()["detail"]["code"] \
+    assert client.post("/certify/ep_pack/install", json={"execution_provider": "plain-ep"}).json()["detail"]["code"] \
+        == "no-pack"
+    assert client.post("/certify/ep_pack/remove", json={"execution_provider": "pack-ep"}).json()["detail"]["code"] \
         == "not-windows-ml"
-    installed = client.post("/certify/ep_pack/install", json={"execution_provider": "migraphx"})
-    assert installed.status_code == 409 and installed.json()["detail"]["code"] == "cannot-install"
+    for key in ("migraphx", "other-ep"):
+        installed = client.post("/certify/ep_pack/install", json={"execution_provider": key})
+        assert installed.status_code == 409 and installed.json()["detail"]["code"] == "cannot-install"
     refused.add(KEY)
     field_test = client.post("/certify/ep_pack/install", json={"execution_provider": KEY})
     assert field_test.status_code == 409 and "field test" in field_test.json()["detail"]["message"]
     refused.clear()
-    application.holds = (PipelineHold("realtime", "rt1"),)
-    busy = client.post("/certify/ep_pack/install", json={"execution_provider": KEY})
-    assert busy.status_code == 409 and busy.json()["detail"]["gpu_held_by"] == [{"kind": "realtime", "id": "rt1"}]
-    application.holds = ()
+    application.holds = (PipelineHold("realtime", "rt1"),)  # an install takes no claim and waits for no work
 
     accepted = client.post("/certify/ep_pack/install", json={"execution_provider": KEY})
     assert accepted.status_code == 202, accepted.text
@@ -301,6 +323,23 @@ def test_routes_install_remove_cancel_and_refuse(route_client):
     assert again.status_code == 409 and again.json()["detail"]["code"] == "ep-pack-running"
     assert client.delete("/certify/ep_pack").json()["run"]["execution_provider"] == KEY
     _until_ended(application.ep_packs)
+    busy = client.post("/certify/ep_pack/remove", json={"execution_provider": "migraphx"})
+    assert busy.status_code == 409 and busy.json()["detail"]["gpu_held_by"] == [{"kind": "realtime", "id": "rt1"}]
+    application.holds = ()
 
     removed = client.post("/certify/ep_pack/remove", json={"execution_provider": "migraphx"})
     assert removed.status_code == 202 and removed.json()["action"] == "remove"
+    gate.release.set()
+    _until_ended(application.ep_packs)
+
+
+def test_a_wheel_pack_installs_and_an_experimental_one_only_with_its_opt_in(route_client):
+    client, application, rows, refused, gate = route_client
+    no_opt_in = client.post("/certify/ep_pack/install", json={"execution_provider": "trial"})
+    assert no_opt_in.status_code == 409 and application.opted_in == []
+    gate.release.set()
+    assert client.post("/certify/ep_pack/install", json={"execution_provider": "pack-ep"}).status_code == 202
+    _until_ended(application.ep_packs)
+    accepted = client.post("/certify/ep_pack/install", json={"execution_provider": "trial", "field_test": True})
+    assert accepted.status_code == 202 and application.opted_in == ["trial"]
+    _until_ended(application.ep_packs)

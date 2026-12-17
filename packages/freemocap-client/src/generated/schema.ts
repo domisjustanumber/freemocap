@@ -1259,10 +1259,12 @@ export interface paths {
         put?: never;
         /**
          * Install Ep Pack
-         * @description Install the Windows ML package of one EP that is not installed; Windows may download it.
+         * @description Install the pack of one EP that is not installed: a wheel pack of skellytracker's EP store, or the Windows ML
+         *     package of the EP (Windows may download it). With `field_test`, first record the person's opt-in to the EP.
          *
-         *     Refused while any work runs, a quick check runs, or another install or remove runs; while it runs every other start
-         *     is refused. Follow it in `app_state.certification.pack_run`; cancel it with `DELETE /certify/ep_pack`.
+         *     It takes no claim: cameras, recording and processing go on while it runs, and the new EP is usable at the next
+         *     start of processing. Refused only while another install or remove runs. Follow it in
+         *     `app_state.certification.pack_run`; cancel it with `DELETE /certify/ep_pack`.
          */
         post: operations["install_ep_pack_freemocap_certify_ep_pack_install_post"];
         delete?: never;
@@ -1284,7 +1286,9 @@ export interface paths {
          * Remove Ep Pack
          * @description Remove the Windows ML package of one EP that this app installed; a package that was on the machine before stays.
          *
-         *     Refused like an install. How it ended shows in `app_state.certification.last_pack_result`.
+         *     Refused while any work runs, a quick check runs, or another install or remove runs (a running session holds the
+         *     package); while it runs every other start is refused. How it ended shows in
+         *     `app_state.certification.last_pack_result`.
          */
         post: operations["remove_ep_pack_freemocap_certify_ep_pack_remove_post"];
         delete?: never;
@@ -1667,6 +1671,48 @@ export interface paths {
          * @description Ask the running download to stop; `app_state.model_download` shows `cancelling`, then how it ended.
          */
         delete: operations["cancel_model_download_freemocap_onnx_model_files_download_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/freemocap/onnx/execution_providers/opt_in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Opt In Field Test
+         * @description Record that the person chose an experimental EP (field test) after its warning, as skellytracker's CLI does with
+         *     `--field-test`. An EP that needs a download gets its opt-in with its install (`POST /certify/ep_pack/install`).
+         */
+        post: operations["opt_in_field_test_freemocap_onnx_execution_providers_opt_in_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/freemocap/onnx/execution_providers/clear_failure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Clear Local Failure
+         * @description The person chose an EP again after the warning that it failed on this system: remove skellytracker's record of
+         *     that failure on each GPU. With certify off the EP then runs; with certify on it needs a quick check again.
+         */
+        post: operations["clear_local_failure_freemocap_onnx_execution_providers_clear_failure_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2764,6 +2810,18 @@ export interface components {
             source: string;
             /** State */
             state: string;
+            /** Catalog Status */
+            catalog_status: string;
+            /** Reason Code */
+            reason_code: string | null;
+            /** Installed */
+            installed: boolean | null;
+            /** Download Bytes */
+            download_bytes: number;
+            /** Licences */
+            licences: components["schemas"]["ExecutionProviderLicence"][];
+            /** Jpeg Decoder */
+            jpeg_decoder: string | null;
         };
         /** ExecutionProviderSuggestion */
         ExecutionProviderSuggestion: {
@@ -5356,7 +5414,7 @@ export interface components {
         EpPackRequest: {
             /**
              * Execution Provider
-             * @description skellytracker's key of a Windows ML EP of this host.
+             * @description skellytracker's key of an EP of this host.
              */
             execution_provider: string;
         };
@@ -5642,6 +5700,32 @@ export interface components {
             label: string;
             /** Name */
             name: string;
+        };
+        /** EpPackInstallRequest */
+        EpPackInstallRequest: {
+            /**
+             * Execution Provider
+             * @description skellytracker's key of an EP of this host.
+             */
+            execution_provider: string;
+            /**
+             * Field Test
+             * @description The person chose this experimental EP (field test) after its warning: record skellytracker's opt-in, then install.
+             * @default false
+             */
+            field_test?: boolean;
+        };
+        /** ExecutionProviderLicence */
+        ExecutionProviderLicence: {
+            /** Name */
+            name: string;
+            /** Url */
+            url: string;
+        };
+        /** ExecutionProviderRequest */
+        ExecutionProviderRequest: {
+            /** Execution Provider */
+            execution_provider: string;
         };
     };
     responses: never;
@@ -7965,7 +8049,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description `pipelines-running` (with `gpu_held_by`: any work, not only pipelines), `quick-check-running`, or `cannot-run` (with skellytracker's `reason_code`) */
+            /** @description `reporting-off` (certify is off: no relay address), `pipelines-running` (with `gpu_held_by`: any work, not only pipelines), `quick-check-running`, or `cannot-run` (with skellytracker's `reason_code`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -8045,7 +8129,7 @@ export interface operations {
                     "application/json": components["schemas"]["QuickCheckRunState"];
                 };
             };
-            /** @description `pipelines-running` (with `gpu_held_by`: any work, not only pipelines), `quick-check-running`, `camera-not-responding` or `camera-wedged` (with `camera_ids`) */
+            /** @description `reporting-off`, `pipelines-running` (with `gpu_held_by`: any work, not only pipelines), `quick-check-running`, `camera-not-responding` or `camera-wedged` (with `camera_ids`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -8072,7 +8156,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["EpPackRequest"];
+                "application/json": components["schemas"]["EpPackInstallRequest"];
             };
         };
         responses: {
@@ -8085,14 +8169,14 @@ export interface operations {
                     "application/json": components["schemas"]["EpPackRunState"];
                 };
             };
-            /** @description `not-windows-ml` */
+            /** @description `no-pack` (the EP needs no download on this system, or skellytracker does not list it) */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description `cannot-install` (the EP is not missing, or skellytracker refuses it, for example a field-test EP with no opt-in), `pipelines-running` (with `gpu_held_by`: any work), `quick-check-running`, or `ep-pack-running` */
+            /** @description `cannot-install` (the EP is installed, or skellytracker refuses it, for example a field-test EP with no `field_test`), or `ep-pack-running` */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -8729,6 +8813,86 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ModelDownloadCancel"];
+                };
+            };
+        };
+    };
+    opt_in_field_test_freemocap_onnx_execution_providers_opt_in_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExecutionProviderRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExecutionProviderRequest"];
+                };
+            };
+            /** @description `unknown-ep`, `not-field-test` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clear_local_failure_freemocap_onnx_execution_providers_clear_failure_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExecutionProviderRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExecutionProviderRequest"];
+                };
+            };
+            /** @description `unknown-ep` */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

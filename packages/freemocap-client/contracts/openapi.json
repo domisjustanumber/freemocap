@@ -3305,7 +3305,7 @@
             "description": "`unknown-ep-or-device`"
           },
           "409": {
-            "description": "`pipelines-running` (with `gpu_held_by`: any work, not only pipelines), `quick-check-running`, or `cannot-run` (with skellytracker's `reason_code`)"
+            "description": "`reporting-off` (certify is off: no relay address), `pipelines-running` (with `gpu_held_by`: any work, not only pipelines), `quick-check-running`, or `cannot-run` (with skellytracker's `reason_code`)"
           },
           "422": {
             "description": "Validation Error",
@@ -3382,7 +3382,7 @@
             }
           },
           "409": {
-            "description": "`pipelines-running` (with `gpu_held_by`: any work, not only pipelines), `quick-check-running`, `camera-not-responding` or `camera-wedged` (with `camera_ids`)"
+            "description": "`reporting-off`, `pipelines-running` (with `gpu_held_by`: any work, not only pipelines), `quick-check-running`, `camera-not-responding` or `camera-wedged` (with `camera_ids`)"
           },
           "422": {
             "description": "Validation Error",
@@ -3420,13 +3420,13 @@
           "Certification"
         ],
         "summary": "Install Ep Pack",
-        "description": "Install the Windows ML package of one EP that is not installed; Windows may download it.\n\nRefused while any work runs, a quick check runs, or another install or remove runs; while it runs every other start\nis refused. Follow it in `app_state.certification.pack_run`; cancel it with `DELETE /certify/ep_pack`.",
+        "description": "Install the pack of one EP that is not installed: a wheel pack of skellytracker's EP store, or the Windows ML\npackage of the EP (Windows may download it). With `field_test`, first record the person's opt-in to the EP.\n\nIt takes no claim: cameras, recording and processing go on while it runs, and the new EP is usable at the next\nstart of processing. Refused only while another install or remove runs. Follow it in\n`app_state.certification.pack_run`; cancel it with `DELETE /certify/ep_pack`.",
         "operationId": "install_ep_pack_freemocap_certify_ep_pack_install_post",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/EpPackRequest"
+                "$ref": "#/components/schemas/EpPackInstallRequest"
               }
             }
           },
@@ -3444,10 +3444,10 @@
             }
           },
           "400": {
-            "description": "`not-windows-ml`"
+            "description": "`no-pack` (the EP needs no download on this system, or skellytracker does not list it)"
           },
           "409": {
-            "description": "`cannot-install` (the EP is not missing, or skellytracker refuses it, for example a field-test EP with no opt-in), `pipelines-running` (with `gpu_held_by`: any work), `quick-check-running`, or `ep-pack-running`"
+            "description": "`cannot-install` (the EP is installed, or skellytracker refuses it, for example a field-test EP with no `field_test`), or `ep-pack-running`"
           },
           "422": {
             "description": "Validation Error",
@@ -3468,7 +3468,7 @@
           "Certification"
         ],
         "summary": "Remove Ep Pack",
-        "description": "Remove the Windows ML package of one EP that this app installed; a package that was on the machine before stays.\n\nRefused like an install. How it ended shows in `app_state.certification.last_pack_result`.",
+        "description": "Remove the Windows ML package of one EP that this app installed; a package that was on the machine before stays.\n\nRefused while any work runs, a quick check runs, or another install or remove runs (a running session holds the\npackage); while it runs every other start is refused. How it ended shows in\n`app_state.certification.last_pack_result`.",
         "operationId": "remove_ep_pack_freemocap_certify_ep_pack_remove_post",
         "requestBody": {
           "content": {
@@ -4305,6 +4305,96 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ModelDownloadCancel"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/freemocap/onnx/execution_providers/opt_in": {
+      "post": {
+        "tags": [
+          "ONNX"
+        ],
+        "summary": "Opt In Field Test",
+        "description": "Record that the person chose an experimental EP (field test) after its warning, as skellytracker's CLI does with\n`--field-test`. An EP that needs a download gets its opt-in with its install (`POST /certify/ep_pack/install`).",
+        "operationId": "opt_in_field_test_freemocap_onnx_execution_providers_opt_in_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExecutionProviderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExecutionProviderRequest"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`unknown-ep`, `not-field-test`"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/freemocap/onnx/execution_providers/clear_failure": {
+      "post": {
+        "tags": [
+          "ONNX"
+        ],
+        "summary": "Clear Local Failure",
+        "description": "The person chose an EP again after the warning that it failed on this system: remove skellytracker's record of\nthat failure on each GPU. With certify off the EP then runs; with certify on it needs a quick check again.",
+        "operationId": "clear_local_failure_freemocap_onnx_execution_providers_clear_failure_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExecutionProviderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExecutionProviderRequest"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`unknown-ep`"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -6610,6 +6700,54 @@
           "state": {
             "type": "string",
             "title": "State"
+          },
+          "catalog_status": {
+            "type": "string",
+            "title": "Catalog Status"
+          },
+          "reason_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason Code"
+          },
+          "installed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Installed"
+          },
+          "download_bytes": {
+            "type": "integer",
+            "title": "Download Bytes"
+          },
+          "licences": {
+            "items": {
+              "$ref": "#/components/schemas/ExecutionProviderLicence"
+            },
+            "type": "array",
+            "title": "Licences"
+          },
+          "jpeg_decoder": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Jpeg Decoder"
           }
         },
         "required": [
@@ -6622,7 +6760,13 @@
           "devices",
           "checks",
           "source",
-          "state"
+          "state",
+          "catalog_status",
+          "reason_code",
+          "installed",
+          "download_bytes",
+          "licences",
+          "jpeg_decoder"
         ],
         "title": "ExecutionProviderOption",
         "type": "object"
@@ -12686,7 +12830,7 @@
           "execution_provider": {
             "type": "string",
             "title": "Execution Provider",
-            "description": "skellytracker's key of a Windows ML EP of this host."
+            "description": "skellytracker's key of an EP of this host."
           }
         },
         "required": [
@@ -13369,6 +13513,57 @@
         ],
         "title": "UncheckedPlanCamera",
         "description": "A camera model that the plan checks because no certify row covers it on this system."
+      },
+      "EpPackInstallRequest": {
+        "properties": {
+          "execution_provider": {
+            "type": "string",
+            "title": "Execution Provider",
+            "description": "skellytracker's key of an EP of this host."
+          },
+          "field_test": {
+            "type": "boolean",
+            "title": "Field Test",
+            "description": "The person chose this experimental EP (field test) after its warning: record skellytracker's opt-in, then install.",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "execution_provider"
+        ],
+        "title": "EpPackInstallRequest"
+      },
+      "ExecutionProviderLicence": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "url"
+        ],
+        "title": "ExecutionProviderLicence"
+      },
+      "ExecutionProviderRequest": {
+        "properties": {
+          "execution_provider": {
+            "type": "string",
+            "title": "Execution Provider"
+          }
+        },
+        "type": "object",
+        "required": [
+          "execution_provider"
+        ],
+        "title": "ExecutionProviderRequest"
       }
     }
   },

@@ -23,6 +23,11 @@ class ExecutionProviderCheck(BaseModel):
     local_cause: str | None  # "unclean-exits": the failure is two unclean exits in a row, not a quick check; else None
 
 
+class ExecutionProviderLicence(BaseModel):
+    name: str
+    url: str
+
+
 class ExecutionProviderOption(BaseModel):
     key: str
     label: str
@@ -34,6 +39,12 @@ class ExecutionProviderOption(BaseModel):
     checks: list[ExecutionProviderCheck]
     source: str  # skellytracker's `PackStatus.source`: `windows-ml` for an EP of the Windows ML catalog
     state: str  # skellytracker's `PackStatus.state`, e.g. `not_installed`
+    catalog_status: str  # `ready`, or `field-test` for an experimental EP
+    reason_code: str | None  # why the EP is not usable, e.g. `quick-check-failed` or `unclean-exits`; None when usable
+    installed: bool | None  # whether the EP store holds its pack; None for an EP that needs no pack
+    download_bytes: int  # the download of its pack and of the pack's component when that is not installed
+    licences: list[ExecutionProviderLicence]  # of the pack and its component
+    jpeg_decoder: str | None  # the pack's GPU JPEG decoder component: `installed`, `missing` or `other_version`; None: none
 
 
 class ExecutionProviderOffer(BaseModel):
@@ -71,7 +82,11 @@ def get_available_execution_providers() -> AvailableExecutionProvidersResponse:
                 checks=[ExecutionProviderCheck(device_key=check.device_key, certified=check.certified,
                                                local_result=check.local_result, usable=check.usable,
                                                local_cause=check.local_cause)
-                        for check in row.checks], source=row.source, state=row.state) for row in status.eps],
+                        for check in row.checks], source=row.source, state=row.state,
+                catalog_status=row.catalog_status, reason_code=row.reason_code, installed=row.installed,
+                download_bytes=row.download_bytes,
+                licences=[ExecutionProviderLicence(name=name, url=url) for name, url in row.licences],
+                jpeg_decoder=row.jpeg_decoder) for row in status.eps],
             detector_takes_execution_provider={detector: detector_takes_execution_provider(detector) for detector in PIPELINE_KEYS},
             auto_offers=[ExecutionProviderOffer(kind=offer.kind, ep_key=offer.ep_key, download_bytes=offer.download_bytes,
                 disk_bytes=offer.disk_bytes, licence_url=offer.licence_url, note=offer.note)
@@ -92,6 +107,45 @@ def get_execution_provider_suggestion(saved: str) -> ExecutionProviderSuggestion
     host; `suggested` None means Auto."""
     from freemocap.core.tracking.execution_providers import suggested_execution_provider
     return ExecutionProviderSuggestion(saved=saved, suggested=suggested_execution_provider(saved))
+
+
+class ExecutionProviderRequest(BaseModel):
+    execution_provider: str
+
+
+def _provider_row(key: str):
+    from freemocap.system.certify.ep_packs import provider_row
+    row = provider_row(key)
+    if row is None or row.state == "unsupported":
+        raise HTTPException(status_code=400, detail={"code": "unknown-ep", "message": f"{key} cannot run on this system."})
+    return row
+
+
+@onnx_router.post("/execution_providers/opt_in", responses={400: {"description": "`unknown-ep`, `not-field-test`"}})
+def opt_in_field_test(request: ExecutionProviderRequest) -> ExecutionProviderRequest:
+    """Record that the person chose an experimental EP (field test) after its warning, as skellytracker's CLI does with
+    `--field-test`. An EP that needs a download gets its opt-in with its install (`POST /certify/ep_pack/install`)."""
+    from skellytracker.core import eps
+    from freemocap.app.freemocap_application import get_freemocap_app
+    row = _provider_row(request.execution_provider)
+    if row.catalog_status != "field-test":
+        raise HTTPException(status_code=400, detail={"code": "not-field-test",
+                                                     "message": f"{row.label} is not an experimental EP."})
+    eps.opt_in_field_test(request.execution_provider)
+    get_freemocap_app().quick_checks.status_changed()
+    return request
+
+
+@onnx_router.post("/execution_providers/clear_failure", responses={400: {"description": "`unknown-ep`"}})
+def clear_local_failure(request: ExecutionProviderRequest) -> ExecutionProviderRequest:
+    """The person chose an EP again after the warning that it failed on this system: remove skellytracker's record of
+    that failure on each GPU. With certify off the EP then runs; with certify on it needs a quick check again."""
+    from skellytracker.core import eps
+    from freemocap.app.freemocap_application import get_freemocap_app
+    _provider_row(request.execution_provider)
+    eps.clear_local_failure(request.execution_provider)
+    get_freemocap_app().quick_checks.status_changed()
+    return request
 
 
 @onnx_router.get("/session_providers")

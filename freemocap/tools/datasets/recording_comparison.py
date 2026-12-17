@@ -17,6 +17,7 @@ from freemocap.core.pipeline.dataflow.video_sources import RecordingVideoSources
 from freemocap.core.pipeline.dataflow.tracker_adapter import SkellyTrackerAdapter
 from freemocap.core.pipeline.dataflow.recording_processing import process_recording, observation_buffers
 from freemocap.core.pipeline.inference_service import InferenceService
+from freemocap.core.tracking.execution_providers import apply_check_rule
 from freemocap.core.pipeline.performance_report import PerformanceReport
 from freemocap.core.tasks.mocap.mocap_task_config import PosthocMocapPipelineConfig
 from freemocap.core.tasks.calibration.shared.calibration_result import CalibrationResult
@@ -84,6 +85,7 @@ def run_comparison(*, recording: Path, calibration: Path, output: Path, provider
         performance = PerformanceReport()
         flag = multiprocessing.Value("b", False)
         registry = WorkerRegistry(global_kill_flag=flag, worker_mode=WorkerMode.THREAD)
+        apply_check_rule()
         service = InferenceService(worker_registry=registry)
         service.start()
         started = perf_counter()

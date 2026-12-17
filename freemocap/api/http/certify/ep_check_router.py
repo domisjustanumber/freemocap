@@ -6,9 +6,10 @@ this request with the current reason (other work runs, a check runs, the EP cann
 """
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from skellycam.certify_app.certify_router import reporting_required
 from skellycam.certify_app.quick_check_router import QuickCheckRunState
 from freemocap.core.pipeline.realtime.camera_node_config import CameraNodeConfig
 from freemocap.core.streaming.message_model import CertificationPair
@@ -51,9 +52,9 @@ def get_quick_check_plan(execution_provider: str, device_key: str) -> QuickCheck
                           checks=details.get("checks", []), not_run=details.get("not_run", {}))
 
 
-@ep_check_router.post("/quick_check", status_code=202, responses={
+@ep_check_router.post("/quick_check", status_code=202, dependencies=[Depends(reporting_required)], responses={
     400: {"description": "`unknown-ep-or-device`"},
-    409: {"description": "`pipelines-running` (with `gpu_held_by`: any work, not only pipelines), "
+    409: {"description": "`reporting-off` (certify is off: no relay address), `pipelines-running` (with `gpu_held_by`: any work, not only pipelines), "
                          "`quick-check-running`, or `cannot-run` (with skellytracker's `reason_code`)"}})
 def start_quick_check(request: QuickCheckRequest) -> QuickCheckRunState:
     """Start the quick check of one EP on one GPU with the person's detector pipeline, in a child process.

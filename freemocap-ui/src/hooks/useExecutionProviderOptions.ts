@@ -1,42 +1,24 @@
-import {useEffect, useMemo, useState} from "react";
-import {serverUrls} from "@/services";
+import {useMemo} from "react";
+import {reportingOn} from "@skellycam/certify";
 import {useAppSelector} from "@/store/hooks";
-import type {ExecutionProviderCatalog, ExecutionProviderName} from "@/types/execution-provider";
+import type {ExecutionProviderName} from "@/types/execution-provider";
 import {
-    detectorShowsExecutionProvider, requestExecutionProviders, executionProviderOptions, menuDevices, pairToCheck,
+    detectorShowsExecutionProvider, executionProviderOptions, menuDevices, pairToCheck,
 } from "@/services/server/execution-providers";
 import {executionProviderInfo} from "@/components/mocap-setup/execution-provider-info";
 import {useQuickCheck} from "@/hooks/useQuickCheck";
+import {useProviderCatalog} from "@/hooks/useProviderCatalog";
 import {ModelFilesControl} from "@/services/server/model-files";
 import type {ModelFilesSource} from "@/components/mocap-setup/model-files-note";
 
-const NO_CATALOG: ExecutionProviderCatalog = {providers: [], detectorTakesExecutionProvider: {}, autoOffers: []};
-
 /** The server's EP choices, their explanation, and which detectors take an EP. Queried again after reconnects or server changes. */
 export function useExecutionProviderOptions(selected: ExecutionProviderName | null) {
-    const {isConnected, serverPid, certification, modelDownload} = useAppSelector(state => state.connection);
-    const endpoint = serverUrls.getHttpUrl();
-    const [loaded, setLoaded] = useState<{key: string; catalog: ExecutionProviderCatalog} | null>(null);
-    const key = `${endpoint}:${serverPid}:${isConnected}`;
-    // An EP install or remove that ended changes the EPs: query them again (F15 step 5).
-    const packEnded = certification?.last_pack_result ? JSON.stringify(certification.last_pack_result) : '';
-    useEffect(() => {
-        setLoaded(null);
-        if (!isConnected) return;
-        const controller = new AbortController();
-        requestExecutionProviders(endpoint, controller.signal)
-            .then(catalog => {
-                if (!controller.signal.aborted) setLoaded({key, catalog});
-            })
-            .catch(error => {
-                if (!controller.signal.aborted) console.warn("Could not query ONNX providers:", error);
-            });
-        return () => controller.abort();
-    }, [endpoint, isConnected, serverPid, key, packEnded]);
-    // A failed query must not advertise unsupported providers. Keep saved choices visible.
-    const catalog = loaded?.key === key ? loaded.catalog : NO_CATALOG;
-    const info = useMemo(() => executionProviderInfo(catalog.providers), [catalog]);
-    const items = certification?.items;
+    const {isConnected, certification, modelDownload} = useAppSelector(state => state.connection);
+    const {catalog, loaded, key, endpoint, reload} = useProviderCatalog();
+    // Certify off (no relay address): no check markers, no quick check and no check texts (owner, 2026-12-17).
+    const certifyOn = reportingOn(certification);
+    const info = useMemo(() => executionProviderInfo(catalog.providers, certifyOn), [catalog, certifyOn]);
+    const items = certifyOn ? certification?.items : undefined;
     const providerOf = (provider: ExecutionProviderName | null) => catalog.providers.find(({key}) => key === provider);
     const quickCheck = useQuickCheck(endpoint, key, certification);
     const modelFilesControl = useMemo(() => new ModelFilesControl(), []);
@@ -45,7 +27,11 @@ export function useExecutionProviderOptions(selected: ExecutionProviderName | nu
         providers: catalog.providers,
         /** skellytracker's offers for its Auto recommendation on the server's host. */
         autoOffers: catalog.autoOffers,
-        options: executionProviderOptions(selected, catalog.providers, items),
+        options: executionProviderOptions(selected, catalog.providers, items, certifyOn),
+        /** Certify is on: the server has a relay address. */
+        certifyOn,
+        /** Read the EPs again, after an opt-in or a cleared failure. */
+        reload,
         info,
         /** The server's row of an EP, as skellytracker gives it; undefined for Auto or a key it does not list. */
         providerOf,
@@ -61,7 +47,7 @@ export function useExecutionProviderOptions(selected: ExecutionProviderName | nu
         modelFiles: {control: modelFilesControl, endpoint, serverKey: key, isConnected, job: modelDownload} satisfies ModelFilesSource,
         /** The server's flag once it answers; before that, RTMW shows the row with Auto and the saved key. */
         takesExecutionProvider: (detector: string) =>
-            detectorShowsExecutionProvider(loaded?.key === key ? catalog.detectorTakesExecutionProvider : null, detector),
+            detectorShowsExecutionProvider(loaded ? catalog.detectorTakesExecutionProvider : null, detector),
     };
 }
 

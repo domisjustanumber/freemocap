@@ -15,6 +15,8 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 import pytest
+
+from freemocap.core.pipeline.inference_service import InferenceService
 from freemocap.core.pipeline.realtime import realtime_pipeline as module
 
 
@@ -207,6 +209,7 @@ def test_the_error_of_an_ended_pipeline_goes_when_its_camera_group_closes(failur
     app.quick_checks = SimpleNamespace(snapshot=lambda holds: {})
     app.ep_packs = SimpleNamespace(add_to=lambda snapshot: snapshot)
     app.model_downloads = SimpleNamespace(run=None)
+    app.cpu_fallbacks = lambda: []
     entry = app.to_state_dict()["realtime_pipelines"][0]
     assert entry["error"] == failure and entry["stop_cause"] == stop_cause
     groups.clear()  # the person closed all cameras; a later open makes a group with a new id
@@ -225,6 +228,7 @@ def test_app_state_with_no_pipeline_reports_the_clear_of_the_calibration():
     app.quick_checks = SimpleNamespace(snapshot=lambda holds: {})
     app.ep_packs = SimpleNamespace(add_to=lambda snapshot: snapshot)
     app.model_downloads = SimpleNamespace(run=None)
+    app.cpu_fallbacks = lambda: []
     assert app.to_state_dict()["calibration_cleared"] is False
     app.set_calibration_cleared(True)
     state = app.to_state_dict()
@@ -250,3 +254,34 @@ def test_a_stop_before_the_first_frame_ends_the_startup():
     assert task.status == "cancelled"
     status.begin()
     assert realtime_startup_snapshot(app)["status"] == "running"  # the next start is a new one
+
+
+def test_app_state_names_each_run_that_uses_the_cpu_because_autos_gpu_ep_did_not_start():
+    """Owner, 2026-12-17: the notice comes from the current server state: realtime runs of the shared service and the
+    runs of each live posthoc pipeline, by the id of that pipeline; a run that ended is gone."""
+    import cbor2
+    from freemocap.app.freemocap_application import FreemocapApplication
+    from freemocap.core.pipeline.inference_service import InferenceMode
+    from freemocap.core.streaming.message_model import AppStateMessage, encode_message
+
+    def service(*clients):
+        fake = object.__new__(InferenceService)
+        fake._condition, fake._clients = __import__("threading").Condition(), list(clients)
+        return fake
+
+    def client(pipeline_id, mode, fallback, closed=False):
+        return SimpleNamespace(registration=SimpleNamespace(pipeline_id=pipeline_id, mode=mode), _closed=closed,
+                               run_record={"execution": {"cpu_fallback": fallback}})
+
+    gpu = {"execution_provider": "gpu-ep", "label": "GPU EP"}
+    app = FreemocapApplication.__new__(FreemocapApplication)
+    app.inference_service = service(client("rt1", InferenceMode.REALTIME, gpu), client("rt2", InferenceMode.REALTIME, None),
+                                    client("rt3", InferenceMode.REALTIME, gpu, closed=True))
+    posthoc = SimpleNamespace(alive=True, inference_services=[service(client("graph", InferenceMode.POSTHOC, gpu))])
+    app.posthoc_pipeline_manager = SimpleNamespace(pipelines={"ph1": posthoc, "ph2": SimpleNamespace(alive=False)})
+    fallbacks = app.cpu_fallbacks()
+    assert [(item.pipeline_id, item.mode, item.label) for item in fallbacks] == [("rt1", "realtime", "GPU EP"),
+                                                                              ("ph1", "posthoc", "GPU EP")]
+    message = cbor2.loads(encode_message(AppStateMessage.from_state_dict(server_pid=1, state={"cpu_fallbacks": fallbacks})))
+    assert message["state"]["cpu_fallbacks"][0] == {"pipeline_id": "rt1", "mode": "realtime", "execution_provider": "gpu-ep",
+                                                    "label": "GPU EP"}

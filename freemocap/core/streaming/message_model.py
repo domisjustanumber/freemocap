@@ -800,6 +800,19 @@ class ModelDownloadRun:
 
 
 @dataclass(frozen=True, slots=True)
+class CpuFallback:
+    """A run that runs on the CPU because the GPU EP that Auto chose did not start (owner, 2026-12-17). It stays while
+    the run runs."""
+    pipeline_id: str = ""
+    mode: str = "realtime"
+    """realtime or posthoc."""
+    execution_provider: str = ""
+    """skellytracker's key of the GPU EP that did not start."""
+    label: str = ""
+    """skellytracker's label of that EP."""
+
+
+@dataclass(frozen=True, slots=True)
 class AppStateSnapshot:
     camera_groups: dict[CameraGroupIdString, CameraGroupSnapshot] = field(default_factory=dict)
     realtime_pipelines: tuple[RealtimePipelineSnapshot, ...] = ()
@@ -810,6 +823,8 @@ class AppStateSnapshot:
     holds also with no realtime pipeline; a new pipeline starts with it."""
     model_download: ModelDownloadRun | None = None
     """None until the first model file download of this server session starts."""
+    cpu_fallbacks: tuple[CpuFallback, ...] = ()
+    """Each run that uses the CPU because Auto's GPU EP did not start."""
     device_changes: int | None = None
     """skellycam's count of camera device notifications of this server session (its windows-capture.md 7.6 item 5)."""
     detected_changes: int | None = None
@@ -843,6 +858,7 @@ class AppStateSnapshot:
                    certification=state.get("certification"),
                    calibration_cleared=bool(state.get("calibration_cleared", False)),
                    model_download=state.get("model_download"),
+                   cpu_fallbacks=tuple(state.get("cpu_fallbacks", ())),
                    device_changes=state.get("device_changes"), detected_changes=state.get("detected_changes"))
 
 

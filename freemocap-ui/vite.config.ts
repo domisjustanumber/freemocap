@@ -4,7 +4,7 @@ import {defineConfig, searchForWorkspaceRoot} from 'vite'
 import react from '@vitejs/plugin-react'
 import electron from 'vite-plugin-electron/simple'
 import pkg from './package.json'
-import {clientAliases, clientRoot} from './tools/local-client.mjs'
+import {clientAliases, clientRoot, skellycamPackages} from './tools/local-client.mjs'
 
 // https://vitejs.dev/config/
 export default defineConfig(({command}) => {
@@ -75,7 +75,7 @@ export default defineConfig(({command}) => {
             // Apply React JSX transform in workers without fast-refresh (no window).
             plugins: () => [react({ fastRefresh: false })],
         },
-        optimizeDeps: {exclude: ['@freemocap/client']},
+        optimizeDeps: {exclude: ['@freemocap/client', ...skellycamPackages]},
         server: {
             fs: {allow: [searchForWorkspaceRoot(process.cwd()), clientRoot, path.join(__dirname, '../../skellycam/skellycam-ui/packages')]},
             ...(process.env.VSCODE_DEBUG

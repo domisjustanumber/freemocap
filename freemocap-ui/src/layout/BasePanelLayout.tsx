@@ -1,5 +1,6 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
+  getPanelGroupElement,
   ImperativePanelHandle,
   Panel,
   PanelGroup,
@@ -16,11 +17,12 @@ import { OperationNotices } from "@/components/common/OperationNotices";
 import { MainNavTabs } from "@/components/ui-components/MainNavTabs";
 import { CertificationButton } from "@skellycam/certify";
 import { useAppSelector } from "@/store";
+import { SIDEBAR_DEFAULT_PX, SIDEBAR_MAX_PX, SIDEBAR_MIN_PX, sidebarPct } from "@/layout/sidebar-width";
 
-// The camera views are the primary content: the sidebar and the console may grow
-// to at most these shares of the window, so they can never squeeze the views away.
-const SIDEBAR_MAX_PCT = 40;
+// The camera views are the primary content: the console may grow to at most this share of the window,
+// and the sidebar to at most SIDEBAR_CAP_PCT, so they can never squeeze the views away.
 const CONSOLE_MAX_PCT = 50;
+const HORIZONTAL_GROUP_ID = "main-horizontal-panels";
 
 export const BasePanelLayout = ({
   children,
@@ -33,6 +35,40 @@ export const BasePanelLayout = ({
   const bottomPanelRef = useRef<ImperativePanelHandle>(null);
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isBottomCollapsed, setIsBottomCollapsed] = useState(true);
+  // The sidebar keeps a width in px on each window width; only a drag changes it, and it is not saved.
+  const [{ sharedPx, edgePx }, setGroup] = useState({ sharedPx: window.innerWidth, edgePx: 0 });
+  const pctOf = (px: number) => sidebarPct(px - edgePx, sharedPx);
+  const sidebarPxRef = useRef(SIDEBAR_DEFAULT_PX);
+  const draggingRef = useRef(false);
+
+  useEffect(() => {
+    const group = getPanelGroupElement(HORIZONTAL_GROUP_ID);
+    const sidebar = group?.querySelector(":scope > .left-side-panel");
+    if (!group || !sidebar) return;
+    // The panels have flex-basis 0, so the library shares out the group width without the resize handle and without
+    // the padding and border of the sidebar; the sidebar is its share plus that padding and border.
+    const handle = group.querySelector(":scope > .resize-handle-col");
+    const observer = new ResizeObserver(([entry]) => {
+      const style = getComputedStyle(sidebar);
+      const edge = [style.paddingLeft, style.paddingRight, style.borderLeftWidth, style.borderRightWidth]
+        .reduce((sum, value) => sum + parseFloat(value), 0);
+      setGroup({ sharedPx: entry.contentRect.width - (handle?.getBoundingClientRect().width ?? 0) - edge, edgePx: edge });
+    });
+    observer.observe(group);
+    return () => observer.disconnect();
+  }, []);
+
+  // The library keeps percents: after a change of the group width or an expand, set the px width again.
+  useLayoutEffect(() => {
+    const panel = leftPanelRef.current;
+    if (panel && !panel.isCollapsed()) panel.resize(sidebarPct(sidebarPxRef.current - edgePx, sharedPx));
+  }, [sharedPx, edgePx, isCollapsed]);
+
+  // shortcut: only a pointer drag records the width; a keyboard resize lasts until the next window resize.
+  const handleSidebarResize = useCallback((pct: number) => {
+    if (draggingRef.current) sidebarPxRef.current = pct / 100 * sharedPx + edgePx;
+  }, [sharedPx, edgePx]);
+  const handleSidebarDragging = useCallback((dragging: boolean) => { draggingRef.current = dragging; }, []);
 
   useEffect(() => {
     bottomPanelRef.current?.collapse();
@@ -74,17 +110,19 @@ export const BasePanelLayout = ({
           <PanelGroup
             className="pos-rel app-container-sub dir-ltr pr-1 pl-1 pt-1 pb-0"
             direction="horizontal"
+            id={HORIZONTAL_GROUP_ID}
           >
             <Panel
-              className="left-side-panel p-1 action-container bg-darkgray br-2 border-mid-black border-1"
+              className="left-side-panel min-w-0 p-1 action-container bg-darkgray br-2 border-mid-black border-1"
               ref={leftPanelRef}
               collapsible
-              defaultSize={28}
-              minSize={10}
-              maxSize={SIDEBAR_MAX_PCT}
+              defaultSize={pctOf(SIDEBAR_DEFAULT_PX)}
+              minSize={pctOf(SIDEBAR_MIN_PX)}
+              maxSize={pctOf(SIDEBAR_MAX_PX)}
               collapsedSize={3}
               onCollapse={handlePanelCollapse}
               onExpand={handlePanelExpand}
+              onResize={handleSidebarResize}
             >
               <SidePanelContent
                 isCollapsed={isCollapsed}
@@ -92,8 +130,9 @@ export const BasePanelLayout = ({
                 onOpenWelcome={onOpenWelcome}
               />
             </Panel>
-            <PanelResizeHandle className="resizable-component resize-handle-col" />
-            <Panel className="right-side-panel" defaultSize={72} minSize={100 - SIDEBAR_MAX_PCT}>
+            <PanelResizeHandle className="resizable-component resize-handle-col" onDragging={handleSidebarDragging} />
+            <Panel className="right-side-panel" defaultSize={100 - pctOf(SIDEBAR_DEFAULT_PX)}
+                   minSize={100 - pctOf(SIDEBAR_MAX_PX)}>
               <div className={`flex flex-col h-full pos-rel bg-darkgray br-2 ${startRequired ? "is-disabled" : ""}`}
                    inert={startRequired}>
                 <div className="pos-abs top-0 left-0 flex items-center">

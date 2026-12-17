@@ -4,6 +4,7 @@
 // stays from run to run, so the dependency optimization is cold only in the first run.
 import {resolve} from 'node:path';
 import type {ViteDevServer} from 'vite';
+import {skellycamPackages} from '../../tools/local-client.mjs';
 
 let server: Promise<ViteDevServer> | undefined;
 
@@ -15,6 +16,7 @@ export async function appUrl(): Promise<string> {
         const started = await createServer({configFile: false, root: resolve('.'), logLevel: 'error',
             cacheDir: resolve(`node_modules/.vite-e2e/worker-${process.env.TEST_PARALLEL_INDEX ?? 0}`),
             resolve: {preserveSymlinks: true, alias: {'@': resolve('src')}}, plugins: [react()],
+            optimizeDeps: {exclude: skellycamPackages},
             server: {host: '127.0.0.1', port: 0, hmr: false, watch: null}});
         await started.listen();
         return started;

@@ -1,0 +1,212 @@
+// Certify off and the "Download components" dialog (ADR-NDV8). The page plays the server; no request leaves the page.
+// - Certify off, model files absent: the dialog opens by itself one time, with the files and the offered provider; the
+//   welcome pop-up waits; "Skip" is at the left of "Download"; nothing of certify shows.
+// - Nothing absent: no dialog.
+// - A provider that is not installed has the download icon in the list; its choice opens the dialog, and the setting
+//   changes only when the install is done. A cancel keeps the old choice.
+// - An experimental provider with no download asks "Use it" with the experimental text.
+// - Auto that fell back to the CPU shows a notice from the server state.
+import {test, expect, type Page} from './fixtures/network-guard';
+import {appUrl} from './fixtures/app-server';
+
+const SHOTS = process.env.COMPONENT_DOWNLOADS_SHOTS;
+const CORS = {'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': '*', 'Access-Control-Allow-Headers': '*'};
+const FILES = ['rtmw-wholebody133:rtmw-l-256_fp16.onnx', 'rtmw-wholebody133:rtmw-l-256_fp32.onnx'].map(name => ({name,
+    filename: name.split(':')[1], model: name.split(':')[0], size: 'l', precision: name.includes('fp16') ? 'fp16' : 'fp32',
+    bytes: 115_000_000, licence: 'Apache-2.0'}));
+const PLAN = {rtmpose_pipeline: 'default', files: FILES, total_bytes: 230_000_000, hosts: ['huggingface.co'], no_address: [], complete: false};
+const COMPLETE = {...PLAN, files: [], total_bytes: 0, hosts: [], complete: true};
+const row = {description: 'An EP.', install_hint: null, uses_gpu: true, devices: [], checks: [], source: 'pypi',
+    catalog_status: 'ready', reason_code: null, download_bytes: 0, licences: [], jpeg_decoder: null};
+const PROVIDERS = [
+    {...row, key: 'cpu', label: 'CPU', usable: true, uses_gpu: false, state: 'builtin', installed: null, source: 'builtin'},
+    {...row, key: 'pack-ep', label: 'Pack EP', usable: false, state: 'not_installed', installed: false, download_bytes: 420_000_000,
+        licences: [{name: 'Vendor licence', url: 'https://example.org/licence'}], jpeg_decoder: 'missing'},
+    {...row, key: 'plain-ep', label: 'Plain EP', usable: false, state: 'field_test', catalog_status: 'field-test', installed: null,
+        source: 'builtin'},
+    {...row, key: 'none-ep', label: 'None EP', usable: false, state: 'unsupported', installed: false},
+];
+const OFFER = {kind: 'add-pack', ep_key: 'pack-ep', download_bytes: 420_000_000, disk_bytes: 900_000_000, licence_url: null, note: ''};
+
+interface Fake {plan: object; installs: unknown[]; downloads: unknown[]; optIns: unknown[]; installAnswer: number}
+
+/** The page plays the server at the app's default address: every request is answered here. */
+async function openApp(page: Page, fake: Fake, welcomeShown = true) {
+    await page.route(/:53117\//, route => {
+        const request = route.request(), url = request.url();
+        const json = (body: unknown, status = 200) => route.fulfill({status, json: body, headers: CORS});
+        if (request.method() === 'OPTIONS') return route.fulfill({status: 204, headers: CORS});
+        if (url.endsWith('/onnx/model_files/download')) {
+            fake.downloads.push(request.postDataJSON());
+            return json({rtmpose_pipeline: 'default', state: 'running', bytes_done: 0, downloaded: []}, 202);
+        }
+        if (url.includes('/onnx/model_files')) return json(fake.plan);
+        if (url.endsWith('/onnx/execution_providers/opt_in')) { fake.optIns.push(request.postDataJSON()); return json({}); }
+        if (url.endsWith('/onnx/execution_providers')) return json({providers: PROVIDERS,
+            detector_takes_execution_provider: {rtmpose: true, mediapipe: false}, auto_offers: [OFFER]});
+        if (url.endsWith('/certify/ep_pack/install')) {
+            fake.installs.push(request.postDataJSON());
+            return fake.installAnswer === 202 ? json({action: 'install', execution_provider: 'pack-ep'}, 202)
+                : json({detail: {code: 'cannot-install', message: 'Pack EP is refused here.'}}, fake.installAnswer);
+        }
+        return json({}, 404);
+    });
+    await page.routeWebSocket(/:53117\//, () => undefined);
+    if (welcomeShown) await page.addInitScript(() => sessionStorage.setItem('freemocap.welcomeShown', 'true'));
+    await page.goto(await appUrl());
+}
+
+/** The server state with certify on or off, and these extra state fields. */
+const sendState = (page: Page, certifyOn: boolean, more: object = {}, certification: object = {}) => page.evaluate(
+    async ({certifyOn, more, certification}) => {
+        const {store} = await import('/src/store/store.ts');
+        const {serverStateReceived} = await import('/src/store/slices/connection/connection-slice.ts');
+        store.dispatch(serverStateReceived({server_pid: 7, state: {camera_groups: {}, realtime_pipelines: [], certification: {
+            host: {name: 'h', os: 'o'}, items: [], gpu_held_by: [], pending_reports: [], start_required: false, start_results: [],
+            reporting_enabled: certifyOn, ...certification}, ...more}} as never));
+    }, {certifyOn, more, certification});
+
+const fake = (plan: object = PLAN): Fake => ({plan, installs: [], downloads: [], optIns: [], installAnswer: 202});
+
+test('certify off: the dialog offers the absent files and the provider one time, before the welcome', async ({page}) => {
+    test.setTimeout(120000);
+    const server = fake();
+    await openApp(page, server, false);
+    await sendState(page, false);
+    const dialog = page.getByRole('dialog', {name: 'Download components'});
+    await expect(dialog).toBeVisible({timeout: 60000});
+    for (const text of ['rtmw-l-256_fp16.onnx', 'for some GPU providers', 'for the CPU provider', 'Pack EP',
+        'includes the GPU JPEG decoder', 'Vendor licence', '420.0 MB']) await expect(dialog).toContainText(text);
+    await expect(dialog).not.toContainText(/certif/i);
+    await expect(page.getByRole('button', {name: 'Certification'})).toHaveCount(0);
+    // No row wraps, and each tick box aligns with the left edge of the "File" header.
+    if (SHOTS) await page.screenshot({path: `${SHOTS}/first-start-dialog.png`});
+    const header = dialog.getByRole('columnheader', {name: 'File'});
+    const textLeft = await header.evaluate(cell => cell.getBoundingClientRect().left + parseFloat(getComputedStyle(cell).paddingLeft));
+    for (const box of await dialog.getByRole('checkbox').all()) {
+        expect(Math.abs((await box.boundingBox())!.x - textLeft)).toBeLessThanOrEqual(1);
+    }
+    // One line of text in each row: a wrapped row is two text lines higher than the 45 px of the tick box.
+    for (const cell of await dialog.locator('tbody tr').all()) expect((await cell.boundingBox())!.height).toBeLessThan(50);
+    const skip = (await dialog.getByRole('button', {name: 'Skip'}).boundingBox())!;
+    const download = (await dialog.getByRole('button', {name: 'Download', exact: true}).boundingBox())!;
+    expect(skip.x).toBeLessThan(download.x);
+    // The welcome pop-up waits until the dialog closes.
+    await expect(page.getByRole('heading', {name: /Welcome/})).toHaveCount(0);
+
+    await dialog.getByRole('button', {name: 'Download', exact: true}).click();
+    await expect.poll(() => server.downloads).toEqual([{rtmpose_pipeline: 'default', files: FILES.map(file => file.name)}]);
+    await expect.poll(() => server.installs).toEqual([{execution_provider: 'pack-ep'}]);
+    // The progress of each job comes from the server state; the person can close the dialog while they run.
+    await sendState(page, false, {model_download: {rtmpose_pipeline: 'default', state: 'running', bytes_done: 50_000_000,
+        total_bytes: 230_000_000, downloaded: []}}, {pack_run: {action: 'install', execution_provider: 'pack-ep', phase: 'download'}});
+    await expect(dialog).toContainText('50.0 MB of 230.0 MB');
+    await expect(dialog).toContainText('Pack EP');
+    await dialog.getByRole('button', {name: 'Close', exact: true}).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByRole('heading', {name: /Welcome/})).toBeVisible();
+
+    // One time in each app session.
+    await page.reload();
+    await sendState(page, false);
+    await expect(page.getByRole('button', {name: 'Processing settings', exact: true})).toBeVisible({timeout: 60000});
+    await expect(page.getByRole('dialog', {name: 'Download components'})).toHaveCount(0);
+});
+
+test('certify off with each file on the system: no dialog, and a missing provider alone does not open it', async ({page}) => {
+    test.setTimeout(120000);
+    await openApp(page, fake(COMPLETE));
+    await sendState(page, false);
+    await expect(page.getByRole('button', {name: 'Processing settings', exact: true})).toBeVisible({timeout: 60000});
+    await page.waitForTimeout(1000);
+    await expect(page.getByRole('dialog', {name: 'Download components'})).toHaveCount(0);
+    await expect(page.getByRole('button', {name: 'Certification'})).toHaveCount(0);
+});
+
+/** Opens the real-time processing settings and the execution provider list. */
+async function openProviderList(page: Page) {
+    await page.getByRole('button', {name: 'Processing settings', exact: true}).click({timeout: 60000});
+    const settings = page.getByRole('dialog', {name: 'Real-time processing settings', exact: true});
+    const list = settings.locator('button[aria-haspopup="listbox"][aria-label="Execution provider"]');
+    await list.click();
+    return {settings, list};
+}
+
+test('a provider that is not installed has the download icon; its choice applies only when the install is done', async ({page}) => {
+    test.setTimeout(120000);
+    const server = fake(COMPLETE);
+    await openApp(page, server);
+    await sendState(page, false);
+    const {settings, list} = await openProviderList(page);
+    // The list is a portal at the body: find its entries by role.
+    await expect(page.getByRole('option', {name: /Pack EP/})).toBeVisible();
+    await expect(page.getByRole('option', {name: /Plain EP/})).toBeVisible();
+    await expect(page.getByRole('option', {name: /None EP/})).toHaveCount(0);
+    await expect(page.getByRole('option', {name: /Pack EP/}).getByLabel('Not installed')).toBeVisible();
+    if (SHOTS) await page.screenshot({path: `${SHOTS}/provider-list.png`});
+
+    // Cancel: the old choice stays.
+    await page.getByRole('option', {name: /Pack EP/}).click();
+    let dialog = page.getByRole('dialog', {name: 'Download components'});
+    await expect(dialog).toContainText('Pack EP');
+    await dialog.getByRole('button', {name: 'Cancel', exact: true}).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(list).toContainText('Auto');
+
+    // Download: the choice waits for the server to show the install done.
+    await list.click();
+    await page.getByRole('option', {name: /Pack EP/}).click();
+    dialog = page.getByRole('dialog', {name: 'Download components'});
+    await dialog.getByRole('button', {name: 'Download', exact: true}).click();
+    await expect.poll(() => server.installs).toEqual([{execution_provider: 'pack-ep'}]);
+    await sendState(page, false, {}, {pack_run: {action: 'install', execution_provider: 'pack-ep', phase: 'download'}});
+    await expect(list).toContainText('Auto');
+    await sendState(page, false, {}, {last_pack_result: {action: 'install', execution_provider: 'pack-ep', result: 'done'}});
+    await expect(list).toContainText('Pack EP');
+    await expect(settings).toBeVisible();
+});
+
+test('a refused install keeps the old choice and says why', async ({page}) => {
+    test.setTimeout(120000);
+    const server = {...fake(COMPLETE), installAnswer: 409};
+    await openApp(page, server);
+    await sendState(page, false);
+    const {list} = await openProviderList(page);
+    await page.getByRole('option', {name: /Pack EP/}).click();
+    const dialog = page.getByRole('dialog', {name: 'Download components'});
+    await dialog.getByRole('button', {name: 'Download', exact: true}).click();
+    await expect(dialog).toContainText('Pack EP is refused here.');
+    await dialog.getByRole('button', {name: 'Cancel', exact: true}).click();
+    await expect(list).toContainText('Auto');
+});
+
+test('an experimental provider with no download asks first with the experimental text', async ({page}) => {
+    test.setTimeout(120000);
+    const server = fake(COMPLETE);
+    await openApp(page, server);
+    await sendState(page, false);
+    const {list} = await openProviderList(page);
+    await page.getByRole('option', {name: /Plain EP/}).click();
+    const dialog = page.getByRole('dialog', {name: 'Plain EP'});
+    await expect(dialog).toContainText('This provider is experimental. It may not work reliably on this system. '
+        + 'If you have problems, choose Auto or CPU.');
+    const cancel = (await dialog.getByRole('button', {name: 'Cancel'}).boundingBox())!;
+    const use = (await dialog.getByRole('button', {name: 'Use it'}).boundingBox())!;
+    expect(cancel.x).toBeLessThan(use.x);
+    if (SHOTS) await page.screenshot({path: `${SHOTS}/experimental-dialog.png`});
+    await dialog.getByRole('button', {name: 'Use it'}).click();
+    await expect.poll(() => server.optIns).toEqual([{execution_provider: 'plain-ep'}]);
+    await expect(list).toContainText('Plain EP');
+});
+
+test('Auto that fell back to the CPU shows a notice from the server state', async ({page}) => {
+    test.setTimeout(120000);
+    await openApp(page, fake(COMPLETE));
+    await sendState(page, false, {cpu_fallbacks: [{pipeline_id: 'rt-1', mode: 'realtime', execution_provider: 'pack-ep', label: 'Pack EP'}]});
+    const notice = page.getByRole('status').filter({hasText: 'Pack EP could not start on this system.'});
+    await expect(notice).toHaveText('Pack EP could not start on this system. Real-time processing uses the CPU provider.',
+        {timeout: 60000});
+    if (SHOTS) await page.screenshot({path: `${SHOTS}/cpu-notice.png`});
+    await sendState(page, false);
+    await expect(notice).toHaveCount(0);
+});

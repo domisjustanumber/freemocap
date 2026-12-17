@@ -96,7 +96,8 @@ function DownloadForProvider({providerKey, pipeline, labelOf, onClose, onStarted
     providerKey: string; pipeline: RtmPosePipeline; labelOf: (key: string) => string; onClose: () => void; onStarted: () => void;
 }) {
     const downloads = useComponentDownloads(pipeline, providerKey);
-    return <ComponentDownloadsDialog downloads={downloads} labelOf={labelOf} onClose={onClose} onStarted={onStarted}/>;
+    return <ComponentDownloadsDialog downloads={downloads} labelOf={labelOf} onClose={onClose} onStarted={onStarted}
+        skip={COMPONENTS_TEXT.cancel}/>;
 }
 
 function ConfirmProvider({dialog, label, providers, onClose, onUse}: {
@@ -134,7 +135,7 @@ export function ExecutionProviderControl({value, options, providers, pipeline, o
     // The drop-down shows its own pick at once: a pick that does not apply remounts it, so it shows the setting again.
     const [picks, setPicks] = useState(0);
     return <>
-        <NameDropdownSelector key={picks} ariaLabel="Execution provider" initialValue={value ?? 'auto'} options={options}
+        <NameDropdownSelector key={picks} className="flex-1" ariaLabel="Execution provider" initialValue={value ?? 'auto'} options={options}
             onChange={provider => {
                 if (choice.open(provider === 'auto' ? null : provider) || !onChange(provider)) setPicks(count => count + 1);
             }}/>

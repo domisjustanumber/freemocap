@@ -47,8 +47,12 @@ export const AppContent = function () {
     // open after the check ends, so its results show until the person closes it.
     // A running full benchmark locks the app the same way, until it ends or a cancel is asked.
     const locked = useAppSelector(state => appLocked(state.connection.certification));
-    // Certify off (no relay address): no certify dialog and no pop-up of an unchecked camera; also before the first state.
-    const certifyOn = useAppSelector(state => certifyIsOn(state.connection.certification));
+    const certification = useAppSelector(state => state.connection.certification);
+    // Certify off: no certify surface. While no server answers, the last server's answer stays, so that an open dialog
+    // can say that the server stopped; before the first answer it is off, so nothing flashes.
+    const [lastCertifyOn, setLastCertifyOn] = React.useState(false);
+    React.useEffect(() => { if (certification !== null) setLastCertifyOn(certifyIsOn(certification)); }, [certification]);
+    const certifyOn = certification === null ? lastCertifyOn : certifyIsOn(certification);
     // With certify off the "Download components" dialog can open at the start; the welcome pop-up waits for it.
     const [downloadsOpen, setDownloadsOpen] = React.useState(false);
     React.useEffect(() => { if (locked) setCertificationOpen(true); }, [locked]);

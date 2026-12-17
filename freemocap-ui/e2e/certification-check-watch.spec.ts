@@ -9,7 +9,7 @@ import {appUrl} from './fixtures/app-server';
 
 const CORS = {'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': '*', 'Access-Control-Allow-Headers': '*'};
 const plan = (name: string) => ({package: name, seconds_estimate: 30, total: 5, risks: [], system_changes: [], checks: [], downloads: []});
-/** The plan of the model files section (ADR-F46B): each file is on this system, so the section does not show. */
+/** The plan of the model files section (ADR-NDV8): each file is on this system, so the section does not show. */
 const NO_MODEL_FILES = {rtmpose_pipeline: 'default', files: [], total_bytes: 0, hosts: [], no_address: [], complete: true};
 
 /** The server state with this certification run (none: no run). */
@@ -18,7 +18,7 @@ const sendState = (page: Page, run?: object) => page.evaluate(async run => {
     const {serverStateReceived} = await import('/src/store/slices/connection/connection-slice.ts');
     store.dispatch(serverStateReceived({server_pid: 7, state: {camera_groups: {}, realtime_pipelines: [], certification: {
         host: {name: 'h', os: 'o'}, items: [], gpu_held_by: [], pending_reports: [], start_required: true, start_results: [],
-        ...(run ? {run} : {})}}} as never));
+        reporting_enabled: true, ...(run ? {run} : {})}}} as never));
 }, run);
 
 test('the dialog shows a hung check and a stopped server, and clears each when progress or the server comes back', async ({page}) => {
@@ -33,6 +33,8 @@ test('the dialog shows a hung check and a stopped server, and clears each when p
     await page.routeWebSocket(/:53117\//, ws => { if (serverUp) socket = ws; else void ws.close(); });
     await page.addInitScript(() => sessionStorage.setItem('freemocap.welcomeShown', 'true'));
     await page.goto(await appUrl());
+    await expect(page.getByRole('button', {name: 'Processing settings', exact: true})).toBeVisible({timeout: 60000});
+    await sendState(page);
     await expect(page.getByRole('button', {name: 'Certification'}).first()).toBeVisible({timeout: 60000});
     const progress = (done: number, heartbeat = 0) => sendState(page, {level: 'quick', items: [], state: 'running', done,
         total: 5, package: 'freemocap', rows: [], heartbeat});
@@ -103,8 +105,9 @@ test('a double click sends one start, and a refusal because a quick check alread
     await page.routeWebSocket(/:53117\//, () => undefined);
     await page.addInitScript(() => sessionStorage.setItem('freemocap.welcomeShown', 'true'));
     await page.goto(await appUrl());
-    await expect(page.getByRole('button', {name: 'Certification'}).first()).toBeVisible({timeout: 60000});
+    await expect(page.getByRole('button', {name: 'Processing settings', exact: true})).toBeVisible({timeout: 60000});
     await sendState(page);
+    await expect(page.getByRole('button', {name: 'Certification'}).first()).toBeVisible({timeout: 60000});
 
     const dialog = page.getByRole('dialog', {name: 'Certify FreeMoCap on this system'});
     await dialog.getByRole('button', {name: 'Run quick checks'}).dblclick();
@@ -128,7 +131,7 @@ test('a double click sends one start, and a refusal because a quick check alread
     await expect(dialog.getByRole('alert')).toHaveText(/The full benchmark is running; the quick check start was refused/);
 });
 
-test('the first-start window offers the absent model files above the check, and shows the download (ADR-F46B)', async ({page}) => {
+test('certify on: the first-start window offers the absent model files above the check, and shows the download (ADR-NDV8)', async ({page}) => {
     test.setTimeout(120000);
     const names = ['rtmw-wholebody133:rtmw-l-256_fp32.onnx', 'yolox-person:yolox-m_fp32.onnx'];
     const files = names.map(name => ({name, filename: name.split(':')[1], model: name.split(':')[0], size: 'm', precision: 'fp32',
@@ -149,8 +152,9 @@ test('the first-start window offers the absent model files above the check, and 
     await page.routeWebSocket(/:53117\//, () => undefined);
     await page.addInitScript(() => sessionStorage.setItem('freemocap.welcomeShown', 'true'));
     await page.goto(await appUrl());
-    await expect(page.getByRole('button', {name: 'Certification'}).first()).toBeVisible({timeout: 60000});
+    await expect(page.getByRole('button', {name: 'Processing settings', exact: true})).toBeVisible({timeout: 60000});
     await sendState(page);
+    await expect(page.getByRole('button', {name: 'Certification'}).first()).toBeVisible({timeout: 60000});
 
     const dialog = page.getByRole('dialog', {name: 'Certify FreeMoCap on this system'});
     const download = dialog.getByRole('button', {name: 'Download', exact: true});
@@ -167,7 +171,8 @@ test('the first-start window offers the absent model files above the check, and 
         const {serverStateReceived} = await import('/src/store/slices/connection/connection-slice.ts');
         store.dispatch(serverStateReceived({server_pid: 7, state: {camera_groups: {}, realtime_pipelines: [],
             model_download: {rtmpose_pipeline: 'default', state: 'running', bytes_done: 50_000_000, total_bytes: 200_000_000, downloaded: []},
-            certification: {host: {name: 'h', os: 'o'}, items: [], gpu_held_by: [], pending_reports: [], start_required: true, start_results: []}}} as never));
+            certification: {host: {name: 'h', os: 'o'}, items: [], gpu_held_by: [], pending_reports: [], start_required: true, start_results: [],
+                reporting_enabled: true}}} as never));
     });
     await expect(dialog).toContainText('Downloading: 50.0 MB of 200.0 MB');
     await expect(download).toHaveCount(0);

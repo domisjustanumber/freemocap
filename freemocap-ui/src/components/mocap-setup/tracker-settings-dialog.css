@@ -29,7 +29,7 @@
 }
 
 /* The model files table: a tick box beside the text of each row. */
-.model-files-table td {
+.data-table.model-files-table td {
   vertical-align: middle;
 }
 
@@ -37,7 +37,7 @@
 .model-files-name {
   display: flex;
   gap: 8px;
-  align-items: baseline;
+  align-items: center;
   white-space: nowrap;
 }
 

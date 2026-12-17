@@ -56,8 +56,8 @@ export function ModelFilesConsent({plan, ticked, onToggle, extra}: {
             <tbody>
             {planRows(plan).map(row => <tr key={row.name}>
                 <td><span className="model-files-name">
-                    <Checkbox label={row.filename} checked={ticked.includes(row.name)} onChange={() => onToggle(row.name)}/>
-                    <span className="text-gray">{row.serves}</span></span></td>
+                    <Checkbox className="pl-0" label={row.filename} checked={ticked.includes(row.name)} onChange={() => onToggle(row.name)}/>
+                    <span className="text md text-gray">{row.serves}</span></span></td>
                 <td className="text-gray text-nowrap">{row.licence}</td>
                 <td className="num text-gray">{row.size}</td>
             </tr>)}

@@ -20,6 +20,7 @@ export const COMPONENTS_TEXT = {
     experimental: 'This provider is experimental. It may not work reliably on this system. If you have problems, choose Auto or CPU.',
     includesDecoder: 'includes the GPU JPEG decoder',
     skip: 'Skip',
+    cancel: 'Cancel',
     close: 'Close',
     download: 'Download',
     providerDone: (label: string) => `${label} installed`,
@@ -139,9 +140,9 @@ export function ComponentDownloadsBody({downloads, labelOf}: {downloads: Compone
         {consent && <ModelFilesConsent plan={filesAbsent && !isActive(job) && view.plan ? view.plan : noFiles(pipeline)}
             ticked={view.ticked ?? []} onToggle={downloads.toggleFile}
             extra={row ? {bytes: providerTicked ? row.bytes : 0, row: <tr>
-                <td><span className="flex flex-row gap-2 items-baseline text-nowrap">
-                    <Checkbox label={row.label} checked={providerTicked} onChange={downloads.toggleProvider}/>
-                    {row.includes && <span className="text-gray">{row.includes}</span>}</span></td>
+                <td><span className="model-files-name">
+                    <Checkbox className="pl-0" label={row.label} checked={providerTicked} onChange={downloads.toggleProvider}/>
+                    {row.includes && <span className="text md text-gray">{row.includes}</span>}</span></td>
                 <td className="text-gray text-nowrap">{row.licence
                     ? <a href={row.licence.url} target="_blank" rel="noopener noreferrer">{row.licence.name}</a> : MODEL_FILES_TEXT.notKnown}</td>
                 <td className="num text-gray">{megabytes(row.bytes)}</td>
@@ -173,12 +174,14 @@ const hasTicked = ({filesAbsent, view, provider, providerTicked, job, certificat
  * The "Download components" dialog: at a start with certify off, or for an EP chosen in a drop-down. "Skip" (or "Close"
  * when nothing is left to start) at the left of "Download". The person can close it while a download runs.
  */
-export function ComponentDownloadsDialog({downloads, labelOf, onClose, onStarted}: {
+export function ComponentDownloadsDialog({downloads, labelOf, onClose, onStarted, skip = COMPONENTS_TEXT.skip}: {
     downloads: ComponentDownloads; labelOf: (key: string) => string; onClose: () => void; onStarted?: () => void;
+    /** The text of the button that closes the dialog with nothing started: "Skip" at a start, "Cancel" for a choice. */
+    skip?: string;
 }) {
     const pending = hasTicked(downloads);
     return <TrackerSettingsDialog compact title={COMPONENTS_TEXT.title} onClose={onClose} footer={<>
-        <ButtonSm text={pending ? COMPONENTS_TEXT.skip : COMPONENTS_TEXT.close} buttonType="secondary" onClick={onClose}/>
+        <ButtonSm text={pending ? skip : COMPONENTS_TEXT.close} buttonType="secondary" onClick={onClose}/>
         {pending && <ButtonSm text={COMPONENTS_TEXT.download} textColor="text-white" className="primary accent"
             onClick={() => void downloads.download().then(accepted => accepted && onStarted?.())}/>}
     </>}>

@@ -26,11 +26,21 @@ task. Delete an item when its work is done. The PR that closes an item records t
   the absent state on a real system.
 - **The text for absent model files at a start** ([ADR-V7Y4](entries/V7Y4-user-text-when-model-files-are-absent-at-a-start.md)).
   `[NV]`: the text in the real app, for realtime and posthoc.
-- **A prompt at the first start for model files** ([ADR-4YW3](entries/4YW3-model-file-download-from-the-pipeline-row.md); skellytracker ADR-S4T7 item 8). It is not built. The owner
-  decides it.
 - **Training-data licences of the model files** ([ADR-4YW3](entries/4YW3-model-file-download-from-the-pipeline-row.md)). The sidecars of skellytracker list the licences of the training
   data. `rtmw-wholebody133.yaml` lists PoseTrack18 with CC BY-NC 4.0 and some datasets with `unknown`. The plan carries
   only the licence id of the model. The owner decides what the app shows about them for the release.
+- **Move all charuco work into skellytracker** (owner, 2026-12-15). Today the camera node of freemocap decodes the
+  JPEG (`upright_bgr`) for the charuco detector of skellytracker, and skellytracker decodes it again for the body
+  model. First step: the detector takes a JPEG and its rotation (`skellytracker/core/decode/cpu.py`). Not decided: which
+  board code of freemocap moves. Give it to the next skellytracker session, with "Moving or still" of the
+  [open work of `freemocap-ui/`](../freemocap-ui/decisions/open-work.md).
+- **Left-out cameras** ([ADR-GKX4](entries/GKX4-a-calibration-leaves-out-a-camera-that-sees-too-little-of-the-board.md),
+  [ADR-W99Y](entries/W99Y-3d-uses-the-calibrated-cameras-and-ignores-the-others.md)). [NV]: the warnings of a
+  calibration recording with a real board, and live 3D with a left-out camera.
+- **The shared packages of SkellyCam** ([ADR-9KFC](entries/9KFC-skellycam-owns-four-shared-packages-that-freemocap-imports.md)).
+  Not done: `certify`, the one pin and the Python module list.
+- **The `cameras` switch with real cameras** ([ADR-RS8B](entries/RS8B-freemocap-takes-the-camera-screens-of-skellycam-cameras.md)).
+  Not verified `[NV]`: the touch zoom of a live and a playback tile, and the apply limit of 120 s with real cameras.
 
 ## Certification
 
@@ -101,8 +111,8 @@ records.
     and 8 changed schemas of skellycam, and each needs an entry in the operations ledger;
   - the review of each test stand-in for skellycam against the current skellycam API, and an update of each one: the
     stand-in camera group `freemocap/system/certify/stand_in_cameras.py`, `camera_certify_refused` of
-    `freemocap/tests/conftest.py` and the other skellycam fakes in `freemocap/tests/`. It is part of the work "single
-    camera module with SkellyCam" (owner, 2026-12-15);
+    `freemocap/tests/conftest.py` and the other skellycam fakes in `freemocap/tests/`. It is part of the switch
+    to the package `cameras` (owner, 2026-12-15);
   - the items of one module are in the open work of
     [`freemocap/`](../freemocap/decisions/open-work.md) and [`freemocap-ui/`](../freemocap-ui/decisions/open-work.md).
 - **skellycam's part** ([ADR-7RFY](entries/7RFY-skellycam-checkout-and-its-certify-in-the-start-check.md)) is built.
@@ -158,10 +168,10 @@ records.
 - **Lock key** ([ADR-KW7P](entries/KW7P-start-check-lock-by-platform-and-one-record-at-the-end.md), [ADR-QF5F](entries/QF5F-start-check-platform-from-skellycam-platform-key.md)). An old Linux record with
   `-` in `VERSION_ID` locks one time. [NV] on Linux and macOS: the lock key of skellycam equals `host.os.key` of the
   report writer.
-- **The optional parts of format 1.13.0** ([ADR-H29J](entries/H29J-freemocap-writes-certify-report-format-1-13-0-alpha-2.md)).
-  freemocap does not write `host.recording_disk` (a measured write speed of the recording folder), the `platform`
-  item, `certify-templates.toml` with its CI check, or `facts.exit_code` for a crash of a spawn child of a check. The
-  relay refuses a `platform` item today. [NV] on Linux and macOS: the OS key and `distro`.
+- **Format 1.13.0** ([ADR-EQ0E](entries/EQ0E-format-1-13-0-platform-item-failure-facts-log-windows-and-templates.md)).
+  Before a release hands in a report, the relay must accept the groups `platform`, `codec` and `usb-controller`; it
+  refuses them today. No pushed skellylogs has `LogWindow`, so a run writes no log window, and its tests skip.
+  [NV] on Linux and macOS: the OS key and `distro`.
 - **Requests to other sessions.** skellytracker: the install state of a field-test pack; a public record of the test media
   (freemocap uses `frames_record`); public calls for the internals that freemocap imports
   (`core.eps.certification`, `core.eps.evidence.gpu_id`, `core.system.host`, `core.eps.install` and `remove`).

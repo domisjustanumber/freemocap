@@ -26,7 +26,7 @@ test('processing control remains usable after failure, a refused start, a camera
         return reply(200,{pipeline_id:'pipeline',camera_group_id:'group',resolved_config:body.realtimeConfig});
     });
     await page.goto('https://realtime-control.test/');
-    const bundle = await build({stdin:{contents:`
+    const bundle = await build({preserveSymlinks: true, jsx: 'automatic', stdin:{contents:`
         import React from 'react'; import {createRoot} from 'react-dom/client'; import {Provider} from 'react-redux';
         import {store} from './src/store/store';
         import {RealtimeProcessingButton} from './src/components/control-panels/realtime-panel/RealtimeProcessingButton';
@@ -58,7 +58,7 @@ test('processing control remains usable after failure, a refused start, a camera
             <RealtimeProcessingButton connected={state.isConnected} loading={state.isLoading} onToggle={state.toggleConnection}/></>}
         createRoot(document.getElementById('root')).render(<Provider store={store}><App/></Provider>);
     `,resolveDir:resolve('.'),loader:'tsx'},bundle:true,write:false,format:'esm',
-        alias:{'@':resolve('src')},loader:{'.yaml':'text'},define:{'import.meta.env':'{}'}});
+        alias:{'@':resolve('src')},loader:{'.css': 'empty', '.yaml':'text'},define:{'import.meta.env':'{}'}});
     await page.addScriptTag({content:bundle.outputFiles[0].text,type:'module'});
     const button = page.getByRole('button',{name:'Real-time processing',exact:true});
     const icon = button.locator('span.icon');
@@ -132,7 +132,7 @@ test('processing control remains usable after failure, a refused start, a camera
     const notice = page.getByRole('status');
     await expect(notice).toHaveText('Stopped: the cameras changed');
     await expect(page.getByRole('alert')).toHaveCount(0);
-    await expect(icon).toHaveClass(/(^| )stop-icon( |$)/);
+    await expect(icon).toHaveClass(/(^| )live-icon( |$)/);  // the idle icon, not a stop icon (ADR-P2FR)
     await expect(button).not.toHaveClass(/activated/);
     await expect(button).toHaveAttribute('aria-pressed','false');
     await expect(button).toHaveText('Real-time processing');
@@ -178,6 +178,8 @@ test('an error banner never covers the processing control in the app layout', as
     const button = page.getByRole('button', {name: 'Real-time processing', exact: true});
     await expect(button).toBeVisible({timeout: 60000});
     const banner = page.locator('.operation-error-banner');
+    const pageBox = () => page.locator('.right-side-panel .flex-1.min-h-0 > .flex-1.min-h-0').first().boundingBox();
+    const before = await pageBox();
     for (const message of [
         'Model files not on this system. Download the model files, then start real-time processing again.',
         'RealtimeCameraNode-1625 exited with code 1',
@@ -191,6 +193,20 @@ test('an error banner never covers the processing control in the app layout', as
         // A trial click fails when another element (the banner) would receive the pointer events.
         await button.click({trial: true, timeout: 3000});
     }
+    // Two messages stand one above the other over the bottom of the page, and the page does not move.
+    await page.evaluate(async () => {
+        const {store} = await import('/src/store/store.ts');
+        const {serverStateReceived} = await import('/src/store/slices/connection/connection-slice.ts');
+        store.dispatch(serverStateReceived({server_pid: 1, state: {camera_groups: {}, realtime_pipelines: [
+            {id: 'p', camera_group_id: 'g', camera_ids: [], alive: false, error: 'x', stop_cause: 'cameras_changed'}]}} as never));
+    });
+    const notice = page.getByRole('status').filter({hasText: 'Stopped: the cameras changed'});
+    await expect(notice).toBeVisible();
+    const [top, bottom] = [(await notice.boundingBox())!, (await banner.boundingBox())!];
+    expect(top.y + top.height).toBeLessThanOrEqual(bottom.y);
+    expect(before).not.toBeNull();
+    expect(await pageBox()).toEqual(before);
+    await page.screenshot({path: test.info().outputPath('message-stack.png')});
     await banner.getByTitle('Dismiss').click();
     await expect(banner).toHaveCount(0);
 });

@@ -114,7 +114,8 @@ def test_a_successful_run_benchmarks_the_usable_pairs_and_removes_only_what_it_d
     [(label, key, device, frames, files)] = bench.sessions
     assert (label, key, device, frames) == ("cpu", "cpu", None, [3, 3, 3])  # the cut recording, in the sample's codec
     assert files == ["freemocap_sample_data_camera_calibration.toml", "synchronized_videos"]
-    assert report["summary"] == [{"group": "component", "name": "Data folder", "device": None, "result": "pass"},
+    assert report["summary"] == [{"group": "platform", "name": "FreeMoCap", "device": None, "result": "pass"},
+                                 {"group": "component", "name": "Data folder", "device": None, "result": "pass"},
                                  {"group": "component", "name": "Sample recording", "device": None, "result": "pass"},
                                  {"group": "component", "name": "Blender", "device": None, "result": "skipped",
                                   "reason": "not-installed"},
@@ -269,12 +270,14 @@ def test_a_download_that_breaks_or_is_cancelled_keeps_no_partial_file_and_remove
     pairs `not-run`; a cancel stops it between chunks; neither keeps a partial file or removes anything."""
     import time
     import requests
+    cancelled_at = []
 
     def chunks():
         yield b"part of the archive"
         if ending == "broken":
             raise requests.ConnectionError("the connection dropped")
         bench.cancel.set()
+        cancelled_at.append(time.monotonic())
         while True:
             yield b"more"
 
@@ -283,15 +286,18 @@ def test_a_download_that_breaks_or_is_cancelled_keeps_no_partial_file_and_remove
     bench.media.mkdir()
     (bench.media / "kept-before.zip").write_bytes(b"another package's file")
     certification._work().mkdir(parents=True)  # an earlier run's work folder
-    started = time.monotonic()
     report = certification.certify("full", None, bench.cancel, test_media_dir=bench.media, remove_data=True)
-    assert time.monotonic() - started < 5, "a cancel during the download ends the run promptly"
+    ended = time.monotonic()
     results = [(row["name"], row["result"], row["reason"]) for row in report["checks"]]
     if ending == "broken":
-        assert results == [("data-folder", "pass", None), ("recording", "fail", "ConnectionError"),
+        # format 1.13.0, 5.8 rule 9: the class name is the fact `error`, with the step that raised as `stage`
+        assert report["checks"][1]["facts"] == {"error": "ConnectionError", "stage": "download"}
+        assert results == [("data-folder", "pass", None), ("recording", "fail", "raised"),
                            ("posthoc:fake-ep@10de-2484-0", "not-run", "recording-missing"),
                            ("posthoc:cpu", "not-run", "recording-missing"), ("blender", "not-run", "not-installed")]
     else:
+        # from the cancel, not from the start: the first run of a process also imports the pipeline (3.7 s)
+        assert ended - cancelled_at[0] < 5, "a cancel during the download ends the run promptly"
         assert results[1:] == [("recording", "not-run", "cancelled"), ("posthoc:fake-ep@10de-2484-0", "not-run", "cancelled"),
                                ("posthoc:cpu", "not-run", "cancelled"), ("blender", "not-run", "cancelled")]
         assert "cancelled" in report["evidence"]["reasons"]

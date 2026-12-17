@@ -5,6 +5,7 @@ import numpy as np
 
 from freemocap.core.mapping.composite_tracker_mapping import CompositeTrackerMapping
 from freemocap.core.mapping.tracker_mapping import TrackerMapping, TrackerMappingSnapshot
+from freemocap.core.mapping.tracker_mapping_batch import map_tracker_frame
 
 
 def test_snapshot_fields_keep_their_names_and_order():
@@ -21,11 +22,11 @@ def test_old_and_new_name_snapshots_restore_side_by_side():
     old_points = {"left_shoulder": np.array([1.0, 2.0, 3.0]), "left_ear": np.zeros(3), "right_ear": np.full(3, 2.0)}
     new_points = {f"body/{name}": value for name, value in old_points.items()}
 
-    old_mapped = CompositeTrackerMapping((old_snapshot.restore(),)).apply(old_points)
-    new_mapped = CompositeTrackerMapping((new_snapshot.restore(),)).apply(new_points)
+    old_mapped = map_tracker_frame(CompositeTrackerMapping((old_snapshot.restore(),)), tracker_positions=old_points)
+    new_mapped = map_tracker_frame(CompositeTrackerMapping((new_snapshot.restore(),)), tracker_positions=new_points)
 
     assert old_mapped.keys() == new_mapped.keys() == {"left_acromion", "head_center"}
     for name in old_mapped:
         np.testing.assert_array_equal(old_mapped[name], new_mapped[name])
     # Each snapshot maps only the channels of its own recording.
-    assert CompositeTrackerMapping((old_snapshot.restore(),)).apply(new_points) == {}
+    assert map_tracker_frame(CompositeTrackerMapping((old_snapshot.restore(),)), tracker_positions=new_points) == {}

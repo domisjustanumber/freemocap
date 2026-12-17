@@ -1,4 +1,4 @@
-import IconButton from "@/components/ui-components/IconButton";
+import {IconButton} from "@skellycam/style";
 import { openPipelineMetricsWindow } from "@/services/electron-ipc/open-pipeline-metrics-window";
 import { PipelineType, type PipelineGroup } from "@/store/slices/pipelines";
 

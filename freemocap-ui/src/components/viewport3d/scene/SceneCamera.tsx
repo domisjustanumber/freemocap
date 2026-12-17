@@ -5,6 +5,7 @@ import type CameraControlsImpl from "camera-controls";
 import { Box3, Vector3 } from "three";
 import { RefObject } from "react";
 import type { KeypointsFrame } from "../KeypointsSourceContext";
+import { fitHeading } from "./camera-fit";
 
 const PADDING = 0.5;
 
@@ -34,9 +35,11 @@ const EMA_ALPHA = 0.3; // weight for new observation (0–1; higher = faster tra
  *  Z-up coordinate system (matched to THREE default-up = (0,0,1)):
  *    Z ↑ up (along spine)    X → right (across shoulders)    Y → forward (front)
  *
- *  Camera is positioned along +Y (in front of the person) at a distance
+ *  Camera is positioned in front of the person (fitHeading: from the body's own
+ *  left and right points; world +Y when it gives no front) at a distance
  *  proportional to the skeleton's bounding-box extent, with a slight height
  *  offset so the view is slightly above center — a natural "eye-level" angle.
+ *  World +Z stays the camera's up.
  *
  *  Debounced: accepts the first call immediately, then ignores calls within
  *  the cooldown window so the animation can finish before a new target is set.
@@ -89,8 +92,9 @@ export function fitCameraToPoints(
     const frontDist = Math.max(size.x, size.y) * 1.4 + 0.5;
     const heightOffset = size.z * 0.15; // slight above-center angle
 
-    const camX = _emaCenter.x;
-    const camY = _emaCenter.y + frontDist;      // in front (along +Y)
+    const heading = fitHeading(frame) ?? { x: 0, y: 1 };
+    const camX = _emaCenter.x + heading.x * frontDist;
+    const camY = _emaCenter.y + heading.y * frontDist;
     const camZ = _emaCenter.z + heightOffset;    // slightly above
 
     controls.setLookAt(camX, camY, camZ, _emaCenter.x, _emaCenter.y, _emaCenter.z, true);

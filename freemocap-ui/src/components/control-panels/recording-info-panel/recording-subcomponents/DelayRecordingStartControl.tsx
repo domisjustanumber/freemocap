@@ -1,7 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import ToggleComponent from "@/components/ui-components/ToggleComponent";
-import ValueSelector from "@/components/ui-components/ValueSelector";
+import {ToggleComponent, ValueSelector} from "@skellycam/style";
 
 interface DelayStartControlProps {
   useDelay: boolean;
@@ -25,7 +24,7 @@ export const DelayRecordingStartControl: React.FC<DelayStartControlProps> = ({
         onToggle={onDelayToggle}
       />
       <div className="w-full flex items-center gap-1 flex-wrap justify-content-space-between">
-   
+
          {useDelay && (
           <div className="flex flex-row justify-content-space-between items-center w-full px-2">
             <div className="flex items-center gap-1 flex-wrap">

@@ -1,12 +1,12 @@
 import React from "react";
 import { useAppDispatch, useAppSelector } from "@/store";
-import IconButton from "@/components/ui-components/IconButton";
+import {IconButton} from "@skellycam/style";
 import { selectRecordingError, recordingErrorCleared } from "@/store/slices/recording/recording-slice";
 import { selectCalibrationError, calibrationErrorCleared } from "@/store/slices/calibration/calibration-slice";
 import { selectMocapError, mocapErrorCleared } from "@/store/slices/mocap/mocap-slice";
 import { selectPipelineError, pipelineErrorCleared } from "@/store/slices/realtime";
 import {streamErrorCleared} from '@/store/slices/connection/connection-slice';
-import { cameraErrorCleared } from "@/store/slices/cameras/cameras-slice";
+import { cameraErrorCleared } from "@skellycam/cameras";
 
 /**
  * Single place where a failed operation request surfaces to the user.
@@ -14,7 +14,8 @@ import { cameraErrorCleared } from "@/store/slices/cameras/cameras-slice";
  * The UI never blocks a well-formed request on its own guess of server state — it
  * forms the request, sends it, and shows whatever the server says here. Each slice
  * records the failure of its last operation in `error`; this banner renders every
- * one that is set and lets the user dismiss it.
+ * one that is set and lets the user dismiss it. A panel does not repeat it. A processing run that fails later shows its
+ * error only in the progress pop-up.
  */
 export const OperationErrorBanner: React.FC = () => {
   const dispatch = useAppDispatch();

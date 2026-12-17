@@ -2,7 +2,7 @@
 // player. Each pane has its own controller: only one controller and one key handler are mounted at a time.
 import React from 'react';
 import {useTranslation} from 'react-i18next';
-import type {TakePlayer} from '@/player/index.ts';
+import type {TakePlayer} from '@skellycam/player';
 import {SyncedVideoPlayer} from './SyncedVideoPlayer';
 import {TakeGrid} from './TakeTile';
 import {usePlaybackController} from './usePlaybackController';

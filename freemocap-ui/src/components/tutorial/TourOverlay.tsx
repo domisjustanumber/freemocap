@@ -1,8 +1,6 @@
 import React from 'react';
 import {useTranslation} from 'react-i18next';
-import ButtonSm from '@/components/ui-components/ButtonSm';
-import ButtonCard from '@/components/ui-components/ButtonCard';
-import Modal from '@/components/ui-components/Modal';
+import {ButtonSm, ButtonCard, Modal} from '@skellycam/style';
 import {useTutorial} from './TutorialContext';
 
 // Centered modal for 'branch' and 'info' steps, in the shared Modal shell. A click on

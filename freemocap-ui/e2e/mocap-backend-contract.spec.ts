@@ -13,7 +13,7 @@ test('characterize UI defaults at the backend config boundary', async ({page}, i
     });
     await page.route('http://localhost:53117/', route => route.fulfill({contentType:'text/html',body:'<output id="result"></output>'}));
     await page.goto('http://localhost:53117/');
-    const bundle = await build({stdin:{resolveDir:path.resolve('.'),loader:'ts',contents:`
+    const bundle = await build({preserveSymlinks: true, jsx: 'automatic', stdin:{resolveDir:path.resolve('.'),loader:'ts',contents:`
         import {store} from './src/store/store';
         import {activeRecordingSet} from './src/store/slices/active-recording/active-recording-slice';
         import {processMocapRecording} from './src/store/slices/mocap/mocap-thunks';

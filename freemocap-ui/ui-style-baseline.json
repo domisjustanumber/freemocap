@@ -1,7 +1,5 @@
 {
   "inline-style": {
-    "freemocap-ui/src/components/camera-views/CameraView.tsx": 1,
-    "freemocap-ui/src/components/camera-views/ResizableCameraView.tsx": 1,
     "freemocap-ui/src/components/log-terminal/LogTerminal.tsx": 3,
     "freemocap-ui/src/components/pipeline-metrics/PipelineNetworkTimeline.tsx": 5,
     "freemocap-ui/src/components/pipeline-progress/PipelineGroupCard.tsx": 2,
@@ -12,8 +10,6 @@
     "freemocap-ui/src/components/viewport3d/scene/ViewportPanel.tsx": 1
   },
   "raw-element": {
-    "freemocap-ui/src/components/control-panels/camera-config-panel/CameraConfigFramerate.tsx": 1,
-    "freemocap-ui/src/components/control-panels/camera-config-panel/CameraConfigResolution.tsx": 2,
     "freemocap-ui/src/components/control-panels/realtime-panel/RealtimePipelineStageTreeItem.tsx": 1,
     "freemocap-ui/src/components/control-panels/realtime-panel/RealtimeProcessingButton.tsx": 1,
     "freemocap-ui/src/components/control-panels/recording-info-panel/RecordingPathPanel.tsx": 1,

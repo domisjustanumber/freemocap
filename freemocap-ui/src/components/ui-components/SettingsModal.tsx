@@ -3,12 +3,9 @@ import {useElectronIPC} from '@/services';
 import {useAppDispatch, useAppSelector} from '@/store';
 import {recordingDirectoryChanged, selectIsAnyRecording} from '@/store/slices/recording';
 import {activeRecordingBaseDirectoryChanged} from '@/store/slices/active-recording';
-import {filterVirtualCamerasToggled, selectFilterVirtualCameras} from '@/store/slices/cameras';
+import {filterVirtualCamerasToggled, selectFilterVirtualCameras} from '@skellycam/cameras';
 import {recordingsDirFromBaseFolder} from '@/utils/dataFolder';
-import ButtonSm from '@/components/ui-components/ButtonSm';
-import Modal from '@/components/ui-components/Modal';
-import Checkbox from '@/components/ui-components/Checkbox';
-import SubactionHeader from '@/components/ui-components/SubactionHeader';
+import {ButtonSm, Modal, Checkbox, SubactionHeader} from '@skellycam/style';
 import {useTutorial} from '@/components/tutorial';
 
 const ENVIRONMENT_FOLDER_STATUS = 'Saved, but not in use: the environment variable FREEMOCAP_BASE_FOLDER sets the data folder while it is set.';

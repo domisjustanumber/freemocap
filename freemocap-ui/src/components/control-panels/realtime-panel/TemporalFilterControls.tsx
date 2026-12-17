@@ -6,8 +6,7 @@ import SettingsGroupHeading from '@/components/common/settings-layout/settings-g
 import SettingToggleSwitch from '@/components/common/settings-layout/setting-toggle-switch';
 import SettingsSummaryChip from '@/components/common/settings-layout/settings-summary-chip';
 import DependentRowGroup from '@/components/common/settings-layout/dependent-row-group';
-import ValueSelector from '@/components/ui-components/ValueSelector';
-import ButtonSm from '@/components/ui-components/ButtonSm';
+import {ValueSelector, ButtonSm} from '@skellycam/style';
 import '@/components/pipeline-progress/realtime/realtime-settings.css';
 
 type Info = {title: string; text: ReactNode};

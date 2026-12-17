@@ -14,7 +14,7 @@ test('processing settings paint above the viewport and close without disturbing 
     await page.route('**/freemocap/streaming/**', route => route.fulfill({json: []}));
     await page.setViewportSize({width: 1600, height: 1000});
     await page.goto('https://toolbar-menus.test/');
-    const bundle = await build({stdin: {contents: `
+    const bundle = await build({preserveSymlinks: true, jsx: 'automatic', stdin: {contents: `
         import React from 'react'; import {createRoot} from 'react-dom/client'; import {Provider} from 'react-redux';
         import './src/index.css'; import './src/components/viewport3d/scene/viewport-overlay.css';
         import {store} from './src/store/store';
@@ -28,7 +28,9 @@ test('processing settings paint above the viewport and close without disturbing 
         loader: {'.yaml': 'text', '.svg': 'dataurl', '.png': 'dataurl', '.webp': 'dataurl', '.woff2': 'dataurl', '.woff': 'dataurl', '.ttf': 'dataurl'},
         alias: {'@': resolve('src')}, define: {'import.meta.env.DEV': 'false'}, external: ['/images/*', '/fonts/*', '../images/splashmodal_art.webp', '../assets/icons/import-icon.svg'],
         plugins: [{name: 'render-leaves', setup(builder) {
-            builder.onResolve({filter: /components\/(camera-views\/CameraViewsGrid|viewport3d\/ThreeJsCanvas)$/}, args => ({path: args.path, namespace: 'fixture-leaf'}));
+            builder.onResolve({filter: /components\/viewport3d\/ThreeJsCanvas$/}, args => ({path: args.path, namespace: 'fixture-leaf'}));
+            // The camera grid of the package, only where StreamingViewPage imports it; the store still loads the real package.
+            builder.onResolve({filter: /^@skellycam\/cameras$/}, args => args.importer.endsWith('StreamingViewPage.tsx') ? {path: args.path, namespace: 'fixture-leaf'} : undefined);
             builder.onLoad({filter: /.*/, namespace: 'fixture-leaf'}, () => ({loader: 'tsx', resolveDir: resolve('.'), contents: `import React from 'react';
                 export function CameraViewsGrid(){return <div>Camera grid</div>}
                 // An expanded Viewport panel, wide enough to sit under both menus.

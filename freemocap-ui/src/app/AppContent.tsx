@@ -59,7 +59,7 @@ export const AppContent = function () {
 
     return (
         <FreemocapCertifyApp>
-        <HashRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <HashRouter>
             <AutoUpdateProvider>
                 <TutorialProvider>
                     <PlaybackProvider>

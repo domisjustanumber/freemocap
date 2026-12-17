@@ -11,7 +11,7 @@ from freemocap.core.pipeline.inference_service import InferenceService, Inferenc
 
 import numpy as np
 from numpy.typing import NDArray
-from skellycam.core.ipc.frame_ring import CameraRingInfo, FrameRingReader, ReadResult
+from skellycam.core.ipc.frame_ring import CameraRingInfo, FrameRead, FrameRingReader, ReadResult
 from skellycam.core.ipc.process_management.worker_registry import WorkerRegistry
 from skellycam.core.types.type_overloads import (
     CameraGroupIdString,
@@ -212,14 +212,15 @@ class RealtimeSkeletonInferenceNode(SourceNode):
 
                     # ---- Read N images from per-camera ring buffers ----
                     t_read_ns = perf_counter_ns() if timer is not None else 0
-                    images, timestamps_ms, rotations_deg = _read_frames(
-                        readers=readers,
-                        requested_frame_number=requested_frame_number,
-                        decode=decode,
-                    )
+                    reads = _read_frames(readers=readers, requested_frame_number=requested_frame_number)
                     if timer is not None:
+                        t_decode_ns = perf_counter_ns()
                         timer.record_task_event(_batch_event(
-                            "frame_read", requested_frame_number, t_read_ns, perf_counter_ns(), len(images)))
+                            "frame_read", requested_frame_number, t_read_ns, t_decode_ns, len(reads)))
+                    images, timestamps_ms, rotations_deg = _images(reads, decode=decode)
+                    if decode and timer is not None:  # Deleted at skellytracker stage 2.4 (legacy tracker benchmark).
+                        timer.record_task_event(_batch_event(
+                            "frame_decode", requested_frame_number, t_decode_ns, perf_counter_ns(), len(reads)))
 
                     if not images:
                         skeleton_result_pub.put(
@@ -306,21 +307,25 @@ def _read_frames(
         *,
         readers: dict[CameraIdString, FrameRingReader],
         requested_frame_number: int,
-        decode: bool,
-) -> tuple[dict[CameraIdString, bytes | NDArray[np.uint8]], dict[CameraIdString, float], dict[CameraIdString, int] | None]:
-    """The image, capture time (ms) and rotation of frame `requested_frame_number` of each camera that has it.
-
-    A camera whose ring has no image of that frame is left out. Decoded images are already turned, so they have
-    no rotations."""
-    images: dict[CameraIdString, bytes | NDArray[np.uint8]] = {}
-    timestamps_ms: dict[CameraIdString, float] = {}
-    rotations_deg: dict[CameraIdString, int] = {}
+) -> dict[CameraIdString, FrameRead]:
+    """The OK read of frame `requested_frame_number` of each camera that has it; a camera with no image of it is left out."""
+    reads: dict[CameraIdString, FrameRead] = {}
     for camera_id, reader in readers.items():
         read = read_group(reader, requested_frame_number)
         if read.result is not ReadResult.OK:
             logger.debug(f"Could not read frame {requested_frame_number} from camera {camera_id}: {read.result.name}")
             continue
-        images[camera_id] = upright_bgr(read) if decode else read.payload
-        timestamps_ms[camera_id] = read.arrival_ns / 1e6
-        rotations_deg[camera_id] = read.rotation_cw_deg
-    return images, timestamps_ms, None if decode else rotations_deg
+        reads[camera_id] = read
+    return reads
+
+
+def _images(
+        reads: dict[CameraIdString, FrameRead],
+        *,
+        decode: bool,
+) -> tuple[dict[CameraIdString, bytes | NDArray[np.uint8]], dict[CameraIdString, float], dict[CameraIdString, int] | None]:
+    """The image, capture time (ms) and rotation of each read. Decoded images are already turned, so they have no
+    rotations. The decode runs after all reads, so that the frame_read span holds no decode."""
+    images = {camera_id: upright_bgr(read) if decode else read.payload for camera_id, read in reads.items()}
+    timestamps_ms = {camera_id: read.arrival_ns / 1e6 for camera_id, read in reads.items()}
+    return images, timestamps_ms, None if decode else {camera_id: read.rotation_cw_deg for camera_id, read in reads.items()}

@@ -7,7 +7,7 @@ test('camera grid preserves dragged positions when the same camera list is repub
         contentType: 'text/html', body: '<div id="root" style="width:800px;height:600px"></div>',
     }));
     await page.goto('http://localhost:53117/');
-    const bundle = await build({stdin: {contents: `
+    const bundle = await build({preserveSymlinks: true, stdin: {contents: `
         import React, {useState} from 'react';
         import {createRoot} from 'react-dom/client';
         import {useGridLayout} from './src/hooks/useGridLayout';
@@ -30,7 +30,7 @@ test('camera grid preserves dragged positions when the same camera list is repub
         }
         createRoot(document.getElementById('root')).render(<CameraGridProbe/>);
     `, resolveDir:path.resolve('.'), loader:'tsx'}, bundle:true, write:false, format:'esm',
-        jsx:'automatic', alias:{'@':path.resolve('src')}});
+        jsx:'automatic', loader:{'.css':'empty'}, alias:{'@':path.resolve('src')}});
     await page.addScriptTag({type:'module', content:bundle.outputFiles[0].text});
     const positions = () => page.evaluate(() => (window as any).gridProbe?.layout.map(({i,x,y}:any) => ({i,x,y})));
     await expect.poll(positions).toHaveLength(3);

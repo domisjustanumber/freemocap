@@ -17,7 +17,7 @@ test(`starting live capture resolves ${scenario} calibration without the calibra
     });
     await page.route('http://localhost:53117/', route => route.fulfill({contentType: 'text/html', body: '<div id="root"></div>'}));
     await page.goto('http://localhost:53117/');
-    const bundle = await build({stdin: {contents: `
+    const bundle = await build({preserveSymlinks: true, stdin: {contents: `
         import React from 'react';
         import {createRoot} from 'react-dom/client';
         import {Provider} from 'react-redux';

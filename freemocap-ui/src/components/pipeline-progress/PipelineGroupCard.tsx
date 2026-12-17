@@ -1,5 +1,7 @@
 import { useNavigate } from "react-router-dom";
-import { useAppDispatch } from "@/store/hooks";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { selectCameras } from "@skellycam/cameras";
+import { recordedCameraText } from "./calibration-progress/calibration-warnings";
 import { activeRecordingSet, splitParentAndName } from "@/store/slices/active-recording/active-recording-slice";
 import { useElectronIPC } from "@/services";
 import {
@@ -14,7 +16,7 @@ import {
 import { stopPipeline } from "@/store/slices/pipelines/pipelines-thunks";
 import ProcessingTiming from "./ProcessingTiming";
 import OperationProgressBars from "./OperationProgressBars";
-import IconButton from "@/components/ui-components/IconButton";
+import {IconButton} from "@skellycam/style";
 import PipelineMetricsEntry from "./PipelineMetricsEntry";
 
 function formatTimeAgo(timestamp: number): string {
@@ -35,6 +37,8 @@ function SubProgressBar({
   label: string;
   isAggregator?: boolean;
 }) {
+  const cameras = useAppSelector(selectCameras);
+  const detail = recordedCameraText(pipeline.detail, cameras);
   const isFailed = pipeline.phase === PipelinePhase.FAILED;
   const isComplete = pipeline.phase === PipelinePhase.COMPLETE;
   const isTerminal = isComplete || isFailed;
@@ -69,13 +73,13 @@ function SubProgressBar({
           <div className={`h-full sub-progress-indeterminate progress-fill-${progressTone}`}/>
         )}
       </div>
-      {pipeline.detail && (
+      {detail && (
         <p
-          title={pipeline.detail}
+          title={detail}
           role="status"
           className={`text md block m-0 operation-wrap ${isFailed ? "text-error" : ""}`}
         >
-          {pipeline.detail}
+          {detail}
         </p>
       )}
     </div>

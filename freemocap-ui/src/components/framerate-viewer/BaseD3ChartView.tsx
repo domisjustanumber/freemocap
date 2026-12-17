@@ -2,7 +2,7 @@
 import {memo, useCallback, useEffect, useRef, useState} from "react"
 import * as d3 from "d3"
 import {useTranslation} from "react-i18next"
-import IconButton from "@/components/ui-components/IconButton"
+import {IconButton} from "@skellycam/style"
 
 export type ChartMargins = {
     top: number

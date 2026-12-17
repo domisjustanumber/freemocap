@@ -40,7 +40,7 @@ from freemocap.core.pipeline.realtime.realtime_pipeline_config import RealtimePi
 from freemocap.core.pipeline.realtime.realtime_aggregator_node import RealtimeAggregatorNode
 from freemocap.core.pipeline.realtime.realtime_skeleton_inference_node import RealtimeSkeletonInferenceNode
 from freemocap.pubsub.pubsub_topics import CameraNodeOutputMessage, ProcessFrameNumberMessage
-from skellycam.core.ipc.frame_ring import CameraRingInfo
+from skellycam.core.ipc.frame_ring import CameraRingInfo, FrameRead, ReadResult
 from skellytracker.core.data_primitives.observation import Observation
 
 from freemocap.tests.pipelines.mocks.rings import jpeg, jpeg_rings, write
@@ -124,7 +124,7 @@ class RealtimeTimingEventTests(unittest.TestCase):
         client = service.register.return_value
         client.failure = None
         camera_ids = ["left", "right"]
-        images = dict.fromkeys(camera_ids, np.zeros((8, 12, 3), dtype=np.uint8))
+        reads = dict.fromkeys(camera_ids, FrameRead(ReadResult.OK, 7, 1_000_000, 0, 0, 7, 0, 0, 4, b"jpeg"))
 
         def infer(request: InferenceRequest) -> Future[dict[str, Observation]]:
             # As the service runs it: skellytracker's sink records reach the deque before the future resolves.
@@ -143,7 +143,7 @@ class RealtimeTimingEventTests(unittest.TestCase):
         requests.put(ProcessFrameNumberMessage(frame_number=7))
         node = "freemocap.core.pipeline.realtime.realtime_skeleton_inference_node"
         with patch(f"{node}.attach_readers", return_value={}), \
-             patch(f"{node}._read_frames", return_value=(images, dict.fromkeys(camera_ids, 1.0), None)), \
+             patch(f"{node}._read_frames", return_value=reads), \
              patch(f"{node}.PipelineStageTimer", partial(PipelineStageTimer, flush_interval=0.0)):
             RealtimeSkeletonInferenceNode._run(camera_group_id="group", camera_ids=camera_ids,
                 pipeline_config=RealtimePipelineConfig(log_pipeline_times=True), ipc=self.ipc,
@@ -162,6 +162,48 @@ class RealtimeTimingEventTests(unittest.TestCase):
         self.assertEqual(message.samples["predict_batch"], [events["predict_batch"].duration_ms])
         self.assertEqual(message.samples["predict_per_camera"], [events["predict_batch"].duration_ms / 2])
 
+    def test_legacy_tracker_decode_is_its_own_span_and_frame_read_excludes_it(self) -> None:  # Deleted at skellytracker stage 2.4 (legacy tracker benchmark).
+        requests, configs, results, timings = self.queues(4)
+        service = Mock(spec=InferenceService)
+        client = service.register.return_value
+        client.failure = None
+        camera_ids = ["left", "right"]
+
+        def infer(request: InferenceRequest) -> Future[dict[str, Observation]]:
+            future: Future[dict[str, Observation]] = Future()
+            future.set_result({key: Observation(frame_number=request.frame_number, image_size=(8, 12), stages={})
+                               for key in request.images})
+            self.ipc.shutdown_pipeline()
+            return future
+
+        def slow_decode(read):
+            time.sleep(0.03)
+            return np.zeros((8, 12, 3), dtype=np.uint8)
+
+        client.submit.side_effect = infer
+        requests.put(ProcessFrameNumberMessage(frame_number=7))
+        node = "freemocap.core.pipeline.realtime.realtime_skeleton_inference_node"
+        config = RealtimePipelineConfig(log_pipeline_times=True,
+                                        skeleton_inference_node_config={"legacy_tracker_benchmark": True})
+        with jpeg_rings(camera_ids) as (_, writers, ring_infos), \
+             patch(f"{node}.upright_bgr", side_effect=slow_decode), \
+             patch(f"{node}.PipelineStageTimer", partial(PipelineStageTimer, flush_interval=0.0)):
+            for writer in writers.values():
+                write(writer, 7, jpeg())
+            RealtimeSkeletonInferenceNode._run(camera_group_id="group", camera_ids=camera_ids,
+                pipeline_config=config, ipc=self.ipc, shutdown_self_flag=multiprocessing.Value("b", False),
+                ring_infos=ring_infos, process_frame_number_sub=requests, pipeline_config_sub=configs,
+                skeleton_result_pub=results, timing_pub=timings, inference_service=service)
+        events = {event.stage: event for event in timings.get(timeout=5).events}
+        self.assertEqual(set(events), {"frame_read", "frame_decode", "predict_batch"})
+        read, decode, predict = events["frame_read"], events["frame_decode"], events["predict_batch"]
+        self.assertEqual(decode.task_id, "7:batch:skeleton_inference:frame_decode")
+        self.assertEqual(decode.batch_size, 2)
+        self.assertLess(read.duration_ms, 30, "Frame read must not hold the decode")
+        self.assertGreaterEqual(decode.duration_ms, 60, "two decodes of 30 ms")
+        self.assertLessEqual(read.end_time_ns, decode.start_time_ns)
+        self.assertLessEqual(decode.end_time_ns, predict.start_time_ns)
+
     def test_camera_node_flushes_one_charuco_detection_event(self) -> None:
         requests, configs, outputs, timings = self.queues(4)
         requests.put(ProcessFrameNumberMessage(frame_number=104))  # a group frame; the ring starts at group frame 100
@@ -178,9 +220,12 @@ class RealtimeTimingEventTests(unittest.TestCase):
         output = outputs.get(timeout=5)
         self.assertEqual((output.frame_number, output.capture_timestamp_ns, output.capture_timestamp_s), (104, 2_000_000_000, 2.0))
         message = timings.get(timeout=5)
-        (event,) = message.events
+        decode, event = message.events
+        self.assertEqual((decode.task_id, decode.stage, decode.camera_id, decode.frame_number),
+                         ("104:left:camera:frame_decode", "frame_decode", "left", 104))
         self.assertEqual((event.task_id, event.stage, event.camera_id, event.frame_number),
                          ("104:left:camera:charuco_detection", "charuco_detection", "left", 104))
+        self.assertLessEqual(decode.end_time_ns, event.start_time_ns, "the detection span does not hold the decode")
         self.assertGreaterEqual(event.end_time_ns, event.start_time_ns)
         self.assertEqual(message.samples["charuco_detection"], [event.duration_ms])
 

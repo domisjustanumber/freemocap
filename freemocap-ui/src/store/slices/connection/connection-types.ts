@@ -1,11 +1,11 @@
-import type {CameraStatus, Certification, ModelDownload} from '@freemocap/client';
+import type {CameraGroupConfig, CameraStatus, Certification, ModelDownload} from '@freemocap/client';
 
 /** One camera group as reported in the server's pushed APP_STATE snapshot. */
 export interface CameraGroupSnapshot {
     id: string;
-    configs: Record<string, unknown>;
+    configs: Record<string, CameraGroupConfig>;
     /** skellycam's state of each camera, with its live `status`. */
-    cameras: Record<string, {status?: CameraStatus}>;
+    cameras: Record<string, {status: CameraStatus}>;
     alive: boolean;
     recording_in_progress: boolean;
 }
@@ -32,6 +32,10 @@ export interface AppStateSnapshot {
     certification?: Certification;
     /** The model file download of the RTMPose pipeline choice, running or ended; absent before the first one. */
     model_download?: ModelDownload;
+    /** skellycam's count of camera device notifications, and that count at the start of the last detection: the camera
+     * list of @skellycam/cameras detects again when they differ. */
+    device_changes?: number | null;
+    detected_changes?: number | null;
 }
 
 /** Full APP_STATE websocket message: the server's authoritative observed state,

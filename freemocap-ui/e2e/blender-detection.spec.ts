@@ -4,8 +4,8 @@ import {createServer} from 'node:http';
 import {resolve} from 'node:path';
 
 for (const failed of [false, true]) test(`Blender detection stops after ${failed ? 'failure' : 'not found'} and allows manual retry`, async ({page}) => {
-    const bundle = await build({bundle: true, write: false, format: 'esm', platform: 'browser',
-        alias: {'@': resolve('src')}, loader: {'.yaml': 'text'}, define: {'import.meta.env.DEV': 'false'},
+    const bundle = await build({preserveSymlinks: true, jsx: 'automatic', bundle: true, write: false, format: 'esm', platform: 'browser',
+        alias: {'@': resolve('src')}, loader: {'.css': 'empty', '.yaml': 'text'}, define: {'import.meta.env.DEV': 'false'},
         stdin: {resolveDir: process.cwd(), loader: 'tsx', contents: `
             import React from 'react'; import {createRoot} from 'react-dom/client';
             import {Provider} from 'react-redux'; import {store} from './src/store/store';

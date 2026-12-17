@@ -7,7 +7,7 @@ test('backend diagnostic frame is self-contained and resets on disconnect', asyn
     page.on('pageerror', error => {throw error;});
     const bytes = [...await readFile('e2e/fixtures/diagnostics.bin')];
     await page.setContent('<output id="result"></output>');
-    const bundle = await build({
+    const bundle = await build({preserveSymlinks: true, jsx: 'automatic', loader: {'.css': 'empty'},
         stdin: {contents: `
             import {TransportService} from './src/services/server/transport/TransportService';
             function assert(value: boolean, message: string): void {if (!value) throw new Error(message);}

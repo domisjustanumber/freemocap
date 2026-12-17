@@ -6,6 +6,7 @@ import {pairLabel} from '@/services/server/execution-providers';
 import {CertifyAppProvider, type CertifyAppValues} from '@/certify-app/context';
 import {isLocalHost} from '@/certify-app/certification-hand-in';
 import {certifyTexts} from '@/certify-app/texts';
+import {FirstStartModelFiles} from './FirstStartModelFiles';
 import type {CertifyState, HandInList, PackagePlan, ReportFile, SendOutcome} from '@/certify-app/types';
 
 /** freemocap's values of the certify screens (`src/certify-app/`, the folder that SkellyCam copies). */
@@ -25,6 +26,7 @@ export function FreemocapCertifyApp({children}: {children: React.ReactNode}) {
         appName: APP_NAME, packages: START_CHECK_PACKAGES, httpBase: `${endpoint}/freemocap`,
         serverKey: `${endpoint}:${serverPid}:${isConnected}`, connected: isConnected, remote: !isLocalHost(serverUrls.getHost()),
         certification, startOptions: {blenderExePath}, onOpen: openCertification,
+        beforeStartCheck: <FirstStartModelFiles/>,
         pairLabel: pair => pairLabel(pair, certification?.items),
         startCheckOptional: `Checks the cameras and runs ${APP_NAME}'s own checks and the check of each GPU execution provider that have no reviewed result on this system.`,
     }), [endpoint, serverPid, isConnected, certification, blenderExePath]);

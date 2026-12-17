@@ -18,7 +18,7 @@ import {useBlender} from "@/hooks/useBlender";
 import {RecordingPathPanel} from '@/components/control-panels/recording-info-panel/RecordingPathPanel';
 import {RecordingControlPanel} from '@/components/control-panels/recording-info-panel/RecordingControlPanel';
 import {MocapPanel} from '@/components/control-panels/mocap-control-panel/MocapPanel';
-import ButtonSm from '@/components/ui-components/ButtonSm';
+import {ButtonSm} from '@skellycam/style';
 import {pathForDisplay} from '@/services/recording/recording-location';
 import '@/components/common/recording-panels.css';
 

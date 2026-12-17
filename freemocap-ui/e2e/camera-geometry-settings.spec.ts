@@ -10,7 +10,7 @@ test('camera geometry keeps its summary visible without repeating the calibratio
     await page.goto('http://localhost:53117/');
     await page.setContent('<main id="root" style="max-width:760px;margin:40px auto"></main>');
 
-    const bundle = await build({
+    const bundle = await build({preserveSymlinks: true, jsx: 'automatic',
         stdin: {resolveDir: path.resolve('.'), loader: 'tsx', contents: `
             import './src/styles/App.css';
             import React from 'react';

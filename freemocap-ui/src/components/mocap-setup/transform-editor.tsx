@@ -1,9 +1,8 @@
 import {Panel, PanelGroup, PanelResizeHandle} from 'react-resizable-panels';
-import Modal from '@/components/ui-components/Modal';
+import {Modal, ButtonSm} from '@skellycam/style';
 import {useEffect, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
 import {Matrix4} from 'three';
-import ButtonSm from '@/components/ui-components/ButtonSm';
 
 import FormalismCard from './formalism-card';
 import './mocap-processing.css';

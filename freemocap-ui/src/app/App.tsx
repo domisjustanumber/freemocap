@@ -1,6 +1,8 @@
 import React from 'react';
 import {Provider} from 'react-redux';
+import {CamerasHostProvider} from '@skellycam/cameras';
 import {store} from '@/store';
+import {camerasHost} from '@/store/cameras-host';
 import {ServerContextProvider} from "@/services/server/ServerContextProvider";
 import {AppContent} from "@/app/AppContent";
 import PipelineMetricsWindowPage from "@/components/pipeline-metrics/PipelineMetricsWindowPage";
@@ -12,9 +14,11 @@ function App() {
     if (window.location.hash.startsWith(PIPELINE_METRICS_HASH)) return <PipelineMetricsWindowPage/>;
     return (
         <Provider store={store}>
-            <ServerContextProvider>
-                <AppContent/>
-            </ServerContextProvider>
+            <CamerasHostProvider host={camerasHost}>
+                <ServerContextProvider>
+                    <AppContent/>
+                </ServerContextProvider>
+            </CamerasHostProvider>
         </Provider>
     );
 }

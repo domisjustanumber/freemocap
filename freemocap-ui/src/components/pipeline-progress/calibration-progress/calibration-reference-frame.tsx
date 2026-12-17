@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import {Matrix4} from 'three';
-import ButtonSm from '@/components/ui-components/ButtonSm';
+import {ButtonSm} from '@skellycam/style';
 import AnchoredInfo from '@/components/ui-components/AnchoredInfo';
 import TransformEditor from '@/components/mocap-setup/transform-editor';
 import ReferenceTransformSummary from '@/components/mocap-setup/reference-transform-summary';

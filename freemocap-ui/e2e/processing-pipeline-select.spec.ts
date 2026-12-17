@@ -5,7 +5,7 @@ import {resolve} from 'node:path';
 test('processing selector offers the graph and an unavailable custom pipeline', async ({page}) => {
     await page.route('**/*', route => route.fulfill({contentType: 'text/html', body: '<div id="root"></div>'}));
     await page.goto('https://pipeline-settings.test/');
-    const bundle = await build({stdin: {contents: `
+    const bundle = await build({preserveSymlinks: true, jsx: 'automatic', loader: {'.css': 'empty'}, stdin: {contents: `
         import React from 'react';
         import {createRoot} from 'react-dom/client';
         import ProcessingPipelineSelect from './src/components/mocap-setup/processing-pipeline-select';

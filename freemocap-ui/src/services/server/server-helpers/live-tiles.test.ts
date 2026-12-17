@@ -1,6 +1,6 @@
 // The live preview draws through the shared tile (ADR-PKC9):
-// - Each camera view (`CameraView.tsx`) makes a `Tile` of the player copy on its canvas, attaches it with `attachTile`,
-//   and closes it at unmount. The copy does not change.
+// - Each camera view of @skellycam/cameras makes a `Tile` on its canvas and gives it to `setTile` of the camera host,
+//   and closes it at unmount. The tile draws no label: the camera line is in the `bottomLeft` slot of the host.
 // - For each image payload, `LiveTiles.present` calls `tile.update` for each attached camera with the JPEG view,
 //   `rotationCwDeg: 0` (the server sends upright images), and as `drawData` the overlay of the same frame. No worker.
 // - The tile draws none of its own texts (`label`, `rateText`, `cameraState` and `mark` are `null`).
@@ -16,7 +16,7 @@
 // - With no charuco block, or while the overlay is hidden, there is no charuco line.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {Tile, type DecodedImage, type TileUpdate} from '@/player/index.ts';
+import {Tile, type DecodedImage, type TileUpdate} from '@skellycam/player';
 import {LiveTiles, charucoStatsText, overlayStatsText} from './live-tiles';
 import {appendOverlay, type SkeletonObservation} from './image-overlay/skeleton-types';
 import {OverlayLayer} from '../transport/frame-types';
@@ -87,7 +87,7 @@ test('one image payload gives each camera tile its JPEG view and the overlay of 
     const current = new Map([['a', observation('a', 7, 4, 2, 1, 1)], ['b', observation('b', 7, 2, 4, 1, 1)]]);
     const overlays = new Map([[6, new Map([['a', observation('a', 6, 4, 2, 0, 0)]])], [7, current]]);
 
-    const result = tiles.present(payload, overlays, () => {});
+    const result = tiles.present(payload, overlays, () => {}, 1234.5);
 
     assert.equal(result, 7, 'an image of a camera with no view is left out');
     assert.deepEqual([...updates.keys()], ['a', 'b']);
@@ -97,6 +97,7 @@ test('one image payload gives each camera tile its JPEG view and the overlay of 
         assert.equal(u.drawData, current.get(id), 'the overlay of the same frame');
         assert.equal(u.rotationCwDeg, 0, 'the server sends an upright JPEG');
         assert.deepEqual([u.label, u.rateText, u.cameraState, u.mark], [null, null, null, null], 'the tile texts stay off');
+        assert.equal(u.receivedAtMs, 1234.5, 'the start of receive_to_draw: the frame loop takes the frame');
     }
 });
 
@@ -166,4 +167,15 @@ test('the charuco line gives the board size and the seen inner corners while the
     draw!(ctx, {data: observation('a', 4, 100, 100, 1, 1), width: 100, height: 100});
     assert.equal(tiles.getCharucoText('a', board), null, 'no charuco block: no charuco line');
     assert.equal(tiles.getCharucoText('b', board), null, 'no tile: no charuco line');
+});
+
+test('setTile of the camera host attaches a tile with no label of its own and detaches it with null', () => {
+    const tiles = new LiveTiles();
+    const options: {showLabel?: boolean}[] = [];
+    const tile = {update: () => Promise.resolve('drawn'), setOptions: (value: {showLabel?: boolean}) => options.push(value)} as unknown as Tile;
+    tiles.setTile('a', tile, {clientWidth: 4, clientHeight: 3} as HTMLCanvasElement);
+    assert.equal(options[0].showLabel, false);
+    assert.deepEqual(Object.keys(tiles.getDisplaySizes()), ['a']);
+    tiles.setTile('a', null, null);
+    assert.deepEqual(tiles.getDisplaySizes(), {});
 });

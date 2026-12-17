@@ -199,3 +199,14 @@ def test_custom_properties_only(line: str, only: bool) -> None:
 
 def test_inline_custom_properties_pass() -> None:
     assert "inline-style" not in rules("app-ui/src/a/Bar.tsx", "<div style={{'--fill': `${p}%`}} />")
+
+
+def test_token_sources_define_tokens_and_a_missing_source_stops(repo: Path) -> None:
+    write(repo, {"app-ui/src/a.css": ".a { color: var(--shared); }"})
+    (repo / "shared" / "styles").mkdir(parents=True)
+    (repo / "shared" / "styles" / "color.css").write_text(":root { --shared: #fff; }", encoding="utf-8")
+    config = cus.Config(**{**CONFIG.__dict__, "token_sources": ["shared"]})
+    assert "--shared" in cus.defined_tokens(repo, config, ["app-ui/src/a.css"])
+    missing = cus.Config(**{**CONFIG.__dict__, "token_sources": ["absent"]})
+    with pytest.raises(SystemExit, match="token_sources"):
+        cus.defined_tokens(repo, missing, [])

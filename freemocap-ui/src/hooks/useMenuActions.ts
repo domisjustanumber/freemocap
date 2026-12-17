@@ -3,7 +3,7 @@ import {useEffect} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {useTranslation} from 'react-i18next';
 import {useAppDispatch, useAppSelector} from '@/store';
-import {camerasConnectOrUpdate, closeCameras, detectCameras} from '@/store/slices/cameras';
+import {camerasConnectOrUpdate, closeCameras, detectCameras, USER_DETECT} from '@skellycam/cameras';
 import {stopRecording} from '@/store/slices/recording';
 import {selectVideoLoadFolder} from '@/store/slices/videos';
 import {activeRecordingCleared, activeRecordingSet} from '@/store/slices/active-recording';
@@ -133,7 +133,7 @@ export function useMenuActions({ onToggleSidebar }: UseMenuActionsParams): void 
 
                 // Camera actions
                 case 'detect-cameras':
-                    dispatch(detectCameras({filterVirtual: true, userAct: true}));
+                    dispatch(detectCameras(USER_DETECT));
                     break;
                 case 'connect-cameras':
                     dispatch(camerasConnectOrUpdate());

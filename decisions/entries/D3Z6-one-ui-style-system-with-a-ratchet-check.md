@@ -1,6 +1,7 @@
 # D3Z6 — One UI style system for FreeMoCap and SkellyCam, with a ratchet check
 
-**Status:** accepted, 2026-12-11 (owner; the grilling of the review of Pooya's style system, Q1 to Q30).
+**Status:** superseded by [9KFC](9KFC-skellycam-owns-four-shared-packages-that-freemocap-imports.md), 2026-12-16 (PR:
+pending). It was accepted on 2026-12-11 (owner; the grilling of the review of Pooya's style system, Q1 to Q30).
 
 ## Decision
 

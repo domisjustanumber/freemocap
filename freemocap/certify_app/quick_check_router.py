@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
 from .app import current
-from .quick_check import StartRefused
+from .certify_router import reporting_required
 from .state import CertificationRun
 
 quick_check_router = APIRouter(prefix="/certify", tags=["Certification"])
@@ -28,10 +28,7 @@ def _admission(kind_of):
         if checks is None:
             yield
             return
-        try:
-            claim = checks.claim(kind)
-        except StartRefused as error:
-            raise HTTPException(status_code=error.status, detail=error.detail) from None
+        claim = checks.claim(kind)
         try:
             yield
         finally:
@@ -207,17 +204,14 @@ def start_start_check(request: Request, body: StartCheckRequest | None = None) -
     app = current()
     _refuse_hung_cameras("quick check")
     _refuse_wedged_cameras("quick check")
-    try:
-        run = app.manager().start(pair=None, seconds_estimate=seconds, holds=app.holds,
-                                  blender_exe_path=body.blender_exe_path, cameras=body.cameras,
-                                  only_cameras=body.only_cameras,
-                                  ui_remote=None if client is None else client not in ("127.0.0.1", "::1", "localhost"))
-    except StartRefused as error:
-        raise HTTPException(status_code=error.status, detail=error.detail) from None
+    run = app.manager().start(pair=None, seconds_estimate=seconds, holds=app.holds,
+                              blender_exe_path=body.blender_exe_path, cameras=body.cameras,
+                              only_cameras=body.only_cameras,
+                              ui_remote=None if client is None else client not in ("127.0.0.1", "::1", "localhost"))
     return QuickCheckRunState.of(run)
 
 
-@quick_check_router.get("/full_benchmark/plan")
+@quick_check_router.get("/full_benchmark/plan", dependencies=[Depends(reporting_required)])
 def get_full_benchmark_plan(blender_exe_path: str | None = Query(None, alias="blenderExePath", description=
                             "The Blender path chosen in Blender settings; absent uses freemocap's best guess.")) -> StartCheckPlan:
     """What the full benchmark runs on this system, for the consent step: each package's checks, estimate, downloads,
@@ -234,8 +228,8 @@ class FullBenchmarkRequest(BaseModel):
                                  "listed; the start is refused when the current plan needs another one.")
 
 
-@quick_check_router.post("/full_benchmark", status_code=202, responses={
-    409: {"description": "`downloads-changed`, `start-check-not-passed`, `pipelines-running` (with `gpu_held_by`), "
+@quick_check_router.post("/full_benchmark", status_code=202, dependencies=[Depends(reporting_required)], responses={
+    409: {"description": "`reporting-off`, `downloads-changed`, `start-check-not-passed`, `pipelines-running` (with `gpu_held_by`), "
                          "`quick-check-running`, `camera-not-responding` or `camera-wedged` (with `camera_ids`)"}})
 def start_full_benchmark(body: FullBenchmarkRequest) -> QuickCheckRunState:
     """Start every package's level full in a child process, once the start check passed on this system. Refused like the
@@ -253,10 +247,7 @@ def start_full_benchmark(body: FullBenchmarkRequest) -> QuickCheckRunState:
                                                    f"({', '.join(unlisted)}); check the downloads and start again."})
     _refuse_hung_cameras("full benchmark")
     _refuse_wedged_cameras("full benchmark")
-    try:
-        run = app.manager().start(pair=None, seconds_estimate=sum(plan["seconds_estimate"] for plan in plans),
-                                  holds=app.holds, level="full", remove_data=body.remove_data,
-                                  blender_exe_path=body.blender_exe_path)
-    except StartRefused as error:
-        raise HTTPException(status_code=error.status, detail=error.detail) from None
+    run = app.manager().start(pair=None, seconds_estimate=sum(plan["seconds_estimate"] for plan in plans),
+                              holds=app.holds, level="full", remove_data=body.remove_data,
+                              blender_exe_path=body.blender_exe_path)
     return QuickCheckRunState.of(run)

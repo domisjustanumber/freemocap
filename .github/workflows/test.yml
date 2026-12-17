@@ -78,6 +78,11 @@ jobs:
           cache: npm
           cache-dependency-path: freemocap-ui/package-lock.json
 
+      # The @skellycam packages and the tokens of the UI style check are in the sibling checkout ../skellycam (ADR-9KFC).
+      - name: Check out the sibling repositories
+        working-directory: .
+        run: python3 tools/checkout_ci_dependencies.py
+
       - name: Build shared client
         working-directory: packages/freemocap-client
         run: |

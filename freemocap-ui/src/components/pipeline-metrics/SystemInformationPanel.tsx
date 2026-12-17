@@ -2,7 +2,7 @@ import React from 'react';
 import type {SystemInformation, SystemInformationState} from '@/services/server/system-information';
 import type {RunTimingSnapshot} from '@/services/server/server-helpers/pipeline-timing-types';
 import type {LiveLoad} from '@/services/server/transport/message-contract';
-import IconButton from '@/components/ui-components/IconButton';
+import {IconButton} from '@skellycam/style';
 import '@/components/pipeline-metrics/pipeline-metrics.css';
 
 /** What a value the server does not know shows: never 0. */

@@ -1,7 +1,7 @@
 // The route of a recording folder: a skellycam take opens in the shared player, each other folder in the <video>
 // player. It runs in Electron only, where the take bridge of the preload exists.
-import {electronTakeFiles, isTakeFolder, openTake} from '../../player/index.ts';
-import type {TakeFiles, TakePlayer} from '../../player/index.ts';
+import {electronTakeFiles, isTakeFolder, openTake} from '@skellycam/player';
+import type {TakeFiles, TakePlayer} from '@skellycam/player';
 
 /** True when the preload exposes the take bridge of the shared player. */
 export const hasTakeBridge = () => 'skellycamTake' in globalThis;

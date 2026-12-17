@@ -16,6 +16,8 @@ export default defineConfig(({command}) => {
 
     return {
         resolve: {
+            // The @skellycam packages are links to ../skellycam: their React must come from this node_modules (ADR-9KFC).
+            preserveSymlinks: true,
             alias: [
                 ...(isServe ? clientAliases : []),
                 {find: '@', replacement: path.join(__dirname, 'src')},
@@ -75,7 +77,7 @@ export default defineConfig(({command}) => {
         },
         optimizeDeps: {exclude: ['@freemocap/client']},
         server: {
-            fs: {allow: [searchForWorkspaceRoot(process.cwd()), clientRoot]},
+            fs: {allow: [searchForWorkspaceRoot(process.cwd()), clientRoot, path.join(__dirname, '../../skellycam/skellycam-ui/packages')]},
             ...(process.env.VSCODE_DEBUG
             ? (() => {
                 const url = new URL(pkg.debug.env.VITE_DEV_SERVER_URL)

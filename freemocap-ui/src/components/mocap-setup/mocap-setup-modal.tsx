@@ -1,7 +1,5 @@
 import React, {useEffect, useMemo, useState} from "react";
-import ButtonSm from "@/components/ui-components/ButtonSm";
-import Callout from "@/components/ui-components/Callout";
-import Modal from "@/components/ui-components/Modal";
+import {ButtonSm, Callout, Modal} from "@skellycam/style";
 import {useMocap} from "@/hooks/useMocap";
 import {useBlender} from "@/hooks/useBlender";
 import {useAppSelector} from "@/store/hooks";

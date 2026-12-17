@@ -20,43 +20,26 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Protocol, runtime_checkable
 
-import numpy as np  # noqa: TC002 - evaluated by beartype
 from skellyforge.core.biomechanics.center_of_mass import CenterOfMassDefinitions
 from skellyforge.core.skeleton.pose.rest_pose import RestPose
 from skellyforge.core.skeleton.skeleton_definition import SkeletonDefinition
-from freemocap.core.mapping.tracker_mapping import MappedLandmarkEvidence, TrackerMappingSnapshot  # noqa: TC001 - evaluated by beartype
+from freemocap.core.mapping.tracker_mapping import TrackerMappingSnapshot  # noqa: TC001 - evaluated by beartype
 from freemocap.core.skeletons.rigid_object_geometry import RigidObjectGeometry
 
 
 @runtime_checkable
 class KeypointToLandmarkMapping(Protocol):
-    """Turns one frame of tracker keypoints into this skeleton's landmark observations.
+    """The authored definition that turns tracker keypoints into this skeleton's landmark observations.
 
-    A Protocol rather than a union of the two implementations that exist today: a mapping
-    is a role, and enumerating today's occupants of a role is how a union ends up being
-    edited every time a third one appears. A pass-through board mapping and a
-    weighted/offset human mapping both satisfy this without either knowing about the other.
+    `PreparedTrackerMapping` applies it. A Protocol rather than a union of the two
+    implementations that exist today: a mapping is a role, and enumerating today's
+    occupants of a role is how a union ends up being edited every time a third one
+    appears. A pass-through board mapping and a weighted/offset human mapping both
+    satisfy this without either knowing about the other.
     """
-
-    def apply(
-        self, tracker_positions: dict[str, np.ndarray]
-    ) -> dict[str, np.ndarray]:
-        """The landmark observations this frame's keypoints produce.
-
-        Named `apply` to match skellytracker's `TrackerMapping`, which is the external
-        contract here - a mapping loaded straight from a YAML satisfies this as-is, with
-        no adapter whose only job would be to rename a method.
-        """
-        ...
 
     def mapping_snapshots(self) -> tuple[TrackerMappingSnapshot, ...]:
         """The authored mapping definitions needed to reproduce this mapping."""
-        ...
-
-    def apply_with_quality(
-        self, *, tracker_positions: dict[str, np.ndarray], tracker_quality: dict[str, float],
-    ) -> MappedLandmarkEvidence:
-        """Map measured points and their conservative source-quality scores together."""
         ...
 
     @property

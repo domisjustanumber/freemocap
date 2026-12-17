@@ -1,7 +1,7 @@
 // The controller of a take in the shared player (ADR-BDY2): the same surface as usePlaybackController, so the
 // controls, the timeline and the 3D viewport do not change. The player module holds the clock and the tiles.
 import {useCallback, useEffect, useRef, useState} from 'react';
-import type {PlayerState, TakePlayer} from '@/player/index.ts';
+import type {PlayerState, TakePlayer} from '@skellycam/player';
 import type {VideoEntry} from '@/services/recording/browser-video';
 import type {PlaybackRun, PlaybackMedia} from '@/services/recording/playback-data';
 import type {PlaybackBundle} from '@/store/slices/playback-data/playback-data-slice';

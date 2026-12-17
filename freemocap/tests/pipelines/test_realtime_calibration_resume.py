@@ -11,8 +11,8 @@ from inspect import unwrap
 from queue import Queue
 from types import SimpleNamespace
 
-import numpy as np
 import pytest
+from skellycam.core.ipc.frame_ring.reader import FrameRead, ReadResult
 from skellytracker.core.data_primitives.observation import Observation  # noqa: TC002 - evaluated by beartype
 
 from freemocap.core.pipeline.realtime import realtime_skeleton_inference_node as inference_module
@@ -104,8 +104,8 @@ def test_inference_loop_skips_paused_frames_and_resumes_without_reregistering() 
     service.register.return_value = client
 
     def read_frames(*, requested_frame_number, **kwargs):
-        return ({'selected': np.zeros((2, 2, 3), dtype=np.uint8)},
-                {'selected': requested_frame_number * 100 + 1.0}, None)
+        arrival_ns = (requested_frame_number * 100 + 1) * 1_000_000
+        return {'selected': FrameRead(ReadResult.OK, requested_frame_number, arrival_ns, 0, 0, requested_frame_number, 0, 0, 4, b'jpeg')}
 
     with (
         patch.object(inference_module, 'wait_1ms', side_effect=tick),

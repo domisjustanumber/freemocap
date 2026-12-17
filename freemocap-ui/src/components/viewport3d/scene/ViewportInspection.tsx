@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import ButtonSm from "@/components/ui-components/ButtonSm";
-import IconButton from "@/components/ui-components/IconButton";
+import {ButtonSm, IconButton} from "@skellycam/style";
 import { useKeypointsSource, useModelDefinitionsById } from "../KeypointsSourceContext";
 import { useViewportState } from "./ViewportStateContext";
 import type { InspectionKind, InspectionTarget } from "../helpers/viewport3d-types";
@@ -69,7 +68,7 @@ function HoverLabel() {
         <div ref={ref} className="vp-hover-label" role="tooltip">
             <span className="vp-hover-kind">{KIND_LABEL[hovered.kind]}</span>
             <span className="vp-hover-name">{hovered.name}</span>
-            {hovered.kind !== "keypoint" && <span>{hovered.modelId} · subject {hovered.instanceId}</span>}
+            {hovered.kind !== "keypoint" && <span>{hovered.modelId} Â· subject {hovered.instanceId}</span>}
         </div>,
         document.body,
     );

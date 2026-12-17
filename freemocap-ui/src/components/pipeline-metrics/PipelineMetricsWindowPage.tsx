@@ -1,20 +1,22 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {PipelineNetworkTimeline} from '@/components/pipeline-metrics/PipelineNetworkTimeline';
 import {buildTimelineViewModel, TIMELINE_MIN_BAR_MS} from '@/components/pipeline-metrics/pipelineTimelineModel';
-import {stageLabel, timingEngine} from '@/components/pipeline-metrics/pipelineTaskTopology';
-import {metricsState, type MetricsState, requestedRunKey, runLabel, sortStages} from '@/components/pipeline-metrics/pipelineMetricsState';
+import {captureLabel, JPEG_PASSTHROUGH, stageLabel, timingEngine} from '@/components/pipeline-metrics/pipelineTaskTopology';
+import {type CameraToScreen, cameraToScreen, metricsState, type MetricsState, requestedRunKey, runLabel, sortStages} from '@/components/pipeline-metrics/pipelineMetricsState';
+import {watchTileTimings} from '@/services/server/server-helpers/tile-timings-channel';
+import type {DelayStats} from '@/services/server/transport/message-contract';
+import type {TileTimingSummary} from '@skellycam/player';
 import {feedPipelineTimingStore, PipelineTimingStore} from '@/services/server/server-helpers/pipeline-timing-store';
 import {PIPELINE_TIMELINE_FRAME_WINDOW, type RunTimingSnapshot} from '@/services/server/server-helpers/pipeline-timing-types';
 import {ConnectionState} from '@/services/server/server-helpers/websocket-connection';
 import {TransportService} from '@/services/server/transport/TransportService';
 import {DEFAULT_HOST, DEFAULT_PORT, serverUrls} from '@/constants/server-urls';
 import {loadFromStorage, STORAGE_KEYS} from '@/components/control-panels/server-connection/storage';
-import IconButton from '@/components/ui-components/IconButton';
+import {IconButton, Callout} from '@skellycam/style';
 import {TabbedContent} from '@/components/ui-components/TabbedContent';
 import SettingSelectInput from '@/components/common/settings-layout/setting-select-input';
 import {modelsOfRun, runAwaitingModels, stageEngine, SystemInformationPanel} from '@/components/pipeline-metrics/SystemInformationPanel';
 import {requestSystemInformation, type SystemInformation, type SystemInformationState, watchSystemInformation} from '@/services/server/system-information';
-import Callout from '@/components/ui-components/Callout';
 import '@/components/pipeline-metrics/pipeline-metrics.css';
 
 const POLL_MS = 250;
@@ -68,6 +70,10 @@ export default function PipelineMetricsWindowPage(): React.ReactElement {
     const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
     const [systemInformation, setSystemInformation] = useState<SystemInformationState>({info: null, loading: false, error: null});
     const refreshSystemInformation = useRef<() => void>(() => {});
+    // The decode and draw timings of the main window's camera tiles; null while no main window shares them.
+    const [liveTiles, setTiles] = useState<TileTimingSummary[] | null>(null);
+    const [frozenTiles, setFrozenTiles] = useState<TileTimingSummary[] | null>(null);
+    useEffect(() => watchTileTimings(setTiles), []);
 
     // The page's own title would otherwise name the window "FreeMoCap".
     useEffect(() => { document.title = 'FreeMoCap pipeline metrics'; }, []);
@@ -115,6 +121,7 @@ export default function PipelineMetricsWindowPage(): React.ReactElement {
 
     const live = runs.find(run => run.key === selectedKey) ?? runs[0] ?? null;
     const run = frozen ?? live;
+    const tiles = frozen ? frozenTiles : liveTiles;
     const state = metricsState(connected, run);
     const awaitingModels = runAwaitingModels(systemInformation, run);
     const modelRetries = useRef(new Map<string, number>());
@@ -145,7 +152,7 @@ export default function PipelineMetricsWindowPage(): React.ReactElement {
                 {navigator.userAgent.includes('Electron') && <IconButton icon="camera-icon" title="Save snapshot" ariaLabel="Save snapshot"
                     onClick={() => window.open('freemocap-snapshot:pipeline-metrics')}/>}
                 <IconButton icon={frozen ? 'play-icon' : 'pause-icon'} title={frozen ? 'Resume' : 'Pause'}
-                    onClick={() => setFrozen(frozen ? null : live)}/>
+                    onClick={() => { setFrozen(frozen ? null : live); setFrozenTiles(liveTiles); }}/>
             </div>
 
             {/* The part above the tabs stays put; it shrinks and scrolls when the window is short, so the tabs keep their height. */}
@@ -156,19 +163,19 @@ export default function PipelineMetricsWindowPage(): React.ReactElement {
 
                 {state !== 'ready' || !run
                     ? <StateNotice state={state as Exclude<MetricsState, 'ready'>} run={run}/>
-                    : <RunSummary run={run}/>}
+                    : <RunSummary run={run} tiles={tiles}/>}
             </div>
 
             {state === 'ready' && run && (
                 <div className="pipeline-metrics-tabs">
-                    <RunTabs run={run} info={systemInformation.info} model={model} selectedTaskId={selectedTaskId} onSelectTask={setSelectedTaskId}/>
+                    <RunTabs run={run} info={systemInformation.info} model={model} selectedTaskId={selectedTaskId} onSelectTask={setSelectedTaskId} tiles={tiles}/>
                 </div>
             )}
         </div>
     );
 }
 
-export function RunSummary({run}: {run: RunTimingSnapshot}): React.ReactElement {
+export function RunSummary({run, tiles = null}: {run: RunTimingSnapshot; tiles?: readonly TileTimingSummary[] | null}): React.ReactElement {
     const lag = Object.entries(run.nodeLag);
     return (
         <div className="pipeline-metrics-summary flex flex-col gap-1">
@@ -186,6 +193,7 @@ export function RunSummary({run}: {run: RunTimingSnapshot}): React.ReactElement 
             <p className="text sm pipeline-metrics-help">
                 From each frame's own events: its first event start to its last event end. Frames are sampled about four times a second.
             </p>
+            {run.mode === 'realtime' && <CameraToScreenSummary model={cameraToScreen(run, tiles)}/>}
             <p className="text sm text-gray">
                 {run.mode === 'realtime'
                     ? `Dropped timing events: ${run.droppedInLastMessage} in the newest message, ${run.droppedSinceOpened} since this window opened.`
@@ -200,9 +208,9 @@ export function RunSummary({run}: {run: RunTimingSnapshot}): React.ReactElement 
 }
 
 /** The tabs under the summary: the timeline of the slower tasks first, then the full list of stages. */
-export function RunTabs({run, info, model, selectedTaskId, onSelectTask}: {
+export function RunTabs({run, info, model, selectedTaskId, onSelectTask, tiles = null}: {
     run: RunTimingSnapshot; info: SystemInformation | null; model: ReturnType<typeof buildTimelineViewModel>;
-    selectedTaskId: string | null; onSelectTask: (taskId: string | null) => void;
+    selectedTaskId: string | null; onSelectTask: (taskId: string | null) => void; tiles?: readonly TileTimingSummary[] | null;
 }): React.ReactElement {
     return <TabbedContent tabs={[
         {label: 'Timeline', content: <div className="pipeline-metrics-tab-column">
@@ -214,20 +222,69 @@ export function RunTabs({run, info, model, selectedTaskId, onSelectTask}: {
                 <PipelineNetworkTimeline model={model} selectedTaskId={selectedTaskId} onSelectTask={onSelectTask}/>
             </div>
         </div>},
-        {label: 'All stages', content: <div className="pipeline-metrics-scroll"><StageTable run={run} info={info}/></div>},
+        {label: 'All stages', content: <div className="pipeline-metrics-scroll"><StageTable run={run} info={info} tiles={tiles}/></div>},
     ]}/>;
 }
 
-/** Each stage and each capture step of the run, as one table. */
-export function StageTable({run, info}: {run: RunTimingSnapshot; info: SystemInformation | null}): React.ReactElement {
-    const models = (info && modelsOfRun(info, run)?.models) ?? [];
+const stats = (entry: DelayStats) => `p50 ${captureMs(entry.p50_ms)} ms, p95 ${captureMs(entry.p95_ms)} ms`;
+
+/** Camera to screen: the two measured parts, their sum as an approximation, and the disk write apart from them. */
+export function CameraToScreenSummary({model}: {model: CameraToScreen}): React.ReactElement {
+    const {pages, pageToScreen, totalMs, diskWrite} = model;
     return (
         <div className="flex flex-col gap-1">
-            {(run.stages.length > 0 || Object.keys(run.captureSteps).length > 0) && <table className="data-table compact pipeline-metrics-stage-table">
+            <p className="text md">
+                {totalMs != null
+                    ? <>Camera to screen, about <strong>{ms(totalMs)} ms</strong>: the sum of two medians on two clocks, not a measured value.</>
+                    : pages.length > 1 ? 'More than one page gets frames, so there is no total.'
+                        : 'Camera to screen: no total, because one of its two parts has no value.'}
+            </p>
+            <p className="text sm">
+                {pages.length === 0 ? 'Camera to page: no acknowledged frame in the last second.'
+                    : pages.map(([page, entry]) => `Camera to page: ${stats(entry)} (${entry.n} frames${pages.length > 1 ? `, page ${page}` : ''}).`).join(' ')}
+                {' '}From the camera arrival of a frame to the server's receipt of the page's acknowledgment of it, on the server clock.
+                It includes the tracking, the send of the frame and the short way back of the acknowledgment.
+            </p>
+            <p className="text sm">
+                {pageToScreen ? `Page to screen: ${stats(pageToScreen.stats)} (${pageToScreen.cameraId}, the slowest camera tile). `
+                    + 'From the frame loop of the main window taking the frame to the end of its draw, on the page clock.'
+                    : model.tilesShared ? 'Page to screen: no draw in the last second (the display is paused, or no camera tile is open).'
+                        : 'Page to screen: no data from the main window.'}
+            </p>
+            {diskWrite.length > 0 && <p className="text sm">
+                Write video to disk: {diskWrite.map(([cameraId, entry]) => `${cameraId} ${entry.p50_ms == null ? '–' : `${captureMs(entry.p50_ms)} ms`}`).join(', ')}.
+                {' '}It runs at the same time, so it is not in the total.
+            </p>}
+        </div>
+    );
+}
+
+/** One row of a skellycam step or delay, or of a tile step or delay: its p50 as ms/frame, its p95 and max as range. */
+function CaptureRow({id, label, engine, entry, perFrame}: {id: string; label: string; engine: string; entry: DelayStats; perFrame: boolean}): React.ReactElement {
+    return (
+        <tr>
+            <td title={id}>{label}</td>
+            <td>{engine}</td>
+            <td className="num text-nowrap">{captureMs(entry.p50_ms)}</td>
+            <td className="num text-nowrap">{perFrame && entry.p50_ms ? (1000 / entry.p50_ms).toFixed(1) : '–'}</td>
+            <td className="num text-nowrap">p95 {captureMs(entry.p95_ms)}, max {captureMs(entry.max_ms)}</td>
+            <td className="num text-nowrap">{entry.n}</td>
+        </tr>
+    );
+}
+
+/** Each stage, each capture step and delay of the run, and each step and delay of the main window's camera tiles, as one table. */
+export function StageTable({run, info, tiles = null}: {run: RunTimingSnapshot; info: SystemInformation | null; tiles?: readonly TileTimingSummary[] | null}): React.ReactElement {
+    const models = (info && modelsOfRun(info, run)?.models) ?? [];
+    // A tile of a camera that left keeps a summary with no sample: no row. The live preview has no part in a posthoc run.
+    const drawingTiles = (run.mode === 'realtime' ? tiles ?? [] : []).filter(tile => tile.camera_id && [...Object.values(tile.steps), ...Object.values(tile.delays)].some(entry => entry.n > 0));
+    return (
+        <div className="flex flex-col gap-1">
+            {(run.stages.length > 0 || Object.keys(run.captureSteps).length > 0 || drawingTiles.length > 0) && <table className="data-table compact pipeline-metrics-stage-table">
                 <thead>
                     <tr>
-                        <th>Stage</th><th>Engine</th><th className="num">ms/frame</th><th className="num">FPS</th>
-                        <th className="num">range (ms)</th><th className="num">frames</th>
+                        <th>Stage</th><th>Engine</th><th className="num text-nowrap">ms/frame</th><th className="num text-nowrap">FPS</th>
+                        <th className="num text-nowrap">range (ms)</th><th className="num text-nowrap">frames</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -235,23 +292,29 @@ export function StageTable({run, info}: {run: RunTimingSnapshot; info: SystemInf
                         <tr key={stage.sourceKey}>
                             <td>{stageLabel(stage.sourceKey, stage.stage, stage.cameraId)}</td>
                             <td>{timingEngine(stage) === 'legacy' ? 'legacy' /* Deleted at skellytracker stage 2.4 (legacy tracker benchmark). */ : stageEngine(stage.stage, models)}</td>
-                            <td className="num">{ms(stage.meanMs)}</td>
-                            <td className="num">{stage.fps.toFixed(1)}</td>
-                            <td className="num">{ms(stage.minMs)}–{ms(stage.maxMs)}</td>
-                            <td className="num">{stage.frames}</td>
+                            <td className="num text-nowrap">{ms(stage.meanMs)}</td>
+                            <td className="num text-nowrap">{stage.fps.toFixed(1)}</td>
+                            <td className="num text-nowrap">{ms(stage.minMs)}–{ms(stage.maxMs)}</td>
+                            <td className="num text-nowrap">{stage.frames}</td>
                         </tr>
                     ))}
-                    {/* One row for each camera and each step that skellycam sends: its p50 as ms/frame, its p95 and max as range. */}
-                    {Object.entries(run.captureSteps).flatMap(([cameraId, steps]) => Object.entries(steps).map(([step, entry]) => (
-                        <tr key={`capture:${cameraId}:${step}`}>
-                            <td>{cameraId} {step}</td>
-                            <td>skellycam</td>
-                            <td className="num">{captureMs(entry.p50_ms)}</td>
-                            <td className="num">{entry.cadence === 'frame' && entry.p50_ms ? (1000 / entry.p50_ms).toFixed(1) : '–'}</td>
-                            <td className="num">p95 {captureMs(entry.p95_ms)}, max {captureMs(entry.max_ms)}</td>
-                            <td className="num">{entry.n}</td>
-                        </tr>
-                    )))}
+                    {/* One row for each camera and each step and delay that skellycam sends. */}
+                    {Object.entries(run.captureSteps).flatMap(([cameraId, steps]) => [
+                        ...Object.entries(steps).map(([step, entry]) => <CaptureRow key={`capture:${cameraId}:${step}`} id={step}
+                            label={captureLabel(cameraId, step)} engine="skellycam" entry={entry} perFrame={entry.cadence === 'frame'}/>),
+                        ...Object.entries(run.captureDelays[cameraId] ?? {}).map(([delay, entry]) => <CaptureRow key={`delay:${cameraId}:${delay}`} id={delay}
+                            label={captureLabel(cameraId, delay)} engine="skellycam" entry={entry} perFrame={false}/>),
+                        // skellycam sends no jpeg_encode step for a camera that sends JPEG (capture-timings.md 8.4).
+                        ...(Object.keys(steps).length > 0 && !steps.jpeg_encode ? [<tr key={`capture:${cameraId}:jpeg_encode`}>
+                            <td title="jpeg_encode">{captureLabel(cameraId, 'jpeg_encode')}</td><td>skellycam</td><td colSpan={4}>{JPEG_PASSTHROUGH}</td>
+                        </tr>] : []),
+                    ])}
+                    {drawingTiles.flatMap(tile => [
+                        ...Object.entries(tile.steps).map(([step, entry]) => <CaptureRow key={`tile:${tile.camera_id}:${step}`} id={step}
+                            label={captureLabel(tile.camera_id!, step)} engine="UI tile" entry={entry} perFrame={entry.cadence === 'frame'}/>),
+                        ...Object.entries(tile.delays).map(([delay, entry]) => <CaptureRow key={`tile:${tile.camera_id}:${delay}`} id={delay}
+                            label={captureLabel(tile.camera_id!, delay)} engine="UI tile" entry={entry} perFrame={false}/>),
+                    ])}
                 </tbody>
             </table>}
             <p className="text sm pipeline-metrics-help">
@@ -259,6 +322,8 @@ export function StageTable({run, info}: {run: RunTimingSnapshot; info: SystemInf
                 Engine is the execution provider of a model's inference stage; "—" means that the server names none.
                 A skellycam row is a capture step of one camera over its last second: ms/frame is its p50, range is its p95 and max,
                 frames is its sample count, and FPS is shown only for a step that runs once per frame.
+                A UI tile row is the same for a camera tile of the main window. A row marked "a delay" is the time between two points,
+                not work: it is never added to a step.
             </p>
         </div>
     );

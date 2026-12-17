@@ -1,6 +1,5 @@
 import {useEffect, useSyncExternalStore} from 'react';
-import ButtonSm from '@/components/ui-components/ButtonSm';
-import Checkbox from '@/components/ui-components/Checkbox';
+import {ButtonSm, Checkbox} from '@skellycam/style';
 import type {RtmPosePipeline} from '@/store/slices/mocap';
 import {
     endedText, isActive, jobText, type ModelDownload, type ModelFilesControl, type ModelFilesPlan, type ModelFilesView,

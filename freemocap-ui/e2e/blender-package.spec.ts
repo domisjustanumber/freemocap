@@ -4,11 +4,11 @@ import {createServer} from 'node:http';
 import {resolve} from 'node:path';
 
 test('package setup and route options reach the export request', async ({page}) => {
-    const bundle = await build({bundle: true, write: false, outfile: 'entry.js', format: 'esm', platform: 'browser',
+    const bundle = await build({preserveSymlinks: true, jsx: 'automatic', bundle: true, write: false, outfile: 'entry.js', format: 'esm', platform: 'browser',
         external: ['*.svg'], alias: {'@': resolve('src')}, loader: {'.yaml': 'text', '.svg': 'dataurl'}, define: {'import.meta.env.DEV': 'false'},
         stdin: {resolveDir: process.cwd(), loader: 'tsx', contents: `
             import React from 'react'; import {createRoot} from 'react-dom/client';
-            import './src/styles/icons.css'; import './src/styles/toggle.css';
+            import '@skellycam/style/styles/icons.css'; import '@skellycam/style/styles/toggle.css';
             import {Provider} from 'react-redux'; import {store} from './src/store/store';
             import {BlenderPackageSettings} from './src/components/common/BlenderPackageSettings';
             import {blenderExePathChanged, exportRecordingToBlender} from './src/store/slices/blender';

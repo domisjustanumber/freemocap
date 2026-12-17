@@ -1,5 +1,5 @@
 import {useEffect} from 'react';
-import ButtonSm from '@/components/ui-components/ButtonSm';
+import {ButtonSm} from '@skellycam/style';
 import type {ExecutionProviderChoices} from '@/hooks/useExecutionProviderOptions';
 import {
     PAIR_MARKERS, pairLabel, quickCheckProgressText, quickCheckResultText,

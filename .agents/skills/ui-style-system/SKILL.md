@@ -14,23 +14,26 @@ tells how to make a UI change in the system.
 
 ## Where the system is
 
-- The tokens are in `freemocap-ui/src/styles/color.css`. Only the token files define a colour, a ramp value or a
+- The shared style is the package `@skellycam/style` of SkellyCam. freemocap-ui links it from
+  `../skellycam/skellycam-ui/packages/style` and imports it only by its name.
+- The tokens are in `styles/color.css` of the package. Only the token files define a colour, a ramp value or a
   z-index value.
-- The shared components are in `freemocap-ui/src/components/ui-components`.
-- The source of the shared style is this repository. After a change to a shared file, run
-  `uv run python tools/style_copy.py push` (it writes into `../skellycam`) and make the same commit in SkellyCam.
+- The shared components are in `components/` of the package. The components of this app only are in
+  `freemocap-ui/src/components/ui-components`.
+- A change of the shared style goes to `../skellycam/skellycam-ui/packages/` first, in a commit of SkellyCam.
 - The design notes are in `freemocap-ui/design-system/README.md` and the UI rules of `freemocap-ui/AGENTS.md`.
 
 ## Steps
 
 1. Find the parts that you need before you write code.
-   - Search `freemocap-ui/src/components/ui-components` for a component that does the job. Search the CSS files for a
-     class that does the job.
+   - Search the components of `@skellycam/style` and `freemocap-ui/src/components/ui-components` for a component that
+     does the job. Search the CSS files for a class that does the job.
    - Find a screen that has the same kind of part, and use the same component and the same classes.
 2. Use a shared part when one is there.
    - A button, a checkbox, a switch, a select, a dialog, a tooltip or an icon: use the shared
      component or class. Do not write a raw `<button>`, `<select>`, checkbox `<input>`, `<dialog>`,
-     `role="dialog"`, `role="switch"` or inline `<svg>` outside `freemocap-ui/src/components/ui-components`.
+     `role="dialog"`, `role="switch"` or inline `<svg>` outside the components of `@skellycam/style` and
+     `freemocap-ui/src/components/ui-components`.
    - A colour: use a semantic token, for example a text, surface, border or status token. Do not use
      a ramp token such as `--gray-800` outside the token files. Do not write a hex, `rgb()` or
      `hsl()` value.
@@ -61,8 +64,8 @@ tells how to make a UI change in the system.
 ## The check
 
 `tools/check_ui_style.py` reads the table `[check_ui_style]` of `kit.toml`. It reports undefined
-tokens, literal colours, ramp tokens, raw elements, z-index numbers, inline styles, sizes off the
-scale, and a changed style copy. The pre-commit hook runs it on the files of the commit. The agent hook
+tokens, literal colours, ramp tokens, raw elements, z-index numbers, inline styles and sizes off the
+scale. It reads the tokens of `@skellycam/style` from `../skellycam` and stops when that checkout is missing. The pre-commit hook runs it on the files of the commit. The agent hook
 `tools/ui_style_hook.py` runs it on each UI file that an agent edits (Claude Code reads it from
 `.claude/settings.json`; another agent can run the same command after an edit).
 

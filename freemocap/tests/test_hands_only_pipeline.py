@@ -46,6 +46,7 @@ from freemocap.core.tracking.tracked_hand import HandsStageObservation
 from freemocap.core.types.channel_kind import ChannelKind
 from freemocap.pubsub.pubsub_topics import AggregationNodeOutputMessage
 from freemocap.tests.calibration.test_calibration_state_latch import FITTING_CAMERAS, build_loaded_tracker
+from freemocap.core.mapping.tracker_mapping_batch import map_tracker_frame
 
 UNCALIBRATED = SimpleNamespace(is_applicable=lambda: False)
 
@@ -138,7 +139,7 @@ def test_the_hand_only_mapping_takes_the_hand_wrist_as_carpal_origin_and_cmc_ori
         assert set(mapping.tracker_names) == set(hand_point_names(side))
         names = hand_point_names(side)
         positions = dict(zip(names, np.random.default_rng(3).uniform(-50, 50, (len(names), 3)) + [0, 0, 1000]))
-        landmarks = mapping.apply(positions)
+        landmarks = map_tracker_frame(mapping, tracker_positions=positions)
         assert_allclose(landmarks[f"{side}_carpal_origin"], positions[f"{side}_hand/wrist"])
         assert_allclose(landmarks[f"{side}_thumb_cmc"], positions[f"{side}_hand/thumb_cmc"])
         assert {f"{side}_{finger}_cmc" for finger in ("index", "middle", "ring", "pinky")} <= landmarks.keys()

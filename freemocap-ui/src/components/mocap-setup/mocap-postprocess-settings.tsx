@@ -1,6 +1,6 @@
 import {useAppDispatch, useAppSelector} from '@/store/hooks';
 import {posthocFilterConfigUpdated, selectPosthocFilterConfig} from '@/store/slices/mocap';
-import ValueSelector from '@/components/ui-components/ValueSelector';
+import {ValueSelector} from '@skellycam/style';
 import SettingRow from '@/components/common/settings-layout/setting-row';
 import SettingsGroupHeading from '@/components/common/settings-layout/settings-group-heading';
 import SettingToggleSwitch from '@/components/common/settings-layout/setting-toggle-switch';

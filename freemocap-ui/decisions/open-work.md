@@ -66,7 +66,7 @@ result.
   [ADR-WHQ3](entries/WHQ3-recording-list-is-read-again-on-new-server-state.md)). Not verified `[NV]`: a real Electron
   app with an installed server. The read of the recording list when the playback page opens has no test.
 - **The "Cam" label of a take tile** ([ADR-PKC9](entries/PKC9-live-preview-texts-anchored-to-the-camera-view.md)).
-  The player copy makes "Camera <index> · <name>". Take the skellycam change into the copy when it lands.
+  `@skellycam/player` makes "Camera <index> · <name>". The change comes with the SkellyCam commit that it lands in.
 - **One player for all files** ([module rules](../AGENTS.md#module-rules)). The `<video>` player stays for the
   older recordings and the imported mp4 files. To use one player for all files, the player of skellycam must read
   the older files. This work depends on the legacy reader of skellycam.
@@ -74,10 +74,10 @@ result.
   ([ADR-4BG5](entries/4BG5-one-harness-baseline-set-for-each-system.md)). The `darwin` set of `e2e/visual-baselines/`
   is from 2026-11-03 and older code. Not verified `[NV]`. The harness cannot pass on macOS until a Mac makes the set
   again. There is no `linux` set.
-- **The camera rows** ([ADR-R5WP](../../decisions/entries/R5WP-camera-rows-follow-the-skellycam-ui.md)). The UI does
-  not close all cameras and connect again when skellycam leaves cameras out (`cameras_left_out`, more than 4 new
-  cameras), as the UI of skellycam does. A tick sends nothing when the auto-apply switch is off, and the UI of
-  skellycam always sends.
 - **Check the lock of the processing inputs in the real app**
   ([ADR-M90X](entries/M90X-lock-processing-inputs-while-the-take-is-in-use.md)). Not verified `[NV]`: the lock and
   the unlock with a real run of a take.
+- **The style findings and the lint rules** (from [ADR-D3Z6](../../decisions/entries/D3Z6-one-ui-style-system-with-a-ratchet-check.md)).
+  Bring the baselined findings of `tools/check_ui_style.py` to zero: disclosure headers as a shared component, runtime
+  geometry that still uses inline styles. Install stylelint, eslint and typescript-eslint with configs that import
+  `@skellycam/style/stylelint.config.mjs` and `@skellycam/style/eslint.ui-style.mjs`, then add `npm run lint:ui` to CI.

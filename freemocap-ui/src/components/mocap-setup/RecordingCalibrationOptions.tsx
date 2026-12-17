@@ -1,5 +1,5 @@
 import {serverClient} from '@/services/server/sdk';
-import ButtonSm from "@/components/ui-components/ButtonSm";
+import {ButtonSm} from "@skellycam/style";
 import {useEffect, useState} from 'react';
 import {useAppDispatch, useAppSelector} from '@/store';
 import {serverUrls} from '@/constants/server-urls';

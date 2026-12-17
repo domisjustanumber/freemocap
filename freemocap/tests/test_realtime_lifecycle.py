@@ -9,6 +9,7 @@ Such a stop is not a failure: its `stop_cause` is `cameras_changed`, and the ent
 carries it beside `error`. Each other end has a `stop_cause` of None. Both go when the camera group closes. A running
 startup whose pipeline stopped for this cause ends `stopped` (task `cancelled`) with the phase `cameras_changed`, at
 the next task snapshot; it does not wait forever for a frame. The owner agreed (Q236) (ADR-C1H1).
+A running startup also ends `stopped` when its pipeline is gone: a person stopped it before its first frame.
 """
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -229,3 +230,23 @@ def test_app_state_with_no_pipeline_reports_the_clear_of_the_calibration():
     state = app.to_state_dict()
     assert state["calibration_cleared"] is True and state["realtime_pipelines"] == []
     assert AppStateMessage.from_state_dict(server_pid=1, state={**state, "certification": None}).state.calibration_cleared
+
+
+def test_a_stop_before_the_first_frame_ends_the_startup():
+    """The stop of all pipelines does not know the startup; else the UI shows the start animation forever."""
+    from freemocap.core.pipeline.realtime.startup_status import RealtimeStartupStatus, realtime_startup_snapshot
+    status = RealtimeStartupStatus()
+    inference = SimpleNamespace(startup_status=lambda pipeline_id: None)
+    pipeline = SimpleNamespace(id="p1", alive=True, stop_cause=None)
+    manager = SimpleNamespace(pipelines={"p1": pipeline})
+    app = SimpleNamespace(startup_status=status, realtime_pipeline_manager=manager, inference_service=inference)
+    status.begin()
+    assert realtime_startup_snapshot(app)["status"] == "running"  # no pipeline yet: the start goes on
+    status.pipeline_created("p1")
+    assert realtime_startup_snapshot(app)["status"] == "running"
+    manager.pipelines.clear()
+    assert realtime_startup_snapshot(app)["status"] == "stopped"
+    [task] = status.tasks_snapshot()[1]
+    assert task.status == "cancelled"
+    status.begin()
+    assert realtime_startup_snapshot(app)["status"] == "running"  # the next start is a new one

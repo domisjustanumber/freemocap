@@ -26,12 +26,15 @@ export const PendingOperationSchema = z.object({
     timestamp: z.number(),
 });
 export type PendingOperation = z.infer<typeof PendingOperationSchema>;
+// The server gives null for a statistic with no data, for example when it cannot read the timing of the recording.
+const StatisticSchema = z.number().nullable();
+
 const StatsSummarySchema = z.object({
-    median: z.number(),
-    mean: z.number(),
-    std: z.number(),
-    min: z.number(),
-    max: z.number(),
+    median: StatisticSchema,
+    mean: StatisticSchema,
+    std: StatisticSchema,
+    min: StatisticSchema,
+    max: StatisticSchema,
 });
 
 export type StatsSummary = z.infer<typeof StatsSummarySchema>;
@@ -41,9 +44,9 @@ export const StopRecordingResponseSchema = z.object({
     recording_path: z.string(),
     number_of_cameras: z.number(),
     number_of_frames: z.number(),
-    total_duration_sec: z.number(),
-    mean_framerate: z.number(),
-    mean_inter_camera_sync_ms: z.number(),
+    total_duration_sec: StatisticSchema,
+    mean_framerate: StatisticSchema,
+    mean_inter_camera_sync_ms: StatisticSchema,
     framerate_stats: StatsSummarySchema,
     frame_duration_stats: StatsSummarySchema,
     inter_camera_grab_range_ms_stats: StatsSummarySchema,

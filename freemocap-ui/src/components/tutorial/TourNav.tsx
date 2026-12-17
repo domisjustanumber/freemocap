@@ -1,6 +1,6 @@
 import React from 'react';
 import {useTranslation} from 'react-i18next';
-import ButtonSm from '@/components/ui-components/ButtonSm';
+import {ButtonSm} from '@skellycam/style';
 import {useTutorial} from './TutorialContext';
 
 // The tour's navigation row: step label + Back / Deeper / Next, plus a quiet Skip.
@@ -32,7 +32,7 @@ export const TourNav: React.FC = () => {
                 onClick={skip}
             />
             <span className="tour-step-counter text sm text-gray">{stepLabel}</span>
-            
+
             <div className="tour-nav-buttons flex flex-row items-center gap-1">
                 <ButtonSm
                     text={t('tour.controls.back')}
@@ -57,7 +57,7 @@ export const TourNav: React.FC = () => {
                     onClick={next}
                 />
             </div>
-        
+
         </div>
     );
 };

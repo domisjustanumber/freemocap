@@ -1,4 +1,4 @@
-import ButtonSm from "@/components/ui-components/ButtonSm";
+import {ButtonSm, IconButton} from "@skellycam/style";
 import OpenInVSCode from './OpenInVSCode';
 import {fetchPlaybackBundle, selectPlaybackBundle} from '@/store/slices/playback-data/playback-data-slice';
 import React, {useCallback, useEffect, useState} from 'react';
@@ -17,7 +17,6 @@ import {useElectronIPC} from '@/services';
 import {useTranslation} from 'react-i18next';
 import type {CameraSettings} from '@/pages/StreamingViewPage';
 import {GridSettingsOverlay} from "@/components/ui-components/GridSettingsOverlay";
-import IconButton from "@/components/ui-components/IconButton";
 import {ThreeJsCanvas} from "@/components/viewport3d/ThreeJsCanvas";
 import type {PlaybackManifest} from '@/services/recording/playback-data';
 import {pathForDisplay} from '@/services/recording/recording-location';

@@ -4,7 +4,7 @@ import {useMocap} from "@/hooks/useMocap";
 import {useDirectoryWatcher} from "@/hooks/useDirectoryWatcher";
 import {useElectronIPC} from "@/services";
 import {CalibrationTomlPicker} from "@/components/common/CalibrationTomlPicker";
-import {RealtimePipelineConfigTree} from "@/components/control-panels/realtime-panel/RealtimePipelineConfigTree";
+import {PosthocPipelineConfigTree} from "@/components/control-panels/realtime-panel/PosthocPipelineConfigTree";
 import {useServer} from "@/services/server/ServerContextProvider";
 import {CollapsibleSidebarSection} from "@/components/common/CollapsibleSidebarSection";
 import {BlenderSection} from "@/components/control-panels/mocap-control-panel/BlenderSection";
@@ -13,9 +13,7 @@ import {useRecordingStatus} from "@/hooks/useRecordingStatus";
 import {selectEffectiveRecordingPath} from "@/store/slices/active-recording/active-recording-slice";
 import {pathForDisplay} from '@/services/recording/recording-location';
 import {useAppSelector, useAppDispatch} from "@/store";
-import IconButton from "@/components/ui-components/IconButton";
-import ButtonSm from "@/components/ui-components/ButtonSm";
-import {DangerCallout} from "@/components/ui-components/Callout";
+import {IconButton, ButtonSm, DangerCallout} from "@skellycam/style";
 import {useRecordingCalibrationDefault} from '@/hooks/useRecordingCalibrationDefault';
 
 export const MocapPanel: React.FC = () => {
@@ -26,7 +24,6 @@ export const MocapPanel: React.FC = () => {
     const {api, isElectron} = useElectronIPC();
 
     const {
-        error,
         isLoading,
         isRecording,
         recordingProgress,
@@ -43,7 +40,6 @@ export const MocapPanel: React.FC = () => {
         calibrationTomlPath,
         setCalibrationTomlPath,
         clearCalibrationTomlPath,
-        clearError,
         detectorType,
     } = useMocap();
 
@@ -87,9 +83,8 @@ export const MocapPanel: React.FC = () => {
     const [rigidBodyEnabled, setRigidBodyEnabled] = useState(true);
 
     const handleClearError = useCallback((): void => {
-        clearError();
         setLocalError(null);
-    }, [clearError]);
+    }, []);
 
     const handleSelectDirectory = async (): Promise<void> => {
         if (!isElectron || !api) return;
@@ -150,8 +145,7 @@ export const MocapPanel: React.FC = () => {
 
 
 
-    const calibrationError = useAppSelector(state => state.calibration.error);
-    const displayError = error || localError || calibrationError || directoryInfo?.errorMessage;
+    const displayError = localError || directoryInfo?.errorMessage;
 
     const {
         status: recordingStatus,
@@ -308,8 +302,7 @@ export const MocapPanel: React.FC = () => {
                     )}
 
                     {/* Hierarchical pipeline config */}
-                    <RealtimePipelineConfigTree
-                        context="posthoc"
+                    <PosthocPipelineConfigTree
                         charucoEnabled={charucoEnabled}
                         onCharucoToggle={setCharucoEnabled}
                         skeletonEnabled={skeletonEnabled}

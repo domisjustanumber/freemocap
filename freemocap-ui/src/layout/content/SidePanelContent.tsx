@@ -1,14 +1,16 @@
 import {CalibrateRecordingButton} from '@/components/control-panels/calibration-actions/CalibrateRecordingButton';
-import {useAppSelector} from '@/store';
+import {useAppDispatch, useAppSelector} from '@/store';
 import {selectActiveRecordingFullPath} from '@/store/slices/active-recording/active-recording-slice';
-import React, {useCallback, useLayoutEffect, useMemo, useRef, useState} from 'react';
+import React, {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {useLocation} from 'react-router-dom';
 import {useTranslation} from 'react-i18next';
 import {ImperativePanelGroupHandle, Panel, PanelGroup, PanelResizeHandle} from 'react-resizable-panels';
-import IconButton from '@/components/ui-components/IconButton';
+import {IconButton} from '@skellycam/style';
 import {planSidebarSections} from '@/layout/content/sidebar-section-layout';
 
-import {CameraConfigTreeView} from '@/components/control-panels/camera-config-panel/camera-config-tree-view/CameraConfigTreeView';
+import {CameraConfigSidebarPanel, detectCameras, selectCameras} from '@skellycam/cameras';
+import {useServer} from '@/services/server/server-context';
+import {selectCameraCheckRunning} from '@/store/slices/connection/connection-selectors';
 import {RecordingPathPanel} from "@/components/control-panels/recording-info-panel/RecordingPathPanel";
 import {RecordingControlPanel} from "@/components/control-panels/recording-info-panel/RecordingControlPanel";
 import {RecordingInfoPanel as ProcessMocapPanel} from "@/components/control-panels/recording-info-panel/ProcessMocapPanel";
@@ -23,6 +25,21 @@ function CalibrationPanel(): React.ReactElement {
         {location.pathname === '/playback' && <CalibrateRecordingButton recordingPath={recordingPath}/>}
         <CalibrationModule/>
     </>;
+}
+
+// The automatic Detect of an empty camera list. The package does it in CamerasViewSettingsOverlay, which FreeMoCap does
+// not mount. The start check and the full benchmark open the cameras, and the server refuses a Detect meanwhile; the
+// Detect waits for the current state to show the end of that run (ADR-D5NG). The camera host gives the package the same
+// condition as `detectBlocked`. The package sets the virtual-camera filter of the user in each Detect.
+function CamerasPanel(): React.ReactElement {
+    const dispatch = useAppDispatch();
+    const {isConnected} = useServer();
+    const cameraCount = useAppSelector(state => selectCameras(state).length);
+    const cameraCheckRunning = useAppSelector(selectCameraCheckRunning);
+    useEffect(() => {
+        if (isConnected && cameraCount === 0 && !cameraCheckRunning) void dispatch(detectCameras({}));
+    }, [isConnected, cameraCount, cameraCheckRunning, dispatch]);
+    return <CameraConfigSidebarPanel/>;
 }
 
 const SECTION_ORDER = [
@@ -41,7 +58,7 @@ const STREAMING_ONLY_SECTIONS = new Set<SectionId>(['cameras', 'recording_path',
 const PLAYBACK_ONLY_SECTIONS = new Set<SectionId>(['recordings', 'process_mocap']);
 
 const SECTION_COMPONENTS: Record<SectionId, React.FC> = {
-    cameras: CameraConfigTreeView,
+    cameras: CamerasPanel,
     calibration: CalibrationPanel,
     process_mocap: ProcessMocapPanel,
     recording_path: RecordingPathPanel,

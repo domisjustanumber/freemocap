@@ -7,7 +7,7 @@ import {getDetailedErrorMessage} from '@/store/slices/thunk-helpers';
 import {type ExportChannel, type ExportChannelKind, type ExportFormat} from '@/types/recording-exports';
 import MocapCsvSettings from './mocap-csv-settings';
 import {electronIpc} from '@/services/electron-ipc/electron-ipc';
-import ButtonSm from '@/components/ui-components/ButtonSm';
+import {ButtonSm} from '@skellycam/style';
 import SettingRow from '@/components/common/settings-layout/setting-row';
 import SettingToggleSwitch from '@/components/common/settings-layout/setting-toggle-switch';
 import SettingsGroupHeading from '@/components/common/settings-layout/settings-group-heading';

@@ -1,6 +1,5 @@
 import {useNavigate} from 'react-router-dom';
-import ButtonSm from '@/components/ui-components/ButtonSm';
-import Modal from '@/components/ui-components/Modal';
+import {ButtonSm, Modal} from '@skellycam/style';
 import {useAppDispatch, useAppSelector} from '@/store/hooks';
 import {calibrationQuestionAnswered} from '@/store/slices/mocap/mocap-slice';
 import {processMocapRecording} from '@/store/slices/mocap/mocap-thunks';

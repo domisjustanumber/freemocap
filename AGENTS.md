@@ -20,7 +20,7 @@ Core translates the application settings. It coordinates the cameras (skellycam)
 | `AGENTS.md` | The root instructions file for coding agents |
 | `CLAUDE.md` | Imports this file. It has no other content. Each `CLAUDE.md` holds only `@AGENTS.md`. Do not put instructions in a `CLAUDE.md` ([ADR-J18H](decisions/entries/J18H-kit-adoption-with-kit-sync-and-kit-toml.md)). |
 | `decisions/` | Decision log ([`README.md`](decisions/README.md)) and its open work ([`open-work.md`](decisions/open-work.md)) |
-| `tools/` | The doc checks: `check_decision_log.py`, `check_links.py`, `check_private_data.py`, `check_ai_attribution.py`, `check_camera_media.py`, `check_line_ends.py`, `check_other_systems.py` and `check_references.py`, the kit sync `kit_sync.py` and the player copy `player_copy.py`. Their tests are in `tools/tests/`. The folder also holds the bootstrap experiment tools. |
+| `tools/` | The doc checks: `check_decision_log.py`, `check_links.py`, `check_private_data.py`, `check_ai_attribution.py`, `check_camera_media.py`, `check_line_ends.py`, `check_other_systems.py` and `check_references.py`, and the kit sync `kit_sync.py`. Their tests are in `tools/tests/`. The folder also holds the bootstrap experiment tools. |
 | `kit.toml` | The values of this repository for the tools, and the kit commit that it took ([section 4](#4-project-rules)) |
 | `plans/` | A local working folder. Git ignores it. |
 | `freemocap/` | The Python server and its tests in `freemocap/tests/`. Its [`AGENTS.md`](freemocap/AGENTS.md) holds the rules for the work in it. Its log is in `freemocap/decisions/`. |
@@ -99,12 +99,13 @@ Put single-component logic, schemas, detector recipes and their unit tests in th
 sub-repository that owns them.
 Follow the `AGENTS.md` of the containing workspace for the code comment policy, continuity and skills.
 
-freemocap has no camera pause and no camera backend choice in the UI, the server state, the client contract,
-the 3D viewport or the validation tools
-([ADR-SF47](decisions/entries/SF47-no-camera-pause.md),
-[ADR-2X7F](decisions/entries/2X7F-one-camera-backend-in-the-validation-tools.md)).
+freemocap has no camera backend choice in the UI, the server state, the client contract, the 3D viewport or the
+validation tools ([ADR-2X7F](decisions/entries/2X7F-one-camera-backend-in-the-validation-tools.md)).
+The camera list has the display-only pause of `@skellycam/cameras`. A pause stops only the draw of the camera tiles.
+The cameras, the recording, the realtime pipeline and the 3D viewport go on.
+The server state, the client contract, the 3D viewport and the validation tools have no camera pause
+([ADR-RS8B](decisions/entries/RS8B-freemocap-takes-the-camera-screens-of-skellycam-cameras.md)).
 The pause of a recording in playback, of the log and metrics views and of the realtime calibration stays.
-A freeze of the display only needs a new decision of the owner.
 
 Start each design or review of code that moves camera frames with its copy count: the number of payload copies of
 one frame for each camera, before and after the change. The target is zero ([open work](decisions/open-work.md)).
@@ -113,8 +114,11 @@ Do not change code that your task does not need.
 
 ### UI style
 
-The UI uses one style system: the tokens in `freemocap-ui/src/styles/color.css`, the shared
-components in `freemocap-ui/src/components/ui-components`, and one type scale and corner scale.
+The UI uses one style system: the tokens in `styles/color.css` and the shared components of the package
+`@skellycam/style`, and one type scale and corner scale.
+SkellyCam holds the source. freemocap-ui links the package from `../skellycam/skellycam-ui/packages/style`.
+A change of the shared style goes to `../skellycam/skellycam-ui/packages/` first
+([ADR-9KFC](decisions/entries/9KFC-skellycam-owns-four-shared-packages-that-freemocap-imports.md)).
 Load the skill [`ui-style-system`](.agents/skills/ui-style-system/SKILL.md) before you change the UI.
 Use a shared component or class when one does the job. When it does not, extend it. Do not make a
 new variant in a screen.
@@ -306,10 +310,11 @@ full-SHA permalink when the entry is on the default branch of that repository
 skellytracker and skellycertify use the same decision-log rules.
 Each repository keeps its own copy of the rules and of the tools.
 Do not import a file, a test or a tool from another repository.
-The one exception is the folder `freemocap-ui/src/player/`. It is a copy of `skellycam-ui/src/player/` of skellycam
-([ADR-42TW](decisions/entries/42TW-freemocap-ui-takes-the-skellycam-player-as-a-checked-copy.md)).
-`tools/player_copy.py` keeps it equal to skellycam. Do not edit a file in it.
-A change goes to skellycam first. Then run `uv run python tools/player_copy.py pull`.
+The exceptions are the packages `@skellycam/style`, `@skellycam/player` and `@skellycam/cameras`. freemocap-ui links
+them from `../skellycam/skellycam-ui/packages/`
+([ADR-9KFC](decisions/entries/9KFC-skellycam-owns-four-shared-packages-that-freemocap-imports.md),
+[ADR-RS8B](decisions/entries/RS8B-freemocap-takes-the-camera-screens-of-skellycam-cameras.md)).
+A change of the shared style, player or camera screens goes to `../skellycam/skellycam-ui/packages/` first.
 In the other direction, skellycam takes a checked copy of the two certify folders `freemocap/certify_app/` and
 `freemocap-ui/src/certify-app/` of freemocap. This copy is an exception in the rules of skellycam. freemocap owns the
 original and keeps only the boundary tests of the folders

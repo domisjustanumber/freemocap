@@ -12,9 +12,8 @@ import {
 import { useAppDispatch, useAppSelector } from "@/store";
 import { getTimestampString } from "@/store/slices/recording/getTimestampString";
 import { RecordingPathModal } from "./RecordingPathModal";
-import TextSelector from "@/components/ui-components/TextSelector";
+import {TextSelector, IconButton} from "@skellycam/style";
 import { pathForDisplay } from "@/services/recording/recording-location";
-import IconButton from "@/components/ui-components/IconButton";
 import { useTranslation } from "react-i18next";
 import { useElectronIPC } from "@/services/electron-ipc/electron-ipc";
 

@@ -1,7 +1,7 @@
 import React from 'react';
 import {useAppDispatch, useAppSelector} from '@/store/hooks';
 import {posthocFilterConfigUpdated} from '@/store/slices/mocap';
-import Checkbox from '@/components/ui-components/Checkbox';
+import {Checkbox} from '@skellycam/style';
 
 export function PosthocFilterConfigPanel() {
     const dispatch = useAppDispatch();

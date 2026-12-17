@@ -11,7 +11,7 @@ import {
 } from '@/store/slices/pipelines';
 import {stopAllPipelines} from '@/store/slices/pipelines/pipelines-thunks';
 import PipelineGroupCard from './PipelineGroupCard';
-import IconButton from '@/components/ui-components/IconButton';
+import {IconButton} from '@skellycam/style';
 
 const DEFAULT_WIDTH = 360;
 const DEFAULT_HEIGHT = 420;
@@ -129,6 +129,8 @@ export default function PipelineProgressSnackbar() {
     }, []);
 
     const visibleGroups = groups.filter(g => !dismissedIds.includes(g.basePipelineId));
+    const failedId = visibleGroups.find(g => g.isFailed)?.basePipelineId;
+    React.useEffect(() => { if (failedId) setCollapsed(false); }, [failedId]);  // the failure text shows only here
     const hasRunningVisible = visibleGroups.some(g => !g.isComplete && !g.isFailed);
 
     const summaryGroup = visibleGroups.find(g => g.isActive) ?? visibleGroups[0] ?? null;

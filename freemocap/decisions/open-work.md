@@ -39,7 +39,7 @@ result.
   - [NV] until a real processing run of a take: the MKV, its sidecar and the manifest items. skellyspecs SFT-742
     needs that run of the golden takes G3 and G4.
   - A take has no annotated MP4 now. The UI plays the annotated MKV only when the shared player of skellycam opens
-    it. skellycam works on that player. `freemocap-ui` takes it with `tools/player_copy.py pull`. The processing
+    it. skellycam works on that player. `freemocap-ui` imports it as `@skellycam/player`. The processing
     graph of `freemocap-ui` (`stage-graph.ts`) still names the annotated videos `mp4`.
   - The Blender add-on loads only `.mp4` files (`parquet_scene.py` `videos` and `load_videos.py`). A take then gets
     no video planes in Blender. Ask the add-on to load the annotated MKV.
@@ -49,3 +49,21 @@ result.
     `__all__`. skellycam builds a public call later. Then use it.
   - The stages that use `recording_write_lock` take `.processing.lock` with no wait. A stage fails when it starts
     in the few milliseconds in which the annotation writes the manifest.
+- **Structure, from the code review of this branch** (owner, 2026-12-15). Not done:
+  - `certification.py`: a table of checks in place of the chain of `if` branches, then a split into
+    `freemocap/system/certify/`. Build it after the switch to the package `certify` of
+    [ADR-9KFC](../../decisions/entries/9KFC-skellycam-owns-four-shared-packages-that-freemocap-imports.md), because both
+    change the same files. Do not make a package `freemocap/certify/`: it hides the function `freemocap.certify`;
+  - the realtime aggregator: move the frame requests and the drop state out of `_run`, next to `frame_rings.py`. It is
+    part of the zero-copy work after the 2.0.0 release, which changes the same code. The probe of the ring must stay
+    the last condition, because it copies a frame today;
+  - the legacy tracker benchmark stays as it is. The owner says when it can go away.
+- **A lost hand stays on the camera tiles** (owner, 2026-12-16: fix it later, and keep both drawings on the tiles, the
+  detected points and the reprojected 3D skeleton). With a calibration, the orange points of the right hand can stay on
+  the left hand when only the left hand is visible.
+  - Probable cause, not proven: `_reproject_segment_origins` in
+    `freemocap/core/pipeline/realtime/realtime_aggregator_node.py` also projects a segment that the server only keeps
+    for `segment_retention_s` (0.3 s) after its last observation. upstream `development` does the same.
+  - First step: in a live run, see if the orange marks are rings (the reprojection) or filled dots (the detections).
+  - Then give NaN to each segment that is not observed in the frame. Risk: the reprojection flickers when the tracking
+    of a part drops for a short time.

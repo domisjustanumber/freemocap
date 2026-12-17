@@ -1,5 +1,5 @@
 import {useCallback, useRef, useState} from 'react';
-import ButtonSm from '@/components/ui-components/ButtonSm';
+import {ButtonSm} from '@skellycam/style';
 import type {ExecutionProviderChoices} from '@/hooks/useExecutionProviderOptions';
 import type {ExecutionProviderOption} from '@/types/execution-provider';
 import {serverUrls} from '@/services';

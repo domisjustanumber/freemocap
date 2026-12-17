@@ -12,6 +12,7 @@ from skellytracker.core.detectors.calibration import (
 from freemocap.core.recording.data_descriptors.recording_model import RecordedModel
 from freemocap.core.recording.result_processing.input_signatures import definition_signature
 from freemocap.core.skeletons.charuco_board_skeleton import build_charuco_board_bundle
+from freemocap.core.mapping.tracker_mapping_batch import map_tracker_frame
 
 
 def test_board_definition_and_passthrough_mapping_round_trip(
@@ -34,8 +35,8 @@ def test_board_definition_and_passthrough_mapping_round_trip(
         name: np.array([index, 2.0, 3.0])
         for index, name in enumerate(bundle.tracker_keypoint_names)
     }
-    expected = bundle.landmark_mapping.apply(points)
-    actual = restored.landmark_mapping.apply(points)
+    expected = map_tracker_frame(bundle.landmark_mapping, tracker_positions=points)
+    actual = map_tracker_frame(restored.landmark_mapping, tracker_positions=points)
     assert set(actual) == set(expected)
     for name in actual:
         npt.assert_array_equal(actual[name], expected[name])

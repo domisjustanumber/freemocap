@@ -84,7 +84,11 @@ def add_middleware(app: FastAPI) -> None:
             return response
 
         except Exception as e:
-            process_time = time.time() - start_time
+            process_time = time.perf_counter() - start_time
+            # Starlette raises this when the app ended with no answer: the client left first. That is normal.
+            if isinstance(e, RuntimeError) and str(e) == "No response returned." and await request.is_disconnected():
+                logger.info(f"Client left before the answer: {request.method} {request.url} after {process_time:.3f}s")
+                return Response(status_code=499)
             logger.error(
                 f"Request EXCEPTION: {request.method} {request.url} "
                 f"failed in {process_time:.6f}s with exception: {type(e).__name__}: {str(e)}"

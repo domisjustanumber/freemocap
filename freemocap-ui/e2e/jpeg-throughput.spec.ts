@@ -10,7 +10,7 @@ test('measure JPEG decode throughput in Electron', async () => {
     const temporary = await mkdtemp(join(tmpdir(), 'jpeg-throughput-'));
     const server = await createServer({configFile: false, root: temporary, resolve: {alias: {'jpeg-js': resolve('node_modules/jpeg-js/index.js')}}, server: {host: '127.0.0.1', port: 0, watch: null, hmr: false, fs: {allow: [process.cwd(), temporary]}}});
     const entry = join(temporary, 'main.cjs');
-    await build({entryPoints: ['tools/media-electron.ts'], bundle: true, platform: 'node', format: 'cjs', external: ['electron'], outfile: entry});
+    await build({preserveSymlinks: true, jsx: 'automatic', entryPoints: ['tools/media-electron.ts'], bundle: true, platform: 'node', format: 'cjs', external: ['electron'], outfile: entry});
     await server.listen();
     try {
         const app = await electron.launch({executablePath: process.env.FREEMOCAP_TEST_ELECTRON, args: [entry, server.resolvedUrls!.local[0]], env: {...process.env, MEDIA_TEST: '1'}});

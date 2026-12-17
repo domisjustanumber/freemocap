@@ -28,10 +28,11 @@ Run `npm install` before the first build or test.
 Run the tests with `npm run test`.
 Run the type check with `npx tsc --noEmit`.
 Run the Playwright tests with `npm run e2e` (see [Playwright tests](#playwright-tests)).
-Run the tests of the player copy with `npm run test:player` after each `uv run python tools/player_copy.py pull`.
-The copy changes only then, and skellycam runs the same tests, so a routine test run does not include them.
-`src/certify-app/` is the shared certify folder that skellycam copies. Its files import only each other, the shared
-style files of `tools/style_copy.py`, `react`, `react-dom` and `clsx`. The app gives its values through
+`src/certify-app/` is the shared certify folder that skellycam copies. Its files import only each other, `react`,
+`react-dom`, `clsx` and the five files `@/components/ui-components/{ButtonSm,Callout,Checkbox,Modal,SubactionHeader}`
+that re-export `@skellycam/style`
+([ADR-9KFC](../decisions/entries/9KFC-skellycam-owns-four-shared-packages-that-freemocap-imports.md)).
+The app gives its values through
 `src/components/certification/certify-app-values.tsx`. Its tests are in `src/certify-app-tests/`
 ([ADR-3EPR](../decisions/entries/3EPR-shared-certify-folders-that-skellycam-copies.md)).
 Do each manual UI check yourself: drive the UI with Playwright, then report what you saw.
@@ -46,16 +47,22 @@ For a server in another process, the spec must call `allowPort`.
 No test can allow port 53117, because it is the real FreeMoCap server of the person.
 The guard does not see a request of Node code, for example `fetch` in a spec or in an Electron main process
 ([ADR-G9NA](../decisions/entries/G9NA-network-guard-of-the-playwright-tests.md)).
-Do not edit a file in `src/player/`. It is a copy of the skellycam player. A change goes to skellycam first
-([root `AGENTS.md`](../AGENTS.md#5-decision-log)).
-The copy is not an npm package and not an npm workspace.
-`npm run test:player` skips the two T-TIM-24 tests with `--test-skip-pattern=T-TIM-24`.
-These tests read Python files of skellycam by a path from the root of skellycam, so they can pass only in skellycam.
-skellycam runs them.
-`tsconfig.json` sets `allowImportingTsExtensions` and excludes `src/player/tests`.
-`tools/test-sdk-integration.mjs` and `tools/check-ui-styles.mjs` skip the copy.
+`package.json` links `@skellycam/style`, `@skellycam/player` and `@skellycam/cameras` from
+`../skellycam/skellycam-ui/packages/` as `devDependencies`
+([ADR-9KFC](../decisions/entries/9KFC-skellycam-owns-four-shared-packages-that-freemocap-imports.md)).
+Import a package only by its name and an export. A change of the shared style, player or camera screens goes to
+`../skellycam/skellycam-ui/packages/` first ([root `AGENTS.md`](../AGENTS.md#5-decision-log)).
+`src/store/cameras-host.tsx` is the host of `@skellycam/cameras`. FreeMoCap keeps the realtime inclusion of each camera,
+its switch at the end of a camera row and the texts of a live tile. Only the package reads and writes the
+virtual-camera setting. The playback tiles use the zoom hook of the package
+([ADR-RS8B](../decisions/entries/RS8B-freemocap-takes-the-camera-screens-of-skellycam-cameras.md)).
+SkellyCam runs the unit tests of the packages. This app runs the tests of its own code.
+The links need `preserveSymlinks` in `vite.config.ts`, in `tsconfig.json` and in each esbuild bundle of a test, so
+that React comes from `node_modules` of this app. An esbuild bundle also sets `jsx: 'automatic'`, because esbuild
+reads no `tsconfig.json` below `node_modules`. A bundle with no output path loads `.css` as `empty`
+(`e2e/fixtures/bundle-once.ts`).
 For now there are two players.
-The shared player of the copy shows the live preview and the new recordings.
+The shared player of `@skellycam/player` shows the live preview and the new recordings.
 The `<video>` player shows the older recordings and the imported mp4 files.
 The header comment of `e2e/take-playback.spec.ts` gives the conditions
 ([ADR-BDY2](decisions/entries/BDY2-new-recordings-open-in-the-shared-player-in-electron.md)).
@@ -111,9 +118,8 @@ These rules apply to a spec:
 
 The section "UI style" of the [root `AGENTS.md`](../AGENTS.md#ui-style) applies. Load the skill
 `ui-style-system`.
-This app holds the source of the shared style. `tools/style_copy.py` copies it into SkellyCam.
-After a change to a file of its `SHARED` list, run `uv run python tools/style_copy.py push` and make
-the same commit in SkellyCam.
+SkellyCam holds the source of the shared style in the package `@skellycam/style`. Import it only by its name.
+A change of the shared style goes to `../skellycam/skellycam-ui/packages/` first ([ADR-9KFC](../decisions/entries/9KFC-skellycam-owns-four-shared-packages-that-freemocap-imports.md)).
 
 - Colours: Skull colours are the colour layer. Use the semantic tokens of `color.css`. `.accent`
   is the teal primary action. Status colours: error red, warning orange, info light teal, recording
@@ -137,4 +143,3 @@ the same commit in SkellyCam.
   ([ADR-TCW5](decisions/entries/TCW5-dim-a-working-control-by-colour-not-opacity.md)).
 - Names: PascalCase for component files, kebab-case for CSS files, other modules and classes.
   Icons: the class `name-icon` and the file `name_icon.svg`. Rename a file only when you change it.
-- `src/player/` is the copy of the SkellyCam player. Do not edit it.

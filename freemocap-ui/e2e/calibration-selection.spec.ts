@@ -17,7 +17,7 @@ test('displayed calibration owns recording and live requests, including clearing
     await page.route('http://localhost:53117/', route => route.fulfill({contentType: 'text/html', body: '<output id="result"></output>'}));
     await page.route('**/calibration/most-recent', route => route.fulfill({json: calibrationFixture('C:/latest.toml')}));
     await page.goto('http://localhost:53117/');
-    const bundle = await build({
+    const bundle = await build({preserveSymlinks: true, jsx: 'automatic',
         stdin: {contents: `
             import {store} from './src/store/store';
             import {calibrationFixture} from './e2e/fixtures/calibration';
@@ -94,7 +94,7 @@ test('opening calibration options and automatic discovery preserve the selected 
     });
     await page.route('http://localhost:53117/', route => route.fulfill({contentType: 'text/html', body: '<div id="root"></div>'}));
     await page.goto('http://localhost:53117/');
-    const bundle = await build({
+    const bundle = await build({preserveSymlinks: true,
         stdin: {contents: `
             import React, {useState} from 'react';
             import {createRoot} from 'react-dom/client';

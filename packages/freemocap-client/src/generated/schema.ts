@@ -1064,7 +1064,7 @@ export interface paths {
         /**
          * Get Hand In
          * @description Every certify report on this host with its hand-in state, the files waiting in the outbox, and whether the
-         *     relay is on (when it is off, only the issue form is offered).
+         *     relay has an address (always true here: with none, this route refuses).
          */
         get: operations["get_hand_in_freemocap_certify_hand_in_get"];
         put?: never;
@@ -1900,6 +1900,10 @@ export interface components {
             alignment_result?: components["schemas"]["GroundPlaneResult"] | null;
             /** Transformation History */
             transformation_history?: components["schemas"]["CalibrationTransform"][];
+            /** Left Out Cameras */
+            left_out_cameras?: {
+                [key: string]: string;
+            };
         };
         /** CalibrationProcessingRequest */
         CalibrationProcessingRequest: {
@@ -2057,6 +2061,16 @@ export interface components {
              * @enum {string}
              */
             input_range?: "auto" | "limited" | "full";
+            /**
+             * Focus
+             * @description The manual focus that the user or a host set. None: SkellyCam does not touch the focus, and the camera keeps its own state. "auto": a request value only; the camera turns its own auto focus on, and the config then holds None (specs/windows-capture.md 11.5.2, 11.5.4, ADR-GXE9).
+             */
+            focus?: number | "auto" | null;
+            /**
+             * Gain
+             * @description MANUAL: the gain to set; None leaves the gain as the camera reads it. AUTO: the held gain of the exposure search (specs/windows-capture.md 11.5.5). The config stores the read-back of each open.
+             */
+            gain?: number | null;
         };
         /** CameraConfig */
         "CameraConfig-Output": {
@@ -2154,6 +2168,16 @@ export interface components {
              * @enum {string}
              */
             input_range?: "auto" | "limited" | "full";
+            /**
+             * Focus
+             * @description The manual focus that the user or a host set. None: SkellyCam does not touch the focus, and the camera keeps its own state. "auto": a request value only; the camera turns its own auto focus on, and the config then holds None (specs/windows-capture.md 11.5.2, 11.5.4, ADR-GXE9).
+             */
+            focus?: number | "auto" | null;
+            /**
+             * Gain
+             * @description MANUAL: the gain to set; None leaves the gain as the camera reads it. AUTO: the held gain of the exposure search (specs/windows-capture.md 11.5.5). The config stores the read-back of each open.
+             */
+            gain?: number | null;
         };
         /** CameraDeviceInfo */
         CameraDeviceInfo: {
@@ -2368,6 +2392,8 @@ export interface components {
             extrinsics: components["schemas"]["CameraExtrinsics"];
             world_position?: number[];
             world_orientation?: number[][];
+            /** Camera Key */
+            camera_key?: string | null;
         };
         /** CameraNodeConfig */
         "CameraNodeConfig-Input": {
@@ -8477,7 +8503,7 @@ export interface operations {
                     "application/json": components["schemas"]["QuickCheckRunState"];
                 };
             };
-            /** @description `downloads-changed`, `start-check-not-passed`, `pipelines-running` (with `gpu_held_by`), `quick-check-running`, `camera-not-responding` or `camera-wedged` (with `camera_ids`) */
+            /** @description `reporting-off`, `downloads-changed`, `start-check-not-passed`, `pipelines-running` (with `gpu_held_by`), `quick-check-running`, `camera-not-responding` or `camera-wedged` (with `camera_ids`) */
             409: {
                 headers: {
                     [name: string]: unknown;

@@ -1,16 +1,10 @@
-import Tooltip from '@/components/ui-components/Tooltip';
+import {Tooltip, SegmentedControl, IconButton, ButtonSm, Callout, SubactionHeader, ToggleComponent} from '@skellycam/style';
 import {DisplayFramerate} from './DisplayFramerate';
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import clsx from "clsx";
-import SegmentedControl from "@/components/ui-components/SegmentedControl";
 import type { PlaybackSettings } from "./SyncedVideoPlayer";
 import { useTranslation } from "react-i18next";
-import IconButton from "@/components/ui-components/IconButton";
-import ButtonSm from "@/components/ui-components/ButtonSm";
-import Callout from "@/components/ui-components/Callout";
 import { useDismissibleTooltip } from "@/hooks/useDismissibleTooltip";
-import SubactionHeader from "@/components/ui-components/SubactionHeader";
-import ToggleComponent from "@/components/ui-components/ToggleComponent";
 import {CachedTimeline} from './CachedTimeline';
 
 interface PlaybackControlsProps {

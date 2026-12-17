@@ -31,7 +31,7 @@
 //   the controls. The whole Parquet loads for a long take, as for the 3D data.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {Tile, type DecodedImage} from '@/player/index.ts';
+import {Tile, type DecodedImage} from '@skellycam/player';
 import type {PlaybackRun} from '@/services/recording/playback-data';
 import {channelsForCamera, frameIndex, loadsForTrackedPoints, stripStage, trackedPointsDraw, trackedPointsReader, turnToUpright,
     type TrackedPointChannel, type TrackedPoints, type TrackedPointsReader} from '../../tracked-points';

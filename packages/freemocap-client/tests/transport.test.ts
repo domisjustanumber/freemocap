@@ -125,7 +125,7 @@ test('non-frame kinds decode without a frame or metadata handshake',()=>{
 });
 
 test('app_state carries each camera status, passes its other fields through, and carries a pipeline stop reason and cause',()=>{
- const status={state:'failed',failure:{stage:'open',reason:'device busy',code:'busy'},measured_fps:null,
+ const status={state:'failed',failure:{stage:'open',reason:'device busy',code:'busy'},mode:null,measured_fps:null,exposure_search:null,controls:null,
   warnings:[{kind:'add_light',camera_ids:['1'],text:'Camera 1: add light',level:2}]};
  const state=decodeMessage(encode({version:0,timestamp:0,sequence:0,kind:'app_state',server_pid:1,state:{
   camera_groups:{g:{id:'g',configs:{},cameras:{'1':{pid:-1,name:'camera 1',alive:false,status}},alive:true,recording_in_progress:false}},

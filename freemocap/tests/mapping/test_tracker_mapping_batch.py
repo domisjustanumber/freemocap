@@ -1,63 +1,141 @@
-"""Batch mapping must preserve scalar results and missing-observation masks."""
+"""The prepared mapping is the one mapping engine of freemocap (ADR-VD3P).
+
+The rules:
+- `PreparedTrackerMapping` applies a `TrackerMapping` or a `CompositeTrackerMapping` to keypoints. No other engine
+  does. `TrackerMapping` only reads, checks and describes a mapping. The protocol `KeypointToLandmarkMapping` has
+  only `mapping_snapshots` and `directly_measured_landmark_names`.
+- The callers use it: the realtime path, the posthoc path, the alignment evidence (one call for all frames), the
+  ratios tool and the tests. `map_tracker_frame` maps one frame of named points. The names of its input are the
+  tracker axis.
+- A point that is not on the tracker axis, or that has a coordinate that is not finite, is absent. A landmark that
+  needs an absent point is absent. The engine never gives a NaN landmark.
+- When a mapped landmark is absent and a tracker point has the same name, an `anatomical_offset` uses the tracker
+  point.
+- A weighted entry with a weight sum of 0 or less gives no landmark. A source with weight 0 must still be present.
+- `apply_frame` refuses a name that is not on the axis of the plan. `apply` and `map_tracker_frame` ignore a name on
+  the axis that the mapping does not read.
+- The engine gives new arrays. It does not give a view of the input.
+- Quality: a score of a present point must be finite and in [0, 1]. The quality array must have the shape of the
+  points.
+- An `anatomical_offset` can name at most one offset axis that is not one of its two frame axes. The parse of the
+  mapping checks this rule.
+- On the shipped mappings the engine agrees with the stored values of the old scalar engine
+  (`authored_mapping_reference.json`) to `rtol=1e-12, atol=1e-10`, and the quality is equal.
+"""
+
+import json
+from pathlib import Path
 
 import numpy as np
 import pytest
 
 from freemocap.core.mapping.composite_tracker_mapping import CompositeTrackerMapping
-from freemocap.core.mapping.tracker_mapping import TrackerMapping
-from freemocap.core.mapping.tracker_mapping_batch import map_tracker_batch
 from freemocap.core.mapping.mapping_paths import STANDARD_HUMAN_MAPPINGS
+from freemocap.core.mapping.prepared_tracker_mapping import PreparedTrackerMapping
+from freemocap.core.mapping.tracker_mapping import TrackerMapping
+from freemocap.core.mapping.tracker_mapping_batch import map_tracker_batch, map_tracker_frame
 
 MAPPINGS = sorted(set(STANDARD_HUMAN_MAPPINGS["rtmpose"] + STANDARD_HUMAN_MAPPINGS["mediapipe"]))
+REFERENCE = json.loads(Path(__file__).with_name("authored_mapping_reference.json").read_text(encoding="utf-8"))
+
+
+def axis(mapping):
+    """Every name the mapping reads, the reference lengths included.
+
+    A mapped landmark that an offset reads (for example `head_center`) is also a point of this axis. Thus the tests
+    also use the fall-back from an absent landmark to the tracker point of the same name.
+    """
+    return tuple(sorted(mapping._referenced_tracker_names()))
+
+
+def affine_rules(mapping, names):
+    """The weights of each copy, mean and weighted mean, by hand from the authored entries."""
+    rules = {}
+    for part in getattr(mapping, "mappings", (mapping,)):
+        if part.is_passthrough:
+            rules |= {part._strip_prefix(n): {n: 1.0} for n in names
+                      if part._strip_prefix(n) in part._passthrough_landmark_names}
+            continue
+        for landmark, entry in part._entries.items():
+            if isinstance(entry, str):
+                entry = (entry,)
+            weights = entry if isinstance(entry, dict) else dict.fromkeys(entry, 1.0)
+            rules[landmark] = {part._prefix + source: weight for source, weight in weights.items()}
+    return rules
 
 
 def compare(mapping, names, values):
-    from freemocap.core.mapping.prepared_tracker_mapping import PreparedTrackerMapping
-
     prepared = PreparedTrackerMapping.prepare(mapping, tracker_names=names)
     batch = prepared.apply(tracker_names=names, positions=values)
     original = map_tracker_batch(mapping, tracker_names=names, positions=values)
     assert batch.landmark_names == original.landmark_names
     np.testing.assert_array_equal(batch.present, original.present)
-    np.testing.assert_allclose(
-        batch.positions, original.positions, rtol=1e-12, atol=1e-10
-    )
+    np.testing.assert_allclose(batch.positions, original.positions, rtol=1e-12, atol=1e-10)
+    np.testing.assert_array_equal(batch.present, np.isfinite(batch.positions).all(axis=-1))
 
-    for frame, positions in enumerate(values):
-        expected = mapping.apply(
-            {
-                name: value
-                for name, value in zip(names, positions, strict=True)
-                if np.isfinite(value).all()
-            }
+    columns = {name: index for index, name in enumerate(names)}
+    finite = np.isfinite(values).all(axis=-1)
+    for landmark, weights in affine_rules(mapping, names).items():
+        total = sum(weights.values())
+        if not set(weights) <= set(columns) or total <= 0:
+            assert landmark not in batch.landmark_names
+            continue
+        sources = [columns[name] for name in weights]
+        column = batch.landmark_names.index(landmark)
+        present = finite[:, sources].all(axis=1)
+        np.testing.assert_array_equal(batch.present[:, column], present, err_msg=landmark)
+        expected = np.einsum("fsc,s->fc", values[:, sources], np.array(list(weights.values()))) / total
+        np.testing.assert_allclose(
+            batch.positions[present, column], expected[present], rtol=1e-12, atol=1e-10, err_msg=landmark
         )
-        present = {
-            name
-            for column, name in enumerate(batch.landmark_names)
-            if batch.present[frame, column]
-        }
-        assert present == set(expected)
-        for name, value in expected.items():
-            np.testing.assert_allclose(
-                batch.positions[frame, batch.landmark_names.index(name)],
-                value,
-                rtol=1e-12,
-                atol=1e-10,
-            )
     return batch
+
+
+@pytest.mark.parametrize("path", MAPPINGS, ids=lambda p: p.stem)
+def test_authored_mappings_match_stored_scalar_values(path):
+    mapping = TrackerMapping.from_yaml(path)
+    names = axis(mapping)
+    plan = PreparedTrackerMapping.prepare(mapping, tracker_names=names)
+    index = np.arange(len(names))
+    for frame, expected in enumerate(REFERENCE[path.stem]):
+        # The formula of the stored inputs. Frame 1 has each fifth point absent. Frame 2 has all points at zero.
+        points = 100.0 * np.sin(1.3 * index[:, None] + 0.7 * np.arange(3)[None, :] + 2.1 * frame)
+        scores = 0.05 + 0.45 * (1.0 + np.sin(2.9 * index + 1.1 * frame))
+        if frame == 1:
+            points[index % 5 == 0] = np.nan
+        if frame == 2:
+            points[:] = 0.0
+        output = plan.apply_with_quality(tracker_names=names, positions=points[None], quality=scores[None])
+        actual = {name: i for i, name in enumerate(output.landmark_names) if output.present[0, i]}
+        assert actual.keys() == expected["landmarks"].keys()
+        for name, column in actual.items():
+            np.testing.assert_allclose(
+                output.positions[0, column], expected["landmarks"][name], rtol=1e-12, atol=1e-10, err_msg=name
+            )
+            assert output.quality[0, column] == expected["quality"][name], name
+    assert set(mapping._anatomical_offsets) <= REFERENCE[path.stem][0]["landmarks"].keys()
 
 
 @pytest.mark.parametrize("path", MAPPINGS, ids=lambda p: p.stem)
 @pytest.mark.parametrize("missing", [False, True])
 def test_authored_mappings(path, missing):
     mapping = TrackerMapping.from_yaml(path)
-    names = tuple(dict.fromkeys(mapping.tracker_names))
+    names = axis(mapping)
     values = np.random.default_rng(72).normal(size=(100, len(names), 3)) * 100
     if missing:
         values[::7] = np.nan
         values[1::3, ::5] = np.nan
         values[2::11] = 0  # degenerate axes and zero reference lengths
-    compare(mapping, names, values)
+    batch = compare(mapping, names, values)
+    offsets = [batch.landmark_names.index(name) for name in mapping._anatomical_offsets]
+    assert offsets
+    if missing:
+        assert not batch.present[7].any()
+        assert not batch.present[2::11][:, offsets].any()
+        assert batch.present[2::11].any()
+    else:
+        # A random frame can have near-parallel frame axes (one of 1300 offsets of the RTMW body file).
+        assert batch.present[:, offsets].mean() > 0.95
 
 
 def test_affine_prefix_and_composite():
@@ -77,7 +155,10 @@ def test_affine_prefix_and_composite():
     )
     values = np.arange(90, dtype=float).reshape(10, 3, 3)
     values[1, 0, 1] = np.nan
-    compare(mapping, ("body:x", "body:y", "board:z"), values)
+    batch = compare(mapping, ("body:x", "body:y", "board:z"), values)
+    assert batch.landmark_names == ("a", "b", "c", "z")
+    np.testing.assert_array_equal(batch.positions[0], [[0, 1, 2], [1.5, 2.5, 3.5], [-3, -2, -1], [6, 7, 8]])
+    np.testing.assert_array_equal(batch.present[1], [False, False, False, True])
 
 
 def test_invalid_axes_and_empty_recording():
@@ -97,8 +178,6 @@ def test_invalid_axes_and_empty_recording():
 
 
 def test_prepared_mapping_reuse_and_invalidation():
-    from freemocap.core.mapping.prepared_tracker_mapping import PreparedTrackerMapping
-
     mapping = TrackerMapping(entries={"a": "x", "b": ["x", "y"]})
     names = ("x", "y")
     plan = PreparedTrackerMapping.prepare(mapping, tracker_names=names)
@@ -132,8 +211,6 @@ def test_prepared_mapping_reuse_and_invalidation():
 
 
 def test_prepared_empty_frames():
-    from freemocap.core.mapping.prepared_tracker_mapping import PreparedTrackerMapping
-
     mapping = TrackerMapping.from_yaml(MAPPINGS[0])
     names = tuple(dict.fromkeys(mapping.tracker_names))
     plan = PreparedTrackerMapping.prepare(mapping, tracker_names=names)
@@ -174,13 +251,14 @@ def test_dense_passthrough_markers(count):
 
 
 def test_prepared_frame_interface():
-    from freemocap.core.mapping.prepared_tracker_mapping import PreparedTrackerMapping
-
     mapping = TrackerMapping(entries={"a": "x", "b": ["x", "y"]})
     plan = PreparedTrackerMapping.prepare(mapping, tracker_names=("x", "y"))
-    for points in ({}, {"x": np.ones(3)}, {"y": np.zeros(3), "x": np.ones(3)}):
+    for points, expected in (
+        ({}, {}),
+        ({"x": np.ones(3)}, {"a": np.ones(3)}),
+        ({"y": np.zeros(3), "x": np.ones(3)}, {"a": np.ones(3), "b": np.full(3, 0.5)}),
+    ):
         actual = plan.apply_frame(tracker_positions=points)
-        expected = mapping.apply(points)
         assert actual.keys() == expected.keys()
         for name in expected:
             np.testing.assert_array_equal(actual[name], expected[name])
@@ -191,8 +269,6 @@ def test_prepared_frame_interface():
 
 
 def test_configuration_replacement():
-    from freemocap.core.mapping.prepared_tracker_mapping import PreparedTrackerMapping
-
     original = TrackerMapping(entries={"a": "x"})
     old = PreparedTrackerMapping.prepare(original, tracker_names=("x", "y"))
     changed = PreparedTrackerMapping.prepare(
@@ -238,10 +314,8 @@ def test_configuration_replacement():
 
 @pytest.mark.parametrize("path", MAPPINGS, ids=lambda p: p.stem)
 def test_prepared_quality(path):
-    from freemocap.core.mapping.prepared_tracker_mapping import PreparedTrackerMapping
-
     mapping = TrackerMapping.from_yaml(path)
-    names = tuple(dict.fromkeys(mapping.tracker_names))
+    names = axis(mapping)
     plan = PreparedTrackerMapping.prepare(mapping, tracker_names=names)
     rng = np.random.default_rng(77)
     points = rng.normal(size=(20, len(names), 3)) * 100
@@ -250,26 +324,15 @@ def test_prepared_quality(path):
     output = plan.apply_with_quality(
         tracker_names=names, positions=points, quality=scores
     )
-    for row, frame in enumerate(points):
-        positions = {
-            name: value
-            for name, value in zip(names, frame, strict=True)
-            if np.isfinite(value).all()
-        }
-        qualities = {
-            name: scores[row, index]
-            for index, name in enumerate(names)
-            if name in positions
-        }
-        expected = mapping.apply_with_quality(
-            tracker_positions=positions, tracker_quality=qualities
-        )
-        actual = {
-            name: output.quality[row, index]
-            for index, name in enumerate(output.landmark_names)
-            if output.present[row, index]
-        }
-        assert actual == expected.quality
+    columns = {name: index for index, name in enumerate(names)}
+    finite = np.isfinite(points).all(axis=-1)
+    np.testing.assert_array_equal(np.isfinite(output.quality), output.present)
+    for landmark, weights in affine_rules(mapping, names).items():
+        column = output.landmark_names.index(landmark)
+        sources = [columns[name] for name in weights]
+        expected = np.where(finite[:, sources].all(axis=1), scores[:, sources].min(axis=1), np.nan)
+        np.testing.assert_array_equal(output.quality[:, column], expected, err_msg=landmark)
+    assert np.isfinite(output.quality[:, [output.landmark_names.index(n) for n in mapping._anatomical_offsets]]).any()
     with pytest.raises(ValueError, match="Quality must match"):
         plan.apply_with_quality(
             tracker_names=names, positions=points, quality=scores[:1]
@@ -283,8 +346,6 @@ def test_prepared_quality(path):
 @pytest.mark.parametrize("path", MAPPINGS, ids=lambda p: p.stem)
 def test_prepared_chunks_and_concurrent_calls(path):
     from concurrent.futures import ThreadPoolExecutor
-
-    from freemocap.core.mapping.prepared_tracker_mapping import PreparedTrackerMapping
 
     mapping = TrackerMapping.from_yaml(path)
     names = tuple(dict.fromkeys(mapping.tracker_names))
@@ -327,8 +388,6 @@ def test_prepared_chunks_and_concurrent_calls(path):
 
 
 def test_quality_composite_and_passthrough():
-    from freemocap.core.mapping.prepared_tracker_mapping import PreparedTrackerMapping
-
     mapping = CompositeTrackerMapping(
         (
             TrackerMapping(entries={"mid": ["x", "y"]}),
@@ -347,3 +406,30 @@ def test_quality_composite_and_passthrough():
         tracker_names=plan.tracker_names, positions=points, quality=scores
     )
     np.testing.assert_array_equal(result.quality, [[0.2, 0.9], [np.nan, 0.9]])
+
+
+def test_zero_weights_nan_points_and_unknown_names():
+    mapping = TrackerMapping(entries={"z1": {"a": 1.0, "b": 0.0}, "z2": {"a": 0.0, "b": 0.0}, "z3": {"a": 1.0, "b": -1.0}})
+    assert map_tracker_frame(mapping, tracker_positions={"a": np.ones(3), "b": np.full(3, 5.0)}).keys() == {"z1"}
+    np.testing.assert_array_equal(
+        map_tracker_frame(mapping, tracker_positions={"a": np.ones(3), "b": np.full(3, 5.0)})["z1"], np.ones(3)
+    )
+    # A source with weight 0 must still be present, and a NaN point is absent: no NaN landmark.
+    assert map_tracker_frame(mapping, tracker_positions={"a": np.ones(3)}) == {}
+    assert map_tracker_frame(mapping, tracker_positions={"a": np.ones(3), "b": np.array([1.0, np.nan, 1.0])}) == {}
+    # A name that the mapping does not read is ignored, and the output is not a view of the input.
+    point = np.ones(3)
+    direct = TrackerMapping(entries={"d": "a"})
+    result = map_tracker_frame(direct, tracker_positions={"a": point, "unused": np.zeros(3)})
+    assert result.keys() == {"d"}
+    assert not np.shares_memory(result["d"], point)
+
+
+def test_offset_axis_rule_is_checked_at_parse():
+    entry = {
+        "form": "anatomical_offset", "origin": ["a"],
+        "frame": {"x": {"from": "a", "to": "b", "kind": "exact"}, "y": {"from": "a", "to": "c", "kind": "approximate"}},
+        "offset": {"p": 0.1, "q": 0.2}, "reference_length": {"from": "a", "to": "b"},
+    }
+    with pytest.raises(ValueError, match="at most one"):
+        TrackerMapping(entries={"o": entry})

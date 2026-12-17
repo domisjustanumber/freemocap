@@ -15,11 +15,11 @@ like ``head_center`` and ``pelvis_origin``, whose mapping is a list or dict,
 and off-surface joint centers like the sternoclavicular and glenohumeral
 joints, whose mapping is an ``anatomical_offset``.
 
-Usage::
+This class reads and checks a mapping. ``PreparedTrackerMapping`` applies it::
 
     mapping = TrackerMapping.from_yaml(Path("rtmw_body_to_standard_human.yaml"))
-    landmarks = mapping.apply(tracker_positions)
-    # landmarks use the standard-human landmark names, ready for FABRIK/CoM/etc.
+    plan = PreparedTrackerMapping.prepare(mapping, tracker_names=names)
+    landmarks = plan.apply(tracker_names=names, positions=positions)
 
 anatomical_offset form
 ----------------------
@@ -59,7 +59,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-import numpy as np
 import yaml
 
 from freemocap.core.mapping.canonical_mapping_expansion import expand_prefixed_mapping
@@ -69,25 +68,6 @@ from freemocap.core.mapping.canonical_mapping_expansion import expand_prefixed_m
 # ---------------------------------------------------------------------------
 
 MappingEntry = str | list[str] | dict[str, float] | dict[str, Any]
-
-
-@dataclass(frozen=True, slots=True)
-class MappedLandmarkEvidence:
-    """Mapped positions and their weakest contributing source quality.
-
-    Quality is a conservative evidence score, not a calibrated probability or a
-    measurement of the anatomical model's accuracy.
-    """
-
-    positions: dict[str, np.ndarray]
-    quality: dict[str, float]
-
-    def __post_init__(self) -> None:
-        if self.positions.keys() != self.quality.keys():
-            raise ValueError("Mapped positions and quality must have identical landmark names")
-        for name, score in self.quality.items():
-            if not np.isfinite(score) or not 0.0 <= score <= 1.0:
-                raise ValueError(f"Invalid mapped quality for {name}: {score}")
 
 
 @dataclass(frozen=True, slots=True)
@@ -145,7 +125,7 @@ class _AnatomicalOffsetDef:
 
 
 class TrackerMapping:
-    """Load and apply a tracker→standard-human landmark mapping.
+    """Load and check a tracker→standard-human landmark mapping.
 
     Parameters
     ----------
@@ -335,137 +315,6 @@ class TrackerMapping:
         )
 
     # ------------------------------------------------------------------
-    # Apply
-    # ------------------------------------------------------------------
-
-    def apply(
-        self,
-        tracker_positions: dict[str, np.ndarray],
-    ) -> dict[str, np.ndarray]:
-        """Produce standard-human landmark positions from tracker positions.
-
-        Parameters
-        ----------
-        tracker_positions : dict of str → (3,) ndarray
-            Raw keypoint positions with tracker-specific names.
-
-        Returns
-        -------
-        dict of str → (3,) ndarray
-            Positions keyed by standard-human landmark name.  Landmarks whose
-            tracker source is missing are silently omitted.
-        """
-        if self._passthrough:
-            # Every keypoint is a landmark of the same name. Restricted to the declared
-            # set so an unexpected name is dropped here rather than becoming a landmark
-            # nothing downstream has ever heard of.
-            return {
-                self._strip_prefix(name): np.asarray(position, dtype=np.float64)
-                for name, position in tracker_positions.items()
-                if self._strip_prefix(name) in self._passthrough_landmark_names
-            }
-
-        result: dict[str, np.ndarray] = {}
-        prefix = self._prefix
-
-        # ── Pass 1: string / list / weighted-sum forms ──────────
-        for landmark_name, entry in self._entries.items():
-            if isinstance(entry, str):
-                tracker_name = prefix + entry
-                pos = tracker_positions.get(tracker_name)
-                if pos is not None:
-                    result[landmark_name] = np.asarray(
-                        pos, dtype=np.float64
-                    )
-            elif isinstance(entry, tuple):
-                positions: list[np.ndarray] = []
-                complete = True
-                for name in entry:
-                    pos = tracker_positions.get(prefix + name)
-                    if pos is None:
-                        complete = False
-                        break
-                    positions.append(np.asarray(pos, dtype=np.float64))
-                # A mean requires ALL its inputs: a partial mean would silently
-                # relabel a different point. Missing any -> omit (occlusion is data).
-                if complete and positions:
-                    result[landmark_name] = np.mean(
-                        np.column_stack(positions), axis=1
-                    )
-            elif isinstance(entry, dict):
-                weighted: list[np.ndarray] = []
-                total_weight = 0.0
-                complete = True
-                for name, weight in entry.items():
-                    pos = tracker_positions.get(prefix + name)
-                    if pos is None:
-                        complete = False
-                        break
-                    weighted.append(np.asarray(pos, dtype=np.float64) * weight)
-                    total_weight += weight
-                # All weighted inputs required: renormalizing over survivors would
-                # silently change what the landmark means. Missing any -> omit.
-                if complete and weighted and total_weight > 0.0:
-                    result[landmark_name] = sum(weighted) / total_weight
-
-        # ── Pass 2: anatomical_offset form ───────────────────────
-        # anatomical_offsets may reference other standard-human landmarks
-        # (e.g. pelvis_origin, head_center) that were computed in pass 1.
-        # We merge raw tracker positions + pass-1 results so the offset
-        # resolver can find both.
-        combined_positions = {**tracker_positions, **result}
-        for landmark_name, offset_def in self._anatomical_offsets.items():
-            pos = _apply_anatomical_offset(
-                offset_def, combined_positions, prefix
-            )
-            if pos is not None:
-                result[landmark_name] = pos
-
-        return result
-
-    def apply_with_quality(
-        self, *, tracker_positions: dict[str, np.ndarray], tracker_quality: dict[str, float],
-    ) -> MappedLandmarkEvidence:
-        """Map geometry once and propagate quality through the same source dependencies.
-
-        Missing source measurements remain absent. Each present measurement must have
-        a finite score in [0,1]. An anatomical offset inherits the weakest origin,
-        frame-axis and reference-length source, including mapped pass-one landmarks.
-        """
-        if tracker_positions.keys() != tracker_quality.keys():
-            raise ValueError("Every input position requires a matching quality score")
-        for name, score in tracker_quality.items():
-            if not np.isfinite(score) or not 0.0 <= score <= 1.0:
-                raise ValueError(f"Invalid source quality for {name}: {score}")
-            position = np.asarray(tracker_positions[name])
-            if position.shape != (3,) or not np.isfinite(position).all():
-                raise ValueError(f"Source position {name} must contain three finite coordinates")
-        positions = self.apply(tracker_positions)
-        if self._passthrough:
-            quality = {
-                self._strip_prefix(name): score for name, score in tracker_quality.items()
-                if self._strip_prefix(name) in positions
-            }
-            return MappedLandmarkEvidence(positions=positions, quality=quality)
-        quality: dict[str, float] = {}
-        for name, entry in self._entries.items():
-            if name not in positions:
-                continue
-            sources = (entry,) if isinstance(entry, str) else tuple(entry)
-            quality[name] = min(tracker_quality[self._prefix + source] for source in sources)
-        combined_quality = {**tracker_quality, **quality}
-        for name, definition in self._anatomical_offsets.items():
-            if name not in positions:
-                continue
-            sources = [*definition.origin_keypoints, *definition.reference_length_from,
-                       *definition.reference_length_to]
-            for axis in definition.axes:
-                sources.extend(axis.from_keypoints)
-                sources.extend(axis.to_keypoints)
-            quality[name] = min(combined_quality[self._prefix + source] for source in sources)
-        return MappedLandmarkEvidence(positions=positions, quality=quality)
-
-    # ------------------------------------------------------------------
     # Introspection
     # ------------------------------------------------------------------
 
@@ -572,6 +421,13 @@ def _parse_anatomical_offset(
                 f"got {type(ratio).__name__}"
             )
         offset_ratios[axis_name] = float(ratio)
+    # A frame has three axes: the two declared ones and one implicit third axis.
+    undeclared = sorted(set(offset_ratios) - {axis.name for axis in axes})
+    if len(undeclared) > 1:
+        raise _err(
+            f"offset names {undeclared} beyond the declared frame axes; "
+            "at most one offset component may name the implicit third axis"
+        )
 
     ref_len = entry.get("reference_length")
     if not isinstance(ref_len, dict):
@@ -600,174 +456,6 @@ def _mapping_error(landmark_name: str, detail: str) -> ValueError:
     return ValueError(
         f"anatomical_offset '{landmark_name}': {detail}"
     )
-
-
-# ═══════════════════════════════════════════════════════════════════════
-# anatomical_offset: application
-# ═══════════════════════════════════════════════════════════════════════
-
-
-def _apply_anatomical_offset(
-    offset_def: _AnatomicalOffsetDef,
-    tracker_positions: dict[str, np.ndarray],
-    prefix: str,
-) -> np.ndarray | None:
-    """Compute a derived landmark position via anatomical offset.
-
-    Returns ``None`` if any required tracker keypoint is missing or degenerate.
-    """
-    # ── 1. Resolve origin ───────────────────────────────────────
-    origin = _mean_position(
-        offset_def.origin_keypoints, tracker_positions, prefix
-    )
-    if origin is None:
-        return None
-
-    # ── 2. Compute reference length ─────────────────────────────
-    ref_length = _compute_distance(
-        offset_def.reference_length_from,
-        offset_def.reference_length_to,
-        tracker_positions,
-        prefix,
-    )
-    if ref_length is None or ref_length < 1e-10:
-        return None
-
-    # ── 3. Build frame axis vectors ─────────────────────────────
-    # axis_name → unit vector (from mean → to mean)
-    axis_vecs: dict[str, np.ndarray] = {}
-    axis_kinds: dict[str, str] = {}  # axis_name → "exact"|"approximate"
-    for axis in offset_def.axes:
-        vec = _direction_vector(
-            axis.from_keypoints, axis.to_keypoints,
-            tracker_positions, prefix,
-        )
-        if vec is None:
-            return None
-        axis_vecs[axis.name] = vec
-        axis_kinds[axis.name] = axis.kind
-
-    # Find which axis is exact and which is approximate
-    exact_name = next(
-        n for n, k in axis_kinds.items() if k == "exact"
-    )
-    approx_name = next(
-        n for n, k in axis_kinds.items() if k == "approximate"
-    )
-    exact_vec = axis_vecs[exact_name]
-    approx_vec = axis_vecs[approx_name]
-
-    # Gram-Schmidt orthogonalization
-    dot = float(np.dot(exact_vec, approx_vec))
-    if abs(dot) > 0.9998:
-        return None  # nearly parallel — can't build a valid frame
-    approx_orth = approx_vec - dot * exact_vec
-    approx_orth = approx_orth / np.linalg.norm(approx_orth)
-
-    # Third axis via right-handed cross product
-    third_vec = np.cross(exact_vec, approx_orth)
-    third_vec = third_vec / np.linalg.norm(third_vec)
-
-    # Third axis via right-handed cross product.
-    #
-    # The frame has three axis names (e.g. "up", "lateral", "anterior"); the YAML
-    # names two of them and the third is implicit, identified as the offset name
-    # that is not one of the two declared axes.
-    defined_names = {exact_name, approx_name}
-    offset_names = set(offset_def.offset_ratios.keys())
-    undeclared_offset_names = offset_names - defined_names
-
-    if len(undeclared_offset_names) > 1:
-        raise ValueError(
-            f"Anatomical offset for {offset_def.landmark_name!r} references "
-            f"{sorted(undeclared_offset_names)} beyond the declared frame axes "
-            f"{sorted(defined_names)}. A frame has exactly three axes, so at most "
-            f"one offset component may name the implicit third axis."
-        )
-
-    third_name = (
-        undeclared_offset_names.pop() if undeclared_offset_names else "_implicit_third"
-    )
-
-    # ── 4. Assemble basis: axis_name → unit vector ──────────────
-    basis: dict[str, np.ndarray] = {
-        exact_name: exact_vec,
-        approx_name: approx_orth,
-        third_name: third_vec,
-    }
-
-    # ── 5. Apply offset ─────────────────────────────────────────
-    # Every named component must resolve to a basis axis. Silently skipping an
-    # unrecognized name would place the landmark somewhere plausible-looking but
-    # wrong, with nothing to notice — a typo'd axis must fail, not degrade.
-    offset_vec = np.zeros(3, dtype=np.float64)
-    for axis_name, ratio in offset_def.offset_ratios.items():
-        direction = basis.get(axis_name)
-        if direction is None:
-            raise ValueError(
-                f"Anatomical offset for {offset_def.landmark_name!r} names axis "
-                f"{axis_name!r}, which is not part of its frame "
-                f"{sorted(basis)}."
-            )
-        offset_vec = offset_vec + ratio * ref_length * direction
-
-    return origin + offset_vec
-
-
-# ═══════════════════════════════════════════════════════════════════════
-# Helpers
-# ═══════════════════════════════════════════════════════════════════════
-
-
-def _mean_position(
-    names: list[str],
-    positions: dict[str, np.ndarray],
-    prefix: str,
-) -> np.ndarray | None:
-    """Compute the mean position of named tracker keypoints, or None if ANY is
-    missing. A partial mean would silently relabel a different point (e.g. one
-    hip returned as ``pelvis_origin``), so an incomplete input yields no result."""
-    pts: list[np.ndarray] = []
-    for name in names:
-        pos = positions.get(prefix + name)
-        if pos is None:
-            return None
-        pts.append(np.asarray(pos, dtype=np.float64))
-    if not pts:
-        return None
-    return np.mean(np.column_stack(pts), axis=1)
-
-
-def _direction_vector(
-    from_names: list[str],
-    to_names: list[str],
-    positions: dict[str, np.ndarray],
-    prefix: str,
-) -> np.ndarray | None:
-    """Compute a unit direction vector (from_mean → to_mean), or None."""
-    frm = _mean_position(from_names, positions, prefix)
-    to = _mean_position(to_names, positions, prefix)
-    if frm is None or to is None:
-        return None
-    vec = to - frm
-    norm = float(np.linalg.norm(vec))
-    if norm < 1e-10:
-        return None
-    return vec / norm
-
-
-def _compute_distance(
-    from_names: list[str],
-    to_names: list[str],
-    positions: dict[str, np.ndarray],
-    prefix: str,
-) -> float | None:
-    """Compute the Euclidean distance between two mean positions."""
-    frm = _mean_position(from_names, positions, prefix)
-    to = _mean_position(to_names, positions, prefix)
-    if frm is None or to is None:
-        return None
-    return float(np.linalg.norm(to - frm))
 
 
 def _normalize_keypoint_list(value: Any) -> list[str]:

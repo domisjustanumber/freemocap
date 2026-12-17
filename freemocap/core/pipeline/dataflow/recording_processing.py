@@ -9,6 +9,7 @@ from dataclasses import dataclass, field, asdict
 from concurrent.futures import CancelledError
 from copy import deepcopy
 import hashlib
+import logging
 import pickle
 from time import perf_counter
 
@@ -39,6 +40,14 @@ from freemocap.core.tracking.observation_buffer import ObservationBuffer, record
 from freemocap.core.tracking.observation_series import ObservationFrame, ObservationFrames, RecordingObservationSeries
 from freemocap.core.tracking.observation_arrays import observation_point_names
 from freemocap.core.types.channel_kind import ChannelKind
+
+logger = logging.getLogger(__name__)
+
+
+def ignored_cameras_notice(ignored: tuple[str, ...]) -> str:
+    """The warning of a post-hoc run that ignores recorded cameras for 3D (ADR-W99Y)."""
+    names = f"Cameras {', '.join(ignored)} are" if len(ignored) > 1 else f"Camera {ignored[0]} is"
+    return f"{names} not in the calibration: 3D uses the other cameras. Their 2D tracking is saved."
 
 
 def camera_assignment_metadata(result: CameraMatchingResult, geometry: dict[str, CameraModel]) -> dict:
@@ -242,7 +251,8 @@ class CompletedRecording:
                 videos={source.camera_id: source.video_metadata for source in sources.camera_sources}),
             tracker=tracker_definition, detector=detector_definition, models=tuple(models),
             reconstructions=(), filtering=None, base_run_id=base_run_id,
-            camera_geometry=tuple(self.camera_geometry[camera] for camera in self.observations.cameras),
+            camera_geometry=tuple(self.camera_geometry[camera] for camera in self.observations.cameras
+                                  if camera in self.camera_geometry),
             resolved_timing=RecordingGroupTiming(
                 cameras={source.camera_id: source.camera_timing for source in sources.camera_sources},
                 synchronized=sources.group_timing),
@@ -329,8 +339,11 @@ def triangulate_completed_observations(
         cameras=tuple(calibration_cameras), config=matching_config)
     matching_result = matching.evaluate()
     geometry = matching.resolve(result=matching_result)
-    if set(geometry) != set(collection.cameras) or len({camera.id for camera in geometry.values()}) != len(geometry):
-        raise ValueError("Metric triangulation requires unique resolved geometry for every declared camera")
+    if not set(geometry) <= set(collection.cameras) or len({camera.id for camera in geometry.values()}) != len(geometry):
+        raise ValueError("Metric triangulation requires unique resolved geometry for the declared cameras")
+    ignored = tuple(camera for camera in collection.cameras if camera not in geometry)
+    if ignored:  # ADR-W99Y: 3D uses the cameras that the calibration describes
+        logger.warning("%s", ignored_cameras_notice(ignored))
     timing.record("camera_assignment", perf_counter() - started)
     if cancelled():
         raise CancelledError("Recording cancelled")
@@ -339,7 +352,8 @@ def triangulate_completed_observations(
     names = tuple(dict.fromkeys(name for buffer in buffers.values() for name in buffer.keypoint_names))
     timing.record("observation_buffers", perf_counter() - started)
     started = perf_counter()
-    result = triangulate_observation_buffers(observation_buffers=buffers, camera_geometry=geometry,
+    result = triangulate_observation_buffers(observation_buffers={camera: buffers[camera] for camera in collection.cameras
+                                                                  if camera in geometry}, camera_geometry=geometry,
         triangulation_config=triangulation_config, max_reprojection_error_px=None,
         timing=timing, point_names=names)
     # The helper records solver/coordinate work; account for its array preparation too.

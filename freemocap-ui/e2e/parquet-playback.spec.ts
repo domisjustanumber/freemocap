@@ -23,9 +23,9 @@ test.beforeAll(async () => {
     if (realParquet) realManifest = JSON.parse(execFileSync(process.env.FREEMOCAP_TEST_PYTHON ?? resolve(process.platform === 'win32' ? '../.venv/Scripts/python.exe' : '../.venv/bin/python'),
         ['-B', '-c', 'import sys; from pathlib import Path; from freemocap.core.recording.playback_queries import playback_manifest; print(playback_manifest(Path(sys.argv[1])).model_dump_json())', realParquet],
         {cwd: resolve('..'), windowsHide: true, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024}));
-    const worker = await build({entryPoints: ['src/services/recording/playback-parquet.worker.ts'], bundle: true,
+    const worker = await build({preserveSymlinks: true, jsx: 'automatic', loader: {'.css': 'empty'}, entryPoints: ['src/services/recording/playback-parquet.worker.ts'], bundle: true,
         write: false, format: 'esm', platform: 'browser', alias: {'@': resolve('src')}});
-    const transferWorker = await build({stdin: {resolveDir: process.cwd(), loader: 'ts', contents: `
+    const transferWorker = await build({preserveSymlinks: true, jsx: 'automatic', loader: {'.css': 'empty'}, stdin: {resolveDir: process.cwd(), loader: 'ts', contents: `
         import {ViewportFrameReceiver} from './src/components/viewport3d/viewport-frame-transfer';
         import {referencedFrameBuffers} from './src/components/viewport3d/viewport-frame-codec';
         import {workerDataStore} from './src/components/viewport3d/WorkerDataStore';
@@ -44,7 +44,7 @@ test.beforeAll(async () => {
             } else workerDataStore.dispatch(event.data.type, event.data.data);
         };
     `}, bundle: true, write: false, format: 'esm', platform: 'browser', alias: {'@': resolve('src')}});
-    const entry = await build({stdin: {resolveDir: process.cwd(), loader: 'tsx', contents: `
+    const entry = await build({preserveSymlinks: true, jsx: 'automatic', loader: {'.css': 'empty'}, stdin: {resolveDir: process.cwd(), loader: 'tsx', contents: `
         import React, {useCallback, useEffect, useState} from 'react';
         import {createRoot} from 'react-dom/client';
         import {RecordingPlaybackPanel, RecordingPlaybackProvider} from './src/components/viewport3d/RecordingPlaybackProvider';

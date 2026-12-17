@@ -13,6 +13,7 @@ const TESTS = [
     'src/components/mocap-setup/processing-outline.test.tsx',
     'src/components/mocap-setup/detector-setting-rows.test.tsx',
     'src/components/mocap-setup/model-files-note.test.tsx',
+    'src/components/certification/first-start-model-files.test.tsx',
     'src/components/realtime-processing/realtime-switches.test.ts',
 ];
 const OUTPUT = '../.test-artifacts/realtime-processing-tests';
@@ -20,7 +21,7 @@ const OUTPUT = '../.test-artifacts/realtime-processing-tests';
 // One bundle per test file, named after it: basenames are unique under src.
 // Components that read the store bring its modules with them: their layout presets are YAML, and their worker
 // scripts are named by import.meta.url, which a CommonJS bundle leaves empty. No test here starts a worker.
-await build({
+await build({preserveSymlinks: true,
     entryPoints: TESTS, outdir: OUTPUT, entryNames: '[name]', outExtension: {'.js': '.cjs'},
     bundle: true, platform: 'node', format: 'cjs', jsx: 'automatic',
     alias: {'@': './src'}, loader: {'.css': 'empty', '.svg': 'dataurl', '.yaml': 'text'},

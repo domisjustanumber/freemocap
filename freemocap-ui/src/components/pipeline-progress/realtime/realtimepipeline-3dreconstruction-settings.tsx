@@ -6,7 +6,7 @@ import SettingRow from '@/components/common/settings-layout/setting-row';
 import SettingsGroupHeading from '@/components/common/settings-layout/settings-group-heading';
 import SettingToggleSwitch from '@/components/common/settings-layout/setting-toggle-switch';
 import AnchoredInfo from '@/components/ui-components/AnchoredInfo';
-import IconButton from '@/components/ui-components/IconButton';
+import {IconButton} from '@skellycam/style';
 import './realtime-settings.css';
 
 export const REALTIME_3D_SETTINGS_TITLE = '3D tracking settings';

@@ -79,7 +79,7 @@ export const BasePanelLayout = ({
               className="left-side-panel p-1 action-container bg-darkgray br-2 border-mid-black border-1"
               ref={leftPanelRef}
               collapsible
-              defaultSize={24}
+              defaultSize={28}
               minSize={10}
               maxSize={SIDEBAR_MAX_PCT}
               collapsedSize={3}
@@ -93,19 +93,21 @@ export const BasePanelLayout = ({
               />
             </Panel>
             <PanelResizeHandle className="resizable-component resize-handle-col" />
-            <Panel className="right-side-panel" defaultSize={76} minSize={100 - SIDEBAR_MAX_PCT}>
+            <Panel className="right-side-panel" defaultSize={72} minSize={100 - SIDEBAR_MAX_PCT}>
               <div className={`flex flex-col h-full pos-rel bg-darkgray br-2 ${startRequired ? "is-disabled" : ""}`}
                    inert={startRequired}>
                 <div className="pos-abs top-0 left-0 flex items-center">
                   <MainNavTabs />
                   <CertificationButton />
                 </div>
-                <div className="flex-1 min-h-0 mt-45 flex flex-col">
+                <div className="flex-1 min-h-0 mt-45 flex flex-col pos-rel">
                   <div className="flex-1 min-h-0">{children}</div>
-                  {/* Below the page: the page's top action bar (Real-time processing) rises into the tab strip, and a
-                      banner above the page pushed that bar under the banner, which then took its clicks. */}
-                  <OperationNotices />
-                  <OperationErrorBanner />
+                  {/* Over the bottom of the page, so that a message moves nothing. Not at the top: the action bar of the
+                      page (Real-time processing) is there, and a message must not take its clicks. */}
+                  <div className="message-stack flex flex-col gap-1">
+                    <OperationNotices />
+                    <OperationErrorBanner />
+                  </div>
                 </div>
               </div>
               <RecordingCompleteDialog />

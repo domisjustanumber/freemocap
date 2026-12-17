@@ -3,7 +3,7 @@
 **Status:** absorbed into
 [freemocap-ui/src/services/server/server-helpers/live-tiles.test.ts](../../src/services/server/server-helpers/live-tiles.test.ts),
 [freemocap-ui/src/services/server/server-helpers/image-overlay/skeleton-overlay.test.ts](../../src/services/server/server-helpers/image-overlay/skeleton-overlay.test.ts),
-[freemocap-ui/src/components/camera-views/camera-view.test.tsx](../../src/components/camera-views/camera-view.test.tsx),
+[freemocap-ui/src/components/camera-tiles/camera-tile-text.test.tsx](../../src/components/camera-tiles/camera-tile-text.test.tsx),
 2026-12-15 (PR: pending). It was accepted on 2026-12-15 (owner: decision of 2026-12-15 after the camera runs of
 2026-12-14, relayed by the coordinator).
 

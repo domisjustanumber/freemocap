@@ -103,7 +103,8 @@ and 2, [ADR-RCP7](../../decisions/entries/RCP7-quick-level-target-time-and-no-sk
 Origin: [ADR-YZC3](../../decisions/entries/YZC3-start-check-required-run-and-lock.md) items 1 to 6 and 9,
 [ADR-6YY0](../../decisions/entries/6YY0-quick-level-budget-session-checks-and-preview-payload.md) item 6,
 [ADR-7RFY](../../decisions/entries/7RFY-skellycam-checkout-and-its-certify-in-the-start-check.md) item 6,
-[ADR-KW7P](../../decisions/entries/KW7P-start-check-lock-by-platform-and-one-record-at-the-end.md).
+[ADR-KW7P](../../decisions/entries/KW7P-start-check-lock-by-platform-and-one-record-at-the-end.md),
+[ADR-F46B](../../decisions/entries/F46B-the-first-start-window-offers-the-model-files.md).
 
 0. **Platform.** The platform is `host.os.key` of report format 3.10, for example `windows-11-x86_64`. A regular
    system update keeps the platform. A new main OS version or another processor type is a new platform. The function
@@ -135,13 +136,21 @@ Origin: [ADR-YZC3](../../decisions/entries/YZC3-start-check-required-run-and-loc
    then stays open, so that its results show. After a cancel, the app stays locked, also when the own part of
    freemocap passed, because a cancelled run writes no record ([ADR-KW7P](../../decisions/entries/KW7P-start-check-lock-by-platform-and-one-record-at-the-end.md)). A cancel in the part of skellycam skips the later
    packages, and the lock stays. A restart with no record of this platform brings the lock back.
+7. **Model files.** Above the start check, the dialog shows the absent model files of the default detection pipeline
+   with the source, the licence, the size and a "Download" button. It uses the plan, the consent rule, the routes and
+   the job of the model file download ([ADR-4YW3](../../decisions/entries/4YW3-model-file-download-from-the-pipeline-row.md)). Nothing downloads before "Download". The
+   section shows while a file is absent, while a download runs, and after a download of this server session. The
+   download does not stop the quick check, and an absent file does not refuse it. The shared dialog takes the section
+   through the app value `beforeStartCheck`; an app with no model files gives none. A setup command downloads no model
+   file ([ADR-F46B](../../decisions/entries/F46B-the-first-start-window-offers-the-model-files.md)).
 
 ## Level quick: the checks of freemocap
 
 Origin: [ADR-6YY0](../../decisions/entries/6YY0-quick-level-budget-session-checks-and-preview-payload.md) items 3 to
 5 and 9, [ADR-YZC3](../../decisions/entries/YZC3-start-check-required-run-and-lock.md) item 8, [ADR-4MF1](../../decisions/entries/4MF1-owner-answers-to-the-certification-questions.md) item 2,
 [ADR-H059](../../decisions/entries/H059-full-benchmark-stages-order-measures-and-row-count.md) item 6,
-[ADR-RCP7](../../decisions/entries/RCP7-quick-level-target-time-and-no-skipped-check.md).
+[ADR-RCP7](../../decisions/entries/RCP7-quick-level-target-time-and-no-skipped-check.md),
+[ADR-EQ0E](../../decisions/entries/EQ0E-format-1-13-0-platform-item-failure-facts-log-windows-and-templates.md).
 
 1. **Checks.** freemocap has nine quick checks, in this order: `build-identity`, `spawn-child`, `bundle-imports`,
    `data-folder`, `posthoc-session`, `realtime-session`, `preview-payload`, `install-facts` and `blender`. Each check
@@ -168,6 +177,37 @@ Origin: [ADR-6YY0](../../decisions/entries/6YY0-quick-level-budget-session-check
 5. **Blender path.** The `blender` check and the Blender export of the full benchmark use the Blender path chosen in
    the Blender settings, else the best guess. `POST /freemocap/certify/start_check` takes the optional body
    `{blenderExePath}` from the UI.
+6. **Platform item.** Each run of freemocap, at both levels, writes at most one `platform` item (format 1.13.0, 3.7):
+   `{"group": "platform", "name": "FreeMoCap", "device": null}`, first in `summary`. It judges only `spawn-child`,
+   `bundle-imports`, `data-folder`, `posthoc-session` and `realtime-session` (`PLATFORM_CHECKS`) of the run: `fail`
+   when one failed, else `partial` when one did not run, else `pass`. A run where none of them passed or failed has no
+   item. The report of a crash record has no item. `host.os.key` (format 1.13.0, 3.10) is the evidence key of the item.
+   The key takes the real CPU architecture (skellytracker's `native_arch`), so Python under Rosetta or on Windows on Arm
+   still gives `arm64`. `host.os.arch` stays the architecture of Python.
+   freemocap writes no `host.recording_disk`: skellycam measures the disk (owner, Q2).
+7. **Failure facts.** A check that fails writes its failure facts in `facts`, never in `numbers` (format 1.13.0, 5.8
+   rule 9). A caught error gives `error`, its class name with no message, and `errno` when it has one
+   (`error_facts()`), with the reason `raised`. A step of `bundle-imports`, `data-folder` or `recording` gives its
+   `stage`. A child process or a fresh copy of the app that crashed gives `exit_code`, and so does the crash record.
+   `specs/certify-checks.yaml` lists the `failure_facts` and the `stages` of each check, and a test keeps the list
+   equal to the code. A `cleanup` row of a removal that raised is `fail` with `raised` and the facts of the error. A
+   `record-only` check that raised (`preview-payload`, `blender`) writes `raised` and its facts in `facts` too, because
+   from 1.13.0-alpha.3 a check with a reason can have facts (skellyspecs ADR-9BCA). `raised` is a common code of
+   format 5.3, and each reason code is lower case letters, digits and `-` (5.2, `REASON_CODE`).
+8. **Templates.** `certify-templates.toml` in the repository root is the template file of freemocap (format 1.13.0,
+   5.4; skellyspecs `failure-text.md`, templates format 1.0.0-alpha.2). It has an entry for each code of
+   `REASON_TEXTS`, with the same text. `over-frame-period` has only the result `record-only`, because only the
+   `record-only` check `preview-payload` writes it, so its entry has no sentences. `raised` is in the common template
+   file of skellyspecs, not in freemocap's. The workflow
+   `certify-templates.yml` checks the file with the checker of skellyspecs at a pinned commit and the codes of
+   `tools/certify_reason_codes.py`. The checker is a CI step only, not a dependency (owner, Q10).
+9. **Log windows.** Each check that does not pass keeps a log window (owner, Q8 and Q9): the records at WARNING and
+   above while it runs, at most the last 200 lines, scrubbed by skellylogs (`LogWindow`, `Scrubber`). A spawn child
+   and the fresh copy of the app give their own window back as `log_lines` in their answer. A child that crashed
+   gives none. The window goes to `<base data folder>/certify/logs/<report id>/freemocap/<check>.log` only when the
+   report goes to the hand-in list, and the windows of the 5 newest reports stay (`write_log_windows()`). A window
+   holds the records of each thread of the process, so a check that runs beside the server can hold a warning of the
+   server.
 
 ## Unchecked EP pairs
 
@@ -222,6 +262,8 @@ Origin: [ADR-5ZRX](../../decisions/entries/5ZRX-full-benchmark-offer-consent-loc
    of a finished start check of this platform whose freemocap row is `pass`, of each version, admit it
    (`start_check_needed(full=True)`, [ADR-KW7P](../../decisions/entries/KW7P-start-check-lock-by-platform-and-one-record-at-the-end.md)). `start_required` does not change for this. The server refuses a start
    before that pass with `start-check-not-passed`.
+   When reporting is off, the app does not offer it, and its routes answer 409 `reporting-off` ([Hand-in](#hand-in)
+   item 10).
 3. **Consent step.** Before the run, the dialog shows a consent step in line. It has a table of the downloads (name,
    source host, size and the total), the time estimate of each package, the checkbox "remove benchmark data after a
    successful run", on by default, and Start and Cancel. Nothing downloads before Start.
@@ -409,7 +451,8 @@ Origin: [ADR-7RFY](../../decisions/entries/7RFY-skellycam-checkout-and-its-certi
    A name equal to the default name `Camera-<camera_id>` holds the id, so it is no name. A camera with no known name
    is "a camera". The guard test fails when skellycam removes or renames `wedged_camera_ids()` or changes its shape.
 3. **Stop grace.** A stop or an abandon of a running part waits for `certify()` to return. In the part of skellycam it
-   waits for `CAMERA_CANCEL_GRACE_SECONDS` at most (38 s + 14.5 s for each camera, sized for 8 cameras), in
+   waits for `CAMERA_CANCEL_GRACE_SECONDS` at most (53 s + 14.5 s for each camera, sized for 8 cameras: 169 s;
+   [ADR-CK2N](../../decisions/entries/CK2N-longer-wait-for-the-cancel-of-a-camera-check.md)), in
    `freemocap/certify_app/quick_check.py`. The other parts keep the grace of 5 s (`CANCEL_GRACE_SECONDS`). After
    the grace, the kill of the process tree stays as the last resort. The owner has not decided the kill after the
    bound of skellycam.
@@ -476,7 +519,8 @@ Origin: [ADR-FS03](../../decisions/entries/FS03-crash-record-and-incomplete-repo
    the file at each new progress message. It removes the file at each ordinary end of the check
    (`freemocap/certify_app/crash_record.py`).
 2. **Found at launch.** A crash record found at launch records the running check as `fail` with `crashed`, and the
-   unfinished checks as `not-run` with `interrupted`. The check is not run again automatically. Its report is in the
+   unfinished checks as `not-run` with `interrupted`. The exit code of a crash is the failure fact `exit_code` in
+   `facts` (format 1.13.0, 5.8 rule 9). The check is not run again automatically. Its report is in the
    share list, marked incomplete. A crash of the child process ends in the same record.
 3. **Pair failure.** At level quick, a crashed check counts as failed for its provider and GPU only. At level full,
    only a crashed `:probe` or `:video` check fails its pair. freemocap writes the pair failure through the public
@@ -498,16 +542,12 @@ Origin: [ADR-8BP8](../../decisions/entries/8BP8-report-file-and-format-1-10-0.md
 [ADR-4ZPY](../../decisions/entries/4ZPY-hand-in-leaves-out-a-refused-report.md) items 1 and 4,
 [ADR-5BZG](../../decisions/entries/5BZG-hand-in-offered-file-network-fallback-first-send-and-public-fork.md) item 4,
 [ADR-XBM5](../../decisions/entries/XBM5-format-1-12-0-reason-texts-in-the-report-file.md),
-[ADR-H29J](../../decisions/entries/H29J-freemocap-writes-certify-report-format-1-13-0-alpha-2.md).
+[ADR-H29J](../../decisions/entries/H29J-freemocap-writes-certify-report-format-1-13-0-alpha-2.md) and
+[ADR-EQ0E](../../decisions/entries/EQ0E-format-1-13-0-platform-item-failure-facts-log-windows-and-templates.md).
 
-1. **Format.** freemocap follows the certify report format 1.13.0-alpha.2 of skellyspecs
-   `certify-reports/report-format.md` (skellyspecs
-   [ADR-E4S8](https://github.com/domisjustanumber/skellyspecs/blob/94ee4f6008f77f0ceee48a22c3e1084ca9fe1a53/certify-reports/decisions/entries/E4S8-format-1-13-0-platform-codec-usb-controller-and-host-fields.md),
-   [ADR-P5TB](https://github.com/domisjustanumber/skellyspecs/blob/94ee4f6008f77f0ceee48a22c3e1084ca9fe1a53/certify-reports/decisions/entries/P5TB-format-1-13-0-failure-facts.md)).
-   The text of the spec is the authority. The module of freemocap, the report of a crash record and the file declare
-   `skellycertify.report/1.13.0-alpha.2`. freemocap writes this pre-release until a program release writes `1.13.0`
-   (skellyspecs [ADR-YA05](https://github.com/domisjustanumber/skellyspecs/blob/94ee4f6008f77f0ceee48a22c3e1084ca9fe1a53/decisions/entries/YA05-skellyspecs-owns-each-file-format-version.md)). A move to a
-   later format needs the owner.
+1. **Format.** freemocap follows skellyspecs report format 1.13.0-alpha.3 (`certify-reports/report-format.md`; the
+   owner chose the latest format, Q7). The text of the spec is the authority. The module of freemocap, the report of
+   a crash record and the file declare `skellycertify.report/1.13.0-alpha.3`. A move to a later format needs the owner.
 2. **No rewrite.** The writer keeps the schema id of each module report. freemocap never rewrites or changes the
    report of a package. Old pending reports with old ids pass through unchanged.
 3. **One file.** The file is `certify-report-<yyyymmddThhmmssZ>.md`. `freemocap/certify_app/report_file.py` builds
@@ -522,14 +562,22 @@ Origin: [ADR-8BP8](../../decisions/entries/8BP8-report-file-and-format-1-10-0.md
    has the header `| GPU | Module | Stage | ms/frame set | Frame sets/s |`. The JSON block holds each check. Each item
    of the `checks` list of a module is on one line of the block. The rest of the block is as `json.dumps(indent=1)`
    gives it.
+   - Part 3 has the line `- Recording disk:` from the first module whose `host.recording_disk` is an object: the kind
+     (`NVMe`, `SSD`, `HDD`, `USB disk`, `network disk` or `unknown`), then `, <write_mib_s> MiB/s` when it is known.
+   - From 1.13.0, part 6 also has a row for each `platform`, `codec` and `usb-controller` item, in the order of
+     `summary`. A `codec` item with a `device` reads `<name> on <GPU>`. A `usb-controller` item reads
+     `USB controller <device>`.
    - The table of the checks that did not pass is `| Package | Module | Reason |` (spec 4.2 part 8). `Reason` is the
      text for the person of the reason code. `reason_text()` in `report_file.py` finds it in this order: the text of a
      common code of spec 5.3 (`COMMON_TEXTS`), else the text of the package that owns the code, else
      `did not pass a check`. The text of freemocap is in `REASON_TEXTS` of `freemocap/certification.py`. freemocap
      also owns `reason-lost` in the report of another package. An exception class name as a code of freemocap reads
-     "The check stopped with an error." (`EXCEPTION_TEXT`, owner Q325). The text of another package is in the table with the
-     cells `Code` and `Text for the person` of `<package folder>/REASON_CODES.md`. A text that starts with
-     `A note for the team` marks a note for the team.
+     "The check stopped with an error." (`EXCEPTION_TEXT`, owner Q325). From 1.13.0 freemocap writes the common code
+     `raised`, which reads "The check stopped with an unexpected error." (`COMMON_TEXTS`). The text of another package is the `text` of its entry in its template file
+     `certify-templates.toml`, in its package folder or the folder above it, when the file names the package; an
+     entry with a `team_note` is a note for the team. Else it is in the table with the cells `Code` and
+     `Text for the person` of `<package folder>/REASON_CODES.md`. A text that starts with `A note for the team` marks a
+     note for the team.
    - A note for the team gives no row. Identical rows are one row.
    - A text with more than 200 characters, a character that rule 18 of spec section 6 does not keep, `://` or `www.`
      gives `did not pass a check`. A missing list or a list with no texts gives `did not pass a check`.
@@ -607,7 +655,8 @@ Origin: [ADR-5XXN](../../decisions/entries/5XXN-hand-in-relay-and-test-mode.md),
 to 3, [ADR-4ZPY](../../decisions/entries/4ZPY-hand-in-leaves-out-a-refused-report.md) items 2 and 3, [ADR-4MF1](../../decisions/entries/4MF1-owner-answers-to-the-certification-questions.md) item 10,
 [ADR-7RFY](../../decisions/entries/7RFY-skellycam-checkout-and-its-certify-in-the-start-check.md) item 12,
 [ADR-D2XS](../../decisions/entries/D2XS-certification-dialog-footer-view-reports-under-the-list-and-the-owner-texts.md),
-[ADR-00BA](../../decisions/entries/00BA-certify-relay-address-from-a-variable-or-an-ignored-file.md).
+[ADR-00BA](../../decisions/entries/00BA-certify-relay-address-from-a-variable-or-an-ignored-file.md),
+[ADR-3H7Y](../../decisions/entries/3H7Y-no-relay-address-turns-certify-reporting-off.md).
 
 1. **Nothing automatic.** A run sends nothing. A file goes out only after the person chose to send it. The app must
    offer the exact file. "Send reports + Continue" sends at once. A different button ("View reports") opens the exact
@@ -661,7 +710,20 @@ to 3, [ADR-4ZPY](../../decisions/entries/4ZPY-hand-in-leaves-out-a-refused-repor
        with the relay off, and prints one line that says so.
     3. no address.
 
-    The address has no UI. With no address the relay is off, and the hand-in offers only the issue form.
+    The address has no UI.
+
+    The address is the reporting switch ([ADR-3H7Y](../../decisions/entries/3H7Y-no-relay-address-turns-certify-reporting-off.md)).
+    With an address, reporting is on. With no address, reporting is off. Only the configuration counts: the answer of
+    `GET /health` (item 9) does not change the switch. `certification.reporting_enabled` gives it to the UI. When
+    reporting is off:
+    - the UI shows no full benchmark, no hand-in, no issue form and no suffix on the Certification button;
+    - each `hand_in` route and the two `full_benchmark` routes answer 409 `reporting-off`;
+    - the retry at the server start sends nothing;
+    - the start check, "Check now" and the quick check of one pair work as before;
+    - the stores keep their reports, which are pending when reporting is on again.
+
+    The switch does not change the command line or `certify("full")` in Python. A report has no field for it. SkellyCam
+    has the same switch, because the server part is in the shared folder.
 11. **Issue form.** "Save file and open issue form" saves the file with a browser download and opens
     `issues/new?template=certify-report.yml`. It counts as handed in (`opened`). The route `not_sent` marks the
     reports pending again and deletes each outbox file that holds them. The dialog has no "Not sent" button. "Do not
@@ -696,7 +758,7 @@ Origin: [ADR-NAN5](../../decisions/entries/NAN5-build-identity-by-the-shared-tre
    ignores `PYTHONUTF8`. skellylogs does not change for this.
 7. **Build identity.** `source_read()` in `freemocap/system/certify/build_identity.py` gives `package.commit`,
    `package.tree_modified`, `package.tree_rule` and `details.tree_read`, one time for each process. The module report
-   and the report file declare format 1.13.0-alpha.2.
+   and the report file declare format 1.13.0-alpha.3.
    `source_identity()` gives the first two and the `commit` of the `app` block.
    - A CI build (`BUILD_GIT_SHA` is 40 hex digits): `BUILD_GIT_SHA`, `BUILD_TREE_MODIFIED`, `null`, `build-file`. The
      workflow computes `BUILD_TREE_MODIFIED` before it writes `build_info.py`. The value in the repository stays
@@ -1043,8 +1105,10 @@ Origin: [ADR-3EPR](../../decisions/entries/3EPR-shared-certify-folders-that-skel
 2. A module of `freemocap/certify_app/` imports only another module of the folder (with a relative import), the
    standard library, `fastapi`, `pydantic`, `httpx`, `psutil` and `skellycam`.
    `tools/tests/test_certify_app_boundary.py` checks this.
-3. A file of `freemocap-ui/src/certify-app/` imports only another file of the folder, a shared style file of
-   `tools/style_copy.py`, `react`, `react-dom` and `clsx`. `tools/tests/test_certify_app_ui_boundary.py` checks this.
+3. A file of `freemocap-ui/src/certify-app/` imports only another file of the folder, `react`, `react-dom`, `clsx` and
+   the five files `@/components/ui-components/{ButtonSm,Callout,Checkbox,Modal,SubactionHeader}` that re-export
+   `@skellycam/style` ([ADR-9KFC](../../decisions/entries/9KFC-skellycam-owns-four-shared-packages-that-freemocap-imports.md)).
+   `tools/tests/test_certify_app_ui_boundary.py` checks this.
 4. All else comes from the values of the app. The server folder reads `certify_app()` of the module
    `<root package>.certify_values` (`freemocap/certify_values.py`), which returns a `CertifyApp`. The UI folder reads
    `CertifyAppValues` from the provider of `context.tsx`

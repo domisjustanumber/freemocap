@@ -1,6 +1,6 @@
 import {useCallback, useEffect, useState} from 'react';
 import {useElectronIPC} from '@/services';
-import ButtonSm from '@/components/ui-components/ButtonSm';
+import {ButtonSm} from '@skellycam/style';
 import AnchoredInfo from '@/components/ui-components/AnchoredInfo';
 
 export default function OpenInVSCode({recordingPath}: {recordingPath: string | null}) {

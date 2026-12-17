@@ -19,6 +19,7 @@ from scipy.sparse import dok_matrix
 from skellycam.core.types.type_overloads import CameraIdString
 
 from freemocap.core.tasks.calibration.charuco_board import charuco_board_ops
+from freemocap.core.tasks.calibration.shared.calibration_recording_error import CalibrationRecordingError
 from freemocap.core.tasks.calibration.anipose_calibration.helpers.camera_model_solver_ops import (
     PARAMS_PER_CAMERA,
     apply_camera_params,
@@ -499,16 +500,38 @@ def _initialize_params_bundle(
     return x0, num_camera_params
 
 
+def _largest_connected_set(
+        camera_ids: list[CameraIdString],
+        connections: dict[tuple[CameraIdString, CameraIdString], int],
+) -> list[CameraIdString]:
+    """The largest set of cameras that shared board views connect; of equal sets, the set of the first camera."""
+    sets: list[list[CameraIdString]] = []
+    for camera_id in camera_ids:
+        if any(camera_id in found for found in sets):
+            continue
+        found, pending = [camera_id], [camera_id]
+        while pending:
+            current = pending.pop()
+            for a, b in connections:
+                if a == current and b not in found:
+                    found.append(b)
+                    pending.append(b)
+        sets.append(sorted(found, key=camera_ids.index))
+    return max(sets, key=len)
+
+
 def calibrate_cameras_from_rows(
         cameras: list[CameraModel],
         all_rows: list[list[dict[str, Any]]],
         board: CharucoBoardDefinition,
         rng: np.random.Generator | None = None,
-) -> tuple[float, list, list]:
+) -> tuple[float, list, list, dict[CameraIdString, str]]:
     """Calibrate cameras from charuco board observation rows.
 
-    Mutates `cameras` in place. Returns (reprojection_error, merged_rows,
-    charuco_frame_numbers).
+    A camera that sees too little of the board is left out: no frame with at least 7 corners, no frame with a board
+    pose, or not in the largest set of cameras that share board views. Mutates the cameras that stay in place.
+    Returns (reprojection_error, merged_rows, charuco_frame_numbers, left_out) with left_out camera id -> reason.
+    Raises CalibrationRecordingError when fewer than two cameras stay.
     """
     num_cameras = len(cameras)
     if len(all_rows) != num_cameras:
@@ -522,20 +545,19 @@ def calibrate_cameras_from_rows(
         if camera.image_size is None:
             raise ValueError(f"Camera '{camera.id}' has no image size")
 
+    left_out: dict[CameraIdString, str] = {}
     logger.info("Initializing camera intrinsics...")
     for cam_idx, (rows, camera) in enumerate(zip(all_rows, cameras)):
         objp, imgp = charuco_board_ops.get_all_calibration_points(board, rows, min_points=1)
         mixed = [(o, i) for (o, i) in zip(objp, imgp) if len(o) >= 7]
         if len(mixed) == 0:
-            raise ValueError(
-                f"Calibration cannot initialize camera {cam_idx} ('{camera.id}'): "
-                f"0 of {len(rows)} observation frames have at least 7 detected Charuco corners. "
-                f"{len(imgp)} frames contain corners; maximum corners in a frame: "
-                f"{max((len(points) for points in imgp), default=0)}. "
-                "Frames with fewer corners are skipped normally. "
-                "Open this recording in Playback and select annotated videos to inspect detection. "
-                "Check board visibility and the configured board dimensions and dictionary."
+            most = max((len(points) for points in imgp), default=0)
+            left_out[CameraIdString(camera.id)] = (
+                "it never saw the board" if most == 0 else
+                f"it never saw more than {most} corner{'' if most == 1 else 's'} of the board at once, and it needs 7"
             )
+            logger.info(f"  Camera {cam_idx}: {len(imgp)} of {len(rows)} frames contain corners, at most {most} in a frame")
+            continue
         logger.info(f"  Camera {cam_idx}: {len(mixed)} usable frames")
         objp, imgp = zip(*mixed)
         matrix = cv2.initCameraMatrix2D(objp, imgp, tuple(camera.image_size))
@@ -546,18 +568,39 @@ def calibrate_cameras_from_rows(
 
     logger.info("Estimating board poses...")
     for i, (row, cam) in enumerate(zip(all_rows, cameras)):
+        if cam.id in left_out:
+            continue
         all_rows[i] = charuco_board_ops.estimate_pose_rows(board, cam, row)
-
-    for cam_idx, (rows, camera) in enumerate(zip(all_rows, cameras)):
-        valid_poses = sum(1 for r in rows if r.get("rvec") is not None and r.get("tvec") is not None)
+        valid_poses = sum(1 for r in all_rows[i] if r.get("rvec") is not None and r.get("tvec") is not None)
         if valid_poses == 0:
-            raise ValueError(
-                f"Camera {cam_idx} ({camera.id}) has no frames with enough charuco corners "
-                f"for pose estimation (need >= 6 per frame). "
-                f"Ensure the charuco board is clearly visible and well-lit in every camera's view, "
-                f"and that the correct board dimensions are configured."
-            )
-        logger.info(f"  Camera {cam_idx} ({camera.id}): {valid_poses}/{len(rows)} frames have valid board pose")
+            left_out[CameraIdString(cam.id)] = "no frame shows the board clearly enough to find its position"
+            continue
+        logger.info(f"  Camera {i} ({cam.id}): {valid_poses}/{len(row)} frames have valid board pose")
+
+    # The pose graph must be connected: keep the largest set of cameras that share board views.
+    kept = [index for index, camera in enumerate(cameras) if camera.id not in left_out]
+    if len(kept) >= 2:
+        kept_ids = [CameraIdString(cameras[index].id) for index in kept]
+        kept_rows = [all_rows[index] for index in kept]
+        rtvecs = extract_roration_translation_vectors(merge_rows(all_rows=kept_rows, camera_ids=kept_ids), camera_ids=kept_ids)
+        stays = _largest_connected_set(kept_ids, get_connections(rtvecs, kept_ids))
+        for camera_id in kept_ids:
+            if camera_id not in stays:
+                left_out[camera_id] = f"it never saw the board at the same time as camera{'' if len(stays) == 1 else 's'} {', '.join(stays)}"
+        kept = [index for index in kept if cameras[index].id in stays]
+    if len(kept) < 2:
+        usable = [cameras[index].id for index in kept]
+        raise CalibrationRecordingError(
+            "Calibration needs at least two cameras that see the board, and "
+            f"{f'only camera {usable[0]}' if usable else 'no camera'} can be used. "
+            f"{' '.join(f'Camera {camera_id}: {reason}.' for camera_id, reason in left_out.items())} "
+            "Show the board to at least two cameras at the same time, and record again. "
+            "If the cameras did see it, check the board settings."
+        )
+    for camera_id, reason in left_out.items():
+        logger.warning(f"Calibration leaves out camera '{camera_id}': {reason}")
+    cameras = [cameras[index] for index in kept]
+    all_rows = [all_rows[index] for index in kept]
 
     charuco_frames = [f["framenum"][1] for f in all_rows[0]]
 
@@ -583,4 +626,4 @@ def calibrate_cameras_from_rows(
     error = iterative_bundle_adjustment(cameras, image_points, board_observations, error_threshold=1.0, rng=rng)
     logger.info(f"Calibration complete — final error: {error:.4f}")
 
-    return error, merged, charuco_frames
+    return error, merged, charuco_frames, left_out

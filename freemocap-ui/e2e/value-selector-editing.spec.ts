@@ -7,10 +7,10 @@ test('Escape cancels a numeric edit without applying it; Enter applies the next 
         contentType: 'text/html', body: '<div id="root"></div>',
     }));
     await page.goto('https://numeric-edit.test/');
-    const bundle = await build({stdin: {contents: `
+    const bundle = await build({preserveSymlinks: true, jsx: 'automatic', loader: {'.css': 'empty'}, stdin: {contents: `
         import React from 'react';
         import {createRoot} from 'react-dom/client';
-        import ValueSelector from './src/components/ui-components/ValueSelector';
+        import {ValueSelector} from '@skellycam/style';
         function App() {
             const [value, setValue] = React.useState(5);
             const [changes, setChanges] = React.useState(0);

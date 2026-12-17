@@ -106,6 +106,7 @@ def test_a_child_that_dies_keeps_the_same_record_as_a_crash_of_the_app(failures)
     assert not crash_record.path().exists()
     report = _new_report(before)
     crashed = next(check for check in report["checks"] if check["name"] == f"{LABEL}:video")
+    # format 1.13.0, 5.8 rule 9: the exit code is the failure fact `exit_code`, not a number
     assert crashed == {"name": f"{LABEL}:video", "result": "fail", "reason": "crashed", "facts": {"exit_code": 3}}
     assert failures == [f"{LABEL}:video"]
     manager.shutdown()

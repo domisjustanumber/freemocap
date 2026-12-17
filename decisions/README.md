@@ -19,7 +19,8 @@ These entries are `accepted`.
 
 | # | Decision | Status |
 |---|----------|--------|
-| [D3Z6](entries/D3Z6-one-ui-style-system-with-a-ratchet-check.md) | One UI style system for FreeMoCap and SkellyCam, with a ratchet check | accepted |
+| [9KFC](entries/9KFC-skellycam-owns-four-shared-packages-that-freemocap-imports.md) | SkellyCam owns four shared packages that FreeMoCap imports | accepted |
+| [RS8B](entries/RS8B-freemocap-takes-the-camera-screens-of-skellycam-cameras.md) | FreeMoCap takes the camera screens of `@skellycam/cameras`, with the display-only pause | accepted |
 
 ### Proposed
 

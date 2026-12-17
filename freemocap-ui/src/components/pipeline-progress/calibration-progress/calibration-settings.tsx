@@ -7,12 +7,8 @@ import React, {
   useRef,
   useState,
 } from "react";
-import SubactionHeader from "@/components/ui-components/SubactionHeader";
-import ValueSelector from "@/components/ui-components/ValueSelector";
-import IconButton from "@/components/ui-components/IconButton";
-import NameDropdownSelector from "@/components/ui-components/NameDropdownSelector";
+import {SubactionHeader, ValueSelector, IconButton, NameDropdownSelector, PromptTooltip} from "@skellycam/style";
 import { useCalibration } from "@/hooks/useCalibration";
-import PromptTooltip from "@/components/ui-components/PromptTooltip";
 import charucoSettingsImage from "@/assets/images/charuco_settings.webp";
 
 enum BoardPreset { AUTO = "AUTO", LETTER = "5 x 3", TEST = "7 x 5", CUSTOM = "Custom" }

@@ -5,6 +5,7 @@ import json
 import os
 import sys
 import time
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -31,9 +32,9 @@ def session_child(queue, ended: str, ready: str):  # a pair child: it ends its s
 def quick(tmp_path, monkeypatch):
     """`certify("quick")` with the spawn child, Blender and `preview-payload` stood in; each call gives the rows by name and the report."""
     monkeypatch.setenv("FREEMOCAP_BASE_FOLDER", str(tmp_path))
-    monkeypatch.setattr(certification, "_spawn_imports", lambda cancelled: ({"failed": [], "from_bundle": None}, None))
+    monkeypatch.setattr(certification, "_spawn_imports", lambda cancelled, facts=None: ({"failed": [], "from_bundle": None}, None))
     monkeypatch.setattr(certification, "_blender", lambda cancelled, path=None: ("not-run", "not-installed", {"found": False}))
-    monkeypatch.setattr(certification, "_fresh_app", lambda command, timeout, cancelled: (
+    monkeypatch.setattr(certification, "_fresh_app", lambda command, timeout, cancelled, facts=None: (
         {"result": "not-run", "reason": "models-missing"}, None))
     monkeypatch.setattr(certification, "_preview_payload", lambda media, test_media_dir: ("record-only", None, None))
 
@@ -44,7 +45,7 @@ def quick(tmp_path, monkeypatch):
 
 
 def answer(result, reason=None):
-    return lambda target, args, name, timeout, cancelled: ({"result": result, "reason": reason}, None)
+    return lambda target, args, name, timeout, cancelled, facts=None: ({"result": result, "reason": reason}, None)
 
 
 def test_models_missing_is_not_run_and_does_not_fail_the_module(quick, monkeypatch, tmp_path):
@@ -124,11 +125,11 @@ def test_a_child_that_gives_no_answer_fails_the_check_with_its_reason(quick, mon
 
 
 def test_a_failed_check_has_its_failure_facts_in_facts_and_each_is_in_its_entry(quick, monkeypatch):
-    """Format 1.13.0, 5.8 rules 3 and 9: a check that fails on a caught exception has `error` (and the error number when it
-    has one) in `facts`; `numbers` keeps the measurements; each fact is in `failure_facts` of the entry of its check."""
+    """Format 1.13.0, 5.8 rules 3 and 9: a check that fails on a caught exception has the reason `raised` and `error` (and the
+    error number when it has one) in `facts`; `numbers` keeps the measurements; each fact is in `failure_facts` of the entry of its check."""
     from freemocap.tests.test_certify_checks_list import _entries
 
-    def in_process(target, args, name, timeout, cancelled):  # the spawn child's code, in this process
+    def in_process(target, args, name, timeout, cancelled, facts=None):  # the spawn child's code, in this process
         answers = []
         target(SimpleNamespace(put=answers.append), *args)
         return answers[0], None
@@ -137,17 +138,21 @@ def test_a_failed_check_has_its_failure_facts_in_facts_and_each_is_in_its_entry(
     monkeypatch.setattr(certification.shutil, "disk_usage", lambda path: (_ for _ in ()).throw(PermissionError(13, "denied")))
     rows, report = quick()
     posthoc, folder = rows["posthoc-session"], rows["data-folder"]
-    assert (posthoc["result"], posthoc["reason"], posthoc["facts"]) == ("fail", "ZeroDivisionError", {"error": "ZeroDivisionError"})
+    assert (posthoc["result"], posthoc["reason"], posthoc["facts"]) == ("fail", "raised", {"error": "ZeroDivisionError"})
     assert list(posthoc["numbers"]) == ["seconds"]
     assert (folder["result"], folder["facts"]["error"], "numbers" in folder) == ("fail", "PermissionError", False)
-    assert folder["facts"] == ({"error": "PermissionError"} if sys.platform == "win32" else {"error": "PermissionError", "errno": 13})
+    assert folder["facts"] == ({"error": "PermissionError", "stage": "disk-usage"} if sys.platform == "win32"
+                            else {"error": "PermissionError", "errno": 13, "stage": "disk-usage"})
     listed = {entry["name"]: set(entry["failure_facts"]) for entry in _entries()}
     assert all(set(row.get("facts", {})) <= listed[row["name"]] for row in report["checks"])
-    assert not any("facts" in row for row in report["checks"] if row["result"] != "fail")
+    assert not any("facts" in row for row in report["checks"] if row["result"] != "fail" and row["reason"] is None)
 
 
-def test_the_spawn_child_reports_a_crash_and_a_time_out():
-    assert certification._spawn(crash, (), "freemocap-certify-test", 30, lambda: False) == (None, "crashed")
+
+def test_the_spawn_child_reports_a_crash_with_its_exit_code_and_a_time_out():
+    facts: dict = {}
+    assert certification._spawn(crash, (), "freemocap-certify-test", 30, lambda: False, facts) == (None, "crashed")
+    assert isinstance(facts["exit_code"], int) and facts["exit_code"] != 0  # format 1.13.0: the fact `exit_code`
     started = time.monotonic()
     assert certification._spawn(hang, (), "freemocap-certify-test", 1, lambda: False) == (None, "timed-out")
     assert time.monotonic() - started < 30
@@ -170,7 +175,8 @@ def test_a_work_folder_that_cannot_be_removed_is_a_cleanup_row(quick, monkeypatc
     monkeypatch.setattr(certification.shutil, "rmtree", lambda path: (_ for _ in ()).throw(PermissionError(path)))
     rows, report = quick()
     assert rows["posthoc-session"]["result"] == "pass"
-    assert report["cleanup"] == [{"name": "posthoc-session:work-folder", "result": "fail", "reason": "PermissionError"}]
+    assert report["cleanup"] == [{"name": "posthoc-session:work-folder", "result": "fail", "reason": "raised",
+                                  "facts": {"error": "PermissionError"}}]
 
 
 @pytest.mark.parametrize("abandoned", [True, False])
@@ -182,14 +188,14 @@ def test_an_abandon_ends_the_session_as_a_cancel_does_wins_over_the_cancel_and_k
     abandon, cancel, ended, ready = threading.Event(), threading.Event(), tmp_path / "ended", tmp_path / "ready"
     real = certification._spawn
 
-    def spawn(target, args, name, timeout, cancelled):
+    def spawn(target, args, name, timeout, cancelled, facts=None):
         def cancel_when_ready():
             if ready.exists():
                 cancel.set()
                 if abandoned:
                     abandon.set()
             return cancelled()
-        return real(session_child, (str(ended), str(ready)), name, timeout, cancel_when_ready)
+        return real(session_child, (str(ended), str(ready)), name, timeout, cancel_when_ready, facts)
     monkeypatch.setattr(certification, "_spawn", spawn)
     report = certification.certify("quick", None, cancel, abandon=abandon)
     rows = {row["name"]: row for row in report["checks"]}
@@ -210,9 +216,11 @@ def fresh(code: str, timeout=30, cancelled=lambda: False):
     return FRESH_APP([sys.executable, "-c", code], timeout, cancelled)
 
 
-def ends_itself(ended) -> str:
-    """A stand-in copy that ends by itself once its stdin closes, as `realtime_session_main` does."""
+def ends_itself(ended, ready) -> str:
+    """A stand-in copy that ends by itself once its stdin closes, as `realtime_session_main` does. The tests cancel only
+    when `ready` exists: under load the copy can still import after the stop grace."""
     return ("import pathlib, time\nfrom freemocap.certification import _stdin_closed\n"
+            f"pathlib.Path({str(ready)!r}).write_text('')\n"
             "while not _stdin_closed(): time.sleep(0.02)\n"
             f"pathlib.Path({str(ended)!r}).write_text('')\n")
 
@@ -242,11 +250,11 @@ def test_a_fresh_copy_with_no_answer_or_a_bad_exit_gives_its_reason(short_grace,
 def test_a_cancel_closes_the_copys_stdin_so_it_ends_by_itself_and_one_that_does_not_is_killed(tmp_path, short_grace):
     """A kill of the copy while its models are loaded on a GPU EP counts as an unclean exit in skellytracker; the copy
     polls `_stdin_closed` (a peek: a blocked read stalls DLL loading on Windows) and ends by itself."""
-    ended, started = tmp_path / "ended", time.monotonic()
-    cancelled = lambda: time.monotonic() - started > 0.5  # noqa: E731
-    assert fresh(ends_itself(ended), cancelled=cancelled) == (None, "cancelled")
+    ended, ready = tmp_path / "ended", tmp_path / "ready"
+    assert fresh(ends_itself(ended, ready), cancelled=ready.exists) == (None, "cancelled")
     assert ended.exists(), "the copy ended by itself, not by a kill"
     started = time.monotonic()
+    cancelled = lambda: time.monotonic() - started > 0.5  # noqa: E731
     assert fresh("import time; time.sleep(60)", cancelled=cancelled) == (None, "cancelled")
     assert time.monotonic() - started < 0.5 + 0.5 + 3
 
@@ -273,14 +281,21 @@ def test_the_start_mode_runs_only_the_realtime_check_and_no_server(monkeypatch, 
 @pytest.mark.parametrize("session", [lambda frames, stopping: {"result": "pass", "reason": None, "numbers": {"frames": len(frames)}},
                                      lambda frames, stopping: 1 / 0])
 def test_the_copy_prints_its_answer_as_one_json_line_after_its_exit_notice(monkeypatch, capsys, session):
+    import skellylogs
     import skellytracker
     notices = []
     monkeypatch.setattr(certification, "_realtime_session", session)
     monkeypatch.setattr(skellytracker, "note_exit_requested", lambda: notices.append(True))  # it would change this process
     certification.realtime_session_main(None)
     [line] = capsys.readouterr().out.splitlines()
-    assert json.loads(line) in ({"result": "pass", "reason": None, "numbers": {"frames": certification.REALTIME_FRAMES}},
-                                {"result": "fail", "reason": "ZeroDivisionError", "numbers": {"error": "ZeroDivisionError"}})
+    answer = json.loads(line)
+    lines = answer.pop("log_lines", None)  # its log window: WARNING and above, scrubbed; none with an older skellylogs
+    assert answer in ({"result": "pass", "reason": None, "numbers": {"frames": certification.REALTIME_FRAMES}},
+                      {"result": "fail", "reason": "raised", "facts": {"error": "ZeroDivisionError"}})
+    assert (lines is not None) == hasattr(skellylogs, "LogWindow")
+    if answer["result"] == "fail" and lines is not None:
+        assert any("realtime session check raised" in text for text in lines)
+        assert not any(str(Path.home()) in text for text in lines)
     assert notices == [True]
 
 
@@ -289,7 +304,7 @@ def test_a_realtime_pass_has_its_numbers_and_the_frames_file_is_listed_once(quic
     commands = []
     numbers = {"frames": 4, "tracked_frames": 3, "session_seconds": 5.4, "execution_providers": {"person": "x"}}
     monkeypatch.setattr(certification, "_spawn", answer(*(("pass",) if posthoc == "pass" else ("not-run", posthoc))))
-    monkeypatch.setattr(certification, "_fresh_app", lambda command, timeout, cancelled: commands.append(command) or (
+    monkeypatch.setattr(certification, "_fresh_app", lambda command, timeout, cancelled, facts=None: commands.append(command) or (
         {"result": "pass", "reason": None, "numbers": numbers}, None))
     report = certification.certify("quick", test_media_dir=str(tmp_path))
     rows = {row["name"]: row for row in report["checks"]}
@@ -304,7 +319,7 @@ def test_a_realtime_pass_has_its_numbers_and_the_frames_file_is_listed_once(quic
                                              (({"result": "fail", "reason": "untracked"}, None), ("fail", "untracked"))])
 def test_a_realtime_copy_that_fails_fails_the_module_and_lists_the_frames(quick, monkeypatch, ending, expected):
     monkeypatch.setattr(certification, "_spawn", answer("not-run", "models-missing"))
-    monkeypatch.setattr(certification, "_fresh_app", lambda command, timeout, cancelled: ending)
+    monkeypatch.setattr(certification, "_fresh_app", lambda command, timeout, cancelled, facts=None: ending)
     rows, report = quick()
     assert (rows["realtime-session"]["result"], rows["realtime-session"]["reason"]) == expected
     assert certification.module_result(report) == ("fail", "realtime-session")
@@ -314,13 +329,16 @@ def test_a_realtime_copy_that_fails_fails_the_module_and_lists_the_frames(quick,
 @pytest.mark.parametrize("abandoned", [True, False])
 def test_a_cancel_or_abandon_ends_the_realtime_copy_by_itself_and_lists_its_frames(quick, monkeypatch, tmp_path, abandoned):
     import threading
-    abandon, cancel, ended = threading.Event(), threading.Event(), tmp_path / "ended"
+    abandon, cancel, ended, ready = threading.Event(), threading.Event(), tmp_path / "ended", tmp_path / "ready"
 
-    def fresh_app(command, timeout, cancelled):
-        cancel.set()
-        if abandoned:
-            abandon.set()
-        return FRESH_APP([sys.executable, "-c", ends_itself(ended)], timeout, cancelled)
+    def fresh_app(command, timeout, cancelled, facts=None):
+        def cancel_when_ready():
+            if ready.exists():
+                cancel.set()
+                if abandoned:
+                    abandon.set()
+            return cancelled()
+        return FRESH_APP([sys.executable, "-c", ends_itself(ended, ready)], timeout, cancel_when_ready, facts)
     monkeypatch.setattr(certification, "_spawn", answer("not-run", "models-missing"))
     monkeypatch.setattr(certification, "_fresh_app", fresh_app)
     report = certification.certify("quick", None, cancel, abandon=abandon)
@@ -346,7 +364,7 @@ def test_the_realtime_check_runs_the_apps_realtime_session_in_a_fresh_copy_and_l
     monkeypatch.setenv("FREEMOCAP_BASE_FOLDER", str(tmp_path))
     before = {process.pid for process in psutil.Process().children(recursive=True)}
     media: list = []
-    result, reason, numbers = certification._realtime(lambda: False, media)
+    result, reason, numbers, facts = certification._realtime(lambda: False, media)
     if reason == "models-missing":
         pytest.skip("an installed skellytracker without its model files")
     assert (result, reason) == ("pass", None), numbers

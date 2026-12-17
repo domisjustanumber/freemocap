@@ -33,6 +33,8 @@ class CalibrationMetadata(BaseModel):
     # Existing estimator evidence; not the applied scene-transform history.
     alignment_result: GroundPlaneResult | None = None
     transformation_history: list[CalibrationTransform] = Field(default_factory=list)
+    # Recorded cameras that saw too little of the board, camera id -> reason; the calibration does not describe them.
+    left_out_cameras: dict[str, str] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def validate_alignment(self) -> "CalibrationMetadata":

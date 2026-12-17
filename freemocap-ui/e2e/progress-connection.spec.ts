@@ -6,7 +6,7 @@ test('child auto-connect survives provider initialization and delivers calibrati
     const errors: string[] = [];
     page.on('pageerror', error => {errors.push(error.message); console.error(error.message);});
     await page.setContent('<div id="root"></div><output id="result"></output>');
-    const bundle = await build({
+    const bundle = await build({preserveSymlinks: true, jsx: 'automatic', loader: {'.css': 'empty'},
         stdin: {resolveDir: path.resolve('.'), loader: 'tsx', contents: `
             import React, {useEffect} from 'react';
             import {createRoot} from 'react-dom/client';
@@ -56,7 +56,7 @@ test('child auto-connect survives provider initialization and delivers calibrati
         plugins: [{name: 'provider-boundaries', setup(builder) {
             builder.onResolve({filter: /^@\/store(?:\/.*)?$/}, args => ({path: args.path, namespace: 'store-stub'}));
             builder.onLoad({filter: /.*/, namespace: 'store-stub'}, () => ({loader: 'ts', contents: `
-                                const state = {pipelines: {recordingOwners: [], serverInstanceId: null as string|null, registryRevision: -1, activePipelines: {}}};
+                                const state = {cameras: {isPaused: false}, pipelines: {recordingOwners: [], serverInstanceId: null as string|null, registryRevision: -1, activePipelines: {}}};
                 export const store = {actions: [] as object[], getState: () => state, dispatch(action): void {
                     store.actions.push(action);
                     if(action.type === 'snapshot') state.pipelines = {recordingOwners: action.payload.recording_owners, serverInstanceId: action.payload.server_instance_id, registryRevision: action.payload.revision,

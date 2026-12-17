@@ -2,7 +2,7 @@
 // recordings folder, the preload bridge, and the harness page of prototypes/take-playback.
 import {app, BrowserWindow} from 'electron';
 import path from 'node:path';
-import {installTakeHandler, registerTakeScheme} from '../src/player/main/take-scheme.ts';
+import {installTakeHandler, registerTakeScheme} from '@skellycam/player/main';
 
 const url = process.argv.find(argument => argument.startsWith('http://127.0.0.1:'));
 const scratch = process.env.TAKE_TEST_SCRATCH;

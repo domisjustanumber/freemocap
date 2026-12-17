@@ -2,7 +2,7 @@
 // This entry is never imported by the normal application build.
 import {TransportService} from '../src/services/server/transport/TransportService';
 import {LiveTiles} from '../src/services/server/server-helpers/live-tiles';
-import type {TileUpdate} from '../src/player/index.ts';
+import type {TileUpdate} from '@skellycam/player';
 import {store} from '../src/store';
 
 const probe: any = (window as any).__hardwareProbe;

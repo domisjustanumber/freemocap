@@ -10,7 +10,7 @@ import {basename} from './graph-model';
 import {DATA, type DataKey, type GraphNode, type NodeBar, type NodeId, type NodeState, type StageGraph} from './stage-graph';
 import {type Box, NODE_WIDTH, portOffset, ROWS, type StageLayout, stageLayout} from './stage-layout';
 import {DATA_TEXT, SAVE_TEXT, STAGE_TEXT} from './explain-copy';
-import ButtonSm from '@/components/ui-components/ButtonSm';
+import {ButtonSm} from '@skellycam/style';
 import './processing-graph.css';
 
 /** The node the graph is zoomed onto, by its section's id, and whether its parts are being explained. */

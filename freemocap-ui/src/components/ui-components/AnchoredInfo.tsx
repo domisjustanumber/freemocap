@@ -1,7 +1,6 @@
 import {type ReactNode, useEffect, useId, useRef, useState} from 'react';
 import {FloatingOnboarding} from '@/hooks/floatingOnboarding';
-import IconButton from './IconButton';
-import PromptTooltip from './PromptTooltip';
+import {IconButton, PromptTooltip} from '@skellycam/style';
 import useDraggableTooltips from '@/hooks/useDraggableTooltips';
 
 interface AnchoredInfoProps {

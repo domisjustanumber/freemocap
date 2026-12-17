@@ -14,7 +14,7 @@ import { DelayRecordingStartControl } from "./recording-subcomponents/DelayRecor
 import { MicrophoneSelector } from "@/components/control-panels/recording-info-panel/recording-subcomponents/MicrophoneSelector";
 import { getTimestampString } from "@/store/slices/recording/getTimestampString";
 import { StartStopRecordingButton } from "./recording-subcomponents/StartStopRecordingButton";
-import ToggleComponent from "@/components/ui-components/ToggleComponent";
+import {ToggleComponent} from "@skellycam/style";
 import MocapSetupModal from "@/components/mocap-setup/mocap-setup-modal";
 import "@/components/common/settings-layout/settings-layout.css";
 import { CERTIFICATION_TEXT } from "@/certify-app/certification-hand-in";

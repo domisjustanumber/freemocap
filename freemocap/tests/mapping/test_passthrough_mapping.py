@@ -16,6 +16,7 @@ from skellytracker.core.detectors.calibration import (
     CharucoBoardDefinition,
 )
 from freemocap.core.mapping.tracker_mapping import TrackerMapping
+from freemocap.core.mapping.tracker_mapping_batch import map_tracker_frame
 
 
 def _board_mapping() -> tuple[CharucoBoardDefinition, TrackerMapping]:
@@ -34,7 +35,7 @@ def test_every_keypoint_becomes_a_landmark_of_the_same_name() -> None:
         for index, name in enumerate(board.all_point_names)
     }
 
-    produced = mapping.apply(tracker_positions=observed)
+    produced = map_tracker_frame(mapping, tracker_positions=observed)
 
     assert set(produced) == set(board.all_point_names)
     for name, position in observed.items():
@@ -48,7 +49,7 @@ def test_a_partially_seen_board_produces_only_what_was_seen() -> None:
         zip(board.charuco_corner_names[:3], [np.zeros(3), np.ones(3), np.full(3, 2.0)])
     )
 
-    produced = mapping.apply(tracker_positions=seen)
+    produced = map_tracker_frame(mapping, tracker_positions=seen)
 
     assert set(produced) == set(board.charuco_corner_names[:3])
 
@@ -56,7 +57,8 @@ def test_a_partially_seen_board_produces_only_what_was_seen() -> None:
 def test_a_name_the_board_does_not_have_is_dropped() -> None:
     """Better than becoming a landmark nothing downstream has ever heard of."""
     board, mapping = _board_mapping()
-    produced = mapping.apply(
+    produced = map_tracker_frame(
+        mapping,
         tracker_positions={
             board.charuco_corner_names[0]: np.zeros(3),
             "SomeOtherDetectorsPoint": np.ones(3),

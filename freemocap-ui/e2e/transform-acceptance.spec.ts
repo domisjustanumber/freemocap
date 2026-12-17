@@ -3,7 +3,7 @@ import {build} from 'esbuild';
 import path from 'node:path';
 
 test('accept preserves a transform; cancel and reset remain draft edits', async ({page}) => {
-    const bundle = await build({
+    const bundle = await build({preserveSymlinks: true,
         stdin: {contents: `import React, {useState} from 'react';
             import {createRoot} from 'react-dom/client';
             import {Matrix4} from 'three';

@@ -4,7 +4,7 @@ import path from 'node:path';
 
 for (const component of ['sidebar', 'processing']) {
 test(`${component} settings retain mounted state and support keyboard expansion`, async ({page}) => {
-    const bundle = await build({stdin: {contents: `
+    const bundle = await build({preserveSymlinks: true, stdin: {contents: `
         import React, {useEffect, useState} from 'react';
         import {createRoot} from 'react-dom/client';
         ${component === 'sidebar'

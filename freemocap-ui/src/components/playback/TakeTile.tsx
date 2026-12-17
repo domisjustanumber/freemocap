@@ -6,10 +6,11 @@ import ReactGridLayout, {noCompactor} from 'react-grid-layout';
 import 'react-grid-layout/css/styles.css';
 import 'react-resizable/css/styles.css';
 import {useTranslation} from 'react-i18next';
-import {Tile} from '@/player/index.ts';
-import type {CameraState, TakePlayer, TileUpdate} from '@/player/index.ts';
+import {Tile} from '@skellycam/player';
+import type {CameraState, TakePlayer} from '@skellycam/player';
+import clsx from 'clsx';
+import {useZoomTransform} from '@skellycam/cameras';
 import {useGridLayout} from '@/hooks/useGridLayout';
-import {useZoomTransform} from '@/hooks/useZoomTransform';
 import type {TakeController} from './useTakeController';
 import {trackedPointsDraw, trackedPointsReader, type TrackedPoints, type TrackedPointsReader} from './tracked-points';
 
@@ -27,19 +28,11 @@ export const TakeTile: React.FC<TakeTileProps> = ({player, camera, cameraState, 
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const tileRef = useRef<Tile | null>(null);
     const reader = useRef<TrackedPointsReader | null>(null);
-    const {zoomWrapperStyle, cursor, containerHandlers} = useZoomTransform(containerRef);
-    // the zoom state sets the cursor at run time
-    const cursorStyle: React.CSSProperties = {cursor};
+    const {zoomStyle, isZoomed, cursor, containerHandlers} = useZoomTransform(containerRef);
 
     useEffect(() => {
-        const tile = new Tile(canvasRef.current!);
-        const update = tile.update.bind(tile);
         // ready: a first image, or a mark or black where the camera has no image to show
-        tile.update = async (u: TileUpdate) => {
-            const result = await update(u);
-            if (result === 'drawn' && (u.jpeg || u.mark || u.blank)) onDrawn(camera);
-            return result;
-        };
+        const tile = new Tile(canvasRef.current!, {onDrawn: () => onDrawn(camera)});
         tile.setOptions({draw: trackedPointsDraw(() => reader.current)});
         tileRef.current = tile;
         const detach = player.attachTile(camera, tile);
@@ -52,8 +45,9 @@ export const TakeTile: React.FC<TakeTileProps> = ({player, camera, cameraState, 
     }, [trackedPoints, cameraState]);
 
     return (
-        <div ref={containerRef} className="playback-video-tile w-full h-full overflow-hidden pos-rel" style={cursorStyle} {...containerHandlers}>
-            <div style={zoomWrapperStyle}>
+        <div ref={containerRef} className={clsx("playback-video-tile w-full h-full overflow-hidden pos-rel", cursor !== 'auto' && `camera-zoom-${cursor}`)}
+             style={zoomStyle} {...containerHandlers}>
+            <div className={clsx("camera-zoom-content", isZoomed && "zoomed")}>
                 <canvas ref={canvasRef} data-camera-label={cameraState.label} className="w-full h-full block"/>
             </div>
         </div>

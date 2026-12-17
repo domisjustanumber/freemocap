@@ -1,10 +1,10 @@
-// The live camera preview through the shared tile of the skellycam player (src/player/). Each camera view owns a
+// The live camera preview through the shared tile of @skellycam/player. Each camera view owns a
 // Tile on its canvas and attaches it here. For each image payload, each camera's tile gets its JPEG view and the
 // overlay observation of the same frame; the tile decodes, draws the image, and calls the overlay draw on the main
 // thread. The tile's own texts stay off: the camera view shows the camera name, the rates and the statistics of the
 // overlay, in view pixels (ADR-PKC9), and the charuco line above them (ADR-6GRW).
 import {readImagePayload} from '@freemocap/client/images';
-import type {Tile} from '@/player/index.ts';
+import type {Tile} from '@skellycam/player';
 import {FrameCadence} from './frame-cadence';
 import {SkeletonOverlayRenderer, type OverlayCounts} from './image-overlay/skeleton-overlay-renderer';
 import type {SkeletonObservation} from './image-overlay/skeleton-types';
@@ -39,7 +39,8 @@ export class LiveTiles {
         const entry: LiveTile = {tile, canvas, cadence: new FrameCadence(), stats: null, charucoCorners: null};
         const renderer = new SkeletonOverlayRenderer();
         this.tiles.set(cameraId, entry);
-        tile.setOptions({draw: (ctx, info) => {
+        // the camera label is in the bottomLeft slot of the camera host, so the tile draws none (ADR-PKC9)
+        tile.setOptions({showLabel: false, draw: (ctx, info) => {
             // drawData belongs to the shown image: a frame with no observation draws no old detections
             const observation = info.data as SkeletonObservation | null | undefined;
             const counts = this.skeletonVisible && observation ? renderer.draw(ctx, observation, info.width, info.height) : null;
@@ -51,13 +52,21 @@ export class LiveTiles {
         };
     }
 
+    /** The tile of `cameraId` for the live preview, or null when it goes: the `setTile` of the camera host. */
+    setTile(cameraId: string, tile: Tile | null, canvas: HTMLCanvasElement | null): void {
+        if (tile && canvas) this.attach(cameraId, tile, canvas);
+        else this.tiles.delete(cameraId);
+    }
+
     /** Give each attached camera tile its image of `payload` and the overlay of that frame (`overlaysByFrame`:
      *  frame number, then camera id), and return the frame number. Throws on a malformed payload. `onDrawn` gets the frame number for each image
-     *  that a tile draws. */
+     *  that a tile draws. `receivedAtMs` (the clock of the tile timings) is when the frame loop took the frame: the
+     *  start of the tile's receive_to_draw. */
     present(
         payload: ArrayBuffer,
         overlaysByFrame: ReadonlyMap<number, ReadonlyMap<string, SkeletonObservation>>,
         onDrawn: (frameNumber: number) => void,
+        receivedAtMs?: number,
     ): number {
         const {frameNumber, images} = readImagePayload(payload);
         const overlays = overlaysByFrame.get(frameNumber);
@@ -71,6 +80,7 @@ export class LiveTiles {
                 rotationCwDeg: 0,
                 label: null, rateText: null, cameraState: null, mark: null,
                 drawData: overlays?.get(image.cameraId) ?? null,
+                receivedAtMs,
             }).then(result => {
                 if (result !== 'drawn') return;
                 entry.cadence.record(frameNumber);

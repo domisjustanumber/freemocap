@@ -103,7 +103,8 @@ export class PipelineTimingStore {
             droppedInLastMessage: message.dropped_timing_events,
             droppedSinceOpened: (previous?.snapshot.droppedSinceOpened ?? 0) + message.dropped_timing_events,
             endToEnd: sampleStats(timings.map(timing => timing.endToEndMs)), stages, liveLoad: message.live_load,
-            captureSteps: message.capture_steps, receivedAtMs: nowMs,
+            captureSteps: message.capture_steps, captureDelays: message.capture_delays, cameraToPage: message.camera_to_page,
+            receivedAtMs: nowMs,
         }});
     }
 

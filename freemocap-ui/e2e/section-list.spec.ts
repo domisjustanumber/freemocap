@@ -13,7 +13,7 @@ test('a click in the outline folds out and scrolls to the section, and the marke
     await page.route(/\/streaming\//, route => route.fulfill({json: []}));
     await page.setViewportSize({width: 1280, height: 800});
     await page.goto('https://section-list.test/');
-    const bundle = await build({
+    const bundle = await build({preserveSymlinks: true, jsx: 'automatic',
         stdin: {contents: `
             import React from 'react';
             import {createRoot} from 'react-dom/client';

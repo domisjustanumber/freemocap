@@ -1,4 +1,4 @@
-import type {CaptureStep, LiveLoad} from '@/services/server/transport/message-contract';
+import type {CaptureDelay, CaptureStep, DelayStats, LiveLoad} from '@/services/server/transport/message-contract';
 
 /** The timeline shows this many of the newest complete frames a pipeline_timing message carries. */
 export const PIPELINE_TIMELINE_FRAME_WINDOW = 5;
@@ -72,5 +72,9 @@ export interface RunTimingSnapshot {
     liveLoad: LiveLoad | null;
     /** Camera id to skellycam step id to the step entry of skellycam's newest window of about 1 s. */
     captureSteps: Record<string, Record<string, CaptureStep>>;
+    /** Camera id to skellycam delay id to the delay entry of the same summaries; never added to a step. */
+    captureDelays: Record<string, Record<string, CaptureDelay>>;
+    /** Connection id to the camera arrival of a frame to the page's acknowledgment of it, over the last second. */
+    cameraToPage: Record<string, DelayStats>;
     receivedAtMs: number;
 }

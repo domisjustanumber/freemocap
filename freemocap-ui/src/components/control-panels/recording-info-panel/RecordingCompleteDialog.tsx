@@ -3,15 +3,15 @@ import { useNavigate } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { recordingCompletionDismissed } from "@/store/slices/recording/recording-slice";
 import { useElectronIPC } from "@/services/electron-ipc/electron-ipc";
-import IconButton from "@/components/ui-components/IconButton";
-import ButtonSm from "@/components/ui-components/ButtonSm";
+import {IconButton, ButtonSm} from "@skellycam/style";
 import type {
   RecordingCompletionData,
   StatsSummary,
 } from "@/store/slices/recording/recording-types";
 
-function formatStat(value: number, precision: number = 3): string {
-  return value.toFixed(precision);
+/** A statistic with no data (null) shows blank, never as 0. */
+function formatStat(value: number | null, precision: number = 3): string {
+  return value === null ? "" : value.toFixed(precision);
 }
 
 interface TimingRow {
@@ -121,13 +121,12 @@ export const RecordingCompleteDialog: React.FC = () => {
               />
             </div>
             <p className=" text-gray mb-2">
-              {completionData.number_of_cameras} camera
-              {completionData.number_of_cameras !== 1 ? "s" : ""}
-              {" · "}
-              {completionData.number_of_frames} frames
-              {" · "}
-              {completionData.total_duration_sec}s{" · "}
-              {completionData.mean_framerate.toFixed(2)} Hz avg
+              {[
+                `${completionData.number_of_cameras} camera${completionData.number_of_cameras !== 1 ? "s" : ""}`,
+                `${completionData.number_of_frames} frames`,
+                completionData.total_duration_sec !== null && `${completionData.total_duration_sec}s`,
+                completionData.mean_framerate !== null && `${completionData.mean_framerate.toFixed(2)} Hz avg`,
+              ].filter(Boolean).join(" · ")}
             </p>
             <div className="divider" />
             <p className=" text-white mb-2 font-semibold">
@@ -152,7 +151,7 @@ export const RecordingCompleteDialog: React.FC = () => {
                 tooltip={true}
                 tooltipText="Open recording in playback view"
               />
-            
+
             </div>
         </div>
       </div>

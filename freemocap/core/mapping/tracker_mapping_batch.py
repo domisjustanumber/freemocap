@@ -21,3 +21,14 @@ def map_tracker_batch(
     return PreparedTrackerMapping.prepare(mapping, tracker_names=tracker_names).apply(
         tracker_names=tracker_names, positions=positions
     )
+
+
+def map_tracker_frame(
+    mapping, *, tracker_positions: dict[str, np.ndarray]
+) -> dict[str, np.ndarray]:
+    """One-shot mapping of one frame; the input names are the tracker axis, and a NaN point is absent."""
+    from freemocap.core.mapping.prepared_tracker_mapping import PreparedTrackerMapping
+
+    return PreparedTrackerMapping.prepare(
+        mapping, tracker_names=tuple(tracker_positions)
+    ).apply_frame(tracker_positions=tracker_positions)

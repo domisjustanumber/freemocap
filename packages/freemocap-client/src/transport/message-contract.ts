@@ -366,6 +366,8 @@ export const CertificationSchema = z.object({
   })).optional(),
   // How the last camera-only check ("Check now") of this server session ended.
   camera_results: z.array(StartCheckResultSchema).optional(),
+  // The reporting switch: false (or absent) hides the full benchmark and each hand-in and issue form option.
+  reporting_enabled: z.boolean().optional(),
   gpu_held_by: z.array(z.object({ kind: z.string(), id: z.string() })),
   pending_reports: z.array(z.object({ report_id: z.string(), has_failure: z.boolean() })),
   // A Windows ML EP install or remove (F15 step 5): `fraction` is Windows ML's 0 to 1, absent before its first value.
@@ -384,21 +386,73 @@ export const CertificationSchema = z.object({
   }).optional(),
 });
 
-/** One warning of a camera status (skellycam): `text` is the server's English sentence. */
+// skellycam's camera group state, which freemocap passes through: the fields that @skellycam/cameras reads have the
+// types of skellycam's server contract (its `CameraConfig` and `CameraStatusReport`); the other fields pass through.
+
+/** One warning of a camera status (skellycam's `GroupWarning`): `text` is the server's English sentence. */
 export const CameraWarningSchema = z.looseObject({
-  kind: z.string(),
-  camera_ids: z.array(z.string()).optional(),
-  text: z.string().optional(),
+  kind: z.enum(["add_light", "auto_control", "camera_hung", "camera_not_retried", "cameras_left_out",
+    "control_change_failed", "control_value_clamped", "exposure_clamped", "exposure_search_failed", "gain_search_failed",
+    "mixed_rate", "no_manual_exposure", "rate_fallback", "ring_not_closed", "start_failure"]),
+  camera_ids: z.array(z.string()),
+  control: z.string().optional(),
+  text: z.string(),
 });
 export type CameraWarning = z.infer<typeof CameraWarningSchema>;
 
+const ControlReportSchema = z.looseObject({
+  present: z.boolean(),
+  auto: z.boolean().nullable(),
+  value: z.number().nullable(),
+  min: z.number().nullable(),
+  max: z.number().nullable(),
+  step: z.number().nullable(),
+  default: z.number().nullable(),
+  settable: z.boolean().optional(),
+  auto_supported: z.boolean().nullish(),
+});
+
 /** skellycam's live status of one camera: `state` is for example ready, failed or dead; `failure` is set for failed or dead. */
 export const CameraStatusSchema = z.looseObject({
-  state: z.string().nullish(),
-  failure: z.looseObject({stage: z.string(), reason: z.string(), code: z.string().nullish()}).nullish(),
-  warnings: z.array(CameraWarningSchema).optional(),
+  state: z.enum(["starting", "waiting", "failed", "checking", "too_slow", "ready", "recording", "dead", "adjusting"]).nullable(),
+  failure: z.looseObject({
+    camera_id: z.string().optional(), stage: z.string(), reason: z.string(), code: z.string().nullish(),
+    declared_fps: z.number().optional(), measured_fps: z.number().optional(),
+  }).nullable(),
+  mode: z.looseObject({width: z.number(), height: z.number(), fps_num: z.number(), fps_den: z.number(), format: z.string()}).nullable(),
+  measured_fps: z.number().nullable(),
+  warnings: z.array(CameraWarningSchema),
+  exposure_search: z.looseObject({
+    state: z.enum(["running", "done", "failed"]), chosen: z.number().nullable(), add_light: z.boolean(),
+    reason: z.string().nullable(), trials: z.array(z.unknown()), skipped: z.array(z.unknown()), gain: z.number().nullish(),
+    gain_trials: z.array(z.unknown()).optional(), gain_reason: z.string().nullish(), count: z.number().optional(),
+  }).nullable(),
+  controls: z.record(z.string(), ControlReportSchema).nullable(),
 });
 export type CameraStatus = z.infer<typeof CameraStatusSchema>;
+
+/** The applied config of one camera of a group (skellycam's `CameraConfig`). */
+export const CameraConfigSchema = z.looseObject({
+  camera_id: z.string(),
+  camera_index: z.number(),
+  camera_name: z.string(),
+  use_this_camera: z.boolean(),
+  resolution: z.looseObject({height: z.number(), width: z.number()}),
+  color_channels: z.number(),
+  pixel_format: z.string(),
+  exposure_mode: z.string(),
+  exposure: z.number(),
+  exposure_found_at_fps: z.number().nullable(),
+  focus: z.union([z.number(), z.literal("auto")]).nullable(),
+  gain: z.number().nullable(),
+  framerate: z.number(),
+  rotation: z.number(),
+  capture_fourcc: z.string(),
+  writer_fourcc: z.string(),
+  bgr_ring: z.boolean(),
+  input_range: z.enum(["auto", "limited", "full"]),
+});
+export type CameraGroupConfig = z.infer<typeof CameraConfigSchema>;
 
 export const ModelDownloadSchema = z.object({
   rtmpose_pipeline: z.string(),
@@ -422,9 +476,9 @@ export const AppStateMessageSchema = z.object({
       z.string(),
       z.object({
         id: z.string(),
-        configs: z.record(z.string(), z.unknown()),
+        configs: z.record(z.string(), CameraConfigSchema),
         // skellycam's state of each camera; its other fields pass through unchanged.
-        cameras: z.record(z.string(), z.looseObject({status: CameraStatusSchema.optional()})),
+        cameras: z.record(z.string(), z.looseObject({status: CameraStatusSchema})),
         alive: z.boolean(),
         recording_in_progress: z.boolean(),
       }),
@@ -448,6 +502,10 @@ export const AppStateMessageSchema = z.object({
     /** The model file download of the RTMPose pipeline choice: the running one, or how the last one ended; absent before
      * the first one of the server session. `state` is running, cancelling, done, failed or cancelled. */
     model_download: ModelDownloadSchema.optional(),
+    /** skellycam's count of camera device notifications, and that count at the start of the last detection (null
+     * before the first): the camera list detects again when they differ. */
+    device_changes: z.number().int().nullish(),
+    detected_changes: z.number().int().nullish(),
   }),
 });
 
@@ -550,6 +608,12 @@ export const CaptureStepSchema = z.object({
   kind: z.string(), cadence: z.string(), where: z.string(), n: z.number().int().nonnegative(),
   p50_ms: z.number().nullable(), p95_ms: z.number().nullable(), max_ms: z.number().nullable(),
 });
+/** The `n`, p50, p95 and max in ms of one delay over its last window; the values are null when `n` is 0. */
+export const DelayStatsSchema = z.object({
+  n: z.number().int().nonnegative(), p50_ms: z.number().nullable(), p95_ms: z.number().nullable(), max_ms: z.number().nullable(),
+});
+/** One delay entry of skellycam's newest window of about 1 s (`arrival_to_published`); never added to a step. */
+export const CaptureDelaySchema = DelayStatsSchema.extend({where: z.string()});
 /** One pipeline's timing, usable on its own; sent only to a connection that asked for it. */
 export const PipelineTimingMessageSchema = z.object({
   kind: z.literal('pipeline_timing'), ...ENVELOPE,
@@ -573,11 +637,18 @@ export const PipelineTimingMessageSchema = z.object({
   live_load: LiveLoadSchema.nullable().default(null),
   /** Camera id to skellycam step id to step entry; each step that skellycam measured, with no fixed list. Empty for a posthoc run. */
   capture_steps: z.record(z.string(), z.record(z.string(), CaptureStepSchema)).nullable().default(null).transform(steps => steps ?? {}),
+  /** Camera id to skellycam delay id to delay entry, of the same summaries. Empty for a posthoc run. */
+  capture_delays: z.record(z.string(), z.record(z.string(), CaptureDelaySchema)).nullable().default(null).transform(delays => delays ?? {}),
+  /** Connection id to the camera arrival of a frame to the page's acknowledgment of it, over the last second, on the
+   *  server's clock; only a connection that acknowledged a frame in that second. Empty for a posthoc run. */
+  camera_to_page: z.record(z.string(), DelayStatsSchema).nullable().default(null).transform(pages => pages ?? {}),
 });
 export type PipelineTimingEvent = z.infer<typeof PipelineTimingEventSchema>;
 export type LiveLoad = z.infer<typeof LiveLoadSchema>;
 export type LiveGpuLoad = z.infer<typeof LiveGpuLoadSchema>;
 export type CaptureStep = z.infer<typeof CaptureStepSchema>;
+export type CaptureDelay = z.infer<typeof CaptureDelaySchema>;
+export type DelayStats = z.infer<typeof DelayStatsSchema>;
 export type PipelineTimingMessage = z.infer<typeof PipelineTimingMessageSchema>;
 
 export type CoordinateConvention = z.infer<typeof CoordinateConventionSchema>;

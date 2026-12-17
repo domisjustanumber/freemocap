@@ -20,14 +20,14 @@ async function openPage(page: Page): Promise<string[]> {
     // The real store reads the recording list when the connection opens.
     await page.route(/\/freemocap\//, route => route.fulfill({json: []}));
     await page.goto('http://app.test/');
-    const bundle = await build({
+    const bundle = await build({preserveSymlinks: true, jsx: 'automatic',
         stdin: {resolveDir: path.resolve('.'), loader: 'tsx', contents: `
             import {store} from '@/store';  // first, as in the app: the slices import each other
             import React, {useEffect} from 'react';
             import {createRoot} from 'react-dom/client';
             import {ServerContextProvider, useServer} from './src/services/server/ServerContextProvider';
             import {transports} from '@/services/server/transport/TransportService';
-            import {createDefaultCameraConfig} from '@/store/slices/cameras/cameras-types';
+            import {createDefaultCameraConfig} from '@skellycam/cameras';
             const cameras = (ids: string[], states: Record<string, string> = {}, alive = true) => ({camera_groups: {group: {
                 id: 'group', alive, recording_in_progress: false,
                 configs: Object.fromEntries(ids.map((id, index) => [id, {...createDefaultCameraConfig(id, index, id), camera_id: id}])),
@@ -50,7 +50,7 @@ async function openPage(page: Page): Promise<string[]> {
                 serverPid: () => store.getState().connection.serverPid,
             }});
         `},
-        bundle: true, write: false, format: 'esm', alias: {'@': path.resolve('src')}, loader: {'.yaml': 'text'},
+        bundle: true, write: false, format: 'esm', alias: {'@': path.resolve('src')}, loader: {'.css': 'empty', '.yaml': 'text'},
         define: {'import.meta.env': '{}'},
         plugins: [{name: 'provider-boundaries', setup(builder) {
             builder.onResolve({filter: /server-helpers\/websocket-connection$/}, () => ({path: 'socket', namespace: 'connection-stub'}));

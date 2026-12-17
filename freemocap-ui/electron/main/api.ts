@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import {APP_PATHS} from './app-paths';
 import {getBaseDataFolder, getEnvironmentBaseDataFolder, setBaseDataFolder, resetBaseDataFolder} from './base-folder';
 import {openPipelineMetricsWindow} from './services/pipeline-metrics-window';
-import type {TakeHandler} from '../../src/player/main/take-scheme.ts';
+import type {TakeHandler} from '@skellycam/player/main';
 
 // The take handler of the shared player allows each folder that the user picks in the dialog
 let takeHandler: TakeHandler | null = null;

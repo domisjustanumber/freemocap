@@ -18,6 +18,7 @@
     "resolveJsonModule": true,
     "isolatedModules": true,
     "allowImportingTsExtensions": true,
+    "preserveSymlinks": true,
     "noEmit": true,
     "jsx": "react-jsx",
 
@@ -30,9 +31,6 @@
   "include": [
     "src",
     "src/lib/**/*"
-  ],
-  "exclude": [
-    "src/player/tests"
   ],
   "references": [
     {

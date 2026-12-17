@@ -1,0 +1,260 @@
+import {NameDropdownSelector, ValueSelector, ButtonSm} from "@skellycam/style";
+import {useDetectorOptions, DETECTOR_OPTIONS, REALTIME_DETECTOR_OPTIONS} from '@/components/mocap-setup/detector-options';
+import type {RealtimeDetectorType} from '@/store/slices/realtime/realtime-types';
+import React, {useCallback} from "react";
+import {RealtimePipelineStageTreeItem} from "./RealtimePipelineStageTreeItem";
+import {PosthocFilterConfigPanel} from "@/components/control-panels/mocap-control-panel/PosthocFilterConfigPanel";
+import {useMocap} from "@/hooks/useMocap";
+import {useExecutionProviderOptions} from "@/hooks/useExecutionProviderOptions";
+import {ExecutionProviderName} from "@/store/slices/mocap";
+import {useAppDispatch, useAppSelector} from "@/store/hooks";
+import {RTMW_CONFIDENCE_THRESHOLD} from '@/types/rtmw-confidence';
+import {resetSkeletonFitter} from "@/store/slices/realtime";
+import {selectLoadedCalibration} from "@/store/slices/calibration/calibration-slice";
+
+interface PipelineConfigTreeProps {
+    // 2D Tracking stage toggles
+    charucoEnabled: boolean;
+    onCharucoToggle: (newValue: boolean) => void;
+    skeletonEnabled: boolean;
+    onSkeletonToggle: (newValue: boolean) => void;
+    // 3D Reconstruction stage toggles
+    triangulateEnabled: boolean;
+    onTriangulateToggle: (newValue: boolean) => void;
+    filterEnabled: boolean;
+    onFilterToggle: (newValue: boolean) => void;
+    rigidBodyEnabled: boolean;
+    onRigidBodyToggle: (newValue: boolean) => void;
+}
+
+export const PosthocPipelineConfigTree: React.FC<PipelineConfigTreeProps> = ({
+    charucoEnabled,
+    onCharucoToggle,
+    skeletonEnabled,
+    onSkeletonToggle,
+    triangulateEnabled,
+    onTriangulateToggle,
+    filterEnabled,
+    onFilterToggle,
+    rigidBodyEnabled,
+    onRigidBodyToggle,
+}) => {
+    const detectorOptions = useDetectorOptions(DETECTOR_OPTIONS);
+    const dispatch = useAppDispatch();
+
+    // ── Posthoc (mocap slice) config ──────────────────
+    const {
+        detectorType: posthocDetectorType,
+        rtmPoseConfidenceThreshold,
+        executionProvider: posthocExecutionProvider,
+        setExecutionProvider: setPosthocExecutionProvider,
+        setDetectorType: setPosThocDetectorType,
+        setRtmPoseConfidenceThreshold,
+    } = useMocap();
+
+    const calibration = useAppSelector(selectLoadedCalibration);
+
+    const activeDetectorType: RealtimeDetectorType = posthocDetectorType ?? "rtmpose";
+    const activeExecutionProvider: ExecutionProviderName | null = posthocExecutionProvider ?? null;
+
+    const executionProviderOptions = useExecutionProviderOptions(activeExecutionProvider);
+
+    // ── 2D Tracking parent state ──────────────────────────────────────────────
+    const tracking2dAllOn = charucoEnabled && skeletonEnabled;
+    const tracking2dSomeOn = charucoEnabled || skeletonEnabled;
+    const tracking2dIndeterminate = tracking2dSomeOn && !tracking2dAllOn;
+    const tracking2dChecked = tracking2dAllOn;
+
+    // ── 3D Reconstruction parent state ────────────────────────────────────────
+    const recon3dAllOn = triangulateEnabled && filterEnabled && rigidBodyEnabled;
+    const recon3dSomeOn = triangulateEnabled || filterEnabled || rigidBodyEnabled;
+    const recon3dIndeterminate = recon3dSomeOn && !recon3dAllOn;
+    const recon3dChecked = recon3dAllOn;
+
+    const handleToggle2dTracking = (newValue: boolean) => {
+        onCharucoToggle(newValue);
+        onSkeletonToggle(newValue);
+    };
+
+    const handleToggle3dReconstruction = (newValue: boolean) => {
+        onTriangulateToggle(newValue);
+        onFilterToggle(newValue);
+        onRigidBodyToggle(newValue);
+    };
+
+    const handleResetSkeletonFitter = useCallback(() => {
+        dispatch(resetSkeletonFitter());
+    }, [dispatch]);
+
+    return (
+        <div className="flex flex-col">
+            {/* ── 2D Tracking ── */}
+            <RealtimePipelineStageTreeItem
+                itemId="2d-tracking"
+                label="2D Tracking"
+                checked={tracking2dChecked}
+                indeterminate={tracking2dIndeterminate}
+                onToggle={handleToggle2dTracking}
+
+                summaryWhenCollapsed={
+                    [charucoEnabled && "Charuco", skeletonEnabled && "Skeleton"]
+                        .filter(Boolean)
+                        .join(" + ") || "Off"
+                }
+            >
+                {/* Charuco */}
+                <RealtimePipelineStageTreeItem
+                    itemId="2d-charuco"
+                    label="Charuco"
+                    checked={charucoEnabled}
+                    onToggle={onCharucoToggle}
+
+                >
+                    <div className="p-1 pl-4">
+                        <p className="text sm text-gray">
+                            Settings from `Post Processing::Capture Volume Calibration` section
+                        </p>
+                    </div>
+                </RealtimePipelineStageTreeItem>
+
+                {/* Skeleton */}
+                <RealtimePipelineStageTreeItem
+                    itemId="2d-skeleton"
+                    label="Skeleton"
+                    checked={skeletonEnabled}
+                    onToggle={onSkeletonToggle}
+                    summaryWhenCollapsed={REALTIME_DETECTOR_OPTIONS.find(option => option.value === activeDetectorType)?.label}
+                >
+                    <div className="stage-tree-indent p-1 flex flex-col gap-1 pl-4">
+
+                        {/* Detector toggle */}
+                        <div className="flex flex-row gap-1 items-center justify-content-space-between">
+                            <span className="text-sm">Detector</span>
+                            <div className="flex flex-row gap-1">
+                                {detectorOptions.map(({value: type, label, disabledReason}) => (
+                                    <ButtonSm
+                                        key={type}
+                                        text={label}
+                                        disabled={!!disabledReason} title={disabledReason}
+                                        buttonType={activeDetectorType === type ? "" : "quaternary"}
+                                        className={activeDetectorType === type ? "primary accent" : ""}
+                                        onClick={() => setPosThocDetectorType(type)}
+                                    />
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* RTMPose settings */}
+                        {activeDetectorType === "rtmpose" && (
+                            <>
+                                <p className="text-sm text-gray">
+                                    133 keypoints (body, hands, face) via YOLOX person detection + RTMPose estimation.
+                                </p>
+                                <div className="flex flex-row gap-1 items-center justify-content-space-between">
+                                    <span className="text-sm">Confidence threshold</span>
+                                    <ValueSelector
+                                        value={rtmPoseConfidenceThreshold ?? RTMW_CONFIDENCE_THRESHOLD}
+                                        min={0} max={1} step={0.001} unit=""
+                                        onChange={setRtmPoseConfidenceThreshold}
+                                    />
+                                </div>
+                            </>
+                        )}
+                        {executionProviderOptions.takesExecutionProvider(activeDetectorType) && (
+                            <div className="flex flex-row gap-1 items-center justify-content-space-between flex-wrap pos-rel z-10">
+                                <span className="text-sm">Execution provider</span>
+                                <NameDropdownSelector
+                                    key={activeExecutionProvider ?? "auto"}
+                                    DropdownclassName="z-111"
+                                    options={executionProviderOptions.options.map(({label}) => label)}
+                                    initialValue={executionProviderOptions.options.find(({value}) => value === activeExecutionProvider)?.label ?? "Auto"}
+                                    onChange={(label) => setPosthocExecutionProvider(
+                                        executionProviderOptions.options.find((option) => option.label === label)?.value ?? null
+                                    )}
+                                />
+                            </div>
+                        )}
+
+                        {activeDetectorType === "mediapipe" && (
+                            <p className="text-sm text-gray">
+                                MediaPipe body, hands and face.
+                            </p>
+                        )}
+                    </div>
+                </RealtimePipelineStageTreeItem>
+            </RealtimePipelineStageTreeItem>
+
+            {/* ── 3D Reconstruction ── */}
+            <RealtimePipelineStageTreeItem
+                itemId="3d-reconstruction"
+                label="3D Reconstruction"
+                checked={recon3dChecked}
+                indeterminate={recon3dIndeterminate}
+                onToggle={handleToggle3dReconstruction}
+
+                summaryWhenCollapsed={
+                    [triangulateEnabled && "Triangulate", filterEnabled && "Filter", rigidBodyEnabled && "Skeleton"]
+                        .filter(Boolean)
+                        .join(" + ") || "Off"
+                }
+            >
+                {/* Triangulate */}
+                <RealtimePipelineStageTreeItem
+                    itemId="3d-triangulate"
+                    label="Triangulate"
+                    checked={triangulateEnabled}
+                    onToggle={onTriangulateToggle}
+                    summaryWhenCollapsed={calibration ? "Selected calibration" : "No calibration"}
+                >
+                    <div className="stage-tree-indent p-1 pl-4 flex flex-col gap-1">
+                        <p className="text-sm text-gray">
+                            Calibration TOML used for 3D triangulation.
+                            By default the most recent calibration is used automatically.
+                        </p>
+                        <div className="flex flex-col gap-1">
+                            <span className="text-sm break-all text-secondary">
+                                {calibration?.path ?? "No calibration selected"}
+                            </span>
+                        </div>
+                    </div>
+                </RealtimePipelineStageTreeItem>
+
+                {/* Filter */}
+                <RealtimePipelineStageTreeItem
+                    itemId="3d-filter"
+                    label="Filter"
+                    checked={filterEnabled}
+                    onToggle={onFilterToggle}
+
+                    summaryWhenCollapsed="Butterworth low-pass"
+                >
+                    <div className="stage-tree-indent p-1 pl-4">
+                        <PosthocFilterConfigPanel/>
+                    </div>
+                </RealtimePipelineStageTreeItem>
+
+                {/* Skeleton (rigid body) */}
+                <RealtimePipelineStageTreeItem
+                    itemId="3d-skeleton"
+                    label="Skeleton"
+                    checked={rigidBodyEnabled}
+                    onToggle={onRigidBodyToggle}
+
+                >
+                    <div className="p-1 pl-4 flex flex-col gap-1">
+                        <p className="text sm text-gray">
+                            Skeleton fitter holds each bone at the median length measured
+                            over the last ~10s. Reset clears that window, so it re-fits from
+                            anthropometric priors over the next few seconds.
+                        </p>
+                        <ButtonSm
+                            text="Reset Fitter"
+                            onClick={handleResetSkeletonFitter}
+                            title="Forget learned bone lengths and re-fit from scratch"
+                        />
+                    </div>
+                </RealtimePipelineStageTreeItem>
+            </RealtimePipelineStageTreeItem>
+        </div>
+    );
+};

@@ -31,7 +31,7 @@ if(!device.includes('SwiftShader')) throw Error('Expected CPU software renderer:
 renderer.render(scene,camera);
 window.skellyResult={device,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles};
 `;
-const bundle = await build({stdin: {contents: entry, resolveDir: process.cwd(), loader: 'ts'}, bundle: true, write: false, format: 'iife'});
+const bundle = await build({preserveSymlinks: true, jsx: 'automatic', loader: {'.css': 'empty'}, stdin: {contents: entry, resolveDir: process.cwd(), loader: 'ts'}, bundle: true, write: false, format: 'iife'});
 const browser = await chromium.launch({headless: true, executablePath: process.env.SKELLY_TEST_BROWSER ?? 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-gpu-sandbox']});
 try {

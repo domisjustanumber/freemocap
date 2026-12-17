@@ -125,6 +125,7 @@ class WebsocketServer:
             source=self._await_next_frame,
             should_continue=lambda: self.should_continue,
             on_frame_sent=self._record_startup_delivery,
+            camera_to_page=self._app.pipeline_timing_relay.camera_to_page,
         )
 
     def _record_startup_delivery(self, frame: FrameContext) -> None:
@@ -740,7 +741,8 @@ class WebsocketServer:
                                 if not isinstance(data, dict):
                                     raise ClientMessageError('Expected a JSON object')
                                 if "frameNumber" in data:
-                                    FrameAcknowledgment.model_validate(data)
+                                    acknowledgment = FrameAcknowledgment.model_validate(data)
+                                    self._relay.acknowledged(acknowledgment.frameNumber)
                                 elif "pipelineTiming" in data:
                                     self._set_pipeline_timing_wanted(
                                         PipelineTimingInterest.model_validate(data).pipelineTiming)

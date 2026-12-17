@@ -4,7 +4,7 @@ import path from 'node:path';
 test('progress explains current work even with a percentage',async({page})=>{
 await page.route('http://localhost:53117/',r=>r.fulfill({contentType:'text/html',body:'<div id="root"></div>'}));
 await page.goto('http://localhost:53117/');
-    const bundle = await build({stdin:{resolveDir:path.resolve('.'),loader:'tsx',contents:`
+    const bundle = await build({preserveSymlinks: true, jsx: 'automatic', stdin:{resolveDir:path.resolve('.'),loader:'tsx',contents:`
         import './src/styles/App.css';
         import React from 'react';
         import {createRoot} from 'react-dom/client';

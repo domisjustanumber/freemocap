@@ -1,9 +1,6 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {ApiError, createHttpClient, type OperationData} from '@freemocap/client/http';
-import ButtonSm from '@/components/ui-components/ButtonSm';
-import Checkbox from '@/components/ui-components/Checkbox';
-import SubactionHeader from '@/components/ui-components/SubactionHeader';
-import IconButton from '@/components/ui-components/IconButton';
+import {ButtonSm, Checkbox, SubactionHeader, IconButton} from '@skellycam/style';
 import {useAppSelector} from '@/store/hooks';
 import {serverUrls} from '@/constants/server-urls';
 

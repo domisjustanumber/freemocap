@@ -19,6 +19,7 @@ from freemocap.core.streaming.producers.segment_producer import SegmentProducer
 from freemocap.core.streaming.producers.producer_contexts import FrameContext
 from freemocap.core.types.channel_kind import ChannelKind
 from freemocap.tests.test_model_scale_in_the_loop import _standing_keypoints
+from freemocap.core.mapping.tracker_mapping_batch import map_tracker_frame
 
 
 def state_for(bundle, fit=None):
@@ -33,7 +34,7 @@ def test_noisy_observations_are_preserved_and_geometry_uses_owning_pose(tracker)
     points = _standing_keypoints()
     points['body/left_elbow'] += [13, 29, -17]
     before = {name: value.copy() for name, value in points.items()}
-    mapped = bundle.landmark_mapping.apply(tracker_positions=points)
+    mapped = map_tracker_frame(bundle.landmark_mapping, tracker_positions=points)
     state = state_for(bundle)
     result = reconstruct_skeleton(bundle=bundle, state=state, filtered_keypoints=points, compute_center_of_mass=False)
     assert result is not None and result.landmarks
@@ -114,7 +115,7 @@ def test_missing_ancestor_preserves_independently_solved_segments(monkeypatch):
     module = importlib.import_module('freemocap.core.skeletons.reconstruct_skeleton')
     bundle = build_standard_human_bundle(detector_type='rtmpose')
     points = _standing_keypoints()
-    mapped = bundle.landmark_mapping.apply(tracker_positions=points)
+    mapped = map_tracker_frame(bundle.landmark_mapping, tracker_positions=points)
     measured = hydrate_skeleton(skeleton=bundle.skeleton,
         observed={name: Point.from_array(values=value) for name, value in mapped.items()}, require_all=False)
     full_state = state_for(bundle)

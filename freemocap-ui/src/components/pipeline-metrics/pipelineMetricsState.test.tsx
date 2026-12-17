@@ -19,16 +19,16 @@ import type {PipelineTimingMessage} from '@/services/server/transport/message-co
 import {PipelineTimingStore} from '@/services/server/server-helpers/pipeline-timing-store';
 import type {SystemInformation} from '@/services/server/system-information';
 import {MISSING} from './SystemInformationPanel';
-import {RunSummary, RunTabs, StageTable, StateNotice} from './PipelineMetricsWindowPage';
+import {CameraToScreenSummary, RunSummary, RunTabs, StageTable, StateNotice} from './PipelineMetricsWindowPage';
 import {buildTimelineViewModel, TIMELINE_MIN_BAR_MS} from './pipelineTimelineModel';
-import {requestedRunKey, runLabel} from './pipelineMetricsState';
+import {cameraToScreen, requestedRunKey, runLabel} from './pipelineMetricsState';
 import type {RunTimingSnapshot} from '@/services/server/server-helpers/pipeline-timing-types';
 
 function run(overrides: Partial<RunTimingSnapshot> = {}): RunTimingSnapshot {
     return {key: 'realtime:p1', mode: 'realtime', pipelineId: 'p1', cameraGroupId: 'group1', recordingName: null,
         active: true, timingEnabled: true, configuredCameraFpsHz: 30, events: [], incompleteFrames: [],
         nodeLag: {aggregator: 2}, staleNodes: ['skeleton_inference'], droppedInLastMessage: 0, droppedSinceOpened: 0,
-        endToEnd: null, stages: [], liveLoad: null, captureSteps: {}, receivedAtMs: 0, ...overrides};
+        endToEnd: null, stages: [], liveLoad: null, captureSteps: {}, captureDelays: {}, cameraToPage: {}, receivedAtMs: 0, ...overrides};
 }
 
 test('a posthoc run is labelled by its recording, else its pipeline id', () => {
@@ -70,7 +70,7 @@ test('a posthoc run says its dropped timing events are not counted', () => {
     assert.match(renderToStaticMarkup(<RunSummary run={run()}/>), /since this window opened/);
 });
 
-test('each capture step that the server sends shows as one row, with no list of step names', () => {
+test('each capture step that the server sends shows as one row; known ids have plain names, an unknown id shows as its id', () => {
     const step = (n: number, p50: number | null, cadence = 'frame') =>
         ({kind: 'work', cadence, where: 'camera_loop', n, p50_ms: p50, p95_ms: p50, max_ms: p50});
     // As the server encodes it; a step id that this UI does not know shows the same way.
@@ -78,22 +78,45 @@ test('each capture step that the server sends shows as one row, with no list of 
         camera_group_id: 'group1', realtime_pipeline_active: true, log_pipeline_times_enabled: true, per_node: {}, per_camera: {},
         events: [], clock_domain: 'perf_counter', relay_perf_counter_ns: 0, dropped_timing_events: 0, node_lag: {},
         incomplete_frames: [], stale_nodes: [],
+        // cam0: the OpenCV source, which encodes each frame. cam1: native Windows capture, which passes the camera JPEG on.
         capture_steps: {cam0: {opencv_retrieve: step(30, 4.2), jpeg_encode: step(30, 0.512)},
-            cam1: {camera_sample_copy: step(30, 0.041), new_skellycam_step: step(0, null, 'event')}}};
+            cam1: {camera_sample_copy: step(30, 0.041), mkv_mux: step(30, 0.012), new_skellycam_step: step(0, null, 'event')}},
+        capture_delays: {cam0: {arrival_to_published: {where: 'camera_loop', n: 30, p50_ms: 2, p95_ms: 3, max_ms: 4}}}};
     const store = new PipelineTimingStore();
     store.ingest(decodeMessage(encode(wire)) as PipelineTimingMessage, 0);
     const html = renderToStaticMarkup(<StageTable run={store.runs(0)[0]} info={null}/>);
     const rows = [...html.matchAll(/<tr><td[^>]*>([^<]+)<\/td><td>skellycam<\/td>(.*?)<\/tr>/g)]
         .map(([, label, cells]) => [label, ...[...cells.matchAll(/>([^<]*)<\/td>/g)].map(([, cell]) => cell)]);
     assert.deepEqual(rows, [
-        ['cam0 opencv_retrieve', '4.2', '238.1', 'p95 4.2, max 4.2', '30'],
-        ['cam0 jpeg_encode', '0.512', '1953.1', 'p95 0.512, max 0.512', '30'],
-        ['cam1 camera_sample_copy', '0.041', '24390.2', 'p95 0.041, max 0.041', '30'],
-        ['cam1 new_skellycam_step', '–', '–', 'p95 –, max –', '0'],
+        ['cam0 · Get frame from OpenCV (includes hidden JPEG decode, and on Windows the wait for the camera)', '4.2', '238.1', 'p95 4.2, max 4.2', '30'],
+        ['cam0 · JPEG encode', '0.512', '1953.1', 'p95 0.512, max 0.512', '30'],
+        // A delay is not a rate: no FPS.
+        ['cam0 · Camera arrival to frame ring (a delay)', '2.0', '–', 'p95 3.0, max 4.0', '30'],
+        ['cam1 · camera_sample_copy', '0.041', '24390.2', 'p95 0.041, max 0.041', '30'],
+        ['cam1 · Write video to disk', '0.012', '83333.3', 'p95 0.012, max 0.012', '30'],
+        ['cam1 · new_skellycam_step', '–', '–', 'p95 –, max –', '0'],
+        // No jpeg_encode step: the step does not apply, because the camera sends JPEG (capture-timings.md 8.4).
+        ['cam1 · JPEG encode', 'Not needed: the camera sends JPEG'],
     ]);
+    assert.match(html, /<td title="opencv_retrieve">/, 'the skellycam id stays in the tooltip');
     // No capture summary (a posthoc run, or no camera): no capture row and no error.
-    const posthoc = decodeMessage(encode({...wire, mode: 'posthoc', capture_steps: undefined})) as PipelineTimingMessage;
-    assert.deepEqual(posthoc.capture_steps, {});
+    const posthoc = decodeMessage(encode({...wire, mode: 'posthoc', capture_steps: undefined, capture_delays: undefined})) as PipelineTimingMessage;
+    assert.deepEqual([posthoc.capture_steps, posthoc.capture_delays, posthoc.camera_to_page], [{}, {}, {}]);
+});
+
+test('the delays of skellycam and the camera-to-page time of each page arrive in the run as the server sends them', () => {
+    const delay = {where: 'camera_loop', n: 30, p50_ms: 2, p95_ms: 3, max_ms: 4};
+    const page = {n: 28, p50_ms: 61.5, p95_ms: 70.25, max_ms: 80};
+    const wire = {kind: 'pipeline_timing', version: 0, timestamp: 0, sequence: 1, mode: 'realtime', pipeline_id: 'p1',
+        camera_group_id: 'group1', realtime_pipeline_active: true, log_pipeline_times_enabled: true, per_node: {}, per_camera: {},
+        events: [], clock_domain: 'perf_counter', relay_perf_counter_ns: 0, dropped_timing_events: 0, node_lag: {},
+        incomplete_frames: [], stale_nodes: [], capture_steps: {},
+        capture_delays: {cam0: {arrival_to_published: delay}}, camera_to_page: {'page-1': page}};
+    const store = new PipelineTimingStore();
+    store.ingest(decodeMessage(encode(wire)) as PipelineTimingMessage, 0);
+    const [snapshot] = store.runs(0);
+    assert.deepEqual(snapshot.captureDelays, {cam0: {arrival_to_published: delay}});
+    assert.deepEqual(snapshot.cameraToPage, {'page-1': page});
 });
 
 test('the timing lines say they are about the timing display, with a tooltip', () => {
@@ -138,4 +161,65 @@ test('the summary ends at the dropped timing events; the stage table is only in 
     assert.match(panels[1], /^[^>]*style="display:none"/);
     assert.match(panels[1], /<div class="pipeline-metrics-scroll"><div class="flex flex-col gap-1"><table/);
     assert.match(panels[1], /FPS is 1000/);
+});
+
+
+const tileSummary = (cameraId: string, draws: number, drawMs: number | null, receiveToDrawMs: number | null) => ({
+    source: 'ui', camera_group_id: null, camera_id: cameraId, clock: 'performance.now', seq: 0, window_end_ns: 0, window_s: 1,
+    steps: {ui_jpeg_decode: {kind: 'work' as const, cadence: 'frame' as const, where: 'ui_tile', n: draws, p50_ms: drawMs, p95_ms: drawMs, max_ms: drawMs},
+        ui_draw: {kind: 'work' as const, cadence: 'frame' as const, where: 'ui_tile', n: draws, p50_ms: drawMs, p95_ms: drawMs, max_ms: drawMs}},
+    delays: {receive_to_draw: {where: 'ui_tile', n: draws, p50_ms: receiveToDrawMs, p95_ms: receiveToDrawMs, max_ms: receiveToDrawMs}},
+});
+
+test('the preview decode and draw of each camera tile of the main window show as rows of the UI tile', () => {
+    const html = renderToStaticMarkup(<StageTable run={run()} info={null}
+        tiles={[tileSummary('cam0', 30, 2.5, 9.25), tileSummary('gone', 0, null, null)]}/>);
+    const rows = [...html.matchAll(/<tr><td[^>]*>([^<]+)<\/td><td>UI tile<\/td>(.*?)<\/tr>/g)]
+        .map(([, label, cells]) => [label, ...[...cells.matchAll(/>([^<]*)<\/td>/g)].map(([, cell]) => cell)]);
+    assert.deepEqual(rows, [
+        ['cam0 · Preview JPEG decode in the main window', '2.5', '400.0', 'p95 2.5, max 2.5', '30'],
+        ['cam0 · Preview draw in the main window', '2.5', '400.0', 'p95 2.5, max 2.5', '30'],
+        ['cam0 · Page to screen (a delay)', '9.3', '–', 'p95 9.3, max 9.3', '30'],
+    ], 'a tile with no sample (its camera left) gives no row');
+    // The live preview has no part in a posthoc run: no tile row there.
+    const posthoc = renderToStaticMarkup(<StageTable run={run({mode: 'posthoc', key: 'posthoc:p1', cameraGroupId: null})} info={null}
+        tiles={[tileSummary('cam0', 30, 2.5, 9.25)]}/>);
+    assert.doesNotMatch(posthoc, /<td>UI tile<\/td>/);
+});
+
+test('the number cells of the stage table do not wrap; the label may wrap', () => {
+    const html = renderToStaticMarkup(<StageTable run={run({captureSteps: {cam0: {opencv_retrieve:
+        {kind: 'work', cadence: 'frame', where: 'camera_loop', n: 30, p50_ms: 31.8, p95_ms: 33, max_ms: 35.2}}}})} info={null}/>);
+    const cells = [...html.matchAll(/<td class="([^"]*)">/g)].map(([, classes]) => classes);
+    assert.ok(cells.length === 4 && cells.every(classes => classes.split(' ').includes('text-nowrap')), cells.join(' | '));
+    assert.match(html, /<td title="opencv_retrieve">cam0 · Get frame from OpenCV/);
+});
+
+test('camera to screen is the sum of two medians on two clocks, and the disk write is apart', () => {
+    const page = {n: 28, p50_ms: 61.5, p95_ms: 70, max_ms: 80};
+    const disk = {kind: 'work', cadence: 'frame', where: 'recorder_thread', n: 30, p50_ms: 0.012, p95_ms: 0.09, max_ms: 3.7};
+    const live = run({cameraToPage: {'page-1': page}, captureSteps: {cam0: {mkv_mux: disk}, cam1: {mkv_mux: {...disk, n: 0, p50_ms: null}}}});
+    const model = cameraToScreen(live, [tileSummary('cam0', 30, 2, 9), tileSummary('cam1', 30, 2, 14)]);
+    // The slowest camera tile: the frame is on the screen when its last tile drew it.
+    assert.deepEqual(model.pageToScreen, {cameraId: 'cam1', stats: {where: 'ui_tile', n: 30, p50_ms: 14, p95_ms: 14, max_ms: 14}});
+    assert.equal(model.totalMs, 75.5);
+    const html = renderToStaticMarkup(<CameraToScreenSummary model={model}/>);
+    assert.match(html, /Camera to screen, about <strong>75\.5 ms<\/strong>: the sum of two medians on two clocks, not a measured value/);
+    assert.match(html, /Camera to page: p50 61\.5 ms, p95 70\.0 ms/);
+    assert.match(html, /includes the tracking/);
+    assert.match(html, /Page to screen: p50 14\.0 ms, p95 14\.0 ms \(cam1, the slowest camera tile\)/);
+    assert.match(html, /Write video to disk: cam0 0\.012 ms, cam1 –\. It runs at the same time, so it is not in the total\./);
+    assert.doesNotMatch(html, /p95[^.]*Camera to screen/);
+
+    // The display pause of the main window: it acknowledges frames, but draws none. No total.
+    const paused = cameraToScreen(live, [tileSummary('cam0', 0, null, null)]);
+    assert.equal(paused.totalMs, null);
+    assert.match(renderToStaticMarkup(<CameraToScreenSummary model={paused}/>), /Page to screen: no draw in the last second \(the display is paused, or no camera tile is open\)/);
+    // No main window shares its tiles: no page-to-screen value and no total.
+    assert.equal(cameraToScreen(live, null).totalMs, null);
+    assert.match(renderToStaticMarkup(<CameraToScreenSummary model={cameraToScreen(live, null)}/>), /Page to screen: no data from the main window/);
+    // Two pages get frames: the tiles belong to one of them, so there is no total.
+    const two = cameraToScreen(run({cameraToPage: {'page-1': page, 'page-2': page}}), [tileSummary('cam0', 30, 2, 9)]);
+    assert.equal(two.totalMs, null);
+    assert.match(renderToStaticMarkup(<CameraToScreenSummary model={two}/>), /More than one page gets frames, so there is no total/);
 });

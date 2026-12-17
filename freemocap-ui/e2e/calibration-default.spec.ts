@@ -31,7 +31,7 @@ test(`startup restores ${runningPath} without writing and explicit selection upd
     });
     await page.route('http://localhost:53117/', route => route.fulfill({contentType: 'text/html', body: '<div id="root"></div>'}));
     await page.goto('http://localhost:53117/');
-    const bundle = await build({
+    const bundle = await build({preserveSymlinks: true,
         stdin: {contents: `
             import React from 'react';
             import {createRoot} from 'react-dom/client';
@@ -41,7 +41,7 @@ test(`startup restores ${runningPath} without writing and explicit selection upd
             import {wsConnectionChanged} from './src/store/slices/connection/connection-slice';
             import {loadMostRecentCalibration} from './src/store/slices/calibration';
             import {useCalibrationTomlLoader} from './src/components/viewport3d/hooks/useCalibrationTomlLoader';
-            import DropdownButton from './src/components/ui-components/DropdownButton';
+            import {DropdownButton} from '@skellycam/style';
             import {electronIpc} from './src/services/electron-ipc/electron-ipc';
             if (electronIpc !== null) throw new Error('This test must run without Electron');
             store.dispatch(wsConnectionChanged(true));

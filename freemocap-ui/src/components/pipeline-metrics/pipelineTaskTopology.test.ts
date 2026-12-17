@@ -7,6 +7,8 @@ import {
     orderTasksParentsBeforeChildren,
     taskLabel,
     timelineIndent,
+    stageLabel,
+    stageOrdinal,
     timingEngine,
 } from './pipelineTaskTopology';
 import {realtimeFrame} from './__fixtures__/realtime-frame';
@@ -67,4 +69,15 @@ test('the frame spans of the run have labels and nest in pipeline.run', () => {
     const [decode, upload] = ['frame.decode', 'frame.upload'].map(stage => toStoredEvent({...template, stage, task_id: `p1:7:batch:skeleton_inference:${stage}`}));
     assert.deepEqual([decode, upload].map(e => [timingEngine(e), timelineIndent(e)]), [['2.0', 2], ['2.0', 2]]);
     assert.deepEqual([decode, upload].map(taskLabel), ['F7 · JPEG decode (frame.decode)', 'F7 · Frame upload to GPU (frame.upload)']);
+});
+
+test('the JPEG decode of the legacy tracker and of charuco is its own row, labelled as the 2.0 frame.decode, after Frame read', () => {
+    const decode = (nodeKind: string, cameraId: string | null) => ({nodeKind, stage: 'frame_decode', cameraId});
+    assert.equal(stageLabel('skeleton_inference:frame_decode', 'frame_decode', null), 'JPEG decode (frame_decode)');
+    assert.equal(stageLabel('camera:cam0:frame_decode', 'frame_decode', 'cam0'), 'cam0 · JPEG decode (frame_decode)');
+    assert.equal(stageLabel('skeleton_inference:frame.decode', 'frame.decode', null), 'JPEG decode (frame.decode)');
+    // Not a 2.0 span: it runs before the tracker call, so it does not nest in pipeline.run.
+    assert.deepEqual([timingEngine(decode('skeleton_inference', null)), timelineIndent(decode('skeleton_inference', null))], [null, 0]);
+    const order = (stage: string) => stageOrdinal({nodeKind: 'skeleton_inference', stage});
+    assert.ok(order('frame_read') < order('frame_decode') && order('frame_decode') < order('predict_batch'));
 });

@@ -2,7 +2,7 @@ import {Canvas} from '@react-three/fiber';
 import {Html, Line, OrbitControls} from '@react-three/drei';
 import {Group, Matrix4, Vector3} from 'three';
 import {useLayoutEffect, useMemo, useRef, useState} from 'react';
-import ToggleComponent from '@/components/ui-components/ToggleComponent';
+import {ToggleComponent} from '@skellycam/style';
 
 
 import ReferenceGizmo from './reference-gizmo';
@@ -21,6 +21,9 @@ export default function TransformPreview({matrix, onChange}: {matrix: Matrix4; o
     const [dragging, setDragging] = useState(false);
     const dragScale = useRef(1000);
     const controlledFrame = useMemo(() => new Group(), []);
+    // A fixed parent for the axis labels: by default drei's Html moves them once r3f connects its events, and that
+    // second React root races the first one's unmount ("removeChild ... not a child of this node").
+    const labelLayer = useRef<HTMLDivElement>(null!);
     const millimetersPerUnit = dragging ? dragScale.current : normalize
         ? Math.max(1000, new Vector3().setFromMatrixPosition(matrix).length()) : 1000;
     const preview = matrix.clone();
@@ -41,7 +44,7 @@ export default function TransformPreview({matrix, onChange}: {matrix: Matrix4; o
             <span>Reference preview</span>
             <span title="Drag to orbit · scroll to zoom. Axis length: 1 m. Z is up.">↔ Orbit · ⊕ Zoom</span>
         </div>
-        <div className="transform-preview-canvas">
+        <div ref={labelLayer} className="transform-preview-canvas pos-rel">
         <Canvas frameloop="demand" camera={{position: [radius, -radius * 1.4, radius], up: [0, 0, 1], fov: 40, near: .001, far: 100000}}>
             <OrbitControls target={[.25, .25, .25]} makeDefault/>
             <ReferenceFraming x={origin.x} y={origin.y} z={origin.z} dragging={dragging}/>
@@ -51,7 +54,7 @@ export default function TransformPreview({matrix, onChange}: {matrix: Matrix4; o
                 tip[index] = 1;
                 return <group key={axis}>
                     <Line points={[[0, 0, 0], tip]} color={colours.axis} lineWidth={2.5} depthTest={false} renderOrder={1}/>
-                    {showAxisLabels && <Html position={tip} center className="reference-axis-anchor"><span className="text sm reference-axis-label reference-axis-label-neutral">{axis}₀</span></Html>}
+                    {showAxisLabels && <Html position={tip} center portal={labelLayer} className="reference-axis-anchor"><span className="text sm reference-axis-label reference-axis-label-neutral">{axis}₀</span></Html>}
                 </group>;
             })}
             <mesh><sphereGeometry args={[.03, 16, 12]}/><meshBasicMaterial color={colours.axis}/></mesh>
@@ -70,7 +73,7 @@ export default function TransformPreview({matrix, onChange}: {matrix: Matrix4; o
                 {showAxisLabels && (['x̂', 'ŷ', 'ẑ'] as const).map((label, index) => {
                     const tip: [number, number, number] = [0, 0, 0];
                     tip[index] = 1;
-                    return <Html key={label} position={tip} center className="reference-axis-anchor">
+                    return <Html key={label} position={tip} center portal={labelLayer} className="reference-axis-anchor">
                         <span className="text sm reference-axis-label reference-axis-label-custom">{label}</span>
                     </Html>;
                 })}

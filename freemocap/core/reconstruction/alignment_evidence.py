@@ -13,6 +13,7 @@ from skellyforge.core.skeleton.pose.hydration import (
 )
 from skellyforge.core.skeleton.skeleton_pose import SegmentPose  # noqa: TC002 - evaluated by beartype
 
+from freemocap.core.mapping.prepared_tracker_mapping import PreparedTrackerMapping
 from freemocap.core.skeletons.tracked_skeleton_bundle import TrackedSkeletonBundle
 
 
@@ -64,21 +65,32 @@ class AlignmentEvidence:
     @classmethod
     def collect(cls, *, request: AlignmentEvidenceRequest) -> "AlignmentEvidence":
         count = len(request.timestamps_seconds)
+        accepted = request.quality >= request.minimum_quality
+        mapped = PreparedTrackerMapping.prepare(
+            request.bundle.landmark_mapping, tracker_names=request.keypoint_names,
+        ).apply_with_quality(
+            tracker_names=request.keypoint_names,
+            positions=np.where(accepted[..., None], request.positions, np.nan),
+            quality=request.quality,
+        )
+        columns = {name: index for index, name in enumerate(mapped.landmark_names)}
+
+        def weakest_quality(names) -> NDArray[np.float64]:
+            # The weakest present landmark of each frame; a frame with none present has quality zero.
+            selected = [columns[name] for name in names if name in columns]
+            if not selected:
+                return np.zeros(count)
+            scores = np.where(mapped.present[:, selected], mapped.quality[:, selected], np.inf).min(axis=1)
+            return np.where(np.isfinite(scores), scores, 0.0)
+
         poses: dict[str, list[SegmentPose | None]] = {
             region.name: [] for region in request.definition.body_regions
         }
-        region_quality = {name: np.zeros(count) for name in poses}
-        contact_positions = {
-            contact.name: np.full((count, 3), np.nan) for contact in request.definition.foot_contacts
-        }
-        contact_quality = {name: np.zeros(count) for name in contact_positions}
         for frame_index in range(count):
-            indices = np.flatnonzero(request.quality[frame_index] >= request.minimum_quality)
-            measured = request.bundle.landmark_mapping.apply_with_quality(
-                tracker_positions={request.keypoint_names[index]: request.positions[frame_index, index] for index in indices},
-                tracker_quality={request.keypoint_names[index]: float(request.quality[frame_index, index]) for index in indices},
-            )
-            observed = {name: Point.from_array(values=value) for name, value in measured.positions.items()}
+            observed = {
+                name: Point.from_array(values=mapped.positions[frame_index, column])
+                for name, column in columns.items() if mapped.present[frame_index, column]
+            }
             for region in request.definition.body_regions:
                 try:
                     pose = hydrate_segment(segment=region, observed=observed)
@@ -86,20 +98,18 @@ class AlignmentEvidence:
                     # An unobservable orientation contributes an explicit missing sample.
                     pose = None
                 poses[region.name].append(pose)
-                scores = [measured.quality[name] for name in region.landmarks if name in measured.quality]
-                if scores:
-                    region_quality[region.name][frame_index] = min(scores)
-            for name in contact_positions:
-                if name in measured.positions:
-                    contact_positions[name][frame_index] = measured.positions[name]
-                    contact_quality[name][frame_index] = measured.quality[name]
+        contact_positions = {}
+        for contact in request.definition.foot_contacts:
+            column = columns.get(contact.name)
+            contact_positions[contact.name] = np.full((count, 3), np.nan) if column is None else np.where(
+                mapped.present[:, column, None], mapped.positions[:, column], np.nan)
         return cls(
             body_tracks=tuple(BodyReferenceTrack.from_segment_poses(
-                segment_name=name, poses=tuple(values), rest_pose=request.bundle.rest_pose,
-                timestamps_seconds=request.timestamps_seconds, quality=region_quality[name],
-            ) for name, values in poses.items()),
+                segment_name=region.name, poses=tuple(poses[region.name]), rest_pose=request.bundle.rest_pose,
+                timestamps_seconds=request.timestamps_seconds, quality=weakest_quality(region.landmarks),
+            ) for region in request.definition.body_regions),
             foot_contacts=tuple(FootContactTrack(
                 landmark_name=name, timestamps_seconds=request.timestamps_seconds.copy(),
-                positions=values, quality=contact_quality[name],
+                positions=values, quality=weakest_quality((name,)),
             ) for name, values in contact_positions.items()),
         )

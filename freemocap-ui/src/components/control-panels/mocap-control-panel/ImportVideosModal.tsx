@@ -13,11 +13,7 @@ import {
 import {selectActivePipelines} from '@/store/slices/pipelines';
 import {activeRecordingSet, splitParentAndName} from '@/store/slices/active-recording/active-recording-slice';
 import {useFfmpeg} from '@/hooks/useFfmpeg';
-import ButtonSm from '@/components/ui-components/ButtonSm';
-import SubactionHeader from '@/components/ui-components/SubactionHeader';
-import Checkbox from '@/components/ui-components/Checkbox';
-import {DangerCallout} from '@/components/ui-components/Callout';
-import Modal from '@/components/ui-components/Modal';
+import {ButtonSm, SubactionHeader, Checkbox, DangerCallout, Modal} from '@skellycam/style';
 
 interface ImportVideosModalProps {
     open: boolean;

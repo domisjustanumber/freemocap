@@ -10,6 +10,7 @@ from skellyforge.core.skeleton.skeleton_definition import SkeletonDefinition
 from freemocap.core.mapping.mapping_paths import STANDARD_HUMAN_MAPPINGS
 from freemocap.core.mapping.tracker_mapping import TrackerMapping
 from freemocap.tools import generate_tracker_mapping_ratios as authoring
+from freemocap.core.mapping.tracker_mapping_batch import map_tracker_frame
 
 
 @pytest.fixture(params=['rtmpose', 'mediapipe'])
@@ -30,7 +31,7 @@ def test_authoring_solves_perturbed_offsets_using_the_actual_tracker_and_forge(m
     unchanged = deepcopy(entries)
     corrected, notes = authoring._corrected_entries(entries, targets, observed)
     assert entries == unchanged and notes
-    actual = TrackerMapping(entries=corrected).apply(tracker_positions=observed)
+    actual = map_tracker_frame(TrackerMapping(entries=corrected), tracker_positions=observed)
     for name, entry in corrected.items():
         if isinstance(entry, dict) and entry.get('form') == 'anatomical_offset' and name in targets:
             # The authoring CLI reports errors above 2 mm. Six-decimal ratio

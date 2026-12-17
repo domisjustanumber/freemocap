@@ -29,7 +29,7 @@ test('PyAV fragments play and restart in Electron without converted files', asyn
         const port = Number(await readFile(portFile, 'utf8'));
         allowPort(port);
         const entry = join(temporary, 'electron-main.cjs');
-        await build({stdin: {contents: `import {app, BrowserWindow} from 'electron';
+        await build({preserveSymlinks: true, jsx: 'automatic', stdin: {contents: `import {app, BrowserWindow} from 'electron';
             app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
             app.whenReady().then(() => { const window = new BrowserWindow({show: false}); window.loadURL('about:blank'); });`,
             loader: 'ts'}, bundle: true, platform: 'node', external: ['electron'], outfile: entry});

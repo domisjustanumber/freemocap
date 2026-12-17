@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {renderToStaticMarkup} from 'react-dom/server';
-import Checkbox from './Checkbox';
+import {Checkbox} from '@skellycam/style';
 
 /** The opening tag of the checkbox's `<input>`, the element the new props act on. */
 const inputTag = (html: string) => html.match(/<input[^>]*>/)?.[0] ?? '';

@@ -35,7 +35,7 @@ for (const compatibility of [false, true]) test(`app playback plays, seeks, swit
         })));
         // Its own cache: two servers that write one cache at the same time fail on Windows.
         const server = await createServer({configFile: false, root: resolve('prototypes/app-playback'), cacheDir: test.info().outputPath('vite'),
-            resolve: {alias: {'@': resolve('src')}}, server: {host: '127.0.0.1', port: 0, hmr: false, watch: null,
+            resolve: {preserveSymlinks: true, alias: {'@': resolve('src')}}, server: {host: '127.0.0.1', port: 0, hmr: false, watch: null,
                 fs: {allow: [process.cwd()]}, proxy: {'/test-media': {target: `http://127.0.0.1:${port}`, rewrite: path => {
                     const url = new URL(path, 'http://test');
                     const filename = url.pathname.slice('/test-media/'.length);
@@ -56,7 +56,7 @@ for (const compatibility of [false, true]) test(`app playback plays, seeks, swit
                     });
                 }}]});
         const entry = join(temporary, 'main.cjs');
-        await build({entryPoints: ['tools/media-electron.ts'], bundle: true, platform: 'node', format: 'cjs', external: ['electron'], outfile: entry});
+        await build({preserveSymlinks: true, jsx: 'automatic', entryPoints: ['tools/media-electron.ts'], bundle: true, platform: 'node', format: 'cjs', external: ['electron'], outfile: entry});
         await server.listen();
         try {
             const app = await electron.launch({executablePath: process.env.FREEMOCAP_TEST_ELECTRON,

@@ -9,6 +9,7 @@ from freemocap.tests.recording_tensor_assertions import _finite_frame_points
 from freemocap.core.skeletons.reconstruction_state import streaming_model_scale_source
 from skellyforge.core.math.geometry.spatial_vectors import Point
 from skellyforge.core.skeleton.pose.hydration import hydrate_skeleton
+from freemocap.core.mapping.tracker_mapping_batch import map_tracker_frame
 
 @pytest.mark.parametrize('missing', [False, True])
 def test_batch_fit_preserves_scalar_evidence(saved_request, missing):
@@ -19,7 +20,7 @@ def test_batch_fit_preserves_scalar_evidence(saved_request, missing):
     for bundle in request.bundles:
         source = streaming_model_scale_source(window_frames=request.frame_count)(bundle)
         for frame in request.scale_points:
-            mapped = bundle.landmark_mapping.apply(tracker_positions=_finite_frame_points(frame=frame, point_names=request.keypoint_names))
+            mapped = map_tracker_frame(bundle.landmark_mapping, tracker_positions=_finite_frame_points(frame=frame, point_names=request.keypoint_names))
             if mapped:
                 source.observe_pose(pose=hydrate_skeleton(skeleton=bundle.skeleton,
                     observed={name: Point.from_array(values=value) for name,value in mapped.items()}, require_all=False))

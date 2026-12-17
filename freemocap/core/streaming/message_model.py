@@ -776,6 +776,9 @@ class CertificationSnapshot:
     """Each unchecked camera model of the last detection: the pop-up of an unchecked camera model and the button mark."""
     camera_results: tuple[StartCheckResult, ...] = ()
     """How the last camera-only check ("Check now") of this server session ended."""
+    reporting_enabled: bool = False
+    """The reporting switch: false hides the full benchmark and each hand-in and issue form option in the UI, and their
+    routes answer 409 `reporting-off`."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -807,6 +810,11 @@ class AppStateSnapshot:
     holds also with no realtime pipeline; a new pipeline starts with it."""
     model_download: ModelDownloadRun | None = None
     """None until the first model file download of this server session starts."""
+    device_changes: int | None = None
+    """skellycam's count of camera device notifications of this server session (its windows-capture.md 7.6 item 5)."""
+    detected_changes: int | None = None
+    """`device_changes` at the start of the last detection; None before the first. The camera list of the UI detects
+    again when the two counts differ."""
 
     @classmethod
     def from_state_dict(cls, state: dict[str, Any]) -> "AppStateSnapshot":
@@ -834,7 +842,8 @@ class AppStateSnapshot:
         return cls(camera_groups=camera_groups, realtime_pipelines=realtime_pipelines,
                    certification=state.get("certification"),
                    calibration_cleared=bool(state.get("calibration_cleared", False)),
-                   model_download=state.get("model_download"))
+                   model_download=state.get("model_download"),
+                   device_changes=state.get("device_changes"), detected_changes=state.get("detected_changes"))
 
 
 @dataclass(frozen=True, slots=True)
@@ -923,6 +932,13 @@ class PipelineTimingStreamMessage:
     capture_steps: dict[str, dict[str, dict]] | None = None
     """Camera id -> skellycam step id -> skellycam step entry (`kind`, `cadence`, `where`, `n`, `p50_ms`, `p95_ms`,
     `max_ms`) of the newest capture window of about 1 s; empty when skellycam has no summary; None for a posthoc run."""
+    capture_delays: dict[str, dict[str, dict]] | None = None
+    """Camera id -> skellycam delay id (`arrival_to_published`) -> entry (`where`, `n`, `p50_ms`, `p95_ms`, `max_ms`) of
+    the same summaries; never added to a step; None for a posthoc run."""
+    camera_to_page: dict[str, dict] | None = None
+    """Connection id -> `n`, `p50_ms`, `p95_ms`, `max_ms` of the last second: the camera arrival of each frame to the
+    page's acknowledgment of it, on perf_counter_ns of the server's machine; only a connection with a sample in that
+    second; None for a posthoc run."""
 
 
 # - Serialization -

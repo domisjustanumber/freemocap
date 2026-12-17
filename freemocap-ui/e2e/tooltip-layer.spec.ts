@@ -12,8 +12,8 @@ test.beforeEach(async ({page}) => {
         stdin: {resolveDir: root, loader: 'tsx', contents: `
             import React from 'react'; import {createRoot} from 'react-dom/client';
             import AnchoredInfo from './src/components/ui-components/AnchoredInfo';
-            import ButtonSm from './src/components/ui-components/ButtonSm';
-            import IconButton from './src/components/ui-components/IconButton';
+            import {ButtonSm} from '@skellycam/style';
+            import {IconButton} from '@skellycam/style';
             createRoot(document.getElementById('root')).render(<React.StrictMode>
                 <div id="clip" style={{position:'absolute',left:100,top:200,width:180,height:35,overflow:'hidden',transform:'translateZ(0)'}}>
                     <ButtonSm text="Hover me" tooltip tooltipText="Button help outside the clipped parent"/>
@@ -26,7 +26,7 @@ test.beforeEach(async ({page}) => {
             </React.StrictMode>);
         `}});
     await page.setContent('<div id="root"></div>');
-    await page.addStyleTag({content: readFileSync(resolve(root, 'src/styles/tooltips.css'), 'utf8') + `
+    await page.addStyleTag({content: readFileSync(resolve(root, 'node_modules/@skellycam/style/styles/tooltips.css'), 'utf8') + `
         body{font:14px sans-serif;margin:0}button{padding:4px}p{margin:4px}
         .pos-rel{position:relative}.flex{display:flex}.flex-col{flex-direction:column}
         .icon-button{width:28px;height:28px}.bg-dark{background:#222;color:white}

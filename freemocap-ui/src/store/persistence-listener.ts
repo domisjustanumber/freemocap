@@ -93,14 +93,13 @@ persistenceListenerMiddleware.startListening({
     },
 });
 
-// ─── cameras.filterVirtualCameras ─────────────────────────────────────────────
+// ─── cameras.realtimeEnabled (the realtime choice of each camera, ADR-XAK5) ───
+// The camera settings and the virtual-camera filter are stored by @skellycam/cameras.
 persistenceListenerMiddleware.startListening({
     predicate: (_, curr, prev) =>
-        (curr as RootState).cameras.filterVirtualCameras !== (prev as RootState).cameras.filterVirtualCameras,
-    effect: async (_, api) => {
-        api.cancelActiveListeners();
-        await api.delay(DEBOUNCE_MS);
-        saveToStorage('cameras.filterVirtualCameras', (api.getState() as RootState).cameras.filterVirtualCameras);
+        (curr as RootState).realtimeCameras.enabled !== (prev as RootState).realtimeCameras.enabled,
+    effect: (_, api) => {
+        saveToStorage('cameras.realtimeEnabled', (api.getState() as RootState).realtimeCameras.enabled);
     },
 });
 

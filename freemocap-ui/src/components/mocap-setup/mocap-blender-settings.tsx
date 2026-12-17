@@ -1,6 +1,6 @@
 import {useId, useState} from 'react';
 import {BlenderPackageSettings} from '@/components/common/BlenderPackageSettings';
-import ButtonSm from '@/components/ui-components/ButtonSm';
+import {ButtonSm} from '@skellycam/style';
 import SettingRow from '@/components/common/settings-layout/setting-row';
 import SettingToggleSwitch from '@/components/common/settings-layout/setting-toggle-switch';
 import SettingsGroupHeading from '@/components/common/settings-layout/settings-group-heading';

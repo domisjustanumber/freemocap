@@ -6,6 +6,6 @@ import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 
 const output = await mkdtemp(join(tmpdir(), 'freemocap-renderer-'));
-await build({configFile: false, root: process.cwd(), resolve: {alias: {'@': resolve('src')}},
+await build({configFile: false, root: process.cwd(), resolve: {preserveSymlinks: true, alias: {'@': resolve('src')}},
     plugins: [react({exclude: [/\.worker\.[jt]sx?$/]})], worker: {format: 'es'},
     build: {outDir: output, emptyOutDir: false}});

@@ -73,7 +73,7 @@ export const recordingStatusSlice = createSlice({
                 // Populate per-recording status entries from the batch response
                 for (const rec of recordings) {
                     if (rec.status) {
-                        state.byRecordingId[recordingLocationKey(rec.name, action.meta.arg?.recordingParentDirectory)] = {
+                        state.byRecordingId[recordingLocationKey(rec.name, rec.path.slice(0, Math.max(rec.path.lastIndexOf('/'), rec.path.lastIndexOf('\\'))))] = {
                             status: rec.status,
                             isLoading: false,
                             error: null,

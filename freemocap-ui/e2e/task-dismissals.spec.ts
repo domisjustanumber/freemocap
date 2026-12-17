@@ -6,7 +6,7 @@ test('task dismissals survive a client reload and new server snapshots', async (
     page.on('pageerror', error => {throw error;});
     await page.route('http://localhost:53117/', route => route.fulfill({contentType: 'text/html', body: '<output id="result"></output>'}));
     await page.goto('http://localhost:53117/');
-    const bundle = await build({stdin: {resolveDir: path.resolve('.'), loader: 'ts', contents: `
+    const bundle = await build({preserveSymlinks: true, jsx: 'automatic', stdin: {resolveDir: path.resolve('.'), loader: 'ts', contents: `
         import {store} from './src/store/store';
         import {taskSnapshotReceived, allPipelinesCleared} from './src/store/slices/pipelines/pipelines-slice';
         const server = '10000000-0000-4000-8000-000000000000';
@@ -24,7 +24,7 @@ test('task dismissals survive a client reload and new server snapshots', async (
                 throw new Error('Restored dismissal or new task visibility was lost');
         } else store.dispatch(allPipelinesCleared());
         document.getElementById('result')!.textContent=restored?'restored':'dismissed';
-    `}, bundle:true, write:false,format:'esm',alias:{'@':path.resolve('src')},loader:{'.yaml':'text'}});
+    `}, bundle:true, write:false,format:'esm',alias:{'@':path.resolve('src')},loader:{'.css': 'empty', '.yaml':'text'}});
     await page.addScriptTag({content:bundle.outputFiles[0].text,type:'module'});
     await expect(page.locator('#result')).toHaveText('dismissed');
     await page.reload();

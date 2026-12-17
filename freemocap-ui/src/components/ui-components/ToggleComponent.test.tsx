@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {renderToStaticMarkup} from 'react-dom/server';
-import ToggleComponent from './ToggleComponent';
+import {ToggleComponent} from '@skellycam/style';
 
 test('a toggle is a switch button that its text names, so a keyboard and a screen reader can use it', () => {
     const button = (html: string) => html.match(/^<button[^>]*>/)?.[0] ?? '';

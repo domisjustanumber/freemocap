@@ -402,6 +402,11 @@ def test_the_full_benchmark_routes_give_the_plans_in_run_order_and_start_with_th
     app = FastAPI()
     app.include_router(module.quick_check_router)
     client = TestClient(app)
+    monkeypatch.setenv("FREEMOCAP_CERTIFY_RELAY_URL", "")  # no relay address: reporting is off (ADR-3H7Y)
+    for off in (client.get("/certify/full_benchmark/plan"),
+                client.post("/certify/full_benchmark", json={"remove_data": True, "downloads": []})):
+        assert (off.status_code, off.json()["detail"]["code"]) == (409, "reporting-off") and started == []
+    monkeypatch.setenv("FREEMOCAP_CERTIFY_RELAY_URL", "http://127.0.0.1:9")
     plan = client.get("/certify/full_benchmark/plan", params={"blenderExePath": "C:/chosen/blender.exe"}).json()["packages"]
     own = certification.certify_plan("full", test_media_dir=str(tmp_path))  # no pair: data-folder, recording, blender
     assert [(row["package"], row["total"], row["seconds_estimate"]) for row in plan] == [
@@ -412,7 +417,9 @@ def test_the_full_benchmark_routes_give_the_plans_in_run_order_and_start_with_th
     consented = [download["name"], own["downloads"][0]["name"]]
     application.holds = ("work",)
     refused = client.post("/certify/full_benchmark", json={"remove_data": True, "downloads": consented})
-    assert refused.status_code == 409 and refused.json()["detail"]["message"] == "busy"
+    # a StartRefused that the route does not catch: FastAPI answers it with its status and `{"detail": detail}`
+    assert (refused.status_code, refused.json()) == (409, {"detail": {"code": "pipelines-running", "message": "busy",
+                                                                      "gpu_held_by": []}})
     application.holds = ()
     application.camera_group_manager.hung_camera_ids.add("cam-1")
     hung = client.post("/certify/full_benchmark", json={"remove_data": True, "downloads": consented})

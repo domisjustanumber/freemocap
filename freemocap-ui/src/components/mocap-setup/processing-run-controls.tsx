@@ -10,9 +10,7 @@ import {
 } from '@/store/slices/processing-stages';
 import {exportAfterProcessingUpdated} from '@/store/slices/mocap';
 import {useBlender} from '@/hooks/useBlender';
-import ButtonSm from '@/components/ui-components/ButtonSm';
-import Callout from '@/components/ui-components/Callout';
-import Checkbox from '@/components/ui-components/Checkbox';
+import {ButtonSm, Callout, Checkbox} from '@skellycam/style';
 import {PROCESSING_STAGES, type ResumeStage} from '@/services/recording/posthoc-processing';
 
 /** Whether the processing inputs are locked: the server reports that a run uses the take (ADR-M90X). */

@@ -64,7 +64,7 @@ export function executionProviderOptions(selected: ExecutionProviderName | null,
     const byPairs = (provider: ExecutionProviderOption) => items !== undefined && provider.checks.length > 0;
     const shown = providers.filter(provider => byPairs(provider) ? menuPairs(provider, items).length > 0 : isOffered(provider));
     const label = (provider: ExecutionProviderOption) => {
-        // skellytracker's EP catalog (core/eps/ep_catalog.yaml) gives `cpu` only fp32; each GPU EP prefers fp16.
+        // skellytracker's EP catalog (core/eps/ep_catalog.yaml) gives `cpu` only fp32; a GPU EP usually prefers fp16, and the catalog bars it on some GPUs.
         const marker = provider.key === 'cpu' ? 'full precision'
             : byPairs(provider) ? PAIR_MARKERS[autoPair(menuPairs(provider, items))?.state ?? 'reviewed'] : '';
         return marker ? `${provider.label} (${marker})` : provider.label;

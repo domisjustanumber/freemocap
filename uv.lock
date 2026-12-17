@@ -1684,7 +1684,7 @@ dependencies = [
 [[package]]
 name = "skellytracker"
 version = "2024.9.1019"
-source = { git = "https://github.com/domisjustanumber/skellytracker?branch=dom%2Fsidecars-pipelines-jpegs#3561d765946f857ea6f12e0b98ee56b00f0c4993" }
+source = { git = "https://github.com/domisjustanumber/skellytracker?branch=dom%2Fsidecars-pipelines-jpegs#66e3f9c26193cf4069b0ededa39ac4b54bbba435" }
 dependencies = [
     { name = "beartype" },
     { name = "numpy" },

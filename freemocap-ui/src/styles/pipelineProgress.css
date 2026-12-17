@@ -89,23 +89,6 @@ body:has(.playback-controls) .console-area {
   anchor-name: --progress-card-floor;
 }
 
-/* The messages of the app stand over the bottom of the page, one above the other: above the playback controls when the
-   page shows them. They stay at the left, because the progress card opens at the right. */
-.message-stack {
-  position: absolute;
-  bottom: anchor(--progress-card-floor top, 0px);
-  left: 0;
-  width: min(640px, 100%);
-  max-height: 50%;
-  padding: 8px;
-  overflow-y: auto;
-  z-index: var(--z-dropdown);
-}
-
-.message-stack:empty {
-  display: none;
-}
-
 .snackbar-container {
   position: fixed;
   position-anchor: --progress-card-floor;

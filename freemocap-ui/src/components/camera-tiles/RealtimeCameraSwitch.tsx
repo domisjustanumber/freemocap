@@ -7,7 +7,7 @@ import {cameraRealtimeToggled, isRealtimeIncluded, selectRealtimeChoices} from '
 
 /**
  * The switch "use in realtime" at the end of a camera row (ADR-XAK5): on while the camera is ticked and the user did
- * not take it out. It acts only on a ticked camera. The camera host gives it as the `rowEnd` of @skellycam/cameras.
+ * not take it out. It acts only on a ticked camera. The camera host gives it as the `beforeSettings` slot of @skellycam/cameras.
  * The bolt has three looks: dim (not in the pipeline), white (in it, and the pipeline does not run on this camera now)
  * and green with a glow (the pipeline runs on this camera now). Green means "running" as in `RealtimeProcessingButton`.
  */

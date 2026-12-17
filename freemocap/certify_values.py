@@ -139,7 +139,7 @@ def certify_app() -> CertifyApp:
         name="freemocap", display_name="FreeMoCap", data_folder=_data_folder, app_block=_app_block,
         host_block=_host_block, versions=_versions, own_identity=_own_identity, interrupted_media=_interrupted_media,
         own_reason_texts=REASON_TEXTS, exception_text=EXCEPTION_TEXT, stores=_stores,
-        relay_url=_relay_url_from_file(),  # empty means relay off, issue form only
+        relay_url=_relay_url_from_file(),  # empty means reporting off (ADR-3H7Y)
         relay_url_env_var="FREEMOCAP_CERTIFY_RELAY_URL", relay_repository="domisjustanumber/skellycertify",
         has_checks=_has_checks, jobs={"quick": start_check_job, "full": full_check_job}, plans=_plans,
         manager=lambda: _app().quick_checks, holds=lambda: _app().pipeline_holds(), hung_cameras=_hung_cameras,

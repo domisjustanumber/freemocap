@@ -3036,7 +3036,7 @@
           "Certification"
         ],
         "summary": "Get Hand In",
-        "description": "Every certify report on this host with its hand-in state, the files waiting in the outbox, and whether the\nrelay is on (when it is off, only the issue form is offered).",
+        "description": "Every certify report on this host with its hand-in state, the files waiting in the outbox, and whether the\nrelay has an address (always true here: with none, this route refuses).",
         "operationId": "get_hand_in_freemocap_certify_hand_in_get",
         "responses": {
           "200": {
@@ -4033,7 +4033,7 @@
             }
           },
           "409": {
-            "description": "`downloads-changed`, `start-check-not-passed`, `pipelines-running` (with `gpu_held_by`), `quick-check-running`, `camera-not-responding` or `camera-wedged` (with `camera_ids`)"
+            "description": "`reporting-off`, `downloads-changed`, `start-check-not-passed`, `pipelines-running` (with `gpu_held_by`), `quick-check-running`, `camera-not-responding` or `camera-wedged` (with `camera_ids`)"
           },
           "422": {
             "description": "Validation Error",
@@ -5108,6 +5108,34 @@
             "title": "Input Range",
             "description": "The input range of a YUY2 or NV12 mode (specs/windows-capture.md, section 13.3)",
             "default": "auto"
+          },
+          "focus": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string",
+                "const": "auto"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Focus",
+            "description": "The manual focus that the user or a host set. None: SkellyCam does not touch the focus, and the camera keeps its own state. \"auto\": a request value only; the camera turns its own auto focus on, and the config then holds None (specs/windows-capture.md 11.5.2, 11.5.4, ADR-GXE9)."
+          },
+          "gain": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gain",
+            "description": "MANUAL: the gain to set; None leaves the gain as the camera reads it. AUTO: the held gain of the exposure search (specs/windows-capture.md 11.5.5). The config stores the read-back of each open."
           }
         },
         "type": "object",
@@ -5221,6 +5249,34 @@
             "title": "Input Range",
             "description": "The input range of a YUY2 or NV12 mode (specs/windows-capture.md, section 13.3)",
             "default": "auto"
+          },
+          "focus": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string",
+                "const": "auto"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Focus",
+            "description": "The manual focus that the user or a host set. None: SkellyCam does not touch the focus, and the camera keeps its own state. \"auto\": a request value only; the camera turns its own auto focus on, and the config then holds None (specs/windows-capture.md 11.5.2, 11.5.4, ADR-GXE9)."
+          },
+          "gain": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gain",
+            "description": "MANUAL: the gain to set; None leaves the gain as the camera reads it. AUTO: the held gain of the exposure search (specs/windows-capture.md 11.5.5). The config stores the read-back of each open."
           }
         },
         "type": "object",
@@ -5635,6 +5691,17 @@
               "type": "array"
             },
             "type": "array"
+          },
+          "camera_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Camera Key"
           }
         },
         "additionalProperties": false,

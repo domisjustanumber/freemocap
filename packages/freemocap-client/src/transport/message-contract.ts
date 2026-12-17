@@ -366,6 +366,8 @@ export const CertificationSchema = z.object({
   })).optional(),
   // How the last camera-only check ("Check now") of this server session ended.
   camera_results: z.array(StartCheckResultSchema).optional(),
+  // The reporting switch: false (or absent) hides the full benchmark and each hand-in and issue form option.
+  reporting_enabled: z.boolean().optional(),
   gpu_held_by: z.array(z.object({ kind: z.string(), id: z.string() })),
   pending_reports: z.array(z.object({ report_id: z.string(), has_failure: z.boolean() })),
   // A Windows ML EP install or remove (F15 step 5): `fraction` is Windows ML's 0 to 1, absent before its first value.

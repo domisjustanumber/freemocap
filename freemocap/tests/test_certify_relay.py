@@ -309,7 +309,7 @@ def _app_with_relay_file(monkeypatch, path) -> None:
     monkeypatch.setattr(app_module, "_app", None)
 
 
-def test_with_no_variable_and_no_file_the_relay_is_off(fake_relay, monkeypatch, tmp_path):
+def test_with_no_variable_and_no_file_reporting_is_off_and_every_hand_in_route_refuses(fake_relay, monkeypatch, tmp_path):
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
 
@@ -317,13 +317,20 @@ def test_with_no_variable_and_no_file_the_relay_is_off(fake_relay, monkeypatch, 
 
     app = FastAPI()
     app.include_router(certify_router)
+    assert relay.reporting_enabled(), "the fixture gives an address"
     monkeypatch.delenv(RELAY_URL_ENV_VAR)
-    monkeypatch.setattr(relay, "hand_in_reports", lambda include_handed_in=False: [])  # only `relay_enabled` counts
+    selection = {"report_ids": [ID_1], "note": None}
+    routes = [("GET", "", None), ("POST", "/file", selection), ("POST", "/send", {**selection, "sha256": "0" * 64}),
+              ("POST", "/opened", {**selection, "sha256": "0" * 64}), ("POST", "/not_sent", {"report_ids": [ID_1]})]
     (tmp_path / "empty.txt").write_text(" \n", encoding="utf-8")
     for address_file in (tmp_path / "missing.txt", tmp_path / "empty.txt"):
         _app_with_relay_file(monkeypatch, address_file)
         assert relay.relay_url() == current().relay_url == ""
-        assert TestClient(app).get("/certify/hand_in").json()["relay_enabled"] is False
+        assert relay.reporting_enabled() is False
+        for method, path, body in routes:
+            refused = TestClient(app).request(method, f"/certify/hand_in{path}", json=body)
+            assert (refused.status_code, refused.json()["detail"]["code"]) == (409, "reporting-off"), path
+    assert fake_relay.received == [] and fake_relay.marks == []
 
 
 def test_the_file_gives_the_address_and_the_guard_refuses_it(fake_relay, monkeypatch, tmp_path):

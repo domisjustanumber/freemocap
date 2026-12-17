@@ -776,6 +776,9 @@ class CertificationSnapshot:
     """Each unchecked camera model of the last detection: the pop-up of an unchecked camera model and the button mark."""
     camera_results: tuple[StartCheckResult, ...] = ()
     """How the last camera-only check ("Check now") of this server session ended."""
+    reporting_enabled: bool = False
+    """The reporting switch: false hides the full benchmark and each hand-in and issue form option in the UI, and their
+    routes answer 409 `reporting-off`."""
 
 
 @dataclass(frozen=True, slots=True)

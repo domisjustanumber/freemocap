@@ -46,9 +46,9 @@ export const CONFIDENCE_INFO = {
 };
 
 export const CHARUCO_INFO = {
-    title: "Charuco board detection settings",
+    title: "ChArUco board detection settings",
     text: <>
-        <p><strong>Board layout and square size</strong> come from Charuco Board Settings.</p>
+        <p><strong>Board layout and square size</strong> come from ChArUco Board Settings.</p>
         <p><strong>AUTO</strong> selects the layout. You must still enter the <em>measured square size.</em></p>
     </>,
 };
@@ -56,7 +56,7 @@ export const CHARUCO_INFO = {
 export const BOARD_GROUP_INFO = {
     title: "Board",
     text: <>
-        <p>A Charuco board detected alongside the skeleton, reconstructed as its own rigid object in the same capture volume.</p>
+        <p>A ChArUco board detected alongside the skeleton, reconstructed as its own rigid object in the same capture volume.</p>
         <p><em>Useful as a known reference for the ground plane and for checking reconstruction accuracy against a real measured object.</em></p>
     </>,
 };

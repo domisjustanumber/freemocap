@@ -44,7 +44,7 @@ export const PRETTY_STAGE_LABELS: Record<string, string> = {
     'skeleton_inference:frame.decode': 'JPEG decode (frame.decode)',
     'skeleton_inference:frame.upload': 'Frame upload to GPU (frame.upload)',
     'camera:frame_decode': 'JPEG decode (frame_decode)',
-    'camera:charuco_detection': 'Charuco detection',
+    'camera:charuco_detection': 'ChArUco detection',
     'video_read:graph.camera_batch_wait': 'Video read (all cameras)',
     // A legacy row comparable with a 2.0 span names it; the others have no 2.0 counterpart. // Deleted at skellytracker stage 2.4 (legacy tracker benchmark).
     'skeleton_inference:object_detection_infer': 'Person detection inference (compare person.inference)', // Deleted at skellytracker stage 2.4 (legacy tracker benchmark).

@@ -60,8 +60,8 @@ export default function MocapDetectorSettings() {
             providers={executionProviderOptions} context="posthoc" rows="all"/>
 
         <SettingsGroupHeading text="Board" info={BOARD_GROUP_INFO}/>
-        <SettingRow label="Detect and reconstruct Charuco board" info={CHARUCO_INFO}
-            control={<SettingToggleSwitch label="Detect and reconstruct Charuco board" isToggled={detectBoard}
+        <SettingRow label="Detect and reconstruct ChArUco board" info={CHARUCO_INFO}
+            control={<SettingToggleSwitch label="Detect and reconstruct ChArUco board" isToggled={detectBoard}
                 onToggle={enabled => dispatch(mocapCharucoTrackingChanged(enabled))}/>}/>
     </>;
 }

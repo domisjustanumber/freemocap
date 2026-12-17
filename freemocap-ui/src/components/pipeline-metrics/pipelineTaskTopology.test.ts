@@ -24,7 +24,7 @@ test('2.0 spans are tagged by engine and nest two levels deep; freemocap stages 
         ['pipeline.run', '2.0', 1, 'tracking'],
         ['crop.run', '2.0', 2, 'tracking'],
     ]);
-    assert.equal(taskLabel(events[0]), 'F7 · cam0 · Charuco detection');
+    assert.equal(taskLabel(events[0]), 'F7 · cam0 · ChArUco detection');
     assert.equal(taskLabel(events[4]), 'F7 · person.inference');
     assert.equal(taskLabel(events[5]), 'F7 · Tracker run (pipeline.run)');
 });

@@ -26,6 +26,6 @@ export function RealtimeProcessingButton({connected, loading, onToggle}: {
         aria-busy={state === 'starting' || state === 'busy'} aria-describedby={statusId}
         onClick={startup.pending ? startup.stop : onToggle}>
         <span aria-hidden className={`icon icon-size-20 ${ICON[state]}`}/>
-        <p className="text sm realtime-processing-label">Real-time processing</p>
+        <p className="text md realtime-processing-label">Real-time processing</p>
     </button><span id={statusId} hidden>{STATUS[state]}</span></>;
 }

@@ -97,7 +97,7 @@ export const PosthocPipelineConfigTree: React.FC<PipelineConfigTreeProps> = ({
                 onToggle={handleToggle2dTracking}
 
                 summaryWhenCollapsed={
-                    [charucoEnabled && "Charuco", skeletonEnabled && "Skeleton"]
+                    [charucoEnabled && "ChArUco", skeletonEnabled && "Skeleton"]
                         .filter(Boolean)
                         .join(" + ") || "Off"
                 }
@@ -105,7 +105,7 @@ export const PosthocPipelineConfigTree: React.FC<PipelineConfigTreeProps> = ({
                 {/* Charuco */}
                 <RealtimePipelineStageTreeItem
                     itemId="2d-charuco"
-                    label="Charuco"
+                    label="ChArUco"
                     checked={charucoEnabled}
                     onToggle={onCharucoToggle}
 

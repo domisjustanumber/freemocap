@@ -128,7 +128,7 @@ const CalibrationSettings = ({ onClose }: CalibrationSettingsProps) => {
 
         <div className="flex flex-row justify-content-space-between items-center">
           <div className="flex flex-row flex-1 justify-content-space-between items-center w-100">
-            <SubactionHeader text="Charuco board settings" />
+            <SubactionHeader text="ChArUco board settings" />
             <IconButton icon="close-icon" ariaLabel="Close board settings" onClick={handleClose}/>
             <div
               data-onboarding="calibration:charuco-settings"
@@ -146,7 +146,7 @@ const CalibrationSettings = ({ onClose }: CalibrationSettingsProps) => {
                 show={showTooltip}
                 title="Understand board settings"
                 text={
-                  "Preset: The type of tile-based charuco board, either 3×5 or 7×5.\n" +
+                  "Preset: The type of tile-based ChArUco board, either 3×5 or 7×5.\n" +
                   "Square length: The exact dimension of each black square. Measure this square precisely in millimeters.\n" +
                   "Solver method: Anipose estimates the camera calibration from board observations."
                 }

@@ -7,7 +7,7 @@
 //   showed at least one inner corner since the recording started, the rule of the charuco line (ADR-6GRW). The warning
 //   goes when the camera sees the board.
 // - A camera with no live charuco detection (not in a running real-time pipeline, or charuco tracking off) is not
-//   checked: "Cam N · <name> is not checked for the board: real-time charuco detection does not run for it."
+//   checked: "Cam N · <name> is not checked for the board: real-time ChArUco detection does not run for it."
 // - While real-time processing runs (not while a start runs) and the calibration applies in part (ADR-W99Y), the panel
 //   shows one warning for each live camera with `match_kind` "unmatched":
 //   "Cam N · <name> is not in this calibration: 3D ignores it and shows it in 2D only." A camera that
@@ -42,11 +42,11 @@ test('each left-out camera of the loaded calibration has one warning with its re
 test('a camera warns until it sees the board; a camera with no live detection is not checked', () => {
     assert.deepEqual(boardWarnings(cameras, new Set(['a', 'b']), new Set(['a'])), [
         'Cam 1 · Kiyo Pro has not seen the board yet.',
-        'Cam 2 · C930e is not checked for the board: real-time charuco detection does not run for it.',
+        'Cam 2 · C930e is not checked for the board: real-time ChArUco detection does not run for it.',
     ]);
     assert.deepEqual(boardWarnings(cameras, new Set(['a', 'b', 'c']), new Set(['a', 'b', 'c'])), [], 'all seen: no warning');
     assert.deepEqual(boardWarnings(cameras.slice(0, 1), new Set(), new Set(['a'])),
-        ['Cam 0 · C922 is not checked for the board: real-time charuco detection does not run for it.'],
+        ['Cam 0 · C922 is not checked for the board: real-time ChArUco detection does not run for it.'],
         'with no live detection a corner count cannot say "seen"');
 });
 

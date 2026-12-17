@@ -481,7 +481,7 @@ class RealtimePipeline:
             update={"camera_node_config": charuco_only_camera_config},
         )
         logger.info(
-            f"RealtimePipeline [{self.id}]: entering Charuco-only mode for "
+            f"RealtimePipeline [{self.id}]: entering ChArUco-only mode for "
             f"calibration recording (skeleton inference paused)"
         )
         self.update_config(charuco_only_config)
@@ -493,7 +493,7 @@ class RealtimePipeline:
         if self._pre_calibration_config is None:
             return
         logger.info(
-            f"RealtimePipeline [{self.id}]: exiting Charuco-only mode — "
+            f"RealtimePipeline [{self.id}]: exiting ChArUco-only mode — "
             f"restoring skeleton inference"
         )
         restored_config = self._pre_calibration_config.model_copy(deep=True)

@@ -205,6 +205,7 @@ def test_the_error_of_an_ended_pipeline_goes_when_its_camera_group_closes(failur
     ended = SimpleNamespace(id="pipeline", camera_group_id="group", camera_ids=["camera"], alive=False,
                             failure=failure, stop_cause=stop_cause)
     app.realtime_pipeline_manager = SimpleNamespace(pipelines={"pipeline": ended})
+    app.inference_service = SimpleNamespace(provider_status=lambda: [])
     app.pipeline_holds = lambda cameras=None: ()
     app.quick_checks = SimpleNamespace(snapshot=lambda holds: {})
     app.ep_packs = SimpleNamespace(add_to=lambda snapshot: snapshot)
@@ -217,6 +218,39 @@ def test_the_error_of_an_ended_pipeline_goes_when_its_camera_group_closes(failur
     assert entry["error"] is None and entry["stop_cause"] is None
 
 
+def test_a_pipeline_entry_carries_the_eps_of_its_loaded_models():
+    """Each EP once, in model order, with skellytracker's label, only from the pipeline's own models; empty until the
+    models load. A key that skellytracker does not list keeps the key as its label."""
+    import cbor2
+    from skellytracker.core.eps import load_catalog
+    from freemocap.app.freemocap_application import FreemocapApplication
+    from freemocap.core.streaming.message_model import AppStateMessage, PipelineEp, encode_message
+    known = load_catalog().keys()[0]
+    app = FreemocapApplication.__new__(FreemocapApplication)
+    app.camera_group_manager = SimpleNamespace(to_state_dict=lambda: {"camera_groups": {"group": {"configs": {}}}})
+    app.camera_names = {}
+    pipeline = lambda pipeline_id: SimpleNamespace(id=pipeline_id, camera_group_id="group", camera_ids=["camera"],
+                                                   alive=True, failure=None, stop_cause=None)
+    app.realtime_pipeline_manager = SimpleNamespace(pipelines={"p1": pipeline("p1"), "p2": pipeline("p2")})
+    models = [{"node": "detector", "execution_provider": "unlisted-ep"}, {"node": "pose", "execution_provider": known},
+              {"node": "hands", "execution_provider": "unlisted-ep"}, {"node": "replay", "execution_provider": None}]
+    app.inference_service = SimpleNamespace(provider_status=lambda: [
+        {"pipeline_id": "p1", "mode": "realtime", "requested_provider": "auto", "models": models}])
+    app.pipeline_holds = lambda cameras=None: ()
+    app.quick_checks = SimpleNamespace(snapshot=lambda holds: {})
+    app.ep_packs = SimpleNamespace(add_to=lambda snapshot: snapshot)
+    app.model_downloads = SimpleNamespace(run=None)
+    app.cpu_fallbacks = lambda: []
+    state = app.to_state_dict()
+    expected = [{"execution_provider": "unlisted-ep", "label": "unlisted-ep"},
+                {"execution_provider": known, "label": load_catalog().ep(known)["display_name"]}]
+    assert [entry["execution_providers"] for entry in state["realtime_pipelines"]] == [expected, []]
+    snapshot = AppStateMessage.from_state_dict(server_pid=1, state={**state, "certification": None}).state
+    assert snapshot.realtime_pipelines[0].execution_providers == tuple(PipelineEp(**row) for row in expected)
+    decoded = cbor2.loads(encode_message(AppStateMessage.from_state_dict(server_pid=1, state={**state, "certification": None})))
+    assert decoded["state"]["realtime_pipelines"][0]["execution_providers"] == expected
+
+
 def test_app_state_with_no_pipeline_reports_the_clear_of_the_calibration():
     """The clear belongs to the application, so each app_state carries it also with no pipeline (ADR-3C92)."""
     from freemocap.app.freemocap_application import FreemocapApplication
@@ -224,6 +258,7 @@ def test_app_state_with_no_pipeline_reports_the_clear_of_the_calibration():
     app = FreemocapApplication.__new__(FreemocapApplication)
     app.camera_group_manager = SimpleNamespace(to_state_dict=lambda: {"camera_groups": {}})
     app.realtime_pipeline_manager = SimpleNamespace(pipelines={})
+    app.inference_service = SimpleNamespace(provider_status=lambda: [])
     app.pipeline_holds = lambda cameras=None: ()
     app.quick_checks = SimpleNamespace(snapshot=lambda holds: {})
     app.ep_packs = SimpleNamespace(add_to=lambda snapshot: snapshot)

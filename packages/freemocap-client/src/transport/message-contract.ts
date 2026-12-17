@@ -502,6 +502,9 @@ export const AppStateMessageSchema = z.object({
         error: z.string().nullish(),
         /** `cameras_changed` when a camera change stopped it: an observed end, not a failure. */
         stop_cause: z.string().nullish(),
+        /** Each EP that its loaded models use, in model order, with skellytracker's key and label; empty until the
+         *  models load. */
+        execution_providers: z.array(z.object({execution_provider: z.string(), label: z.string()})).optional(),
       }),
     ),
     /** The user cleared the live calibration: the server uses none until a calibration is selected or made. */

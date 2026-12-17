@@ -1,4 +1,5 @@
 import {useId} from 'react';
+import {Tooltip} from '@skellycam/style';
 import {useRealtimeStartup} from '@/hooks/useRealtimeStartup';
 import {useAppSelector} from '@/store/hooks';
 import {CAMERAS_CHANGED_TEXT, realtimeIndication} from '@/services/server/realtime-progress';
@@ -18,6 +19,10 @@ export function RealtimeProcessingButton({connected, loading, onToggle}: {
     const startup = useRealtimeStartup();
     const observed = useAppSelector(state => realtimeIndication(state.pipelines.realtimeTasks, state.connection.realtimePipelines));
     const state = observed !== 'starting' && (loading || startup.pending) ? 'busy' : observed;
+    // A string, so that the selector result stays the same between equal snapshots.
+    const providers = useAppSelector(state => [...new Set(state.connection.realtimePipelines.filter(p => p.alive)
+        .flatMap(p => (p.execution_providers ?? []).map(({label}) => label)))].join(' + '));
+    const shown = state === 'running' ? providers : '';
     const statusId = useId();
     // the description is outside the button, so the text of the button stays its label
     return <><button type="button"
@@ -27,5 +32,8 @@ export function RealtimeProcessingButton({connected, loading, onToggle}: {
         onClick={startup.pending ? startup.stop : onToggle}>
         <span aria-hidden className={`icon icon-size-20 ${ICON[state]}`}/>
         <p className="text md realtime-processing-label">Real-time processing</p>
-    </button><span id={statusId} hidden>{STATUS[state]}</span></>;
+        {shown && <span aria-hidden className="chip outline realtime-ep-chip">
+            {shown}<Tooltip text={`The tracking models run on ${shown}`}/>
+        </span>}
+    </button><span id={statusId} hidden>{STATUS[state]}{shown && ` on ${shown}`}</span></>;
 }

@@ -26,7 +26,7 @@ const tasks = (server: string, ...list: [string, string, string | null][]) => st
         created_at: `2026-12-08T10:0${index}:00Z`, updated_at: `2026-12-08T10:0${index}:00Z`,
         result: {status, pipeline_id: pipeline}})),
 } as unknown as TaskRegistrySnapshot));
-const pipelines = (...list: {id: string; alive: boolean; error?: string; stop_cause?: string}[]) => store.dispatch(serverStateReceived({server_pid: 1,
+const pipelines = (...list: {id: string; alive: boolean; error?: string; stop_cause?: string; execution_providers?: {execution_provider: string; label: string}[]}[]) => store.dispatch(serverStateReceived({server_pid: 1,
     state: {camera_groups: {}, realtime_pipelines: list.map(p => ({camera_group_id: 'g', camera_ids: [], ...p}))}} as never));
 const render = () => renderToStaticMarkup(<Provider store={store}>
     <RealtimeProcessingButton connected={store.getState().realtime.isConnected} loading={store.getState().realtime.isLoading} onToggle={() => {}}/>
@@ -77,4 +77,26 @@ test('the control is green only when the server reports the start ready, turns w
     store.dispatch(applyRealtimePipeline.fulfilled({pipeline_id: 'p3', camera_group_id: 'g',
         resolved_config: store.getState().realtime.pipelineConfig} as never, 'request-3', store.getState().realtime.pipelineConfig));
     shows('live-icon', 'Off', false);
+});
+
+test('while it runs, a chip after the label names the EPs of its loaded models, with skellytracker\'s labels', () => {
+    const chip = () => render().match(/<span aria-hidden="true" class="chip outline realtime-ep-chip">([^<]*)<div[^]*?<p[^>]*>([^<]*)<\/p>/)?.slice(1);
+    const gpu = {execution_provider: 'gpu-ep', label: 'Golden GPU EP'}, other = {execution_provider: 'other-ep', label: 'Other EP'};
+    store.dispatch(wsConnectionChanged(true));
+    tasks(SERVER_A, ['startup:9', 'running', 'p9']);
+    // starting, with the EPs already known: no chip until it runs
+    pipelines({id: 'p9', alive: true, execution_providers: [gpu]});
+    assert.equal(chip(), undefined);
+    tasks(SERVER_A, ['startup:9', 'complete', 'p9']);
+    // running before the models report an EP: no empty chip
+    pipelines({id: 'p9', alive: true, execution_providers: []});
+    assert.equal(chip(), undefined);
+    pipelines({id: 'p9', alive: true, execution_providers: [gpu, other]});
+    assert.deepEqual(chip(), ['Golden GPU EP + Other EP', 'The tracking models run on Golden GPU EP + Other EP']);
+    assert.ok(render().includes('>Running on Golden GPU EP + Other EP</span>'));
+    // idle: no chip, and the label and description stay the same
+    pipelines();
+    tasks(SERVER_A);
+    shows('live-icon', 'Off', false);
+    assert.equal(chip(), undefined);
 });

@@ -20,6 +20,9 @@ export interface RealtimePipelineSnapshot {
     error?: string | null;
     /** `cameras_changed` when a camera change stopped it: an observed end, not a failure. */
     stop_cause?: string | null;
+    /** Each EP that its loaded models use, in model order, with skellytracker's key and label; empty until the models
+     *  load. */
+    execution_providers?: {execution_provider: string; label: string}[];
 }
 
 /** The `state` payload of an APP_STATE message. */

@@ -1626,7 +1626,7 @@ dependencies = [
 [[package]]
 name = "skellycam"
 version = "2.0.0a6"
-source = { git = "https://github.com/domisjustanumber/skellycam?branch=dom%2Fnative-jpeg#09e071bc5ef6e696306236e197d4d78b9b569876" }
+source = { git = "https://github.com/domisjustanumber/skellycam?branch=dom%2Fnative-jpeg#cf4932c9b24ebc666c14d9abdde612dedf048077" }
 dependencies = [
     { name = "av" },
     { name = "beartype" },
@@ -1684,7 +1684,7 @@ dependencies = [
 [[package]]
 name = "skellytracker"
 version = "2024.9.1019"
-source = { git = "https://github.com/domisjustanumber/skellytracker?branch=dom%2Fsidecars-pipelines-jpegs#25fa25898dc3f42ad1021c7ed78e6d52c732197b" }
+source = { git = "https://github.com/domisjustanumber/skellytracker?branch=dom%2Fsidecars-pipelines-jpegs#bfa18c86500a244cb8bb5bf21f65eade9575ab2f" }
 dependencies = [
     { name = "beartype" },
     { name = "numpy" },

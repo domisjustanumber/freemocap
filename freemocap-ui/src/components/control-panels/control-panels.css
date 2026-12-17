@@ -39,9 +39,15 @@
   border: 1px solid var(--color-border-control);
 }
 
-/* The bolt sits about 6 px inside its icon box, so the right side needs that much more to look even. */
-.button.sm.realtime-processing-button {
+/* The buttons of the realtime toolbar look padded 12 px on each side. */
+.button.sm.toolbar-button {
+  padding-left: 12px;
   padding-right: 12px;
+}
+
+/* The bolt sits about 6 px inside its icon box, so the left side needs that much less to look even. */
+.button.sm.toolbar-button.realtime-processing-button {
+  padding-left: 6px;
 }
 
 /* The narrow toolbar of @skellycam/style caps both buttons at 100 px; this one needs 108 px for "processing" and its padding. */

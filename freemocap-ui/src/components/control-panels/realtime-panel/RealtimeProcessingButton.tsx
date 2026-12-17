@@ -21,7 +21,7 @@ export function RealtimeProcessingButton({connected, loading, onToggle}: {
     const statusId = useId();
     // the description is outside the button, so the text of the button stays its label
     return <><button type="button"
-        className={`button sm br-1 flex items-center gap-1 realtime-processing-button ${state === 'running' ? 'activated' : 'secondary'}`}
+        className={`button sm br-1 flex items-center gap-1 toolbar-button realtime-processing-button ${state === 'running' ? 'activated' : 'secondary'}`}
         aria-label="Real-time processing" title="Real-time processing" aria-pressed={connected}
         aria-busy={state === 'starting' || state === 'busy'} aria-describedby={statusId}
         onClick={startup.pending ? startup.stop : onToggle}>

@@ -80,8 +80,8 @@ export const SettingsOverlay: React.FC<SettingsOverlayProps> = ({
           <div className="p-1 live-action-buttons-group-3 flex flex-row gap-3">
 
             <RealtimeProcessingButton connected={isConnected} loading={isPipelineLoading} onToggle={handleLiveStreamClick}/>
-            <button type="button" className="button sm secondary br-1" onClick={() => setProcessingSettingsOpen(true)}>
-              Processing settings
+            <button type="button" className="button sm secondary br-1 toolbar-button" onClick={() => setProcessingSettingsOpen(true)}>
+              <p className="text md">Processing settings</p>
             </button>
             {processingSettingsOpen && <RealtimeProcessingSettings onClose={() => setProcessingSettingsOpen(false)}/>}
           </div>

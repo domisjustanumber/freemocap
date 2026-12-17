@@ -37,9 +37,9 @@ cd freemocap
 uv run --locked python tools/setup_from_source.py
 ```
 
-This command installs the Python packages, puts a `skellycam` folder next to the `freemocap` folder, installs the UI and
-installs the recommended execution provider for your graphics card. On an NVIDIA card this is a download of 130 MB to
-1 GB. The command does not download the model files: the app offers them at its first start.
+This command installs the Python packages, puts a `skellycam` folder next to the `freemocap` folder, installs the UI.
+The command does not download the model files or an execution provider for your graphics card (on an NVIDIA card, 130 MB
+to 1 GB): the app offers them in the Download components dialog.
 
 To update later, run `git pull` and then the same command again.
 

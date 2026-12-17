@@ -219,8 +219,8 @@ def test_the_error_of_an_ended_pipeline_goes_when_its_camera_group_closes(failur
 
 
 def test_a_pipeline_entry_carries_the_eps_of_its_loaded_models():
-    """Each EP once, in model order, with skellytracker's label, only from the pipeline's own models; empty until the
-    models load. A key that skellytracker does not list keeps the key as its label."""
+    """Each EP once, in model order, with skellytracker's label and short name, only from the pipeline's own models; empty until the
+    models load. A key that skellytracker does not list keeps the key as its label and short name."""
     import cbor2
     from skellytracker.core.eps import load_catalog
     from freemocap.app.freemocap_application import FreemocapApplication
@@ -242,8 +242,10 @@ def test_a_pipeline_entry_carries_the_eps_of_its_loaded_models():
     app.model_downloads = SimpleNamespace(run=None)
     app.cpu_fallbacks = lambda: []
     state = app.to_state_dict()
-    expected = [{"execution_provider": "unlisted-ep", "label": "unlisted-ep"},
-                {"execution_provider": known, "label": load_catalog().ep(known)["display_name"]}]
+    expected = [{"execution_provider": "unlisted-ep", "label": "unlisted-ep",
+                 "short_name": "unlisted-ep"},
+                {"execution_provider": known, "label": load_catalog().ep(known)["display_name"],
+                 "short_name": load_catalog().ep(known)["short_name"]}]
     assert [entry["execution_providers"] for entry in state["realtime_pipelines"]] == [expected, []]
     snapshot = AppStateMessage.from_state_dict(server_pid=1, state={**state, "certification": None}).state
     assert snapshot.realtime_pipelines[0].execution_providers == tuple(PipelineEp(**row) for row in expected)

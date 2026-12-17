@@ -20,9 +20,13 @@ export function RealtimeProcessingButton({connected, loading, onToggle}: {
     const observed = useAppSelector(state => realtimeIndication(state.pipelines.realtimeTasks, state.connection.realtimePipelines));
     const state = observed !== 'starting' && (loading || startup.pending) ? 'busy' : observed;
     // A string, so that the selector result stays the same between equal snapshots.
-    const providers = useAppSelector(state => [...new Set(state.connection.realtimePipelines.filter(p => p.alive)
-        .flatMap(p => (p.execution_providers ?? []).map(({label}) => label)))].join(' + '));
-    const shown = state === 'running' ? providers : '';
+    const providers = useAppSelector(state => {
+        const eps = state.connection.realtimePipelines.filter(p => p.alive).flatMap(p => p.execution_providers ?? []);
+        return {short: [...new Set(eps.map(ep => ep.short_name))].join(' + '),
+            full: [...new Set(eps.map(ep => ep.label))].join(' + ')};
+    }, (a, b) => a.short === b.short && a.full === b.full);
+    const running = state === 'running';
+    const shown = running ? providers.short : '', full = running ? providers.full : '';
     const statusId = useId();
     // the description is outside the button, so the text of the button stays its label
     return <><button type="button"
@@ -33,7 +37,7 @@ export function RealtimeProcessingButton({connected, loading, onToggle}: {
         <span aria-hidden className={`icon icon-size-20 ${ICON[state]}`}/>
         <p className="text md realtime-processing-label">Real-time processing</p>
         {shown && <span aria-hidden className="chip outline realtime-ep-chip">
-            {shown}<Tooltip text={`The tracking models run on ${shown}`}/>
+            {shown}<Tooltip text={`The tracking models run on ${full}`}/>
         </span>}
-    </button><span id={statusId} hidden>{STATUS[state]}{shown && ` on ${shown}`}</span></>;
+    </button><span id={statusId} hidden>{STATUS[state]}{full && ` on ${full}`}</span></>;
 }

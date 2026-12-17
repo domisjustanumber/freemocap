@@ -674,6 +674,8 @@ class PipelineEp:
     """skellytracker's key of the EP."""
     label: str = ""
     """skellytracker's label of that EP; the key when skellytracker does not list it."""
+    short_name: str = ""
+    """skellytracker's short name of that EP (at most 12 characters); the key when skellytracker does not list it."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -863,7 +865,8 @@ class AppStateSnapshot:
                 error=pipeline.get("error"),
                 stop_cause=pipeline.get("stop_cause"),
                 execution_providers=tuple(PipelineEp(str(provider.get("execution_provider", "")),
-                                                                    str(provider.get("label", "")))
+                                                                    str(provider.get("label", "")),
+                                                                    str(provider.get("short_name", "")))
                                           for provider in pipeline.get("execution_providers", ())),
             )
             for pipeline in state.get("realtime_pipelines", [])

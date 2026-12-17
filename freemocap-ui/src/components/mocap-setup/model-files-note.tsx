@@ -42,24 +42,39 @@ export function ModelFilesRow({view, job, pipeline, onDownload, onCancel}: {
     </>;
 }
 
+/** The status of a ticked row once its download started, from the server's state only (the look of the certify tables). */
+export interface RowStatus {kind: 'waiting' | 'running' | 'done' | 'failed' | 'cancelled'; text: string}
+
+/** The last cell of a row: its size, or its status with the turning icon while it runs. */
+export const sizeOrStatus = (size: string, status?: RowStatus) => status ? <td role="status">
+    <span className="flex flex-row items-center gap-1 flex-end">
+        {status.kind === 'running' && <span className="icon loader-icon icon-size-20" role="img" aria-label="Running"/>}
+        <span className={status.kind === 'failed' ? 'text-error' : status.kind === 'running' ? 'text-white' : 'text-gray'}>{status.text}</span>
+    </span>
+</td> : <td className="num text-gray">{size}</td>;
+
 /** The body of the dialog: the source, the files with a tick box each, the total of the ticked files and the warnings.
- * `extra` is one more row of the table (the EP pack of the "Download components" dialog) and its ticked bytes. */
-export function ModelFilesConsent({plan, ticked, onToggle, extra}: {
+ * `extra` is one more row of the table (the EP pack of the "Download components" dialog) and its ticked bytes.
+ * `status`: the download started; the rows keep their place, the tick boxes lock and the last column shows each
+ * ticked row's status (undefined: the row keeps its size). */
+export function ModelFilesConsent({plan, ticked, onToggle, extra, status}: {
     plan: ModelFilesPlan; ticked: readonly string[]; onToggle: (name: string) => void; extra?: {row: ReactNode; bytes: number};
+    status?: (name: string) => RowStatus | undefined;
 }) {
     return <div className="flex flex-col gap-2">
         {plan.files.length > 0 && <p className="text sm text-white">{MODEL_FILES_TEXT.source(plan.hosts)}</p>}
         <table className="data-table model-files-table">
             <thead><tr>
-                <th>File</th><th>Licence</th><th className="num">Size</th>
+                <th>File</th><th>Licence</th><th className="num">{status ? MODEL_FILES_TEXT.status : MODEL_FILES_TEXT.size}</th>
             </tr></thead>
             <tbody>
             {planRows(plan).map(row => <tr key={row.name}>
                 <td><span className="model-files-name">
-                    <Checkbox className="pl-0" label={row.filename} checked={ticked.includes(row.name)} onChange={() => onToggle(row.name)}/>
+                    <Checkbox className="pl-0" label={row.filename} checked={ticked.includes(row.name)} disabled={Boolean(status)}
+                              onChange={() => onToggle(row.name)}/>
                     <span className="text md text-gray">{row.serves}</span></span></td>
                 <td className="text-gray text-nowrap">{row.licence}</td>
-                <td className="num text-gray">{row.size}</td>
+                {sizeOrStatus(row.size, status?.(row.name))}
             </tr>)}
             {extra?.row}
             <tr><td className="text-white">{MODEL_FILES_TEXT.total}</td><td/>

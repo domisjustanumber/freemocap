@@ -8,6 +8,9 @@
 //   "Not installed". With certify off it lists each EP that is not `unsupported`, with no check marker.
 // - A choice of an EP that needs a download, an experimental EP with no download, or (certify off) an EP that failed
 //   here opens a dialog first. An install applies the choice only when the server shows it done.
+// - After "Download" the rows stay in place, and the size column shows each ticked row's status from the server's
+//   state: the turning icon with its percentage, "Waiting", "Done" or "Failed" (as the certify tables do). When each
+//   ticked item is done, the dialog's one button is the teal "Continue".
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {renderToStaticMarkup} from 'react-dom/server';
@@ -15,7 +18,9 @@ import type {Certification, ModelDownload} from '@freemocap/client';
 import {MODEL_FILES_TEXT, type ModelFilesPlan} from '@/services/server/model-files';
 import {executionProviderOptions} from '@/services/server/execution-providers';
 import type {ExecutionProviderOption} from '@/types/execution-provider';
-import {COMPONENTS_TEXT, type ComponentDownloads, ComponentDownloadsBody, offeredProvider, providerRow} from './ComponentDownloads';
+import {
+    allDone, COMPONENTS_TEXT, type ComponentDownloads, ComponentDownloadsBody, fileStatus, offeredProvider, providerRow, providerStatus,
+} from './ComponentDownloads';
 import {dialogFor} from '@/components/mocap-setup/provider-choice';
 import {installOutcome} from '@/store/provider-choice';
 
@@ -50,7 +55,7 @@ const ABSENT: ModelFilesPlan = {rtmpose_pipeline: 'default', files: [file], tota
 const nothing = () => undefined;
 const downloads = (more: Partial<ComponentDownloads>): ComponentDownloads => ({
     view: {plan: ABSENT, ticked: [file.name]}, job: null, pipeline: 'default', provider: PACK, shownKey: 'pack-ep', providerTicked: true,
-    certification: null, refusal: null, filesAbsent: true, hadFiles: true, shows: true, toggleFile: nothing, toggleProvider: nothing,
+    started: null, certification: null, refusal: null, filesAbsent: true, hadFiles: true, shows: true, toggleFile: nothing, toggleProvider: nothing,
     download: async () => true, cancelFiles: nothing, cancelProvider: nothing, ...more});
 const body = (more: Partial<ComponentDownloads>) => renderToStaticMarkup(
     <ComponentDownloadsBody downloads={downloads(more)} labelOf={key => key === 'pack-ep' ? 'Pack EP' : key}/>);
@@ -88,6 +93,59 @@ test('"Model files on this system" shows only in a dialog that had model files',
     const complete = {view: {plan: {...ABSENT, files: [], complete: true}, ticked: []}, job: done, filesAbsent: false};
     assert.match(plain(body(complete)), new RegExp(MODEL_FILES_TEXT.present));
     assert.doesNotMatch(plain(body({...complete, hadFiles: false})), new RegExp(MODEL_FILES_TEXT.present), 'a dialog for one EP only');
+});
+
+const second = {...file, name: 'yolox:yolox_fp16.onnx', filename: 'yolox_fp16.onnx', precision: 'fp16', bytes: 50_000_000};
+const TWO: ModelFilesPlan = {...ABSENT, files: [file, second], total_bytes: 150_000_000};
+const started = {plan: TWO, ticked: [file.name, second.name], provider: PACK, providerTicked: true};
+const pack = (more: object) => ({pack_run: null, last_pack_result: null, ...more}) as unknown as Certification;
+
+test('after "Download" the rows stay and the size column shows each status from the server state', () => {
+    // The first file is done, the second runs at 40% of its own bytes; the pack installs at 50%.
+    const job: ModelDownload = {rtmpose_pipeline: 'default', state: 'running', bytes_done: 120_000_000, total_bytes: 150_000_000,
+        current_file: second.filename, downloaded: []};
+    const running = {view: {plan: TWO}, job, started, certification: pack({pack_run: {action: 'install', execution_provider: 'pack-ep', fraction: 0.5}})};
+    const html = body(running);
+    assert.equal((html.match(/<tr>/g) ?? []).length + (html.match(/<tr /g) ?? []).length, 5, 'header, two files, the pack, total');
+    assert.equal((html.match(/disabled=""/g) ?? []).length, 3, 'the tick boxes lock');
+    assert.equal((html.match(/loader-icon/g) ?? []).length, 2);
+    const text = plain(html);
+    assert.match(text, /yolox_fp32\.onnx.*Done.*yolox_fp16\.onnx.*40%.*Pack EP.*50% Total 570\.0 MB/);
+    assert.match(text, /Status/);
+    assert.doesNotMatch(text, /MB of|Cancel/, 'no progress line under the table: the cancels are in the button line');
+    assert.equal(allDone(downloads(running)), false);
+
+    assert.deepEqual(fileStatus(file.name, downloads({...running, job: {...job, current_file: file.filename, bytes_done: 0}})),
+        {kind: 'running', text: '0%'});
+    assert.deepEqual(fileStatus(second.name, downloads({...running, job: {...job, current_file: file.filename}})),
+        {kind: 'waiting', text: 'Waiting'});
+    assert.equal(fileStatus(second.name, downloads({...running, started: {...started, ticked: [file.name]}})), undefined,
+        'an unticked row keeps its size');
+    assert.deepEqual(providerStatus(downloads({...running, certification: pack({})})), {kind: 'waiting', text: 'Waiting'});
+
+    // Each item done: "Done" in each row, no note, and the teal "Continue".
+    const doneJob: ModelDownload = {...job, state: 'done', current_file: undefined, downloaded: [file.name, second.name]};
+    const done = {view: {plan: {...TWO, files: [], complete: true}}, job: doneJob, filesAbsent: false, provider: undefined, started,
+        certification: pack({last_pack_result: {action: 'install', execution_provider: 'pack-ep', result: 'done'}})};
+    const ended = plain(body(done));
+    assert.match(ended, /yolox_fp32\.onnx.*Done.*yolox_fp16\.onnx.*Done.*Pack EP.*Done Total/);
+    assert.doesNotMatch(ended, /installed|Model files on this system|Cancel/);
+    assert.equal(allDone(downloads(done)), true);
+    assert.equal(allDone(downloads({...done, started: {...started, providerTicked: false}})), true, 'an unticked pack does not wait');
+    assert.equal(allDone(downloads({...done, started: null})), false, 'no "Download" in this window');
+});
+
+test('a failure shows "Failed" in its row and the failure text under the table; a file that arrived is done', () => {
+    const failed: ModelDownload = {rtmpose_pipeline: 'default', state: 'failed', bytes_done: 100_000_000, total_bytes: 150_000_000,
+        error_code: 'offline', downloaded: []};
+    // The plan read after the end lists only the second file: the first one arrived.
+    const more = {view: {plan: {...TWO, files: [second]}}, job: failed, started,
+        certification: pack({last_pack_result: {action: 'install', execution_provider: 'pack-ep', result: 'failed', message: 'no network'}})};
+    const text = plain(body(more));
+    assert.match(text, /yolox_fp32\.onnx.*Done.*yolox_fp16\.onnx.*Failed.*Pack EP.*Failed Total/);
+    assert.match(text, /Download failed: No connection to the download host\./);
+    assert.match(text, /Install of Pack EP failed: no network/);
+    assert.equal(allDone(downloads(more)), false);
 });
 
 test('the drop-down lists the EPs that can run here, with the download icon; certify off shows no marker', () => {

@@ -1,6 +1,8 @@
 // Certify off and the "Download components" dialog (ADR-NDV8). The page plays the server; no request leaves the page.
 // - Certify off, model files absent: the dialog opens by itself one time, with the files and the offered provider; the
-//   welcome pop-up waits; "Skip" is at the left of "Download"; nothing of certify shows.
+//   welcome pop-up waits; "Skip" is at the left of "Download"; nothing of certify shows. After "Download" the rows stay
+//   in place and the size column shows each row's status from the server state; when each item is done, the one
+//   button is the teal "Continue".
 // - Nothing absent: no dialog.
 // - A provider that is not installed has the download icon in the list; its choice opens the dialog, and the setting
 //   changes only when the install is done. A cancel keeps the old choice.
@@ -28,7 +30,7 @@ const PROVIDERS = [
 ];
 const OFFER = {kind: 'add-pack', ep_key: 'pack-ep', download_bytes: 420_000_000, disk_bytes: 900_000_000, licence_url: null, note: ''};
 
-interface Fake {plan: object; installs: unknown[]; downloads: unknown[]; optIns: unknown[]; installAnswer: number}
+interface Fake {plan: object; installs: unknown[]; downloads: unknown[]; optIns: unknown[]; installAnswer: number; providers?: object[]}
 
 /** The page plays the server at the app's default address: every request is answered here. */
 async function openApp(page: Page, fake: Fake, welcomeShown = true) {
@@ -42,7 +44,7 @@ async function openApp(page: Page, fake: Fake, welcomeShown = true) {
         }
         if (url.includes('/onnx/model_files')) return json(fake.plan);
         if (url.endsWith('/onnx/execution_providers/opt_in')) { fake.optIns.push(request.postDataJSON()); return json({}); }
-        if (url.endsWith('/onnx/execution_providers')) return json({providers: PROVIDERS,
+        if (url.endsWith('/onnx/execution_providers')) return json({providers: fake.providers ?? PROVIDERS,
             detector_takes_execution_provider: {rtmpose: true, mediapipe: false}, auto_offers: [OFFER]});
         if (url.endsWith('/certify/ep_pack/install')) {
             fake.installs.push(request.postDataJSON());
@@ -111,15 +113,53 @@ test('certify off: the dialog offers the absent files and the provider one time,
     // The welcome pop-up waits until the dialog closes.
     await expect(page.getByRole('heading', {name: /Welcome/})).toHaveCount(0);
 
+    // Each row's top and height, to the pixel: the rows keep their place in each state.
+    const rowBoxes = () => dialog.locator('tbody tr').evaluateAll(rows => rows.map(row => {
+        const box = row.getBoundingClientRect();
+        return [Math.round(box.top), Math.round(box.height)];
+    }));
+    const before = await rowBoxes();
     await dialog.getByRole('button', {name: 'Download', exact: true}).click();
     await expect.poll(() => server.downloads).toEqual([{rtmpose_pipeline: 'default', files: FILES.map(file => file.name)}]);
     await expect.poll(() => server.installs).toEqual([{execution_provider: 'pack-ep'}]);
-    // The progress of each job comes from the server state; the person can close the dialog while they run.
+    // The progress of each job comes from the server state, in the size column of its row: the first file has 50 of its
+    // 115 MB, the second waits, the pack is at 25%.
     await sendState(page, false, {model_download: {rtmpose_pipeline: 'default', state: 'running', bytes_done: 50_000_000,
-        total_bytes: 230_000_000, downloaded: []}}, {pack_run: {action: 'install', execution_provider: 'pack-ep', phase: 'download'}});
-    await expect(dialog).toContainText('50.0 MB of 230.0 MB');
-    await expect(dialog).toContainText('Pack EP');
-    await dialog.getByRole('button', {name: 'Close', exact: true}).click();
+        total_bytes: 230_000_000, current_file: FILES[0].filename, downloaded: []}},
+        {pack_run: {action: 'install', execution_provider: 'pack-ep', phase: 'download', fraction: 0.25}});
+    const statuses = dialog.locator('tbody td[role="status"]');
+    await expect(statuses).toHaveText(['43%', 'Waiting', '25%']);
+    await expect(dialog.getByRole('img', {name: 'Running'})).toHaveCount(2);
+    await expect(dialog.getByRole('columnheader', {name: 'Status'})).toBeVisible();
+    expect(await rowBoxes()).toEqual(before);
+    for (const name of ['Cancel download', 'Cancel install']) await expect(dialog.getByRole('button', {name, exact: true})).toBeVisible();
+    // The person can close the dialog while they run.
+    await expect(dialog.getByRole('button', {name: 'Close', exact: true})).toBeVisible();
+    if (SHOTS) await page.screenshot({path: `${SHOTS}/downloads-mid.png`});
+
+    // Each item done: "Done" in each row and the one teal "Continue", which closes the dialog.
+    server.plan = COMPLETE;
+    server.providers = PROVIDERS.map(item => item.key === 'pack-ep' ? {...item, usable: true, state: 'ready', installed: true} : item);
+    await sendState(page, false, {model_download: {rtmpose_pipeline: 'default', state: 'done', bytes_done: 230_000_000,
+        total_bytes: 230_000_000, downloaded: FILES.map(file => file.name)}},
+        {last_pack_result: {action: 'install', execution_provider: 'pack-ep', result: 'done'}});
+    await expect(statuses).toHaveText(['Done', 'Done', 'Done']);
+    // The footer then holds only the teal button, which is 2 px lower than a secondary one: the centred dialog moves
+    // 1 px. The rows keep their heights.
+    for (const [index, [top, height]] of (await rowBoxes()).entries()) {
+        expect(Math.abs(top - before[index][0])).toBeLessThanOrEqual(1);
+        expect(height).toBe(before[index][1]);
+    }
+    const next = dialog.getByRole('button', {name: 'Continue', exact: true});
+    await expect(next).toHaveClass(/accent/);
+    for (const name of ['Close', 'Download', 'Cancel download', 'Cancel install']) {
+        await expect(dialog.getByRole('button', {name, exact: true})).toHaveCount(0);
+    }
+    if (SHOTS) {
+        await page.mouse.move(0, 0);  // the pointer of the "Download" click is over "Continue"
+        await page.screenshot({path: `${SHOTS}/downloads-done.png`, animations: 'disabled'});
+    }
+    await next.click();
     await expect(dialog).toHaveCount(0);
     await expect(page.getByRole('heading', {name: /Welcome/})).toBeVisible();
 

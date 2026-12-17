@@ -18,6 +18,8 @@ Each step for macOS and Linux is not verified [NV]
 - [uv](https://github.com/astral-sh/uv?tab=readme-ov-file#installation). uv installs Python 3.13.18 itself.
 - [Node.js](https://nodejs.org/en/download/) 22 or later with npm. CI uses Node.js 22. Node.js 26 also works on
   Windows.
+- Windows only: the Microsoft Visual C++ runtime. Run `winget install Microsoft.VCRedist.2015+.x64`. Without it, the
+  Electron download and the GPU execution provider fail with an error about a missing DLL.
 
 ### 2. Clone the repository
 

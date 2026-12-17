@@ -34,6 +34,14 @@ def test_the_pin_comes_from_the_lock_file():
         tool.skellycam_pin('[[package]]\nname = "skellycam"\nsource = { editable = "../skellycam" }\n')
 
 
+def test_the_vc_runtime_check_needs_both_dlls(tmp_path):
+    assert tool.vc_runtime_missing(tmp_path)
+    (tmp_path / "msvcp140.dll").touch()
+    assert tool.vc_runtime_missing(tmp_path)
+    (tmp_path / "vcruntime140.dll").touch()
+    assert not tool.vc_runtime_missing(tmp_path)
+
+
 def test_a_first_run_and_an_update_give_the_pinned_commit(tmp_path, origin):
     address, (first, second) = origin
     folder = tmp_path / "skellycam"

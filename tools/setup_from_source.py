@@ -1,3 +1,4 @@
+# script-purpose: tool (installs FreeMoCap from one clone)
 """Install what `uv sync` does not, for a FreeMoCap that runs from one clone (ADR-V4YS).
 
 Run from the repository root: `uv run --locked python tools/setup_from_source.py`. Run it again after each `git pull`.
@@ -6,6 +7,7 @@ Run from the repository root: `uv run --locked python tools/setup_from_source.py
 3. The recommended execution provider of this computer, with skellytracker's installer.
 It downloads no model file: the app offers them at its first start. It stops when the skellycam folder holds work.
 """
+import os
 import shutil
 import subprocess
 import sys
@@ -52,7 +54,17 @@ def put_skellycam(folder: Path, address: str, commit: str) -> None:
     git(folder, "-c", "advice.detachedHead=false", "checkout", "--quiet", "--detach", commit)
 
 
+VC_RUNTIME = "The Microsoft Visual C++ runtime is not installed. Run `winget install Microsoft.VCRedist.2015+.x64`, then run this command again."
+
+
+def vc_runtime_missing(system32: Path) -> bool:
+    """Windows: the Electron download of the UI and the GPU execution providers load these DLLs, and fail with a misleading error without them."""
+    return not all((system32 / name).is_file() for name in ("msvcp140.dll", "vcruntime140.dll"))
+
+
 def main() -> None:
+    if sys.platform == "win32" and vc_runtime_missing(Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32"):
+        sys.exit(VC_RUNTIME)
     print("1 of 3: the skellycam folder", flush=True)
     put_skellycam(ROOT.parent / "skellycam", *skellycam_pin((ROOT / "uv.lock").read_text(encoding="utf-8")))
     print("2 of 3: the UI packages", flush=True)

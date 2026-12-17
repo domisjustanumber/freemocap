@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {renderToStaticMarkup} from 'react-dom/server';
 import type {Certification, ModelDownload} from '@freemocap/client';
-import type {ModelFilesPlan} from '@/services/server/model-files';
+import {MODEL_FILES_TEXT, type ModelFilesPlan} from '@/services/server/model-files';
 import {executionProviderOptions} from '@/services/server/execution-providers';
 import type {ExecutionProviderOption} from '@/types/execution-provider';
 import {COMPONENTS_TEXT, type ComponentDownloads, ComponentDownloadsBody, offeredProvider, providerRow} from './ComponentDownloads';
@@ -50,7 +50,7 @@ const ABSENT: ModelFilesPlan = {rtmpose_pipeline: 'default', files: [file], tota
 const nothing = () => undefined;
 const downloads = (more: Partial<ComponentDownloads>): ComponentDownloads => ({
     view: {plan: ABSENT, ticked: [file.name]}, job: null, pipeline: 'default', provider: PACK, shownKey: 'pack-ep', providerTicked: true,
-    certification: null, refusal: null, filesAbsent: true, shows: true, toggleFile: nothing, toggleProvider: nothing,
+    certification: null, refusal: null, filesAbsent: true, hadFiles: true, shows: true, toggleFile: nothing, toggleProvider: nothing,
     download: async () => true, cancelFiles: nothing, cancelProvider: nothing, ...more});
 const body = (more: Partial<ComponentDownloads>) => renderToStaticMarkup(
     <ComponentDownloadsBody downloads={downloads(more)} labelOf={key => key === 'pack-ep' ? 'Pack EP' : key}/>);
@@ -81,6 +81,13 @@ test('a running download and a running install each show their progress and canc
     assert.match(ended, /Install of Pack EP failed: no network/);
     const other = {last_pack_result: {action: 'install', execution_provider: 'other-ep', result: 'cancelled'}} as unknown as Certification;
     assert.doesNotMatch(plain(body({certification: other})), /Install of/, 'an old install of another EP does not show');
+});
+
+test('"Model files on this system" shows only in a dialog that had model files', () => {
+    const done: ModelDownload = {rtmpose_pipeline: 'default', state: 'done', bytes_done: 1, total_bytes: 1, downloaded: []};
+    const complete = {view: {plan: {...ABSENT, files: [], complete: true}, ticked: []}, job: done, filesAbsent: false};
+    assert.match(plain(body(complete)), new RegExp(MODEL_FILES_TEXT.present));
+    assert.doesNotMatch(plain(body({...complete, hadFiles: false})), new RegExp(MODEL_FILES_TEXT.present), 'a dialog for one EP only');
 });
 
 test('the drop-down lists the EPs that can run here, with the download icon; certify off shows no marker', () => {

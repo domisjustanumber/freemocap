@@ -1,5 +1,6 @@
 import type {ExecutionProviderOffer, ExecutionProviderOption} from '@/types/execution-provider';
 import {isExperimental, isOffered, needsDownload} from '@/services/server/execution-providers';
+import {megabytes} from '@skellycam/certify';
 
 /** What the EP menu and the legacy-key notice say about an EP that is not usable here: skellytracker's install sentence. */
 export function NotUsableNote({provider}: {provider: ExecutionProviderOption}) {
@@ -16,12 +17,16 @@ export function AutoOffersNote({offers, providers}: {
     if (!offers.length) return null;
     return <div className="settings-note" role="status">
         <p>For Auto, SkellyTracker offers:</p>
-        {offers.map((offer, index) => <p key={`${offer.kind}:${offer.ep_key ?? index}`}>
-            {offer.ep_key && <><strong>{providers.find(({key}) => key === offer.ep_key)?.label ?? offer.ep_key}</strong>: </>}
-            {offer.note}
-            {offer.download_bytes !== null && <> ({Math.round(offer.download_bytes / 1e6)} MB download)</>}
-            {offer.licence_url && <> <a href={offer.licence_url} target="_blank" rel="noopener noreferrer">{offer.licence_url}</a></>}
-        </p>)}
+        {offers.map((offer, index) => {
+            const row = providers.find(({key}) => key === offer.ep_key);
+            return <p key={`${offer.kind}:${offer.ep_key ?? index}`}>
+                {offer.ep_key && <><strong>{row?.label ?? offer.ep_key}</strong>: </>}
+                {offer.note}
+                {/* The size of the EP's row, as "Download components" shows it: it includes the GPU JPEG decoder. */}
+                {offer.download_bytes !== null && <> ({megabytes(row?.download_bytes ?? offer.download_bytes)} download)</>}
+                {offer.licence_url && <> <a href={offer.licence_url} target="_blank" rel="noopener noreferrer">{offer.licence_url}</a></>}
+            </p>;
+        })}
     </div>;
 }
 

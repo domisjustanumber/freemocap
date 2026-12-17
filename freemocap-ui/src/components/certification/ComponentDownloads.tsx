@@ -63,6 +63,8 @@ export interface ComponentDownloads {
     refusal: string | null;
     /** Model files of the pipeline are absent (the plan lists them). */
     filesAbsent: boolean;
+    /** Model files were part of this dialog: absent, or a download ran, while it was open. */
+    hadFiles: boolean;
     /** Something to download, a download that runs, or how one ended: the section has content. */
     shows: boolean;
     toggleFile: (name: string) => void;
@@ -100,12 +102,14 @@ export function useComponentDownloads(pipeline: RtmPosePipeline, providerKey: st
     const [offeredKey, setOfferedKey] = useState<string | null>(null);
     useEffect(() => { if (provider) setOfferedKey(provider.key); }, [provider]);
     const shown = providerKey ?? provider?.key ?? offeredKey;
+    const [hadFiles, setHadFiles] = useState(false);
+    useEffect(() => { if (filesAbsent || isActive(job)) setHadFiles(true); }, [filesAbsent, job]);
     const shows = enabled && isConnected && (filesAbsent || Boolean(provider) || isActive(job) || Boolean(view.error)
         || Boolean(run && run.execution_provider === shown) || job?.state === 'done' && job.rtmpose_pipeline === pipeline);
     return {
         view, job, pipeline, provider, shownKey: shown, providerTicked, certification,
         refusal: refusal?.server === serverKey ? refusal.text : null,
-        filesAbsent, shows,
+        filesAbsent, hadFiles, shows,
         toggleFile: name => control.toggle(name),
         toggleProvider: () => setProviderTicked(ticked => !ticked),
         download: async () => {
@@ -133,7 +137,7 @@ const action = (text: string, onClick: () => void) => <ButtonSm text={text} clas
 /** The body: the experimental warning, the absent files and the EP pack with a tick box each, then each running job
  * with its cancel and each end that is not done. The buttons never change label or disable. */
 export function ComponentDownloadsBody({downloads, labelOf}: {downloads: ComponentDownloads; labelOf: (key: string) => string}) {
-    const {view, job, pipeline, provider, shownKey, providerTicked, certification, refusal, filesAbsent} = downloads;
+    const {view, job, pipeline, provider, shownKey, providerTicked, certification, refusal, filesAbsent, hadFiles} = downloads;
     const run = certification?.pack_run ?? null;
     const result = certification?.last_pack_result ?? null;
     const files = isActive(job) ? null : endedText(job, pipeline);
@@ -160,7 +164,7 @@ export function ComponentDownloadsBody({downloads, labelOf}: {downloads: Compone
             <span>{packProgressText(run, labelOf(run.execution_provider))}</span>
             {run.action === 'install' && action(EP_PACK_TEXT.cancel, downloads.cancelProvider)}
         </div>}
-        {job?.state === 'done' && job.rtmpose_pipeline === pipeline && !filesAbsent
+        {hadFiles && job?.state === 'done' && job.rtmpose_pipeline === pipeline && !filesAbsent
             && <p className="settings-note" role="status">{MODEL_FILES_TEXT.present}</p>}
         {files && <p className={`settings-note${job?.state === 'failed' ? ' settings-note-error' : ''}`} role="status">{files}</p>}
         {!run && result && result.action === 'install' && result.execution_provider === shownKey && <p

@@ -186,10 +186,11 @@ test('with Auto, the EP row shows the offers of skellytracker in its own words; 
     const offers = [{kind: 'add-pack', ep_key: 'gpu-ep', download_bytes: 110_875_664, disk_bytes: 286_000_621,
         licence_url: 'https://example.org/gpu-ep-licence', note: 'Run `install gpu-ep`.'},
         {kind: 'update-driver', ep_key: null, download_bytes: null, disk_bytes: null, licence_url: null, note: 'Update the GPU driver.'}];
-    const providers = {...PROVIDERS, autoOffers: offers};
+    // The size is the one of the EP's row, as "Download components" shows it (with the GPU JPEG decoder), not the offer's.
+    const providers = {...PROVIDERS, autoOffers: offers, providers: [CPU, {...GPU, download_bytes: 130_019_367}]};
     const html = detectorRows('rtmpose', 'all', {providers});
     const text = (markup: string) => markup.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
-    assert.match(text(html), /For Auto, SkellyTracker offers:GPU EP: Run `install gpu-ep`\. \(111 MB download\) https:\/\/example\.org\/gpu-ep-licenceUpdate the GPU driver\./);
+    assert.match(text(html), /For Auto, SkellyTracker offers:GPU EP: Run `install gpu-ep`\. \(130\.0 MB download\) https:\/\/example\.org\/gpu-ep-licenceUpdate the GPU driver\./);
     assert.match(html, /<a href="https:\/\/example\.org\/gpu-ep-licence" target="_blank" rel="noopener noreferrer">/);
     assert.equal((html.match(/<a /g) ?? []).length, 1);
     assert.ok(!text(detectorRows('rtmpose', 'all', {providers, value: {...VALUE, provider: 'cpu'}})).includes('SkellyTracker offers'));

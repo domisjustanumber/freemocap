@@ -716,7 +716,8 @@ to 3, [ADR-4ZPY](../../decisions/entries/4ZPY-hand-in-leaves-out-a-refused-repor
     With an address, reporting is on. With no address, reporting is off. Only the configuration counts: the answer of
     `GET /health` (item 9) does not change the switch. `certification.reporting_enabled` gives it to the UI. When
     reporting is off:
-    - the UI shows no full benchmark, no hand-in, no issue form and no suffix on the Certification button;
+    - the UI shows no full benchmark, no hand-in, no issue form and no count of reports on the Certification button. The
+      button keeps the progress of a running check, the mark of a camera that is not checked and the name of the host;
     - each `hand_in` route and the two `full_benchmark` routes answer 409 `reporting-off`;
     - the retry at the server start sends nothing;
     - the start check, "Check now" and the quick check of one pair work as before;

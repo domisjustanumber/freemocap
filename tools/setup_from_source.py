@@ -1,11 +1,10 @@
 # script-purpose: tool (installs FreeMoCap from one clone)
-"""Install what `uv sync` does not, for a FreeMoCap that runs from one clone (ADR-V4YS).
+"""Install what `uv sync` does not, for a FreeMoCap that runs from one clone (ADR-V4YS, ADR-92CS).
 
 Run from the repository root: `uv run --locked python tools/setup_from_source.py`. Run it again after each `git pull`.
 1. The skellycam folder next to this clone, at the commit that `uv.lock` pins: the UI links four packages from it.
 2. `npm ci` in `freemocap-ui`.
-3. The recommended execution provider of this computer, with skellytracker's installer.
-It downloads no model file: the app offers them at its first start. It stops when the skellycam folder holds work.
+It downloads no model file and no execution provider: the app offers them in the Download components dialog (ADR-92CS). It stops when the skellycam folder holds work.
 """
 import os
 import shutil
@@ -65,17 +64,11 @@ def vc_runtime_missing(system32: Path) -> bool:
 def main() -> None:
     if sys.platform == "win32" and vc_runtime_missing(Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32"):
         sys.exit(VC_RUNTIME)
-    print("1 of 3: the skellycam folder", flush=True)
+    print("1 of 2: the skellycam folder", flush=True)
     put_skellycam(ROOT.parent / "skellycam", *skellycam_pin((ROOT / "uv.lock").read_text(encoding="utf-8")))
-    print("2 of 3: the UI packages", flush=True)
+    print("2 of 2: the UI packages", flush=True)
     npm = shutil.which("npm") or sys.exit("npm is not installed. Install Node.js 22 or later, then run this command again.")
     subprocess.run([npm, "ci"], cwd=ROOT / "freemocap-ui", check=True)
-    print("3 of 3: the recommended execution provider", flush=True)
-    installer = shutil.which("skellytracker-eps", path=str(Path(sys.executable).parent))
-    if subprocess.run([installer or "skellytracker-eps", "install", "--recommended", "--yes"]).returncode:
-        print("The execution provider did not install. FreeMoCap still runs on the processor. "
-              "Run this command again to try again.")
-        sys.exit(1)
     print("Done. README.md says how to start FreeMoCap.")
 
 

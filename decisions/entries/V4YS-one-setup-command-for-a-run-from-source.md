@@ -1,7 +1,7 @@
 # V4YS — One setup command installs FreeMoCap from one clone
 
-**Status:** absorbed into [tools/setup_from_source.py](../../tools/setup_from_source.py), 2026-12-16 (absorbed at
-landing; PR: pending). It was accepted on 2026-12-16 (owner).
+**Status:** superseded by [92CS](92CS-the-setup-command-installs-no-execution-provider.md), 2026-12-17 (PR: pending; was absorbed into
+[tools/setup_from_source.py](../../tools/setup_from_source.py), 2026-12-16; accepted 2026-12-16 (owner)).
 
 ## Decision
 

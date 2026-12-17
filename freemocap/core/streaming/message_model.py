@@ -668,6 +668,17 @@ class CameraGroupSnapshot:
 
 
 @dataclass(frozen=True, slots=True)
+class PipelineEp:
+    """An EP that the loaded models of a realtime pipeline use."""
+    execution_provider: str = ""
+    """skellytracker's key of the EP."""
+    label: str = ""
+    """skellytracker's label of that EP; the key when skellytracker does not list it."""
+    short_name: str = ""
+    """skellytracker's short name of that EP (at most 12 characters); the key when skellytracker does not list it."""
+
+
+@dataclass(frozen=True, slots=True)
 class RealtimePipelineSnapshot:
     id: str = ""
     camera_group_id: CameraGroupIdString = ""
@@ -678,6 +689,8 @@ class RealtimePipelineSnapshot:
     running one."""
     stop_cause: str | None = None
     """`cameras_changed` when a camera change stopped the pipeline (not a failure), with the same lifetime as `error`."""
+    execution_providers: tuple[PipelineEp, ...] = ()
+    """Each distinct EP that the loaded models of the pipeline use, in model order; empty until the models load."""
 
 
 # The shared part of the certification state is the folder's (skellycam/certify_app/state.py); its names stay here.
@@ -851,6 +864,10 @@ class AppStateSnapshot:
                 alive=bool(pipeline.get("alive", False)),
                 error=pipeline.get("error"),
                 stop_cause=pipeline.get("stop_cause"),
+                execution_providers=tuple(PipelineEp(str(provider.get("execution_provider", "")),
+                                                                    str(provider.get("label", "")),
+                                                                    str(provider.get("short_name", "")))
+                                          for provider in pipeline.get("execution_providers", ())),
             )
             for pipeline in state.get("realtime_pipelines", [])
         )

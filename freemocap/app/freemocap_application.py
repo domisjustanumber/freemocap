@@ -405,6 +405,20 @@ class FreemocapApplication:
         cameras = self.camera_group_manager.to_state_dict()
         for group in cameras.get("camera_groups", {}).values():
             self.camera_names |= {camera_id: config["camera_name"] for camera_id, config in group["configs"].items()}
+        from skellytracker.core.eps import load_catalog
+        from skellytracker.core.errors import EpRequestError
+
+        def names(key: str) -> dict[str, str]:
+            try:
+                ep = load_catalog().ep(key)
+                return {"label": ep["display_name"], "short_name": ep["short_name"]}
+            except EpRequestError:
+                return {"label": key, "short_name": key}
+
+        providers: dict[str, list[str]] = {}
+        for client in self.inference_service.provider_status():
+            providers.setdefault(client["pipeline_id"], []).extend(
+                model["execution_provider"] for model in client["models"] if model.get("execution_provider"))
         return {
             **cameras,
             "realtime_pipelines": [
@@ -418,6 +432,9 @@ class FreemocapApplication:
                     "error": pipeline.failure if pipeline.camera_group_id in cameras.get("camera_groups", {}) else None,
                     # "cameras_changed": a camera change stopped it, which the client shows as no failure (ADR-C1H1).
                     "stop_cause": pipeline.stop_cause if pipeline.camera_group_id in cameras.get("camera_groups", {}) else None,
+                    # The EPs of its loaded models, each once; the toolbar shows them while it runs.
+                    "execution_providers": [{"execution_provider": key, **names(key)}
+                                            for key in dict.fromkeys(providers.get(pipeline.id, ()))],
                 }
                 for pipeline in self.realtime_pipeline_manager.pipelines.values()
             ],

@@ -77,7 +77,7 @@ test('the calibration panel warns for each camera that has not seen the board an
         else await page.addScriptTag({content: file.text, type: 'module'});
     }
     const notSeen = (label: string) => page.getByText(`${label} has not seen the board yet.`, {exact: true});
-    const notChecked = (label: string) => page.getByText(`${label} is not checked for the board: real-time charuco detection does not run for it.`, {exact: true});
+    const notChecked = (label: string) => page.getByText(`${label} is not checked for the board: real-time ChArUco detection does not run for it.`, {exact: true});
 
     // Not seen: aaa and bbb have live detection and no board yet; ccc has no realtime pipeline, so it is not checked.
     await page.evaluate(() => (window as any).renderPanel(true));

@@ -253,7 +253,7 @@ async def start_calibration_recording(
                     pipeline.enter_calibration_charuco_only_mode()
                 except Exception:
                     logger.exception(
-                        f"Failed to enter Charuco-only mode for pipeline "
+                        f"Failed to enter ChArUco-only mode for pipeline "
                         f"[{pipeline.id}] — continuing with skeleton inference on"
                     )
 

@@ -22,7 +22,7 @@ export function leftOutTexts(leftOut: Record<string, string> | undefined, camera
  *  charuco detection is not checked, so its text says that and not "not seen". */
 export function boardWarnings(cameras: LabelledCamera[], checkedIds: ReadonlySet<string>, seenIds: ReadonlySet<string>): string[] {
     return cameras.flatMap(camera => !checkedIds.has(camera.id)
-        ? [`${shortCameraLabel(camera)} is not checked for the board: real-time charuco detection does not run for it.`]
+        ? [`${shortCameraLabel(camera)} is not checked for the board: real-time ChArUco detection does not run for it.`]
         : seenIds.has(camera.id) ? [] : [`${shortCameraLabel(camera)} has not seen the board yet.`]);
 }
 

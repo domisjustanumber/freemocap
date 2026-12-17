@@ -64,7 +64,7 @@ def run_anipose_calibration(
 
     logger.info(
         f"Starting Anipose calibration with "
-        f"{len(charuco_observations_by_frame)} frames of charuco observations"
+        f"{len(charuco_observations_by_frame)} frames of ChArUco observations"
     )
 
     charuco_observation_aggregator: CharucoObservationAggregator | None = None
@@ -78,12 +78,12 @@ def run_anipose_calibration(
             charuco_observation_aggregator.add_observations(charuco_observations_by_camera)
 
     if charuco_observation_aggregator is None:
-        raise ValueError("No charuco observations were provided for calibration")
+        raise ValueError("No ChArUco observations were provided for calibration")
 
     all_camera_rows = charuco_observation_aggregator.to_anipose_rows(
         n_corners=board.n_corners, board_def=board
     )
-    logger.info(f"Aggregated charuco observations for {len(all_camera_rows)} cameras")
+    logger.info(f"Aggregated ChArUco observations for {len(all_camera_rows)} cameras")
 
     error, merged, charuco_frame_numbers, left_out_cameras = calibrate_cameras_from_rows(
         cameras=cameras,
@@ -116,7 +116,7 @@ def run_anipose_calibration(
             recording_folder_path=Path(RecordingStructure.from_recording_info(recording=recording_info).full_path),
         )
         if groundplane_success.success:
-            logger.info("Successfully set charuco board as groundplane")
+            logger.info("Successfully set ChArUco board as groundplane")
         else:
             logger.warning(f"Failed to set groundplane: {groundplane_success.error}")
 

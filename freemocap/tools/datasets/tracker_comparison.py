@@ -99,7 +99,7 @@ def run_comparison(*, recording: Path, detector: str, execution_provider: str, o
 
     save()
     if detector == "charuco":
-        report.update(status="unsupported", reason="Charuco detection runs outside the skellytracker 2.0 pipeline run (create_detector); there is no inference-service path to compare.")
+        report.update(status="unsupported", reason="ChArUco detection runs outside the skellytracker 2.0 pipeline run (create_detector); there is no inference-service path to compare.")
         save()
         return report
     takes_execution_provider = detector_takes_execution_provider(detector)

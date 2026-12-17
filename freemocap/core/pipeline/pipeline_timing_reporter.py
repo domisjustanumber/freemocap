@@ -70,7 +70,7 @@ STAGE_SCOPES: dict[str, str] = {
     "frame_collection_wait": "request to collected results; overlaps previous aggregation",
     "loop_time": "interval between completed aggregation timings",
     "frame_read": "read camera images / group request; excludes decode",
-    "frame_decode": "JPEG decode and turn / camera image (charuco) or group request (legacy tracker)",
+    "frame_decode": "JPEG decode and turn / camera image (ChArUco) or group request (legacy tracker)",
     "predict_batch": "submit to result / batch; includes inference service wait",
     "predict_per_camera": "amortized batch duration / image; not image latency",
     "dropped_frames": ("discarded frames / event: skeleton drain with drops, or aggregator group frame a camera "

@@ -125,7 +125,7 @@ def aggregate_median_corners(
     valid_ids = np.where(observation_count >= min_observations_per_corner)[0]
     if valid_ids.size == 0:
         raise CharucoVisibilityError(
-            f"No charuco corner was observed >= {min_observations_per_corner} times "
+            f"No ChArUco corner was observed >= {min_observations_per_corner} times "
             f"in the stable window [{start}, {end})."
         )
 
@@ -185,7 +185,7 @@ def fit_board_pose_kabsch(
     board_singular_values = np.linalg.svd(board_centered, compute_uv=False)
     if board_singular_values[1] <= collinearity_eps * board_singular_values[0]:
         raise CharucoGeometryError(
-            "The observed charuco corners are collinear; cannot define a 2D board frame."
+            "The observed ChArUco corners are collinear; cannot define a 2D board frame."
         )
 
     cross_covariance = board_centered.T @ measured_centered

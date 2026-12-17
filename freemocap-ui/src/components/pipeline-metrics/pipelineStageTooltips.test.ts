@@ -11,7 +11,7 @@ const t = ((key: string) => key.split('.').reduce<unknown>((node, part) =>
 test('freemocap stages and per-camera stages have English descriptions', () => {
     assert.equal(getPipelineStageRowTooltip('skeleton_inference:predict_batch', t).short, 'Batch inference');
     assert.equal(getPipelineStageRowTooltip('skeleton_inference:pipeline.run', t).short, 'Tracker run');
-    assert.equal(getPipelineStageRowTooltip('camera:cam0:charuco_detection', t).short, 'Charuco detection');
+    assert.equal(getPipelineStageRowTooltip('camera:cam0:charuco_detection', t).short, 'ChArUco detection');
 });
 
 test('a 2.0 node span is described by its span kind, and an unknown stage falls back', () => {

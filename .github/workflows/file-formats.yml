@@ -22,7 +22,7 @@ jobs:
           version: "0.13.7" # The same uv in each repo. A release at least 14 days old.
           python-version: "3.13.18"
       # PortAudio is for skellycam, and the graphics libraries are for MediaPipe.
-      - run: sudo apt-get update && sudo apt-get install -y libportaudio2 libegl1 libgles2
+      - run: sudo apt-get update && sudo apt-get install -y libportaudio2 libgl1 libegl1 libgles2
       - run: uv run --no-project python tools/checkout_ci_dependencies.py
       - run: uv sync --locked --group dev
       # The launcher fails in CI when it does not find the pinned skellyspecs commit.

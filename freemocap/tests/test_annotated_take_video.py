@@ -13,9 +13,9 @@ Rules that these tests check:
   timestamp of position k (SFF-736).
 - Block k holds the camera JPEG bytes unchanged when the run did not process position k or its row is
   `missing`. Each other block is the drawn frame, encoded with `cv2.imencode` at quality 90 (SFF-850).
-- The sidecar is a copy of the camera sidecar. Only `format_version`, `format_prerelease`, `writer`,
-  `byte_offset`, `byte_size` and `crc32` change. A row with no camera block keeps empty byte fields (SFF-896).
-  freemocap writes `format_version` `2.0`, `format_prerelease` `1` and the writer `freemocap <version>`.
+- The sidecar is a copy of the camera sidecar. Only `format_version`, `writer`, `byte_offset`, `byte_size` and
+  `crc32` change, and the line `format_prerelease` of an older skellycam goes. A row with no camera block keeps empty byte fields (SFF-896).
+  freemocap writes `format_version` `2.0.0-alpha.1` and the writer `freemocap <version>`.
 - The writer writes `.<name>.partial.csv` and `.<name>.partial.mkv` (`<name>` is the final name with no suffix,
   skellyspecs ADR-SD6Q), then renames the sidecar first and the video second (SFF-852). A stopped write removes
   both partial files.
@@ -147,10 +147,10 @@ def test_names_blocks_sidecar_and_manifest(tmp_path, run_id, relative):
 
     comments, rows = read_rows(output.timing)
     camera_comments, camera_rows = read_rows(camera_video.with_suffix(".csv"))
-    changed = {b"# format_version=2.0", b"# format_prerelease=1", f"# writer={module.WRITER}".encode()}
+    changed = {b"# format_version=2.0.0-alpha.1", f"# writer={module.WRITER}".encode()}
     assert [line for line in comments if not line.startswith((b"# format_", b"# writer="))] == \
         [line for line in camera_comments if not line.startswith((b"# format_", b"# writer="))]
-    assert changed <= set(comments) and comments.index(f"# writer={module.WRITER}".encode()) == 3
+    assert changed <= set(comments) and comments.index(f"# writer={module.WRITER}".encode()) == 2
     for row, camera_row in zip(rows, camera_rows, strict=True):
         assert row[:5] == camera_row[:5]
         assert row[7] == f"{zlib.crc32(b','.join(row[:7])):08x}".encode()

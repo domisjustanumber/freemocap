@@ -21,7 +21,7 @@ from freemocap.system.default_paths import ANNOTATED_VIDEOS_FOLDER_NAME
 
 logger = logging.getLogger(__name__)
 
-FORMAT_VERSION, FORMAT_PRERELEASE = "2.0", 1  # SFF-710
+FORMAT_VERSION = "2.0.0-alpha.1"  # SFF-707: the version of `[tool.skellyspecs]` in pyproject.toml
 WRITER = f"freemocap {__version__}"
 JPEG_QUALITY = 90  # SFF-850: the IJG quality of the skellycam JPEG encoder
 LOCK_TIMEOUT_S = 30.0  # other freemocap stages hold `.processing.lock` while they save
@@ -52,10 +52,12 @@ class AnnotatedTakeVideo:
         self.footer = camera.data[camera.ends[-1] if camera.ends else camera.header_end:]
         if not camera.has_end or any(line and not line.startswith(b"#") for line in self.footer.split(b"\n")):
             raise ValueError(f"The camera sidecar is not finished or has a bad row: {camera_sidecar}")
-        replace = {b"format_version": FORMAT_VERSION, b"format_prerelease": FORMAT_PRERELEASE, b"writer": WRITER}
+        replace = {b"format_version": FORMAT_VERSION, b"writer": WRITER}
         header, rate = [], None
         for line in camera.data[:camera.header_end].splitlines(keepends=True):
             key, _, value = line[2:].rstrip(b"\n").partition(b"=") if line.startswith(b"# ") else (None, b"", b"")
+            if key == b"format_prerelease":  # an older skellycam wrote it; `format_version` now holds the pre-release
+                continue
             rate = value if key == b"nominal_rate" else rate
             header.append(sidecar.header_line(key.decode(), replace[key]) if key in replace else line)
         if rate is None:

@@ -195,6 +195,41 @@ markers = [
 ]
 
 
+# The conformance suites of skellyspecs that freemocap runs (implementer-guide.md of skellyspecs). `commit` is the default pin.
+[tool.skellyspecs]
+repository = "https://github.com/domisjustanumber/skellyspecs"
+commit = "5112d65a6c1eafff2fb9f2dc4b4eb25e87d36314"
+
+[[tool.skellyspecs.suite]]
+name = "certify-reports"
+path = "certify-reports/tests/conformance"
+adapter = "freemocap.tests.skellyspecs_adapter"
+
+[[tool.skellyspecs.suite]]
+name = "recording-files"
+path = "recording-files/tests/conformance"
+adapter = "freemocap.tests.skellyspecs_adapter"
+pytest_args = ["-k", "test_sft_742"]  # the annotated videos: the one part of the suite that needs a writer of freemocap
+expected = "freemocap/tests/skellyspecs_expected.toml"
+
+# Only the annotated sidecars are at this version. The processing info JSON and the Parquet descriptor still have the
+# integer `schema_version` 1 (ADR-46B4).
+[[tool.skellyspecs.format]]
+id = "recording-files"
+writes = "2.0.0-alpha.1"
+written_in = ["freemocap/core/pipeline/posthoc/annotated_take_video.py"]
+
+[[tool.skellyspecs.format]]
+id = "certify-reports"
+writes = "1.13.0-alpha.3"
+written_in = ["freemocap/certification.py"]
+
+[[tool.skellyspecs.format]]
+id = "certify-templates"
+writes = "1.0.0-alpha.2"
+written_in = ["certify-templates.toml"]
+
+
 # =============================================================================
 # Ruff linter config
 # =============================================================================

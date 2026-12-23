@@ -1,0 +1,6 @@
+# The tests of the suites of skellyspecs that do not pass on freemocap, each with its reason.
+
+[[result]]
+test = "test_sft_742_annotated_videos"
+outcome = "skip"
+reason = "It needs a full posthoc run and the eye of a person. test_sft_742_golden_part checks the files."

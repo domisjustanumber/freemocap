@@ -9,8 +9,8 @@ The codes are the keys of ``REASON_TEXTS`` in ``freemocap/certification.py``. Fr
 format 1.0.0-alpha.2, a code that only a ``record-only`` check writes has an entry too
 (skellyspecs ``failure-text.md``, ADR-9BCA). The common codes of format 5.3, for example
 ``raised``, are in the common template file of skellyspecs and not in ``REASON_TEXTS``. The
-workflow ``certify-templates.yml`` gives the list to the checker of skellyspecs with
-``--codes-file``, so that the template file ``certify-templates.toml`` has an entry for each code.
+adapter ``freemocap/tests/skellyspecs_adapter.py`` gives the list to the suite ``certify-reports`` of
+skellyspecs, so that the template file ``certify-templates.toml`` has an entry for each code.
 
 The tool reads the file with ``ast`` and does not import the product: the doc checks install only
 the dev group. Standard library only. It exits 1 when it cannot find ``REASON_TEXTS``.

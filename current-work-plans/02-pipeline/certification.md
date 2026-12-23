@@ -201,9 +201,9 @@ Origin: [ADR-6YY0](../../decisions/entries/6YY0-quick-level-budget-session-check
    5.4; skellyspecs `failure-text.md`, templates format 1.0.0-alpha.2). It has an entry for each code of
    `REASON_TEXTS`, with the same text. `over-frame-period` has only the result `record-only`, because only the
    `record-only` check `preview-payload` writes it, so its entry has no sentences. `raised` is in the common template
-   file of skellyspecs, not in freemocap's. The workflow
-   `certify-templates.yml` checks the file with the checker of skellyspecs at a pinned commit and the codes of
-   `tools/certify_reason_codes.py`. The checker is a CI step only, not a dependency (owner, Q10).
+   file of skellyspecs, not in freemocap's. The suite
+   `certify-reports` of skellyspecs checks the file at the commit of `[tool.skellyspecs]` in `pyproject.toml`, with the
+   codes of `tools/certify_reason_codes.py` (`freemocap/tests/test_skellyspecs.py`). skellyspecs is not a dependency (owner, Q10).
 9. **Log windows.** Each check that does not pass keeps a log window (owner, Q8 and Q9): the records at WARNING and
    above while it runs, at most the last 200 lines, scrubbed by skellylogs (`LogWindow`, `Scrubber`). A spawn child
    and the fresh copy of the app give their own window back as `log_lines` in their answer. A child that crashed
@@ -793,8 +793,9 @@ Origin: [ADR-NAN5](../../decisions/entries/NAN5-build-identity-by-the-shared-tre
      siblings run at the same time, one time for each process.
    - The reasons (format 7.1 statement 3): `modified-tree` when `tree_modified` is not `false`; `tree-not-checked`
      when it is `false` and `tree_check` is not `git`, `record` or `manifest`; `dependency-modified` when an item of
-     `dependencies` is not `false` with one of these three checks. `build-identity` is then `record-only` with the
-     first reason.8. **The tree rule.** `judge` applies the shared tree rule of the kit (`certify-tree-rule.toml`, block
+     `dependencies` is not `false` with one of these three checks. `build-identity` is then `record-only` with no
+     reason, and its `numbers.evidence_reasons` holds the codes: format 5.3 keeps them for `evidence.reasons`.
+8. **The tree rule.** `judge` applies the shared tree rule of the kit (`certify-tree-rule.toml`, block
    `certify-tree-rule`). A path of class A makes `tree_modified` true: code, tests, tools, lock files, `.gitignore`,
    the rule file, each unknown untracked file and each ignored file in a code root. Class B does not count: the
    `allowed` patterns. Mode bits never count. A commit with no rule file gives `tree_modified` `null` with the word

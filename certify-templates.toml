@@ -5,8 +5,8 @@
 # sentences of a failure issue. The text of each entry is equal to `REASON_TEXTS` of
 # freemocap/certification.py (freemocap/tests/test_certify_failure_facts.py). `over-frame-period`
 # has only the result `record-only`, so it needs no sentences (format 1.0.0-alpha.2). The common
-# codes of format 5.3, for example `crashed` and `raised`, are in common-templates.toml of skellyspecs. The workflow
-# certify-templates.yml runs the checker of skellyspecs on this file.
+# codes of format 5.3, for example `crashed` and `raised`, are in common-templates.toml of skellyspecs. The suite
+# `certify-reports` of skellyspecs checks this file (freemocap/tests/test_skellyspecs.py).
 
 format = "skellycertify.templates/1.0.0-alpha.2"
 package = "freemocap"

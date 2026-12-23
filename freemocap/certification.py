@@ -1343,8 +1343,8 @@ def certify(level: str, progress=None, cancel=None, *, ui_remote: bool | None = 
                         if row["reason"] == "cancelled":
                             stopped = "cancelled"
                 elif name == "build-identity":
-                    record(row, "record-only" if reasons else "pass", reasons[0] if reasons else None,
-                           {"evidence_reasons": list(reasons)})
+                    # These codes are only for `evidence.reasons` (format 5.3), so the check gives them as a number.
+                    record(row, "record-only" if reasons else "pass", None, {"evidence_reasons": list(reasons)})
                 elif name == "spawn-child":
                     started, facts = time.monotonic(), {}
                     answer, reason = _spawn_imports(cancelled, facts)

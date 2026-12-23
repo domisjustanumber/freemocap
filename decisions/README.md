@@ -29,6 +29,7 @@ These entries wait for a decision of the user. Section is the section or area of
 
 | # | Decision | Section | Status |
 |---|----------|---------|--------|
+| [46B4](entries/46B4-the-certify-suite-of-skellyspecs-with-one-pin.md) | The suites `certify-reports` and `recording-files` (SFT-742) of skellyspecs run in the tests with one pin; `certify-templates.yml` goes | none | proposed |
 
 The entries that are `rejected`, `superseded by XXXX`, `absorbed into <path>#<anchor>`,
 `evidence; used by XXXX`, `evidence; replaced by XXXX` or `done` are in [historical.md](historical.md).

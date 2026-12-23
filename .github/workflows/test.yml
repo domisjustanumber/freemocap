@@ -56,6 +56,9 @@ jobs:
       - name: Install dependencies
         run: uv sync --locked --group dev --no-cache
 
+      - name: Get skellyspecs at the pinned commit
+        run: uv run --locked python freemocap/tests/test_skellyspecs.py fetch
+
       - name: Run tests (excluding e2e/slow)
         run: uv run --locked pytest freemocap/tests/ -v --tb=short --timeout=120 --timeout-method=thread -m "not e2e and not slow"
 

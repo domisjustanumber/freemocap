@@ -15,7 +15,8 @@ carries out skellyspecs ADR-GWF3, which is also proposed.
 4. The check `build-identity` of the certify report has no `reason`. Format 5.3 keeps the codes
    `no-commit`, `modified-tree`, `tree-not-checked` and `dependency-modified` for `evidence.reasons`. The check
    still gives them in `numbers.evidence_reasons`.
-5. `test.yml` gets the pinned commit before the tests. When this step fails, the job fails.
+5. The workflow `file-formats.yml` runs the suites on each push. It and `test.yml` get the pinned commit
+   before the tests. When this step fails, the job fails.
 
 ## Reason
 
@@ -23,8 +24,8 @@ carries out skellyspecs ADR-GWF3, which is also proposed.
 
 ## Consequences
 
-- The check runs on a pull request into `main` or `development`, and by hand. Before, it ran on each
-  push. `tools/tests/test_certify_reason_codes.py` still compares the codes with the template file.
+- Each push installs the full environment on Linux, about 3 minutes, where the old workflow installed nothing.
+- `file-formats.yml` did not run on GitHub before its first push.
 
 ## Evidence
 

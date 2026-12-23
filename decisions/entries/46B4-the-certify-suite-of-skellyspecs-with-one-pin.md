@@ -1,7 +1,7 @@
 # 46B4 — The suites of skellyspecs run in the tests with one pin
 
-**Status:** proposed, 2026-12-23 (the user approved the direction; an agent chose the details). It
-carries out skellyspecs ADR-GWF3, which is also proposed.
+**Status:** accepted, 2026-12-23 (user; an agent chose the details, and the user accepted them). It
+carries out skellyspecs ADR-GWF3.
 
 ## Decision
 

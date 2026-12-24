@@ -102,7 +102,8 @@ def _run_application_graph(*, request) -> None:
     if not request.ipc.should_continue:
         raise CancelledError('Typed data flow graph V1 cancelled during setup')
     from freemocap.core.tracking.recording_board_selection import resolve_recording_board
-    if saved_collection is None and saved_spatial_loader is None:
+    # With a pipeline, the board tracker of SkellyTracker finds the board while it tracks.
+    if saved_collection is None and saved_spatial_loader is None and request.config.tracking_pipeline is None:
         resolved_config = resolve_recording_board(sources=sources, config=request.config,
             cancelled=lambda: not request.ipc.should_continue,
             report=lambda detail: request.report('setting_up', detail, 0.0))

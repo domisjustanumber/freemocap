@@ -77,9 +77,13 @@ export const RTMPOSE_MODELS: { label: string; value: RTMPoseModelName }[] = [
 /**
  * Mirrors backend MocapPipelineConfig.
  */
+export type BoardDetection = 'in_view' | 'every_frame';
+
 export interface MocapConfig {
     cameraMatching: CameraMatchingOptions;
     charucoTrackingEnabled: boolean;
+    /** Only a tracking pipeline uses it. The legacy tracker detects the board on every frame. */
+    boardDetection: BoardDetection;
     detector: MediapipeDetectorConfig;
     triangulation: TriangulationConfig;
     posthoc_filter: PosthocFilterConfig;
@@ -209,6 +213,7 @@ const DEFAULT_MOCAP_CONFIG: MocapConfig = {
     posthoc_filter: {...DEFAULT_POSTHOC_FILTER_CONFIG},
 
     charucoTrackingEnabled: true,
+    boardDetection: 'in_view',
     detectorType: "rtmpose",
     trackingPipeline: DEFAULT_PIPELINE_SELECTION,
     logPipelineTimes: false,
@@ -326,6 +331,9 @@ export const mocapSlice = createSlice({
         },
         mocapCharucoTrackingChanged: (state, action: PayloadAction<boolean>) => {
             state.config.charucoTrackingEnabled = action.payload;
+        },
+        mocapBoardDetectionChanged: (state, action: PayloadAction<BoardDetection>) => {
+            state.config.boardDetection = action.payload;
         },
         mocapDlcSettingsChanged: (state, action: PayloadAction<Partial<Pick<MocapConfig, 'dlcModelPath' | 'dlcGeometryPath' | 'dlcConfidenceThreshold' | 'dlcExecutionProvider' | 'dlcTriangulationEnabled'>>>) => {
             Object.assign(state.config, action.payload);
@@ -544,6 +552,7 @@ export const {
     referenceTransformEnabledUpdated,
     cameraMatchingUpdated,
     mocapCharucoTrackingChanged,
+    mocapBoardDetectionChanged,
     mocapDetectorTypeChanged,
     mocapDlcSettingsChanged,
     mocapRtmPoseModelNameChanged,

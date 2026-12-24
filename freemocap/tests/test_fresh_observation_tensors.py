@@ -213,3 +213,28 @@ def test_fresh_box_and_point_publication_matches_original_tracker_objects():
         with patch.object(Observation, '__init__', side_effect=AssertionError('No Tracker reconstruction during publication')):
             actual = publish(stored)
         assert actual.equals(publish(sources))
+
+
+def test_a_stage_that_did_not_run_on_a_frame_has_no_confidence():
+    """Skellyspecs recording files, SFF-909: "did not run" differs from "ran and found nothing"."""
+    stored = series()
+    stored.store(0, Observation(frame_number=0, image_size=stored.image_size))
+    stored.store(1, observation(1))
+    stored.store(2, Observation(frame_number=2, image_size=stored.image_size))
+    assert np.isnan(stored.confidence_values[[0, 2]]).all()
+    np.testing.assert_array_equal(stored.confidence_values[1], [1., .6, 0.])
+
+
+def test_a_stage_that_ran_and_did_not_give_a_point_has_confidence_zero_after_completion():
+    stored = series()
+    stored.store(0, observation(0))
+    fewer = observation(1)
+    hand = fewer.stages['parent_key'].children['child_key']
+    hand.keypoints = Keypoints(names=('tip',), xyz=hand.keypoints.xyz[:1], visibility=hand.keypoints.visibility[:1])
+    stored.store(1, fewer)
+    stored.store(2, Observation(frame_number=2, image_size=stored.image_size))
+    wrist = stored.point_names.index('hand.wrist')
+    assert np.isnan(stored.confidence_values[1, wrist])
+    stored.finalize()
+    wrist = stored.point_names.index('hand.wrist')
+    assert stored.confidence_values[1, wrist] == 0. and np.isnan(stored.confidence_values[2]).all()

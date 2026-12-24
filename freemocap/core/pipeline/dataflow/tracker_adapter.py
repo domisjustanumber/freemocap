@@ -26,7 +26,7 @@ from freemocap.core.pipeline.inference_service import (
 from freemocap.core.pipeline.performance_report import PerformanceReport
 from freemocap.core.pipeline.pipeline_timing_events import PREDICT_BATCH, SKELETON_INFERENCE, batch_event, perf_counter_ns
 from freemocap.core.pipeline.tracking_run_report import TrackingRunReport
-from freemocap.core.tracking.pipeline_tracker import PipelineSelection
+from freemocap.core.tracking.pipeline_tracker import BoardTracking, PipelineSelection
 from freemocap.core.tracking.tracker_factory import tracker_session_requests
 
 
@@ -60,8 +60,11 @@ class SkellyTrackerAdapter:
                  tracker_config: TrackerConfig, performance_report: PerformanceReport,
                  execution_provider: ExecutionProviderName | None = None,
                  mediapipe_disable_gpu: bool | None = None, pipeline: PipelineSelection | None = None,
-                 timing: TrackingRunReport | None = None) -> None:
+                 timing: TrackingRunReport | None = None, board_tracking: BoardTracking | None = None) -> None:
         self.timing = timing
+        self.board_tracking = board_tracking
+        self.named_board = None
+        """The board that the board tracker used, after `track_recording` ended. None when it found no board."""
         self.inference_service = inference_service
         self.tracker_config = tracker_config.model_copy(deep=True)
         self.performance_report = performance_report
@@ -97,6 +100,7 @@ class SkellyTrackerAdapter:
                                               mediapipe_disable_gpu=self.mediapipe_disable_gpu),
             shutdown_flag=client_shutdown,
             timing_sink=self.timing.timing_records.append if self.timing is not None else None,
+            board_tracking=self.board_tracking,
         ))
         active_cameras = [source.camera_id for source in sources.camera_sources]
         frame_count = sources.camera_sources[0].video_metadata.frame_count
@@ -169,4 +173,5 @@ class SkellyTrackerAdapter:
                         key, timestamp = frame_metadata[camera]
                         yield TrackedCameraFrame(key, timestamp, observation)
         finally:
+            self.named_board = client.named_board
             client.close()

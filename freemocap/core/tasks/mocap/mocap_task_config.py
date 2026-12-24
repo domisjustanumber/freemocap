@@ -15,7 +15,7 @@ from freemocap.core.tasks.triangulation.helpers.triangulation_config import Tria
 from freemocap.core.tasks.calibration.camera_matching.matching_models import CameraMatchingConfig
 from freemocap.core.tracking.board_selection import CharucoBoardMode
 from freemocap.core.tracking.pipeline_tracker import RECORDING_NEEDS, PipelineSelection
-from skellytracker.core.detectors.keypoint_detectors.charuco import CharucoBoardDefinition
+from skellytracker.core.detectors.keypoint_detectors.charuco import CharucoBoardDefinition, CharucoBoardDetection
 
 
 
@@ -68,6 +68,9 @@ class PosthocMocapPipelineConfig(BaseModel):
     charuco_board: CharucoBoardDefinition = Field(
         default_factory=CharucoBoardDefinition.create_letter_size_5x3, alias="charucoBoard",
     )
+    board_detection: CharucoBoardDetection = Field(
+        default=CharucoBoardDetection.IN_VIEW, alias="boardDetection",
+        description="With a pipeline: detect the board only while one is in view, or on every frame. The legacy tracker detects on every frame.")
 
     detector_type: Literal["rtmpose", "mediapipe", "rtmw_mediapipe_hands", "dlc"] = Field(
         default="rtmpose",

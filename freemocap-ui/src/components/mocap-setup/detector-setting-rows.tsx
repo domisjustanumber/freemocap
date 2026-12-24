@@ -91,6 +91,14 @@ export const CHARUCO_INFO = {
     </>,
 };
 
+export const BOARD_DETECTION_INFO = {
+    title: "Board detection",
+    text: <>
+        <p><strong>While a board is in view</strong> looks for a board at most one second apart, and detects it on every frame from the moment a marker shows.</p>
+        <p><strong>Every frame</strong> detects on each frame. It is slower. <em>Use it and process again when frames at the moment a board came into view are missing.</em></p>
+    </>,
+};
+
 export const BOARD_GROUP_INFO = {
     title: "Board",
     text: <>

@@ -37,6 +37,7 @@ function buildPosthocConfig(state: RootState) {
             ...(config.exportChannelOverrides ? {wide_csv: config.exportChannelOverrides} : {}),
         },
         charucoTrackingEnabled: config.charucoTrackingEnabled,
+        boardDetection: config.boardDetection,
         boardMode: state.calibration.config.boardMode,
         charucoBoard: state.calibration.config.charucoBoard,
         detectorType: config.detectorType,

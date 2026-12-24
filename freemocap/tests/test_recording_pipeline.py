@@ -51,6 +51,45 @@ class RecordingPipelineTests(unittest.TestCase):
         self.assertEqual(request.tracker.configuration['board_mode'], 'auto')
         self.assertEqual(len(request.models), 1)
 
+    def test_a_pipeline_run_takes_the_board_that_the_board_tracker_found(self):
+        import os
+        import tempfile
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from skellytracker.core.detectors.keypoint_detectors.charuco import CharucoBoardDetection, StandardCharucoBoard
+        from skellytracker.core.pipelines import list_pipeline_offers
+        import freemocap.core.pipeline.dataflow.recording_pipeline as module
+        from freemocap.core.tracking.pipeline_tracker import BoardTracking, PipelineSelection
+
+        source, made = self.fixture, []
+
+        class Adapter:
+            def __init__(self, **options):
+                made.append(options)
+                self.named_board = None
+
+            def track_recording(self, **_):
+                yield from (replace(event, frame_key=replace(event.frame_key, execution="recording-graph")) for event in source.events)
+                yield from (replace(outcome, execution_id="recording-graph") for outcome in source.outcomes)
+                self.named_board = StandardCharucoBoard.TEST_7X5.board_definition()
+
+        models = tempfile.TemporaryDirectory()
+        self.addCleanup(models.cleanup)
+        with patch.dict(os.environ, {"SKELLYTRACKER_USER_ROOT": models.name}), patch.object(module, "SkellyTrackerAdapter", Adapter), \
+                patch.object(module, "InferenceService", lambda worker_registry: SimpleNamespace(start=lambda: None, close=lambda: None)):
+            key = next(offer.key for offer in list_pipeline_offers() if offer.layout and offer.layout.preset == "rtmpose")
+            config = PosthocMocapPipelineConfig(export_to_blender=False, stop_stage='observations', calibration_toml_path=str(self.calibration),
+                tracking_pipeline=PipelineSelection(pipeline=key),
+                charuco_board=CharucoBoardDefinition.create_letter_size_5x3().model_copy(update={"square_length_mm": 40.}))
+            _, handlers = build_recording_pipeline(sources=source.sources, config=config,
+                recording=RecordingInfo(recording_name=source.root.name, recording_directory=str(source.root.parent)))
+            collection = handlers['load_and_track']({})["result"]
+            request = handlers['observation_request']({"observations": collection})["result"]
+        self.assertEqual(made[0]["board_tracking"], BoardTracking(board=None, detection=CharucoBoardDetection.IN_VIEW))
+        saved = request.tracker.configuration
+        self.assertEqual((saved['board_mode'], saved['charuco_board']['squares_x'], saved['charuco_board']['square_length_mm']), ('explicit', 7, 40.))
+        self.assertEqual(len(request.models), 2)
+
     def test_early_spatial_finishes_include_alignment_before_saving(self):
         from freemocap.core.reconstruction.reference_transform import ReferenceTransform
         matrix = np.eye(4)
@@ -199,3 +238,13 @@ class RecordingPipelineTests(unittest.TestCase):
             self.assertIn(f"annotate_camera_{index}", result.outputs, result.failures)
             self.assertTrue(result.outputs[f"annotate_camera_{index}"]["result"].is_file())
         self.assertNotIn("save_recording", result.outputs)
+
+
+def test_the_saved_settings_tell_the_board_detection_mode_only_for_a_pipeline_run():
+    from freemocap.core.recording.result_processing.provenance import stage_settings
+    from freemocap.core.pipeline.posthoc.processing_request import ProcessingStage
+    config = {"charuco_tracking_enabled": True, "board_detection": "in_view", "tracking_pipeline": None}
+    assert "board_detection" not in stage_settings(ProcessingStage.OBSERVATIONS, config)
+    saved = stage_settings(ProcessingStage.OBSERVATIONS, config | {"tracking_pipeline": {"pipeline": "key"}})["board_detection"]
+    assert saved == {"mode": "in_view", "search_wait_step_s": 1 / 30, "longest_search_wait_s": 1.0, "board_lost_after_s": 1.0}
+    assert "board_detection" not in stage_settings(ProcessingStage.OBSERVATIONS, config | {"tracking_pipeline": {}, "charuco_tracking_enabled": False})

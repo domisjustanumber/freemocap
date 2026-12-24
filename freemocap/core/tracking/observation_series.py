@@ -195,7 +195,9 @@ class RecordingObservationSeries:
         box_count = max((len(stage.bounding_boxes) for _, stage in stages), default=0)
         if point_names != self.point_names:
             self.coordinate_values = self._grow((len(self), len(point_names), len(self.coordinate_components)), self.coordinate_values, np.nan)
-            self.confidence_values = self._grow((len(self), len(point_names)), self.confidence_values, 0.)
+            # NaN: a stage that did not run on a frame has no confidence. Zero means that it ran and found
+            # nothing, and a recording file keeps the two apart (skellyspecs recording files, SFF-909).
+            self.confidence_values = self._grow((len(self), len(point_names)), self.confidence_values, np.nan)
             self.point_names = point_names
             self.stage_indices = {stage: tuple(i for i, name in enumerate(point_names) if name.partition('.')[0] == stage)
                                   for stage in dict.fromkeys(name.partition('.')[0] for name in point_names)}
@@ -239,6 +241,14 @@ class RecordingObservationSeries:
             return
         if not self.delivered.all():
             raise ValueError('Observation frame has not been delivered')
+        # A stage that ran on a frame and did not give one of its points found nothing there: zero. NaN stays
+        # for the frames on which the stage did not run.
+        for layout_index, layout in enumerate(self.layouts):
+            given = set(self._layout_point_names[layout_index])
+            missing = [column for _, stage, names in layout if names is not None
+                       for column in self.stage_indices.get(stage, ()) if self.point_names[column] not in given]
+            if missing:
+                self.confidence_values[np.ix_(np.flatnonzero(self.layout_indices == layout_index), missing)] = 0.
         indices, first = np.unique(self.layout_indices, return_index=True)
         ordered = indices[np.argsort(first)]
         names = tuple(dict.fromkeys(name for index in ordered for name in self._layout_point_names[index]))

@@ -22,7 +22,7 @@ from skellytracker.core.data_primitives.observation import Observation
 from skellytracker.core.sessions.shared_sessions import SessionRequest, SharedSessionPool, TrackerLease
 from skellytracker.core.tracker.tracker_state import TrackerState
 
-from freemocap.core.tracking.pipeline_tracker import PipelineSelection, PipelineTracker, board_only
+from freemocap.core.tracking.pipeline_tracker import BoardTracking, PipelineSelection, PipelineTracker, board_only
 
 
 class InferenceMode(StrEnum):
@@ -38,11 +38,13 @@ class InferenceRegistration:
     sessions: tuple[SessionRequest, ...]
     shutdown_flag: Synchronized
     pipeline: PipelineSelection | None = None
-    """With a selection, a SkellyTracker pipeline tracks the person. Only the board stage of `tracker_config` runs."""
+    """With a selection, a SkellyTracker pipeline tracks the person. Without `board_tracking`, only the board stage of `tracker_config` runs."""
     camera_ids: tuple[str, ...] = ()
     """The cameras of the pipeline run. The legacy tracker does not need them."""
     timing_sink: Callable[[dict], None] | None = None
     """Gets the timing records of the pipeline run, on the inference thread. The legacy tracker gives none."""
+    board_tracking: BoardTracking | None = None
+    """With a pipeline: the board tracker of SkellyTracker tracks the board, and the board stage of `tracker_config` does not run."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,6 +83,11 @@ class InferenceClient:
 
     def submit(self, request: InferenceRequest) -> Future[dict[str, Observation]]:
         return self._service.submit(client=self, request=request)
+
+    @property
+    def named_board(self):
+        """The board of the board tracker of this client, or None. Read it before `close()`."""
+        return getattr(self._lease, "named_board", None)
 
     def close(self) -> None:
         self._service.release(client=self)
@@ -124,6 +131,7 @@ class InferenceService:
                                for item in registration.sessions),
                 shutdown_flag=registration.shutdown_flag,
                 pipeline=registration.pipeline, camera_ids=registration.camera_ids, timing_sink=registration.timing_sink,
+                board_tracking=registration.board_tracking,
             )
             client = InferenceClient(registration=snapshot, _service=self)
             self._clients.append(client)
@@ -193,12 +201,13 @@ class InferenceService:
     def _start_pipeline(self, client: InferenceClient, pool: SharedSessionPool) -> PipelineTracker:
         from freemocap.core.tracking.tracker_factory import tracker_session_requests
         registration = client.registration
-        board = board_only(registration.tracker_config)
+        board = None if registration.board_tracking is not None else board_only(registration.tracker_config)
         lease = None if board is None else pool.create_tracker(config=board, requests=tracker_session_requests(
             config=board, batch_size=len(registration.camera_ids), execution_provider=None))
         try:
             return PipelineTracker(selection=registration.pipeline, camera_ids=registration.camera_ids,
                                    live=registration.mode == InferenceMode.REALTIME, board=lease,
+                                   board_tracking=registration.board_tracking,
                                    timing_sink=registration.timing_sink,
                                    progress=lambda message: self._record_startup(client, "loading_models", message),
                                    stopped=lambda: bool(client._closed or registration.shutdown_flag.value or self._shutdown.value))

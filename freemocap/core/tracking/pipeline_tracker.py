@@ -4,13 +4,20 @@ The observations have the layout and the point names of the legacy preset, so ma
 recordings are the same for both engines.
 """
 from collections.abc import Callable
+from concurrent.futures import wait
+from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
 from numpy.typing import NDArray
 from pydantic import BaseModel, ConfigDict, Field
 from skellytracker.core import TrackerConfig
-from skellytracker.core.data_primitives.observation import Observation
+from skellytracker.core.data_primitives.observation import Observation, StageObservation
+from skellytracker.core.detectors.keypoint_detectors.charuco import (
+    CharucoBoardDefinition,
+    CharucoBoardDetection,
+    CharucoBoardTracker,
+)
 from skellytracker.core.io.pipeline_observations import stages_from_result
 
 from freemocap.core.tracking.execution_providers import ModelProviderStatus
@@ -74,10 +81,23 @@ class PipelineSelection(BaseModel):
         return self.resolved().used.layout
 
 
+@dataclass(frozen=True, slots=True)
+class BoardTracking:
+    """The board of a recording, for the board tracker of SkellyTracker. `board` None: the tracker names a standard board."""
+
+    board: CharucoBoardDefinition | None
+    detection: CharucoBoardDetection
+
+
 class PipelineTracker:
-    """A pipeline run in the place of a `TrackerLease`. The board detector stays a legacy tracker stage on the CPU."""
+    """A pipeline run in the place of a `TrackerLease`.
+
+    With `board_tracking`, the board tracker of SkellyTracker runs on the CPU at the same time as the pipeline
+    call, and it decides on which frames it detects. `board` is the legacy tracker stage that live tracking uses.
+    """
 
     def __init__(self, *, selection: PipelineSelection, camera_ids: tuple[str, ...], live: bool, board: Any = None,
+                 board_tracking: BoardTracking | None = None,
                  timing_sink: Callable[[dict], None] | None = None, progress: Callable[[str], None] = lambda _: None,
                  stopped: Callable[[], bool] = lambda: False) -> None:
         """`progress` gets a text for the user. `stopped` tells a long start that the user stopped it."""
@@ -108,6 +128,19 @@ class PipelineTracker:
             ModelProviderStatus(node, selection.execution_provider, (str(model["execution_provider"]),), warning or note,
                                 note_dismissible=warning is None)
             for node, model in self._run.models.items() if model.get("execution_provider"))
+        self._board_tracker = None
+        if board_tracking is not None:
+            try:
+                self._board_tracker = CharucoBoardTracker(
+                    camera_ids=camera_ids, board=board_tracking.board, detection=board_tracking.detection)
+            except Exception:
+                self._run.close()
+                raise
+
+    @property
+    def named_board(self) -> CharucoBoardDefinition | None:
+        """The board that the board tracker uses: the given one, or the standard board that it found. None until then."""
+        return None if self._board_tracker is None else self._board_tracker.board
 
     @property
     def models(self) -> tuple[dict, ...]:
@@ -125,7 +158,13 @@ class PipelineTracker:
                 if camera not in frames:
                     shape = self._sizes.get(camera, next(iter(images.values())).shape)
                     frames[camera] = Frame(np.zeros(shape, np.uint8), frame_index=frame_number, timestamp_ms=timestamp_ms)
-        results = self._run.process_batch(frames)
+        pending = None if self._board_tracker is None else self._board_tracker.start(images=images, timestamp_ms=timestamp_ms)
+        try:
+            results = self._run.process_batch(frames)
+        except BaseException:
+            if pending is not None:
+                wait([pending])  # the caller can change the images after this call, so the board thread must be done
+            raise
         observations = {
             camera: Observation(frame_number=frame_number, image_size=image.shape[:2], stages=stages_from_result(
                 results[camera], self._selection.detector_type, self._selection.confidence_threshold))
@@ -135,12 +174,18 @@ class PipelineTracker:
                 images=images, frame_number=frame_number, states=states, timestamp_ms=timestamp_ms)
             for camera, board in boards.items():
                 observations[camera].stages.update(board.stages)
+        if pending is not None:
+            # No result: the board tracker did not check this frame, or it does not know the board yet.
+            for camera, points in (pending.result() or {}).items():
+                observations[camera].stages[BOARD_STAGE] = StageObservation(name=BOARD_STAGE, keypoints=points, detector_ran=False)
         return observations, states
 
     def close(self) -> None:
         self._run.close()
         if self._board is not None:
             self._board.close()
+        if self._board_tracker is not None:
+            self._board_tracker.close()
 
 
 def _with_timing_spans(config):

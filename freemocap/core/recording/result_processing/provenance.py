@@ -76,8 +76,14 @@ class ProvenanceContext:
 def stage_settings(stage: ProcessingStage, config: dict, *, filtering=None) -> dict:
     """Stage-owned options only; UI/export choices never become numerical settings."""
     if stage == ProcessingStage.OBSERVATIONS:
-        return {key: config[key] for key in ("detector_type", "tracking_pipeline", "tracker_config", "charuco_tracking_enabled",
+        settings = {key: config[key] for key in ("detector_type", "tracking_pipeline", "tracker_config", "charuco_tracking_enabled",
             "board_mode", "charuco_board") if key in config}
+        if config.get("tracking_pipeline") is not None and config.get("charuco_tracking_enabled") and "board_detection" in config:
+            # Skellyspecs recording files, SFF-910, gives only `mode`. No group: each frame was checked.
+            from skellytracker.core.detectors.keypoint_detectors.charuco import charuco_board_tracker as rule
+            settings["board_detection"] = {"mode": config["board_detection"], "search_wait_step_s": rule.SEARCH_WAIT_STEP_MS / 1000,
+                "longest_search_wait_s": rule.MAXIMUM_SEARCH_WAIT_MS / 1000, "board_lost_after_s": rule.BOARD_LOST_AFTER_MS / 1000}
+        return settings
     if stage == ProcessingStage.TIMING:
         return {"video_fps": config["video_fps"]} if "video_fps" in config else {}
     if stage == ProcessingStage.TRIANGULATION:

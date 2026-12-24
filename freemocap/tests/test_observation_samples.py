@@ -196,3 +196,27 @@ def test_unknown_points_fail() -> None:
                 batch_size=2,
             )
         )
+
+
+def _visibility_rows(samples) -> dict[tuple[int, str], float | None]:
+    batches = observation_batches(samples=samples, channel=overlay_channel(), run_id=0, batch_size=64)
+    return {(row["frame_number"], row["name"]): row["value"] for batch in batches for row in batch.to_pylist()
+            if row["component"] == "visibility"}
+
+
+def test_a_stage_that_did_not_run_on_a_frame_writes_no_visibility() -> None:
+    body_only = observation(frame=1)
+    body_only.stages["body"].children.clear()
+    rows = _visibility_rows([TimedObservation(observation=observation(frame=0), capture_timestamp_s=0.0),
+                             TimedObservation(observation=body_only, capture_timestamp_s=0.1)])
+    assert rows[(0, "hand.tip")] == 0.0 and rows[(1, "hand.tip")] is None and rows[(1, "body.wrist")] == 0.75
+
+
+def test_a_point_with_no_visibility_and_no_coordinates_is_written_and_one_with_coordinates_is_refused() -> None:
+    not_run = observation(frame=0)
+    not_run.stages["body"].children["hand"].keypoints.visibility[:] = np.nan
+    assert _visibility_rows([TimedObservation(observation=not_run, capture_timestamp_s=0.0)])[(0, "hand.tip")] is None
+    broken = observation(frame=0)
+    broken.stages["body"].keypoints.visibility[:] = np.nan
+    with pytest.raises(ValueError, match="Invalid observation visibility"):
+        _visibility_rows([TimedObservation(observation=broken, capture_timestamp_s=0.0)])

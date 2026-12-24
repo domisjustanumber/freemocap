@@ -50,6 +50,7 @@ from freemocap.core.tasks.calibration.shared.calibration_update import Calibrati
 from freemocap.core.tasks.mocap.mocap_task_config import PosthocMocapPipelineConfig
 from freemocap.core.tasks.triangulation.helpers.reprojection_diagnostics import NamedReprojectionDiagnostics
 from freemocap.core.tracking.board_selection import CharucoBoardMode
+from freemocap.core.tracking.pipeline_tracker import BoardTracking
 from freemocap.core.tracking.tracker_definitions import MEDIAPIPE_WHOLEBODY_DEFINITION
 from freemocap.core.types.channel_kind import ChannelKind
 from freemocap.system.recording_structure.recording_structure import RecordingStructure
@@ -99,13 +100,23 @@ def build_recording_pipeline(*, sources: RecordingVideoSources, recording: Recor
     if config.detector_type == "dlc" and config.dlc_geometry_path:
         from freemocap.core.skeletons.dlc_object_skeleton import build_dlc_object_bundle
         bundles = (build_dlc_object_bundle(sidecar_path=config.dlc_model_path, geometry_path=config.dlc_geometry_path),)
-    # AUTO remains unresolved when the application's recording-wide search found
-    # no board. Keep that result in provenance without fabricating a board model
-    # from the configuration's default layout or blocking body processing.
-    if config.charuco_tracking_enabled and config.board_mode == CharucoBoardMode.EXPLICIT:
+    # AUTO remains unresolved when no board was found: by the application's search of the
+    # recording (legacy tracker), or by the board tracker while it tracks (pipeline). Keep that
+    # result in provenance without fabricating a board model from the configuration's default
+    # layout or blocking body processing.
+    def use_board(board):
+        """Add the board stage for the annotation, and the board model."""
+        nonlocal tracker_config, bundles
         from skellytracker.core.tracker.tracker_presets import with_charuco_tracker
-        tracker_config = with_charuco_tracker(tracker_config, config.charuco_board)
-        bundles += (build_charuco_board_bundle(board=config.charuco_board),)
+        tracker_config = with_charuco_tracker(tracker_config, board)
+        bundles += (build_charuco_board_bundle(board=board),)
+
+    board_given = config.board_mode == CharucoBoardMode.EXPLICIT
+    if config.charuco_tracking_enabled and board_given:
+        use_board(config.charuco_board)
+    # With a pipeline, the board tracker of SkellyTracker finds a standard board while it tracks.
+    board_tracking = (BoardTracking(board=config.charuco_board if board_given else None, detection=config.board_detection)
+                      if config.charuco_tracking_enabled and config.tracking_pipeline is not None else None)
     model_name = config.rtmpose_model_name if config.detector_type == "rtmpose" else MEDIAPIPE_WHOLEBODY_DEFINITION.name
     if config.detector_type == "rtmw_mediapipe_hands":
         model_name = f"{config.rtmpose_model_name}+mediapipe_hands"
@@ -158,6 +169,7 @@ def build_recording_pipeline(*, sources: RecordingVideoSources, recording: Recor
         handlers[name] = invoke
 
     def load_and_track(_):
+        nonlocal config
         if observation_loader is not None:
             return observation_loader()
         collection = ObservationCollection(sources=sources, execution_id="recording-graph")
@@ -170,7 +182,8 @@ def build_recording_pipeline(*, sources: RecordingVideoSources, recording: Recor
             adapter = SkellyTrackerAdapter(inference_service=service, tracker_config=tracker_config,
                 performance_report=performance, execution_provider=None if config.tracking_pipeline is not None else execution_provider,
                 mediapipe_disable_gpu=True if config.detector_type == "mediapipe" else None, pipeline=config.tracking_pipeline,
-                timing=tracking_report if tracking_report is not None and tracking_report.timing_enabled else None)
+                timing=tracking_report if tracking_report is not None and tracking_report.timing_enabled else None,
+                board_tracking=board_tracking)
             with closing(adapter.track_recording(sources=sources, execution_id="recording-graph", shutdown_flag=shutdown_flag)) as events:
                 camera_frame_count = 0
                 tracked_frames_per_camera = {source.camera_id: 0 for source in sources.camera_sources}
@@ -191,6 +204,10 @@ def build_recording_pipeline(*, sources: RecordingVideoSources, recording: Recor
         finally:
             service.close()
             registry.remove_dead()
+        if board_tracking is not None and not board_given and adapter.named_board is not None:
+            named = adapter.named_board.model_copy(update={"square_length_mm": config.charuco_board.square_length_mm})
+            config = config.model_copy(update={"charuco_board": named, "board_mode": CharucoBoardMode.EXPLICIT})
+            use_board(named)
         return collection
 
     observation_node = 'load_and_track' if config.start_stage == 'observations' else 'load_saved_observations'

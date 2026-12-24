@@ -39,6 +39,7 @@ class CalibrationPipelineTests(unittest.TestCase):
             with self.subTest(board=board):
                 image = board.cv2_board.generateImage((840, 600), marginSize=30)
                 first_camera = Mock()
+                first_camera.get_frame_timestamp.side_effect = lambda frame: frame / 30
                 first_camera.read_frame_number.return_value = np.full_like(image, 255)
                 second_camera = Mock()
                 second_camera.read_frame_number.return_value = image
@@ -57,8 +58,23 @@ class CalibrationPipelineTests(unittest.TestCase):
                     group.close.assert_called_once()
                     create.return_value.start.assert_called_once()
 
+    def test_a_board_that_comes_late_is_found_without_a_read_of_each_frame(self) -> None:
+        board = CharucoBoardDefinition.create_letter_size_5x3()
+        image = board.cv2_board.generateImage((840, 600), marginSize=30)
+        video = Mock()
+        video.get_frame_timestamp.side_effect = lambda frame: frame / 30
+        video.read_frame_number.side_effect = lambda frame_number: image if frame_number >= 40 else np.full_like(image, 255)
+        group = Mock(frame_count=100, videos={"camera": video})
+        with patch("freemocap.core.pipeline.posthoc.calibration_pipeline.VideoGroupHelper.from_recording_path", return_value=group), patch("freemocap.core.pipeline.posthoc.calibration_pipeline.PosthocPipeline.create") as create:
+            self.preparation._prepare_calibration()
+            create.assert_called_once()
+        self.assertEqual([call.kwargs["frame_number"] for call in video.read_frame_number.call_args_list],
+                         [0, 1, 3, 6, 10, 15, 21, 28, 36, 45])
+        group.close.assert_called_once()
+
     def test_no_board_reports_failure_without_starting_processing(self) -> None:
         video = Mock()
+        video.get_frame_timestamp.side_effect = lambda frame: frame / 30
         video.read_frame_number.return_value = np.full((240, 320), 255, dtype=np.uint8)
         group = Mock(frame_count=2, videos={"camera": video})
         with patch("freemocap.core.pipeline.posthoc.calibration_pipeline.VideoGroupHelper.from_recording_path", return_value=group), patch("freemocap.core.pipeline.posthoc.calibration_pipeline.PosthocPipeline.create") as create:

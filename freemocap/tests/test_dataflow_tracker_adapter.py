@@ -183,6 +183,41 @@ class TrackerAdapterTests(unittest.TestCase):
         finally:
             service.close()
 
+    def test_the_board_tracker_runs_through_the_inference_service_and_gives_its_board(self):
+        import os
+        import tempfile
+        from types import SimpleNamespace
+        import skellytracker.core.pipelines as pipelines
+        from skellytracker.core.detectors.keypoint_detectors.charuco import CharucoBoardDefinition, CharucoBoardDetection
+        import freemocap.core.tracking.pipeline_tracker as tracker_module
+        from freemocap.core.tracking.pipeline_tracker import BoardTracking, PipelineSelection
+
+        board = CharucoBoardDefinition.create_letter_size_5x3()
+        cameras = [source.camera_id for source in self.sources.camera_sources]
+        run = SimpleNamespace(models={}, running_mode="video", camera_ids=cameras, close=lambda: None,
+                              process_batch=lambda frames: dict.fromkeys(frames))
+        models = tempfile.TemporaryDirectory()
+        self.addCleanup(models.cleanup)
+        for patcher in (patch.dict(os.environ, {"SKELLYTRACKER_USER_ROOT": models.name}),
+                        patch.object(pipelines, "start_pipeline_for_user", lambda config, **options: (run, None)),
+                        patch.object(tracker_module, "stages_from_result", lambda *arguments: {})):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        key = next(offer.key for offer in pipelines.list_pipeline_offers() if offer.layout and offer.layout.preset == "rtmpose")
+        service = InferenceService(worker_registry=self.registry)
+        service.start()
+        try:
+            adapter = SkellyTrackerAdapter(
+                inference_service=service, tracker_config=TrackerConfig(stages=[]), performance_report=PerformanceReport(),
+                pipeline=PipelineSelection(pipeline=key),
+                board_tracking=BoardTracking(board=board, detection=CharucoBoardDetection.EVERY_FRAME))
+            tracked = [event for event in self.stream(adapter) if isinstance(event, TrackedCameraFrame)]
+        finally:
+            service.close()
+        self.assertEqual(len(tracked), 24)
+        self.assertTrue(all(event.observation.stages["charuco"].keypoints.n_valid == 0 for event in tracked))
+        self.assertEqual(adapter.named_board, board)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -185,7 +185,7 @@ def test_per_camera_startup_failure_closes_initialized_resources():
     ipc = Mock(spec=camera.PipelineIPC)
     config = camera.CameraNodeConfig(charuco_tracking_enabled=True, skeleton_tracking_enabled=True)
     with patch.object(camera.CameraSharedMemoryRingBuffer, 'recreate', return_value=memory), \
-         patch.object(camera, '_build_charuco_tracker_from_config', return_value=(board, None)), \
+         patch.object(camera, '_build_charuco_tracker_from_config', return_value=board), \
          patch.object(camera, '_build_skeleton_tracker_from_config', side_effect=RuntimeError('provider failed')):
         with pytest.raises(RuntimeError, match='provider failed'):
             camera.CameraNode._run(camera_id='camera', config=config, ipc=ipc,

@@ -9,7 +9,7 @@ from skellytracker.core.tracker.tracker_presets import human_tracker_config, wit
 
 from freemocap.core.pipeline.realtime.camera_node_config import CameraNodeConfig
 from freemocap.core.tasks.mocap.mocap_task_config import PosthocMocapPipelineConfig
-from freemocap.core.tracking.pipeline_tracker import PipelineSelection, PipelineTracker, board_only
+from freemocap.core.tracking.pipeline_tracker import PipelineSelection, PipelineTracker
 
 
 @pytest.fixture(autouse=True)
@@ -21,14 +21,6 @@ def user_root(monkeypatch, tmp_path):
 
 def key_with(layout: str) -> str:
     return next(offer.key for offer in list_pipeline_offers() if offer.layout and offer.layout.preset == layout)
-
-
-def test_only_the_board_stage_runs_beside_a_pipeline():
-    person = human_tracker_config(preset="mediapipe")
-    assert board_only(person) is None
-    board = board_only(with_charuco_tracker(person, CharucoBoardDefinition.create_letter_size_5x3()))
-    # The preset's keypoint assembly would add an empty body stage that replaces the person.
-    assert [stage.name for stage in board.stages] == ["charuco"] and board.keypoint_assembly is None
 
 
 def test_the_selected_pipeline_sets_the_detector_type_and_the_config_keeps_its_contents():

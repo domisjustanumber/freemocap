@@ -7,6 +7,7 @@ Runs indefinitely until shutdown. Responds to pipeline config updates
 """
 from skellytracker.core.sessions.execution_provider_name import ExecutionProviderName
 from freemocap.core.tracking.capture_timing import tracker_capture_timestamp_ms
+from freemocap.core.tracking.pipeline_tracker import BOARD_STAGE
 from freemocap.core.streaming.outputs.capture_time import camera_capture_timestamp_ns
 import logging
 import queue
@@ -44,41 +45,21 @@ from skellytracker.core.data_primitives.observation import Observation
 
 logger = logging.getLogger(__name__)
 
-_CHARUCO_MISS_SKIP_FRAMES = 10
-"""After a frame where the board was not seen, skip charuco detection for this
-many frames. One probe per window while the board is absent; a hit resumes
-per-frame detection immediately."""
+def _build_charuco_tracker_from_config(node_config: CameraNodeConfig, camera_id: CameraIdString):
+    """The board tracker of SkellyTracker for this camera. It decides on which frames it looks for the board."""
+    from skellytracker.core.detectors.keypoint_detectors.charuco import CharucoBoardTracker
+    return CharucoBoardTracker(camera_ids=(camera_id,), board=node_config.charuco_board)
 
 
-def _board_was_seen(observation: Observation | None) -> bool:
-    """A board counts as seen when at least three corner positions are finite.
-
-    Three non-collinear corners are the minimum a reconstruction can use, so the
-    skip gate triggers exactly when the detector's output could not matter."""
-    if observation is None:
-        return False
-    stage = observation.stages.get("charuco")
-    keypoints = getattr(stage, "keypoints", None)
-    if keypoints is None or keypoints.xyz is None or len(keypoints.xyz) == 0:
-        return False
-    return int(np.isfinite(keypoints.xyz).all(axis=1).sum()) >= 3
-
-
-def _build_charuco_tracker_from_config(node_config: CameraNodeConfig):
-    """Return (Tracker, CpuSession) for charuco detection."""
-    from skellytracker.core.detectors.keypoint_detectors.charuco import (
-        CharucoDetectorConfig,
-        CharucoBoardDefinition,
-    )
-    from freemocap.core.tracking.tracker_factory import build_charuco_tracker
-
-    board_def = CharucoBoardDefinition.create_letter_size_5x3()
-    for stage in node_config.charuco_tracker_config.stages:
-        for kp_det in stage.keypoint_detectors:
-            if isinstance(kp_det, CharucoDetectorConfig):
-                board_def = kp_det.board
-                break
-    return build_charuco_tracker(board_def)
+def _board_observation(tracker, *, camera_id: CameraIdString, image: np.ndarray, frame_number: int,
+                       timestamp_ms: int | float) -> Observation | None:
+    """The board points of one live frame. None when the board tracker did not check the frame."""
+    from skellytracker.core.data_primitives.observation import StageObservation
+    points = tracker.process(images={camera_id: image}, timestamp_ms=timestamp_ms)
+    if points is None:
+        return None
+    return Observation(frame_number=frame_number, image_size=image.shape[:2], stages={
+        BOARD_STAGE: StageObservation(name=BOARD_STAGE, keypoints=points[camera_id], detector_ran=False)})
 
 
 def _build_skeleton_tracker_from_config(node_config: CameraNodeConfig, execution_provider=None):
@@ -170,18 +151,13 @@ class CameraNode(SourceNode):
         )
 
         charuco_tracker = None
-        charuco_session = None
-        charuco_state = TrackerState()
         skeleton_tracker = None
         skeleton_session = None
         skeleton_state = TrackerState()
 
-        # After a miss, skip detection for `_CHARUCO_MISS_SKIP_FRAMES` frames.
-        charuco_skip_until_frame_number = -1
-
         try:
             if config.charuco_tracking_enabled and config.charuco_tracker_config is not None:
-                charuco_tracker, charuco_session = _build_charuco_tracker_from_config(config)
+                charuco_tracker = _build_charuco_tracker_from_config(config, camera_id)
 
             if (
                     config.skeleton_tracking_enabled
@@ -214,14 +190,11 @@ class CameraNode(SourceNode):
                                  or new_config.charuco_tracking_enabled != config.charuco_tracking_enabled)):
                         if charuco_tracker is not None:
                             charuco_tracker.close()
-                        charuco_tracker, charuco_session = _build_charuco_tracker_from_config(new_config)
-                        charuco_state = TrackerState()
-                        charuco_skip_until_frame_number = -1
+                        charuco_tracker = _build_charuco_tracker_from_config(new_config, camera_id)
                     elif not new_config.charuco_tracking_enabled:
                         if charuco_tracker is not None:
                             charuco_tracker.close()
                         charuco_tracker = None
-                        charuco_session = None
 
                     if (
                             new_config.skeleton_tracking_enabled
@@ -301,22 +274,15 @@ class CameraNode(SourceNode):
                             "skeleton_detection", actual_frame_number, camera_id, t0_ns, perf_counter_ns()))
 
                 if charuco_tracker is not None:
-                    if actual_frame_number > charuco_skip_until_frame_number:
+                    board_time_ms = tracker_capture_timestamp_ms([frame_recarray])
+                    if charuco_tracker.checks(board_time_ms):
                         t0_ns = perf_counter_ns() if timer is not None else 0
-                        charuco_observation, charuco_state = charuco_tracker.process_image(
-                            image, actual_frame_number, charuco_state
-                        )
+                        charuco_observation = _board_observation(
+                            charuco_tracker, camera_id=camera_id, image=image, frame_number=actual_frame_number,
+                            timestamp_ms=board_time_ms)
                         if timer is not None:
                             timer.record_task_event(camera_event(
                                 "charuco_detection", actual_frame_number, camera_id, t0_ns, perf_counter_ns()))
-
-                        if not _board_was_seen(charuco_observation):
-                            # Board not in view: skip the next N frames instead of
-                            # paying full-frame detection every frame. A hit leaves
-                            # the gate open for per-frame detection immediately.
-                            charuco_skip_until_frame_number = (
-                                actual_frame_number + _CHARUCO_MISS_SKIP_FRAMES
-                            )
 
                 if timer is not None:
                     # An event for each frame: the board detector skips frames, and the timing relay would call that lag.

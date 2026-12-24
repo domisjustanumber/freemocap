@@ -93,10 +93,10 @@ class PipelineTracker:
     """A pipeline run in the place of a `TrackerLease`.
 
     With `board_tracking`, the board tracker of SkellyTracker runs on the CPU at the same time as the pipeline
-    call, and it decides on which frames it detects. `board` is the legacy tracker stage that live tracking uses.
+    call, and it decides on which frames it detects.
     """
 
-    def __init__(self, *, selection: PipelineSelection, camera_ids: tuple[str, ...], live: bool, board: Any = None,
+    def __init__(self, *, selection: PipelineSelection, camera_ids: tuple[str, ...], live: bool,
                  board_tracking: BoardTracking | None = None,
                  timing_sink: Callable[[dict], None] | None = None, progress: Callable[[str], None] = lambda _: None,
                  stopped: Callable[[], bool] = lambda: False) -> None:
@@ -106,7 +106,6 @@ class PipelineTracker:
 
         self.tracker = self
         self._selection = selection = selection.resolved()
-        self._board = board
         self._sizes: dict[str, tuple[int, ...]] = {}
         config = load_pipeline(selection.used.config)
         if timing_sink is not None:
@@ -169,11 +168,6 @@ class PipelineTracker:
             camera: Observation(frame_number=frame_number, image_size=image.shape[:2], stages=stages_from_result(
                 results[camera], self._selection.detector_type, self._selection.confidence_threshold))
             for camera, image in images.items()}
-        if self._board is not None:
-            boards, states = self._board.tracker.process_batch(
-                images=images, frame_number=frame_number, states=states, timestamp_ms=timestamp_ms)
-            for camera, board in boards.items():
-                observations[camera].stages.update(board.stages)
         if pending is not None:
             # No result: the board tracker did not check this frame, or it does not know the board yet.
             for camera, points in (pending.result() or {}).items():
@@ -182,8 +176,6 @@ class PipelineTracker:
 
     def close(self) -> None:
         self._run.close()
-        if self._board is not None:
-            self._board.close()
         if self._board_tracker is not None:
             self._board_tracker.close()
 
@@ -194,9 +186,3 @@ def _with_timing_spans(config):
     spans = {info.type: info.timing_spans for info in list_node_types()}
     names = [f"{node.id}.{span}" for node in config.nodes for span in spans[node.type]] + ["pipeline.run"]
     return config.model_copy(update={"instrumentation": config.instrumentation.model_copy(update={"timing_spans": names})})
-
-
-def board_only(config: TrackerConfig) -> TrackerConfig | None:
-    """The board stage of a tracker config, for the legacy tracker that runs beside a pipeline."""
-    stages = [stage for stage in config.stages if stage.name == BOARD_STAGE]
-    return TrackerConfig(stages=stages) if stages else None

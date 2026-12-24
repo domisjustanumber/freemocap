@@ -114,7 +114,7 @@ def observation_batches(
         if np.isinf(coordinates).any():
             raise ValueError("Infinite image coordinate")
         confidence = points.confidence_scores
-        # No visibility and no coordinates: the stage of the point did not run on this frame (SFF-909).
+        # No visibility and no coordinates: the stage of the point did not run on this frame.
         did_not_run = np.isnan(confidence) & np.isnan(coordinates).all(axis=1)
         if not (did_not_run | ((confidence >= 0) & (confidence <= 1))).all():
             raise ValueError("Invalid observation visibility")

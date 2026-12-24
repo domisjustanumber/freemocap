@@ -196,7 +196,7 @@ class RecordingObservationSeries:
         if point_names != self.point_names:
             self.coordinate_values = self._grow((len(self), len(point_names), len(self.coordinate_components)), self.coordinate_values, np.nan)
             # NaN: a stage that did not run on a frame has no confidence. Zero means that it ran and found
-            # nothing, and a recording file keeps the two apart (skellyspecs recording files, SFF-909).
+            # nothing, and a recording file keeps the two apart.
             self.confidence_values = self._grow((len(self), len(point_names)), self.confidence_values, np.nan)
             self.point_names = point_names
             self.stage_indices = {stage: tuple(i for i, name in enumerate(point_names) if name.partition('.')[0] == stage)

@@ -22,7 +22,7 @@ from skellytracker.core.data_primitives.observation import Observation
 from skellytracker.core.sessions.shared_sessions import SessionRequest, SharedSessionPool, TrackerLease
 from skellytracker.core.tracker.tracker_state import TrackerState
 
-from freemocap.core.tracking.pipeline_tracker import BoardTracking, PipelineSelection, PipelineTracker, board_only
+from freemocap.core.tracking.pipeline_tracker import BoardTracking, PipelineSelection, PipelineTracker
 
 
 class InferenceMode(StrEnum):
@@ -38,7 +38,7 @@ class InferenceRegistration:
     sessions: tuple[SessionRequest, ...]
     shutdown_flag: Synchronized
     pipeline: PipelineSelection | None = None
-    """With a selection, a SkellyTracker pipeline tracks the person. Without `board_tracking`, only the board stage of `tracker_config` runs."""
+    """With a selection, a SkellyTracker pipeline tracks the person, and `tracker_config` is not run. `board_tracking` adds the board."""
     camera_ids: tuple[str, ...] = ()
     """The cameras of the pipeline run. The legacy tracker does not need them."""
     timing_sink: Callable[[dict], None] | None = None
@@ -198,23 +198,14 @@ class InferenceService:
         statuses = inspect_tracker_providers(client._lease.tracker, tuple(requests))
         return tuple(replace(item, requested_provider=client._requested_provider) for item in statuses)
 
-    def _start_pipeline(self, client: InferenceClient, pool: SharedSessionPool) -> PipelineTracker:
-        from freemocap.core.tracking.tracker_factory import tracker_session_requests
+    def _start_pipeline(self, client: InferenceClient) -> PipelineTracker:
         registration = client.registration
-        board = None if registration.board_tracking is not None else board_only(registration.tracker_config)
-        lease = None if board is None else pool.create_tracker(config=board, requests=tracker_session_requests(
-            config=board, batch_size=len(registration.camera_ids), execution_provider=None))
-        try:
-            return PipelineTracker(selection=registration.pipeline, camera_ids=registration.camera_ids,
-                                   live=registration.mode == InferenceMode.REALTIME, board=lease,
-                                   board_tracking=registration.board_tracking,
-                                   timing_sink=registration.timing_sink,
-                                   progress=lambda message: self._record_startup(client, "loading_models", message),
-                                   stopped=lambda: bool(client._closed or registration.shutdown_flag.value or self._shutdown.value))
-        except Exception:
-            if lease is not None:
-                lease.close()
-            raise
+        return PipelineTracker(selection=registration.pipeline, camera_ids=registration.camera_ids,
+                               live=registration.mode == InferenceMode.REALTIME,
+                               board_tracking=registration.board_tracking,
+                               timing_sink=registration.timing_sink,
+                               progress=lambda message: self._record_startup(client, "loading_models", message),
+                               stopped=lambda: bool(client._closed or registration.shutdown_flag.value or self._shutdown.value))
 
     def submit(self, *, client: InferenceClient, request: InferenceRequest) -> Future[dict[str, Observation]]:
         with self._condition:
@@ -301,7 +292,7 @@ class InferenceService:
                         self._record_startup(client, "loading_models", "Loading tracking models")
                         with performance.measure("inference.session_setup") if performance is not None else nullcontext():
                             if client.registration.pipeline is not None:
-                                client._lease = self._start_pipeline(client, pool)
+                                client._lease = self._start_pipeline(client)
                                 statuses = client._lease.provider_status
                             else:
                                 initial_sessions = self._initial_sessions(client)

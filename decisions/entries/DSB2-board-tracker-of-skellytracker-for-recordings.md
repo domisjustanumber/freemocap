@@ -1,7 +1,8 @@
 # DSB2 — The board tracker of SkellyTracker tracks the board of a recording
 
 **Status:** accepted, 2026-12-24 (user). It supersedes item 5 of
-[2FQR](2FQR-skellytracker-pipelines-beside-the-legacy-tracker.md) for a mocap recording that a pipeline tracks.
+[2FQR](2FQR-skellytracker-pipelines-beside-the-legacy-tracker.md) for a mocap recording that a pipeline tracks, and for
+live tracking.
 
 ## Decision
 
@@ -15,10 +16,17 @@
    as "Board detection", only with a pipeline and with the board on. A user fills in the frames that a run did not check with
    "Every frame" and a new run of tracking.
 4. **Not checked is not "no board".** A tracker stage that did not run on a frame has no confidence in memory (NaN). The
-   recording file then has `x`, `y` and `visibility` null for its points (skellyspecs recording files, SFF-909). Zero
+   recording file then has `x`, `y` and `visibility` null for its points. Zero
    stays "ran and found nothing". The saved settings of the stage `observations` hold `board_detection` with `mode`
-   (SFF-910) and the three times of the search rule.
-5. **Not changed.** The legacy tracker path, the calibration recordings and live tracking. Item 5 of 2FQR applies to them.
+   and the three times of the search rule.
+5. **Calibration recordings.** With the board type AUTO, the search of the board tracker finds the board type, and Core
+   reads only the frames that the tracker checks. The tracking of the recording does not change: each frame, one process
+   for each camera.
+6. **Live.** Each camera node has its own board tracker, with the board of the settings. One camera that sees the board
+   does not start the detection on the other cameras: a camera can take up to 1 s to find a board that comes into its view.
+   This changes only the live view, because a recording is tracked again from its videos.
+7. **Not changed.** A recording that the legacy tracker tracks: the search of the recording and the detection on each frame
+   stay.
 
 ## Reason
 
@@ -27,8 +35,10 @@
 - Item 3: a board that comes into view can lose the frames until the next check, at most 1 s.
 - Item 4: a later run can detect the board only on the frames that an earlier run did not check. For that, the file must
   tell the two cases apart.
-- Item 5: a calibration recording tracks each camera in its own process, so "one camera sees the board" cannot keep each
-  camera detecting. The legacy path is the reference to upstream.
+- Items 5 and 6: a calibration recording and live tracking run each camera in its own process, so "one camera sees the
+  board" cannot keep each camera detecting. A calibration needs each frame. Live had a rule that counted frames (10 frames
+  after a miss), which is wrong for a camera that is not at 30 frames per second.
+- Item 7: the legacy path is the reference to upstream.
 
 ## Consequences
 
@@ -38,6 +48,6 @@
 
 ## Not decided
 
-- The pin of the skellyspecs commit that holds SFF-909 and SFF-910. It comes when that text is final.
-- The board tracker for the board type of a calibration recording, and for live tracking.
+- The text of the recording spec of skellyspecs for item 4. This line of Core does not follow that spec and has no pin
+  to it. A draft of the text is on the branch `dom/board-tracker` of skellyspecs, for the line that does.
 - The speed of the tracking step in Core with this change. It is not measured yet.

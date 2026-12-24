@@ -216,7 +216,6 @@ def test_fresh_box_and_point_publication_matches_original_tracker_objects():
 
 
 def test_a_stage_that_did_not_run_on_a_frame_has_no_confidence():
-    """Skellyspecs recording files, SFF-909: "did not run" differs from "ran and found nothing"."""
     stored = series()
     stored.store(0, Observation(frame_number=0, image_size=stored.image_size))
     stored.store(1, observation(1))

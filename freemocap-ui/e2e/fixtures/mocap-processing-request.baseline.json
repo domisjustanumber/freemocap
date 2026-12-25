@@ -21,7 +21,7 @@
         "LANDMARKS_3D"
       ]
     },
-    "charucoTrackingEnabled": true,
+    "charucoTrackingEnabled": false,
     "boardDetection": "in_view",
     "boardMode": "auto",
     "charucoBoard": {

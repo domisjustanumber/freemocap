@@ -3,7 +3,7 @@ import {recordingProcessingUrl} from '@/services/recording/posthoc-processing';
 import {dlcPosthocExecutionSettings} from './dlc-execution-settings';
 import {createAsyncThunk} from "@reduxjs/toolkit";
 import type {RootState} from "@/store";
-import {selectMocapRecordingPath} from "./mocap-slice";
+import {detectsBoard, selectMocapRecordingPath} from "./mocap-slice";
 import {getDetailedErrorMessage} from "@/store/slices/thunk-helpers";
 import {serverUrls} from "@/constants/server-urls";
 import {fetchTaskSnapshot} from "@/store/slices/pipelines/pipelines-thunks";
@@ -36,7 +36,7 @@ function buildPosthocConfig(state: RootState) {
             data: config.exportChannels ?? ['LANDMARKS_3D'],
             ...(config.exportChannelOverrides ? {wide_csv: config.exportChannelOverrides} : {}),
         },
-        charucoTrackingEnabled: config.charucoTrackingEnabled,
+        charucoTrackingEnabled: detectsBoard(config),
         boardDetection: config.boardDetection,
         boardMode: state.calibration.config.boardMode,
         charucoBoard: state.calibration.config.charucoBoard,

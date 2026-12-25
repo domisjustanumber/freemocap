@@ -1,7 +1,7 @@
 import {DlcModelSettings} from '@/components/mocap-setup/dlc-model-settings';
 import {useExecutionProviderOptions} from "@/hooks/useExecutionProviderOptions";
 import {useAppDispatch, useAppSelector} from '@/store/hooks';
-import {mocapBoardDetectionChanged, mocapCharucoTrackingChanged, mocapTrackingPipelineChanged} from '@/store/slices/mocap';
+import {detectsBoard, mocapBoardDetectionChanged, mocapCharucoTrackingChanged, mocapTrackingPipelineChanged} from '@/store/slices/mocap';
 import SettingSelectInput from '@/components/common/settings-layout/setting-select-input';
 import SettingRow from '@/components/common/settings-layout/setting-row';
 import SettingsGroupHeading from '@/components/common/settings-layout/settings-group-heading';
@@ -15,7 +15,7 @@ export default function MocapDetectorSettings() {
     const detectorOptions = useDetectorOptions(DETECTOR_OPTIONS);
     const dispatch = useAppDispatch();
     const trackingPipeline = useAppSelector(state => state.mocap.config.trackingPipeline);
-    const detectBoard = useAppSelector(state => state.mocap.config.charucoTrackingEnabled);
+    const detectBoard = useAppSelector(state => detectsBoard(state.mocap.config));
     const boardDetection = useAppSelector(state => state.mocap.config.boardDetection) ?? 'in_view';
     const {
         detectorType,

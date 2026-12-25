@@ -2,7 +2,7 @@
 // view all draw these, so a stage has one name, one switch and one set of settings everywhere.
 import type {ReactNode} from 'react';
 import {useAppSelector} from '@/store/hooks';
-import {RTMPOSE_MODELS} from '@/store/slices/mocap';
+import {detectsBoard, RTMPOSE_MODELS} from '@/store/slices/mocap';
 import {selectSourceRunId} from '@/store/slices/processing-stages';
 import {selectBlender} from '@/store/slices/blender';
 import {useMocap} from '@/hooks/useMocap';
@@ -96,7 +96,7 @@ export function useProcessingSections(mode: 'recording' | 'playback'): Processin
             </>},
         stage('observations', 1, <>
             <SettingsSummaryChip>{detector}</SettingsSummaryChip>
-            <SettingsSummaryChip tone="quiet">{config.charucoTrackingEnabled ? '+ Charuco' : ''}</SettingsSummaryChip>
+            <SettingsSummaryChip tone="quiet">{detectsBoard(config) ? '+ Charuco' : ''}</SettingsSummaryChip>
         </>, <MocapDetectorSettings/>),
         stage('triangulation', 2, <SettingsSummaryChip>
             {config.triangulation.use_outlier_rejection ? `outlier rejection · ≥${config.triangulation.minimum_cameras_for_triangulation} cams` : ''}

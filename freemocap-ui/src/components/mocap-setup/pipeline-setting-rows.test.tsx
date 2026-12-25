@@ -4,7 +4,7 @@ import type {ReactElement, ReactNode} from 'react';
 import {test} from 'node:test';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {store} from '@/store';
-import {mocapDetectorTypeChanged, mocapTrackingPipelineChanged} from '@/store/slices/mocap';
+import {detectsBoard, mocapCharucoTrackingChanged, mocapDetectorTypeChanged, mocapTrackingPipelineChanged} from '@/store/slices/mocap';
 import type {PipelineDownload, PipelineExecutionProvider, PipelineSetup} from '@/services/server/pipeline-setup';
 import {DEFAULT_PIPELINE_SELECTION, type PipelineSelection, type TrackingPipeline} from '@/types/pipeline-selection';
 import {downloadText, PipelineRows} from './pipeline-setting-rows';
@@ -163,4 +163,14 @@ test('a pipeline replaces a selected DLC model, and the legacy tracker keeps it'
     assert.equal(store.getState().mocap.config.detectorType, 'dlc');
     store.dispatch(mocapTrackingPipelineChanged(DEFAULT_PIPELINE_SELECTION));
     assert.equal(store.getState().mocap.config.detectorType, 'rtmpose');
+});
+
+test('The board of a mocap run is off with a pipeline and on with the legacy tracker, until the user sets it', () => {
+    assert.equal(detectsBoard({charucoTrackingEnabled: null, trackingPipeline: DEFAULT_PIPELINE_SELECTION}), false);
+    // The legacy tracker keeps the behaviour of upstream.
+    assert.equal(detectsBoard({charucoTrackingEnabled: null, trackingPipeline: null}), true);
+    assert.equal(detectsBoard({charucoTrackingEnabled: true, trackingPipeline: DEFAULT_PIPELINE_SELECTION}), true);
+    assert.equal(detectsBoard({charucoTrackingEnabled: false, trackingPipeline: null}), false);
+    store.dispatch(mocapCharucoTrackingChanged(true));
+    assert.equal(detectsBoard(store.getState().mocap.config), true);
 });

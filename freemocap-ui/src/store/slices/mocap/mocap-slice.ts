@@ -81,7 +81,8 @@ export type BoardDetection = 'in_view' | 'every_frame';
 
 export interface MocapConfig {
     cameraMatching: CameraMatchingOptions;
-    charucoTrackingEnabled: boolean;
+    /** null: the user did not set it. See `detectsBoard`. */
+    charucoTrackingEnabled: boolean | null;
     /** Only a tracking pipeline uses it. The legacy tracker detects the board on every frame. */
     boardDetection: BoardDetection;
     detector: MediapipeDetectorConfig;
@@ -206,13 +207,18 @@ export interface MocapState {
 }
 
 
+/** Does a mocap run detect the board? Until the user sets it: no with a pipeline, because it adds time,
+ *  and yes with the legacy tracker, which keeps the behaviour of upstream. */
+export const detectsBoard = (config: Pick<MocapConfig, 'charucoTrackingEnabled' | 'trackingPipeline'>): boolean =>
+    config.charucoTrackingEnabled ?? config.trackingPipeline === null;
+
 const DEFAULT_MOCAP_CONFIG: MocapConfig = {
     cameraMatching: {...defaultCameraMatchingOptions},
     detector: {...MEDIAPIPE_REALTIME_PRESET},
     triangulation: {...DEFAULT_TRIANGULATION_CONFIG},
     posthoc_filter: {...DEFAULT_POSTHOC_FILTER_CONFIG},
 
-    charucoTrackingEnabled: true,
+    charucoTrackingEnabled: null,
     boardDetection: 'in_view',
     detectorType: "rtmpose",
     trackingPipeline: DEFAULT_PIPELINE_SELECTION,

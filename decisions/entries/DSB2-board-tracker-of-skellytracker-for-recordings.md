@@ -29,6 +29,10 @@ only with a pipeline.
    tracker, so all of it keeps the old code, the search for the board type included.
 7. **Before the pipeline call, not at the same time.** The board tracker finishes a frame set before the pipeline call of
    that frame set starts.
+8. **Off until the user turns it on, with a pipeline.** In the UI, the board of a mocap run is off with a tracking pipeline
+   and on with the legacy tracker, until the user sets the switch. A value that the user set applies to both. The
+   default of the API, and of live tracking, does not change. When the tracking step ends, its progress row tells the
+   user the time of the board detection and the number of frames with a board.
 
 ## Reason
 
@@ -46,6 +50,8 @@ only with a pipeline.
   upstream gives.
 - Item 7: at the same time as the pipeline call, the pose results changed from run to run (see Consequences). Before the
   call, two runs give the same file, and the 2D pose points are those of a run with the board off.
+- Item 8: a mocap run needs no board, and the board detection adds time. The legacy tracker keeps the behaviour of upstream
+  (item 6). Live tracking with a pipeline looks for a board that is not there at most once a second, which costs little.
 
 ## Consequences
 

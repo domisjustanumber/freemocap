@@ -4,7 +4,6 @@ The observations have the layout and the point names of the legacy preset, so ma
 recordings are the same for both engines.
 """
 from collections.abc import Callable
-from concurrent.futures import wait
 from dataclasses import dataclass
 from typing import Any
 
@@ -158,21 +157,16 @@ class PipelineTracker:
                 if camera not in frames:
                     shape = self._sizes.get(camera, next(iter(images.values())).shape)
                     frames[camera] = Frame(np.zeros(shape, np.uint8), frame_index=frame_number, timestamp_ms=timestamp_ms)
-        pending = None if self._board_tracker is None else self._board_tracker.start(images=images, timestamp_ms=timestamp_ms)
-        try:
-            results = self._run.process_batch(frames)
-        except BaseException:
-            if pending is not None:
-                wait([pending])  # the caller can change the images after this call, so the board thread must be done
-            raise
+        # Before the pipeline call, not at the same time: at the same time, the pose results changed from run to run (ADR-DSB2).
+        board_points = None if self._board_tracker is None else self._board_tracker.process(images=images, timestamp_ms=timestamp_ms)
+        results = self._run.process_batch(frames)
         observations = {
             camera: Observation(frame_number=frame_number, image_size=image.shape[:2], stages=stages_from_result(
                 results[camera], self._selection.detector_type, self._selection.confidence_threshold))
             for camera, image in images.items()}
-        if pending is not None:
-            # No result: the board tracker did not check this frame, or it does not know the board yet.
-            for camera, points in (pending.result() or {}).items():
-                observations[camera].stages[BOARD_STAGE] = board_stage(points, images[camera])
+        # No result: the board tracker did not check this frame, or it does not know the board yet.
+        for camera, points in (board_points or {}).items():
+            observations[camera].stages[BOARD_STAGE] = board_stage(points, images[camera])
         return observations, states
 
     def close(self) -> None:

@@ -83,7 +83,9 @@ def test_the_tracker_runs_the_recorded_contents_and_shows_the_note_with_the_next
     assert tracker.provider_status[0].note == "It is stopped. You can check it again in the 2D tracking settings."
 
 
-def test_the_board_tracker_of_skellytracker_runs_beside_the_pipeline_call(monkeypatch):
+def test_the_board_tracker_of_skellytracker_checks_a_frame_before_the_pipeline_call(monkeypatch):
+    import threading
+
     import numpy as np
     import skellytracker.core.pipelines as pipelines
     from skellytracker.core.detectors.keypoint_detectors.charuco import CharucoBoardDetection
@@ -94,12 +96,20 @@ def test_the_board_tracker_of_skellytracker_runs_beside_the_pipeline_call(monkey
     board = CharucoBoardDefinition.create_letter_size_5x3()
     with_board = board.cv2_board.generateImage((600, 360), marginSize=30)
     blank = np.full_like(with_board, 255)
-    run = SimpleNamespace(models={}, running_mode="video", camera_ids=["0", "1"], close=lambda: None,
-                          process_batch=lambda frames: dict.fromkeys(frames))
+    calls = []
+
+    def pose_call(frames):
+        calls.append(("pose", threading.get_ident()))
+        return dict.fromkeys(frames)
+
+    run = SimpleNamespace(models={}, running_mode="video", camera_ids=["0", "1"], close=lambda: None, process_batch=pose_call)
     monkeypatch.setattr(pipelines, "start_pipeline_for_user", lambda config, **options: (run, None))
     monkeypatch.setattr(module, "stages_from_result", lambda *arguments: {})
     tracker = PipelineTracker(selection=PipelineSelection(pipeline=key_with("rtmpose")).resolved(), camera_ids=("0", "1"),
                               live=False, board_tracking=BoardTracking(board=None, detection=CharucoBoardDetection.IN_VIEW))
+    board_check = tracker._board_tracker.process
+    monkeypatch.setattr(tracker._board_tracker, "process",
+                        lambda **arguments: (calls.append(("board", threading.get_ident())), board_check(**arguments))[1])
     try:
         first, _ = tracker.process_batch(images={"0": blank, "1": blank}, frame_number=0, states={}, timestamp_ms=0)
         waiting, _ = tracker.process_batch(images={"0": with_board, "1": blank}, frame_number=1, states={}, timestamp_ms=10)
@@ -112,3 +122,6 @@ def test_the_board_tracker_of_skellytracker_runs_beside_the_pipeline_call(monkey
     box = found["1"].stages["charuco"].bounding_boxes[0]
     assert (box.x1, box.y1, box.x2, box.y2, box.confidence) == (0, 0, 600, 360, 1)
     assert tracker.named_board == board
+    # At the same time as the pipeline call, the pose results changed from run to run (ADR-DSB2).
+    assert [name for name, _ in calls] == ["board", "pose"] * 3
+    assert len({thread for _, thread in calls}) == 1

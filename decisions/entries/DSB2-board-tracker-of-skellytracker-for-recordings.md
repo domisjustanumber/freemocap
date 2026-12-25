@@ -7,7 +7,7 @@ only with a pipeline.
 ## Decision
 
 1. **Who detects.** With a tracking pipeline, `CharucoBoardTracker` of SkellyTracker (SkellyTracker ADR-C7BT) detects the
-   board of a mocap recording. Core gives it each frame set at the same time as the pipeline call
+   board of a mocap recording. Core gives it each frame set before the pipeline call of that frame set
    (`PipelineTracker.process_batch`). Core does not decide on which frames a board is detected, and it does not search the
    recording before tracking.
 2. **Board type.** With the board type AUTO, the board that the tracker finds becomes the board of the run after tracking,
@@ -27,8 +27,8 @@ only with a pipeline.
    path that has the choice keeps the old board code with it: the search of a mocap recording and the detection on each
    frame, and the live detection with its wait of 10 frames after a miss. A calibration recording has no choice of
    tracker, so all of it keeps the old code, the search for the board type included.
-7. **At the same time.** The board tracker runs at the same time as the pipeline call, and the difference that this
-   makes in the pose results (see Consequences) is accepted.
+7. **Before the pipeline call, not at the same time.** The board tracker finishes a frame set before the pipeline call of
+   that frame set starts.
 
 ## Reason
 
@@ -44,17 +44,21 @@ only with a pipeline.
   per second.
 - Item 6: the legacy path goes away when the pipelines and the board tracker are proven. Until then it must give what
   upstream gives.
-- Item 7: without it, the board detection adds its time to each frame set on which a board is in view.
+- Item 7: at the same time as the pipeline call, the pose results changed from run to run (see Consequences). Before the
+  call, two runs give the same file, and the 2D pose points are those of a run with the board off.
 
 ## Consequences
 
 - On one test recording (1,108 frame sets, 3 cameras, 30 fps), the tracker kept 294 of the 298 frame sets with board points.
   The 4 others are where the board comes into view.
 - A recording with a marker that never becomes a board is checked on each frame.
-- Pose results are not the same in each run. Measured on the CPU provider with YOLOX and RTMW (222 frame sets, 3
-  cameras): of 88,578 saved 2D points, 1 or 2 move by about 1.8 px between two runs, and confidences change in far
-  decimals. With the board off, or with the board before the pipeline call, two runs are identical. The board points are
-  identical in each run. The cause is not known.
+- Time of the tracking step, measured with YOLOX and RTMW on a graphics card on the same recording: 10.3 s with the board
+  off, 14.6 s with "in view", 22.0 s with "every frame". Before this change it was 21.8 s.
+- At the same time as the pipeline call, the tracking step took 11.8 s ("in view") and 13.8 s ("every frame"), but two runs
+  differed. On the graphics card: 247,233 of 442,092 saved 2D pose points, by a median of 1.1 px, and the 3D skeleton by a
+  median of about 2 mm. On the CPU provider (222 frame sets): 1 or 2 of 88,578 points. The board points were identical in
+  each run. The cause is not known. It is not the load of the computer, not the image steps of OpenCV, and not the number of
+  BLAS threads.
 
 ## Not decided
 
@@ -62,4 +66,3 @@ only with a pipeline.
   to it. A draft of the text is on the branch `dom/board-tracker` of skellyspecs, for the line that does. The draft has
   the wider rule (each stage that did not run on a frame). Which of the two rules stays is decided when that line takes
   this change.
-- The speed of the tracking step in Core with this change. It is not measured yet.

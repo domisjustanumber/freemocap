@@ -204,14 +204,6 @@ def _visibility_rows(samples) -> dict[tuple[int, str], float | None]:
             if row["component"] == "visibility"}
 
 
-def test_a_stage_that_did_not_run_on_a_frame_writes_no_visibility() -> None:
-    body_only = observation(frame=1)
-    body_only.stages["body"].children.clear()
-    rows = _visibility_rows([TimedObservation(observation=observation(frame=0), capture_timestamp_s=0.0),
-                             TimedObservation(observation=body_only, capture_timestamp_s=0.1)])
-    assert rows[(0, "hand.tip")] == 0.0 and rows[(1, "hand.tip")] is None and rows[(1, "body.wrist")] == 0.75
-
-
 def test_a_point_with_no_visibility_and_no_coordinates_is_written_and_one_with_coordinates_is_refused() -> None:
     not_run = observation(frame=0)
     not_run.stages["body"].children["hand"].keypoints.visibility[:] = np.nan

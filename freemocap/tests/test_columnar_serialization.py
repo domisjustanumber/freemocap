@@ -49,7 +49,7 @@ class ColumnarSerializationTests(unittest.TestCase):
             rows = pa.Table.from_batches(batches).to_pylist()
             self.assertEqual([r["value"] for r in rows],
                 [None,None,0.,.5,None,.75, None,None,0.,1.5,None,.75,
-                 None,None,None,None,None,None, None,None,0.,3.5,None,.75])  # frame 2: no stage ran
+                 None,None,0.,None,None,0., None,None,0.,3.5,None,.75])
             self.assertEqual([r["frame_number"] for r in rows], [n for n in range(4) for _ in range(6)])
 
     def test_observation_component_order_is_declared_not_assumed(self):

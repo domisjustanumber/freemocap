@@ -50,7 +50,7 @@ from freemocap.core.tasks.calibration.shared.calibration_update import Calibrati
 from freemocap.core.tasks.mocap.mocap_task_config import PosthocMocapPipelineConfig
 from freemocap.core.tasks.triangulation.helpers.reprojection_diagnostics import NamedReprojectionDiagnostics
 from freemocap.core.tracking.board_selection import CharucoBoardMode
-from freemocap.core.tracking.pipeline_tracker import BoardTracking
+from freemocap.core.tracking.pipeline_tracker import BOARD_STAGE, BoardTracking
 from freemocap.core.tracking.tracker_definitions import MEDIAPIPE_WHOLEBODY_DEFINITION
 from freemocap.core.types.channel_kind import ChannelKind
 from freemocap.system.recording_structure.recording_structure import RecordingStructure
@@ -172,7 +172,8 @@ def build_recording_pipeline(*, sources: RecordingVideoSources, recording: Recor
         nonlocal config
         if observation_loader is not None:
             return observation_loader()
-        collection = ObservationCollection(sources=sources, execution_id="recording-graph")
+        collection = ObservationCollection(sources=sources, execution_id="recording-graph",
+                                           not_checked_stage=BOARD_STAGE if board_tracking is not None else None)
         registry = WorkerRegistry(global_kill_flag=shutdown_flag, worker_mode=WorkerMode.THREAD)
         service = InferenceService(worker_registry=registry)
         service.start()

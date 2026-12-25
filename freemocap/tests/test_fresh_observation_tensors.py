@@ -215,25 +215,21 @@ def test_fresh_box_and_point_publication_matches_original_tracker_objects():
         assert actual.equals(publish(sources))
 
 
-def test_a_stage_that_did_not_run_on_a_frame_has_no_confidence():
-    stored = series()
-    stored.store(0, Observation(frame_number=0, image_size=stored.image_size))
-    stored.store(1, observation(1))
-    stored.store(2, Observation(frame_number=2, image_size=stored.image_size))
-    assert np.isnan(stored.confidence_values[[0, 2]]).all()
-    np.testing.assert_array_equal(stored.confidence_values[1], [1., .6, 0.])
-
-
-def test_a_stage_that_ran_and_did_not_give_a_point_has_confidence_zero_after_completion():
-    stored = series()
-    stored.store(0, observation(0))
-    fewer = observation(1)
-    hand = fewer.stages['parent_key'].children['child_key']
-    hand.keypoints = Keypoints(names=('tip',), xyz=hand.keypoints.xyz[:1], visibility=hand.keypoints.visibility[:1])
-    stored.store(1, fewer)
-    stored.store(2, Observation(frame_number=2, image_size=stored.image_size))
-    wrist = stored.point_names.index('hand.wrist')
-    assert np.isnan(stored.confidence_values[1, wrist])
-    stored.finalize()
-    wrist = stored.point_names.index('hand.wrist')
-    assert stored.confidence_values[1, wrist] == 0. and np.isnan(stored.confidence_values[2]).all()
+def test_only_the_stage_that_is_not_checked_on_each_frame_has_no_confidence_on_a_frame_without_it():
+    def stored_frames(not_checked_stage):
+        stored = RecordingObservationSeries(camera_id='camera', image_size=(720, 1280), frame_numbers=(0, 1, 2),
+            timestamps_s=(0., .1, .2), not_checked_stage=not_checked_stage)
+        stored.store(0, Observation(frame_number=0, image_size=stored.image_size))
+        stored.store(1, observation(1))
+        body_only = observation(2)
+        body_only.stages['parent_key'].children.clear()
+        stored.store(2, body_only)
+        stored.finalize()
+        return stored
+    stored = stored_frames('hand')
+    hand, body = list(stored.stage_indices['hand']), list(stored.stage_indices['body'])
+    assert np.isnan(stored.confidence_values[np.ix_([0, 2], hand)]).all()
+    np.testing.assert_array_equal(stored.confidence_values[1, hand], [.6, 0.])
+    np.testing.assert_array_equal(stored.confidence_values[:, body], [[0.], [1.], [1.]])
+    # No such stage: each point that was not given has confidence zero, as the legacy tracker saves it.
+    np.testing.assert_array_equal(stored_frames(None).confidence_values, [[0., 0., 0.], [1., .6, 0.], [1., 0., 0.]])

@@ -11,7 +11,8 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 from pydantic import BaseModel, ConfigDict, Field
-from skellytracker.core import TrackerConfig
+from skellytracker.core.data_primitives.bounding_box import BoundingBox
+from skellytracker.core.data_primitives.keypoints import Keypoints
 from skellytracker.core.data_primitives.observation import Observation, StageObservation
 from skellytracker.core.detectors.keypoint_detectors.charuco import (
     CharucoBoardDefinition,
@@ -171,13 +172,20 @@ class PipelineTracker:
         if pending is not None:
             # No result: the board tracker did not check this frame, or it does not know the board yet.
             for camera, points in (pending.result() or {}).items():
-                observations[camera].stages[BOARD_STAGE] = StageObservation(name=BOARD_STAGE, keypoints=points, detector_ran=False)
+                observations[camera].stages[BOARD_STAGE] = board_stage(points, images[camera])
         return observations, states
 
     def close(self) -> None:
         self._run.close()
         if self._board_tracker is not None:
             self._board_tracker.close()
+
+
+def board_stage(points: Keypoints, image: NDArray[np.uint8]) -> StageObservation:
+    """The board points of one image as a stage. Its box is the full image, as the legacy board stage gives it."""
+    height, width = image.shape[:2]
+    return StageObservation(name=BOARD_STAGE, keypoints=points, detector_ran=False,
+                            bounding_boxes=[BoundingBox(0, 0, width, height, 1.0)])
 
 
 def _with_timing_spans(config):

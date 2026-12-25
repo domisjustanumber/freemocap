@@ -2,7 +2,7 @@
 
 **Status:** accepted, 2026-12-21 (user). Item 2, and the default pipeline in item 1, are superseded by
 [7Q4M](7Q4M-skellytracker-tells-core-what-it-offers.md). Item 5 is superseded by
-[DSB2](DSB2-board-tracker-of-skellytracker-for-recordings.md) for a mocap recording that a pipeline tracks, and for live tracking.
+[DSB2](DSB2-board-tracker-of-skellytracker-for-recordings.md) for a mocap recording and for live tracking, each only with a pipeline.
 
 ## Decision
 

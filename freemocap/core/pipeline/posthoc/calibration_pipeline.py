@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from skellycam.core.ipc.process_management.managed_worker import ManagedWorker, WorkerMode
 from skellycam.core.ipc.process_management.worker_registry import WorkerRegistry
 from skellycam.core.recorders.videos.recording_info import RecordingInfo
-from skellytracker.core.detectors.keypoint_detectors.charuco import CharucoBoardSelectionError, CharucoBoardTracker
+from skellytracker.core.detectors.keypoint_detectors.charuco import CharucoBoardSelector, CharucoBoardSelectionError
 
 from freemocap.core.pipeline.abcs.pipeline_ipc import PipelineIPC
 from freemocap.core.pipeline.posthoc.pipeline_phases import AggregatorPhase, PosthocPipelineType
@@ -66,25 +66,21 @@ class CalibrationPipeline:
         try:
             config = self.config
             if config.board_mode == CharucoBoardMode.AUTO:
+                selector = CharucoBoardSelector()
                 group = VideoGroupHelper.from_recording_path(
                     recording_path=str(self.recording_info.full_recording_path),
                 )
                 selected = None
                 try:
-                    clock = next(iter(group.videos.values()))
-                    # The board tracker of SkellyTracker decides which frames to look at. The other frames are not read.
-                    with CharucoBoardTracker(camera_ids=tuple(group.videos)) as tracker:
-                        for frame_number in range(group.frame_count):
+                    for frame_number in range(group.frame_count):
+                        for video in group.videos.values():
                             if not self.ipc.should_continue:
                                 return
-                            time_ms = clock.get_frame_timestamp(frame_number) * 1000
-                            if not tracker.checks(time_ms):
-                                continue
-                            tracker.process(timestamp_ms=time_ms, images={
-                                camera: video.read_frame_number(frame_number=frame_number) for camera, video in group.videos.items()})
-                            if tracker.board is not None:
-                                selected = tracker.board
+                            selected = selector.observe_image(image=video.read_frame_number(frame_number=frame_number))
+                            if selected is not None:
                                 break
+                        if selected is not None:
+                            break
                 finally:
                     group.close()
                 if selected is None:

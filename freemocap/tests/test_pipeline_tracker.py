@@ -5,7 +5,6 @@ import pytest
 from pydantic import ValidationError
 from skellytracker.core.detectors.keypoint_detectors.charuco import CharucoBoardDefinition
 from skellytracker.core.pipelines import list_pipeline_offers, open_pipeline_for_edit, save_pipeline
-from skellytracker.core.tracker.tracker_presets import human_tracker_config, with_charuco_tracker
 
 from freemocap.core.pipeline.realtime.camera_node_config import CameraNodeConfig
 from freemocap.core.tasks.mocap.mocap_task_config import PosthocMocapPipelineConfig
@@ -110,4 +109,6 @@ def test_the_board_tracker_of_skellytracker_runs_beside_the_pipeline_call(monkey
     assert "charuco" not in first["0"].stages and "charuco" not in waiting["0"].stages
     assert found["0"].stages["charuco"].keypoints.n_valid > 0
     assert found["1"].stages["charuco"].keypoints.n_valid == 0
+    box = found["1"].stages["charuco"].bounding_boxes[0]
+    assert (box.x1, box.y1, box.x2, box.y2, box.confidence) == (0, 0, 600, 360, 1)
     assert tracker.named_board == board

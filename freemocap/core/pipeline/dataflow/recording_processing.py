@@ -54,7 +54,7 @@ def camera_assignment_metadata(result: CameraMatchingResult, geometry: dict[str,
 
 class ObservationCollection:
     """Validate delivery identity separately from successful producer completion."""
-    def __init__(self, *, sources: RecordingVideoSources, execution_id: str):
+    def __init__(self, *, sources: RecordingVideoSources, execution_id: str, not_checked_stage: str | None = None):
         self.sources = sources
         self.cameras = tuple(source.camera_id for source in sources.camera_sources)
         self.frame_count = sources.camera_sources[0].video_metadata.frame_count
@@ -62,7 +62,8 @@ class ObservationCollection:
                                     cameras=self.cameras, frames=range(self.frame_count))
         self.frames = ObservationFrames({source.camera_id: RecordingObservationSeries(
             camera_id=source.camera_id, image_size=(source.video_metadata.height, source.video_metadata.width),
-            frame_numbers=tuple(range(self.frame_count)), timestamps_s=source.camera_timing.timestamps_s)
+            frame_numbers=tuple(range(self.frame_count)), timestamps_s=source.camera_timing.timestamps_s,
+            not_checked_stage=not_checked_stage)
             for source in sources.camera_sources})
         self.outcomes: list[VideoSourceFinished] = []
         self._sources = {source.camera_id: source for source in sources.camera_sources}

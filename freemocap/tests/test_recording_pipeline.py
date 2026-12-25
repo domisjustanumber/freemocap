@@ -86,6 +86,7 @@ class RecordingPipelineTests(unittest.TestCase):
             collection = handlers['load_and_track']({})["result"]
             request = handlers['observation_request']({"observations": collection})["result"]
         self.assertEqual(made[0]["board_tracking"], BoardTracking(board=None, detection=CharucoBoardDetection.IN_VIEW))
+        self.assertEqual({series.not_checked_stage for series in collection.frames.camera_series.values()}, {"charuco"})
         saved = request.tracker.configuration
         self.assertEqual((saved['board_mode'], saved['charuco_board']['squares_x'], saved['charuco_board']['square_length_mm']), ('explicit', 7, 40.))
         self.assertEqual(len(request.models), 2)

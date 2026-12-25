@@ -97,9 +97,6 @@ def observation_batches(
     values = np.empty((frames_per_batch, len(channel.names), len(channel.components)), dtype=np.float64)
     frames: list[int] = []
     timestamps: list[float] = []
-    stage_columns: dict[str, list[int]] = {}
-    for column, name in enumerate(channel.names):
-        stage_columns.setdefault(name.partition(".")[0], []).append(column)
     for sample in samples:
         observation = sample.observation
         timestamp = sample.capture_timestamp_s
@@ -114,17 +111,13 @@ def observation_batches(
         if np.isinf(coordinates).any():
             raise ValueError("Infinite image coordinate")
         confidence = points.confidence_scores
-        # No visibility and no coordinates: the stage of the point did not run on this frame.
+        # No visibility and no coordinates: the tracker of the point did not check this frame.
         did_not_run = np.isnan(confidence) & np.isnan(coordinates).all(axis=1)
         if not (did_not_run | ((confidence >= 0) & (confidence <= 1))).all():
             raise ValueError("Invalid observation visibility")
         frame_values = values[len(frames)]
-        frame_values[:] = np.nan
-        if isinstance(observation, Observation):
-            # A stage that ran and did not give a point found nothing there. A stored frame holds this itself.
-            for stage_name, stage in _walk_stages(observation):
-                if stage.keypoints is not None and stage_name in stage_columns:
-                    frame_values[stage_columns[stage_name], 2] = 0.0
+        frame_values[:, :2] = np.nan
+        frame_values[:, 2] = 0.0
         frame_values[indices, :2] = coordinates[source_indices]
         frame_values[indices, 2] = points.confidence_scores[source_indices]
         frames.append(observation.frame_number)

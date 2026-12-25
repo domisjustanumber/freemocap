@@ -85,6 +85,21 @@ def tracker_session_requests(
         if request.config.backend == "onnx" else request for request in requests)
 
 
+def build_charuco_tracker(
+    board_def: CharucoBoardDefinition,
+) -> tuple[Tracker, CpuSession]:
+    """Build a charuco board tracker backed by a CpuSession.
+
+    Returns both the Tracker and the underlying CpuSession so the caller can
+    call tracker.close() / session.close() when done.
+    """
+    session = CpuSession.create(CpuSessionConfig())
+    from skellytracker.core.tracker.tracker_presets import charuco_tracker_config
+    config = charuco_tracker_config(board_def)
+    tracker = Tracker.create(config, {"cpu": session})
+    return tracker, session
+
+
 def build_skeleton_onnx_session(
     *,
     batch_size: int,

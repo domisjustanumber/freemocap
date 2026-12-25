@@ -104,6 +104,7 @@ export const BOARD_GROUP_INFO = {
     text: <>
         <p>A Charuco board detected alongside the skeleton, reconstructed as its own rigid object in the same capture volume.</p>
         <p><em>Useful as a known reference for the ground plane and for checking reconstruction accuracy against a real measured object.</em></p>
+        <p>Board detection adds time to 2D tracking. <em>Turn it off when you do not need the board in the result.</em></p>
     </>,
 };
 

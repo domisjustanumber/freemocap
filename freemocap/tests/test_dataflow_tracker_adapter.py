@@ -217,6 +217,10 @@ class TrackerAdapterTests(unittest.TestCase):
         self.assertEqual(len(tracked), 24)
         self.assertTrue(all(event.observation.stages["charuco"].keypoints.n_valid == 0 for event in tracked))
         self.assertEqual(adapter.named_board, board)
+        board_time = adapter.performance_report.snapshot()["tracking.board_detection"]
+        self.assertEqual(board_time["count"], 1)
+        self.assertGreater(board_time["total_s"], 0)
+        self.assertEqual(adapter.performance_report.counts_snapshot()["tracking.charuco.frame_sets_with_points"], 0)
 
 
 if __name__ == "__main__":

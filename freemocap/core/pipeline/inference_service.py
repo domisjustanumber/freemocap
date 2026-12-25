@@ -89,6 +89,11 @@ class InferenceClient:
         """The board of the board tracker of this client, or None. Read it before `close()`."""
         return getattr(self._lease, "named_board", None)
 
+    @property
+    def board_seconds(self) -> float:
+        """The time that the board tracker of this client took. Read it before `close()`."""
+        return getattr(self._lease, "board_seconds", 0.0)
+
     def close(self) -> None:
         self._service.release(client=self)
 

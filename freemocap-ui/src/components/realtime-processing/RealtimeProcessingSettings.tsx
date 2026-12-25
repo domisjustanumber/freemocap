@@ -68,7 +68,7 @@ export default function RealtimeProcessingSettings({onClose}: {onClose: () => vo
                         detector_type: tracking_pipeline && camera.detector_type === 'dlc' ? 'rtmpose' : camera.detector_type}})}/>
                 {camera.tracking_pipeline === null && <DetectorSettingRows value={value} onChange={changeDetector} detectors={detectorOptions}
                     providerOptions={providers} dlcControl={<DlcModelSettings context="realtime"/>} context="realtime" rows="all"/>}
-                <SettingRow label="Track Charuco board" info={{title: 'Track Charuco board', text: 'Detect the configured Charuco board alongside the person tracker.'}} control={toggle('Track Charuco board', camera.charuco_tracking_enabled,
+                <SettingRow label="Track Charuco board" info={{title: 'Track Charuco board', text: 'Detect the configured Charuco board alongside the person tracker. It adds time to each frame on which it looks for the board. Turn it off when you do not need the board.'}} control={toggle('Track Charuco board', camera.charuco_tracking_enabled,
                     enabled => applyOrUpdatePipelineConfig({...pipelineConfig, camera_node_config: {...camera, charuco_tracking_enabled: enabled}}))}/>
                 <SettingRow label="Log pipeline times" info={{title: 'Log pipeline times', text: 'Measure each step of the tracking pipeline. Real-time processing and recording processing both use this setting. A run reads it when it starts, so a change applies to the next run.'}}
                     control={toggle('Log pipeline times', logPipelineTimes, enabled => dispatch(logPipelineTimesChanged(enabled)))}/>

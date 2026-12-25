@@ -10,6 +10,19 @@ from freemocap.core.pipeline.performance_report import PerformanceReport
 from freemocap.core.pipeline.posthoc.mocap_pipeline import MocapWorkerRequest, run_mocap_pipeline
 
 
+def test_the_tracking_step_tells_the_user_what_the_board_detection_cost():
+    from freemocap.core.pipeline.dataflow.application_pipeline import board_note
+
+    report = PerformanceReport()
+    assert board_note(report) == ""
+    report.frames = 1108
+    report.record("tracking.board_detection", 4.26)
+    report.increment_counts({"tracking.charuco.frame_sets_with_points": 292})
+    assert board_note(report) == (
+        'Board detection took 4.3 s of this step. A board was in view on 292 of 1,108 frames. '
+        'To save this time, turn off "Detect and reconstruct Charuco board" when you do not need the board in the result.')
+
+
 def test_bounded_aggregation_keeps_first_call_separate():
     report = PerformanceReport()
     report.record("batch", 1.0)

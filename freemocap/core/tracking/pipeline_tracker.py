@@ -5,6 +5,7 @@ recordings are the same for both engines.
 """
 from collections.abc import Callable
 from dataclasses import dataclass
+from time import perf_counter
 from typing import Any
 
 import numpy as np
@@ -128,6 +129,8 @@ class PipelineTracker:
                                 note_dismissible=warning is None)
             for node, model in self._run.models.items() if model.get("execution_provider"))
         self._board_tracker = None
+        self.board_seconds = 0.0
+        """The time that the board tracker took in this run."""
         if board_tracking is not None:
             try:
                 self._board_tracker = CharucoBoardTracker(
@@ -158,7 +161,9 @@ class PipelineTracker:
                     shape = self._sizes.get(camera, next(iter(images.values())).shape)
                     frames[camera] = Frame(np.zeros(shape, np.uint8), frame_index=frame_number, timestamp_ms=timestamp_ms)
         # Before the pipeline call, not at the same time: at the same time, the pose results changed from run to run (ADR-DSB2).
+        board_started = perf_counter()
         board_points = None if self._board_tracker is None else self._board_tracker.process(images=images, timestamp_ms=timestamp_ms)
+        self.board_seconds += perf_counter() - board_started
         results = self._run.process_batch(frames)
         observations = {
             camera: Observation(frame_number=frame_number, image_size=image.shape[:2], stages=stages_from_result(

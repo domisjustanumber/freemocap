@@ -35,6 +35,16 @@ NODE_LABELS = {
 }
 
 
+def board_note(performance) -> str:
+    """What the board detection of the tracking step cost, for the user. Empty when the run did not measure it."""
+    board = performance.snapshot().get("tracking.board_detection")
+    if board is None:
+        return ""
+    seen = performance.counts_snapshot().get("tracking.charuco.frame_sets_with_points", 0)
+    return (f'Board detection took {board["total_s"]:.1f} s of this step. A board was in view on {seen:,} of {performance.frames:,} frames. '
+            'To save this time, turn off "Detect and reconstruct Charuco board" when you do not need the board in the result.')
+
+
 def describe_active_operation(name: str) -> str:
     if name.startswith('annotate_camera_'):
         camera_number = int(name.removeprefix('annotate_camera_')) + 1
@@ -168,6 +178,7 @@ def _run_application_graph(*, request) -> None:
                 counts: dict[str, object] = {}
                 stage = request.operation_progress.operations[node].stage if node in request.operation_progress.operations else None
                 if node == 'load_and_track' and event == 'finished':
+                    counts['detail'] = board_note(request.performance)
                     counts['items'] = tuple(ItemProgressSnapshot(label=video_label(index),
                         completed=tracked_frames_per_camera[source.camera_id],
                         total=source.video_metadata.frame_count, unit='frames')

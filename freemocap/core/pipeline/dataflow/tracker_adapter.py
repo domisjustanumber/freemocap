@@ -26,7 +26,7 @@ from freemocap.core.pipeline.inference_service import (
 from freemocap.core.pipeline.performance_report import PerformanceReport
 from freemocap.core.pipeline.pipeline_timing_events import PREDICT_BATCH, SKELETON_INFERENCE, batch_event, perf_counter_ns
 from freemocap.core.pipeline.tracking_run_report import TrackingRunReport
-from freemocap.core.tracking.pipeline_tracker import BoardTracking, PipelineSelection
+from freemocap.core.tracking.pipeline_tracker import BOARD_STAGE, BoardTracking, PipelineSelection
 from freemocap.core.tracking.tracker_factory import tracker_session_requests
 
 
@@ -168,10 +168,16 @@ class SkellyTrackerAdapter:
                             for metric, count in (("camera_images", 1), ("object_detector_runs", int(stage.detector_ran))):
                                 label = f"tracking.{name}.{metric}"
                                 stage_counts[label] = stage_counts.get(label, 0) + count
+                    if self.board_tracking is not None:
+                        stage_counts["tracking.charuco.frame_sets_with_points"] = int(any(
+                            BOARD_STAGE in observation.stages and observation.stages[BOARD_STAGE].keypoints.n_valid
+                            for observation in observations.values()))
                     self.performance_report.increment_counts(stage_counts)
                     for camera, observation in observations.items():
                         key, timestamp = frame_metadata[camera]
                         yield TrackedCameraFrame(key, timestamp, observation)
         finally:
             self.named_board = client.named_board
+            if self.board_tracking is not None:
+                self.performance_report.record("tracking.board_detection", client.board_seconds)
             client.close()

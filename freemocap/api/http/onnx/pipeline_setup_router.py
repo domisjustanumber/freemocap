@@ -49,12 +49,13 @@ class PipelinePrecision(BaseModel):
 
 class DownloadState(BaseModel):
     kind: Literal["execution_provider", "model_files", "execution_provider_check"]
-    name: str
+    name: str | None = Field(description="The execution provider, or the pipeline: empty for the default one. None for single model files.")
     state: Literal["running", "cancelling", "done", "cancelled", "failed"]
     phase: str | None
     bytes_done: int
     bytes_total: int | None
     error: str | None
+    files: list[str] = Field(description="The ids of the model files in `GET /onnx/library`.")
 
 
 class PipelineSetup(BaseModel):
@@ -78,8 +79,9 @@ class ExecutionProviderKey(BaseModel):
     execution_provider: str
 
 
-class PipelineKey(BaseModel):
+class ModelFilesRequest(BaseModel):
     pipeline: str | None = Field(default=None, description="None is the default pipeline.")
+    files: list[str] | None = Field(default=None, description="The ids of single model files in `GET /onnx/library`, in the place of a pipeline.")
 
 
 def _downloads():
@@ -87,26 +89,36 @@ def _downloads():
     return get_freemocap_app().tracking_downloads
 
 
+def is_tracking(app) -> bool:
+    """True while a live run or a recording uses the model files and the execution providers."""
+    from freemocap.api.http.onnx.system_information_router import posthoc_runs
+    return bool(app.inference_service.run_models() or posthoc_runs(app.posthoc_pipeline_manager.pipelines))
+
+
 def _state(job) -> DownloadState | None:
     return None if job is None else DownloadState(**asdict(job))
 
 
 @pipeline_setup_router.get("/setup")
-def get_pipeline_setup(pipeline: str | None = None) -> PipelineSetup:
+def get_pipeline_setup(pipeline: str | None = None, execution_provider: str | None = None, device: str | None = None,
+                       precision: str | None = None) -> PipelineSetup:
     """The execution providers of this computer, and the model files that the pipeline still needs. With no `pipeline`, it is the default one.
 
-    It reads the pipeline files again, so a file that the user copied or removed shows in the list.
+    Nothing is missing when the files of the precision that this choice runs are on the computer. When one is absent, the list has the
+    absent files of each precision, as a download gets them. It reads the pipeline files again, so it shows a file that the user copied.
     """
     from skellytracker.core.eps import execution_provider_settings
     from skellytracker.core.pipelines import check_pipeline, load_offered_pipeline, pipeline_layout, precision_texts
 
-    from freemocap.core.tracking.tracking_downloads import missing_model_files
+    from freemocap.core.tracking.tracking_downloads import can_start, missing_model_files
     problem, plan, check = _downloads().find(pipeline), None, None
     if problem is None:
         try:
             config = load_offered_pipeline(pipeline)
             pipeline_layout(config)
-            plan, check = missing_model_files(pipeline), check_pipeline(config)
+            check = check_pipeline(config)
+            if not can_start(pipeline, execution_provider, device, precision):
+                plan = missing_model_files(pipeline)
         except (KeyError, ValueError, RuntimeError, OSError) as error:
             problem = str(error)
     settings = execution_provider_settings()
@@ -140,10 +152,10 @@ def cancel_pipeline_download() -> DownloadState | None:
 
 
 @pipeline_setup_router.post("/download/model_files", status_code=202)
-def download_pipeline_model_files(request: PipelineKey) -> DownloadState:
+def download_pipeline_model_files(request: ModelFilesRequest) -> DownloadState:
     from freemocap.core.tracking.tracking_downloads import DownloadRefusedError
     try:
-        return _state(_downloads().download_model_files(request.pipeline))
+        return _state(_downloads().download_model_files(request.pipeline) if request.files is None else _downloads().download_files(request.files))
     except DownloadRefusedError as error:
         raise HTTPException(status_code=409, detail=str(error)) from error
 
@@ -160,11 +172,10 @@ def download_pipeline_execution_provider(request: ExecutionProviderKey) -> Downl
 @pipeline_setup_router.post("/check", status_code=202)
 def check_pipeline_execution_provider(request: ExecutionProviderKey) -> DownloadState:
     """Test again an execution provider that failed a test. It reports its progress as a download does."""
-    from freemocap.api.http.onnx.system_information_router import posthoc_runs
     from freemocap.app.freemocap_application import get_freemocap_app
     from freemocap.core.tracking.tracking_downloads import DownloadRefusedError
     app = get_freemocap_app()
-    if app.inference_service.run_models() or posthoc_runs(app.posthoc_pipeline_manager.pipelines):
+    if is_tracking(app):
         raise HTTPException(status_code=409, detail="Stop tracking first, then check again.")
     try:
         return _state(app.tracking_downloads.check_execution_provider(request.execution_provider))

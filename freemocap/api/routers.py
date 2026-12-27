@@ -1,3 +1,4 @@
+from freemocap.api.http.onnx.library_router import library_router
 from freemocap.api.http.onnx.onnx_router import onnx_router
 from freemocap.api.http.onnx.pipeline_setup_router import pipeline_setup_router
 from freemocap.api.http.onnx.system_information_router import system_information_router
@@ -35,7 +36,7 @@ FREEMOCAP_ROUTERS = [streaming_router, capture_router, import_router, processing
                      mocap_router,
                      blender_router,
                      ffmpeg_router,
-                     onnx_router, pipeline_setup_router, system_information_router, dlc_router,
+                     onnx_router, pipeline_setup_router, library_router, system_information_router, dlc_router,
                      playback_router,
                      telemetry_router,
                      tracker_router

@@ -1285,7 +1285,8 @@ export interface paths {
          * Get Pipeline Setup
          * @description The execution providers of this computer, and the model files that the pipeline still needs. With no `pipeline`, it is the default one.
          *
-         *     It reads the pipeline files again, so a file that the user copied or removed shows in the list.
+         *     Nothing is missing when the files of the precision that this choice runs are on the computer. When one is absent, the list has the
+         *     absent files of each precision, as a download gets them. It reads the pipeline files again, so it shows a file that the user copied.
          */
         get: operations["get_pipeline_setup_freemocap_onnx_pipelines_setup_get"];
         put?: never;
@@ -1539,6 +1540,141 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/freemocap/onnx/library": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Tracking Library
+         * @description Each pipeline, model file and execution provider, with its size, its source and its licenses. It uses no network.
+         */
+        get: operations["get_tracking_library"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/freemocap/onnx/library/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove Tracking Download */
+        post: operations["remove_tracking_download"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/freemocap/onnx/library/remove_all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remove All Tracking Downloads
+         * @description Delete each download. The files of the user and the files of the installer stay.
+         */
+        post: operations["remove_all_tracking_downloads"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/freemocap/onnx/library/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Tracking Sources
+         * @description Ask the online repositories for new pipelines and models. It downloads only their small description files.
+         */
+        post: operations["check_tracking_sources"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/freemocap/onnx/library/online": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Tracking Sources Online
+         * @description Permit or stop the check of each online repository, also of those that come with FreeMoCap.
+         */
+        put: operations["set_tracking_sources_online"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/freemocap/onnx/library/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Tracking Source */
+        post: operations["add_tracking_source"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/freemocap/onnx/library/sources/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove Tracking Source
+         * @description Forget an online repository of the user. The model files that came from it stay until the user removes them.
+         */
+        delete: operations["remove_tracking_source"];
+        options?: never;
+        head?: never;
+        /** Change Tracking Source */
+        patch: operations["change_tracking_source"];
         trace?: never;
     };
 }
@@ -5073,8 +5209,11 @@ export interface components {
              * @enum {string}
              */
             kind: "execution_provider" | "model_files" | "execution_provider_check";
-            /** Name */
-            name: string;
+            /**
+             * Name
+             * @description The execution provider, or the pipeline: empty for the default one. None for single model files.
+             */
+            name: string | null;
             /**
              * State
              * @enum {string}
@@ -5088,6 +5227,329 @@ export interface components {
             bytes_total: number | null;
             /** Error */
             error: string | null;
+            /**
+             * Files
+             * @description The ids of the model files in `GET /onnx/library`.
+             */
+            files: string[];
+        };
+        /**
+         * DatasetInfo
+         * @description One set of training data. `note` tells why its license is not known.
+         */
+        DatasetInfo: {
+            /** Name */
+            name: string;
+            /** Use */
+            use: string;
+            license: components["schemas"]["LicenseInfo"];
+            /** Note */
+            note?: string | null;
+        };
+        /** Library */
+        Library: {
+            /** Pipelines */
+            pipelines: components["schemas"]["LibraryPipeline"][];
+            /** Models */
+            models: components["schemas"]["LibraryModel"][];
+            /** Execution Providers */
+            execution_providers: components["schemas"]["LibraryProvider"][];
+            /** Sources */
+            sources: components["schemas"]["LibrarySource"][];
+            /** Skipped Sources */
+            skipped_sources: string[];
+            /** Online */
+            online: boolean;
+        };
+        /**
+         * LibraryFile
+         * @description One model file. `bytes` is its size on the computer, else the size of its download, or None when that is not known.
+         */
+        LibraryFile: {
+            /** Id */
+            id: string;
+            /** Filename */
+            filename: string;
+            /** Size */
+            size: string;
+            /** Precision */
+            precision: string;
+            /** Bytes */
+            bytes: number | null;
+            /** Place */
+            place: ("bundled" | "downloaded" | "own") | null;
+            /** Downloadable */
+            downloadable: boolean;
+            /**
+             * Path
+             * Format: path
+             */
+            path: string;
+        };
+        /**
+         * LibraryModel
+         * @description One version of a model, with each of its files.
+         */
+        LibraryModel: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Version */
+            version: string;
+            /** Finds */
+            finds: string[];
+            /** Point Count */
+            point_count: number | null;
+            /** Source */
+            source: string;
+            /** Channel */
+            channel: string;
+            /** Made By User */
+            made_by_user: boolean;
+            /** Experimental */
+            experimental: boolean;
+            /** Problem */
+            problem: string | null;
+            /** Files */
+            files: components["schemas"]["LibraryFile"][];
+            license: components["schemas"]["ModelLicense"] | null;
+            /**
+             * Commercial Use
+             * @enum {string}
+             */
+            commercial_use: "allowed" | "not-allowed" | "check" | "unknown";
+            /**
+             * Training
+             * @enum {string}
+             */
+            training: "open" | "non-commercial" | "custom" | "unknown";
+            /** Used By */
+            used_by: string[];
+            /** Own File */
+            own_file?: string | null;
+        };
+        /**
+         * LibraryPipeline
+         * @description One pipeline. `files` are the ids of its model files: each precision of the size that it uses.
+         */
+        LibraryPipeline: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Version */
+            version: string;
+            /** Source */
+            source: string;
+            /** Channel */
+            channel: string;
+            /** Is Default */
+            is_default: boolean;
+            /** Made By User */
+            made_by_user: boolean;
+            /** Experimental */
+            experimental: boolean;
+            /** Problem */
+            problem: string | null;
+            /** Files */
+            files: string[];
+            /** Models */
+            models: string[];
+            /** Ready */
+            ready: boolean;
+            /** Removes */
+            removes: string[];
+            /** Shares */
+            shares: [
+                string,
+                string[]
+            ][];
+            /** Own File */
+            own_file: string | null;
+            /**
+             * Commercial Use
+             * @enum {string}
+             */
+            commercial_use: "allowed" | "not-allowed" | "check" | "unknown";
+            /**
+             * Training
+             * @enum {string}
+             */
+            training: "open" | "non-commercial" | "custom" | "unknown";
+        };
+        /**
+         * LibraryProvider
+         * @description One EP that this computer can use.
+         */
+        LibraryProvider: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Description */
+            description: string;
+            /** Experimental */
+            experimental: boolean;
+            /** Installed */
+            installed: boolean | null;
+            /** Place */
+            place: ("bundled" | "downloaded" | "own") | null;
+            /** Download Bytes */
+            download_bytes: number;
+            /** Disk Bytes */
+            disk_bytes: number;
+            /** Version */
+            version: string | null;
+            /** Licenses */
+            licenses: components["schemas"]["LicenseInfo"][];
+            /** Reason */
+            reason: string | null;
+        };
+        /**
+         * LibrarySource
+         * @description An online repository of the user.
+         */
+        LibrarySource: {
+            /** Name */
+            name: string;
+            /** Address */
+            address: string;
+            /** Experimental */
+            experimental: boolean;
+            /** Enabled */
+            enabled: boolean;
+            /** Checked At */
+            checked_at: string | null;
+        };
+        /**
+         * LicenseInfo
+         * @description One license. `parts` are the ids of an expression with `AND`: each one applies.
+         */
+        LicenseInfo: {
+            /** Id */
+            id: string;
+            /** Parts */
+            parts: components["schemas"]["LicensePart"][];
+            /** Url */
+            url: string | null;
+            /**
+             * Terms
+             * @enum {string}
+             */
+            terms: "allowed" | "not-allowed" | "check" | "unknown";
+        };
+        /** LicensePart */
+        LicensePart: {
+            /** Id */
+            id: string;
+            /**
+             * Terms
+             * @enum {string}
+             */
+            terms: "allowed" | "not-allowed" | "check" | "unknown";
+        };
+        /** ModelFilesRequest */
+        ModelFilesRequest: {
+            /**
+             * Pipeline
+             * @description None is the default pipeline.
+             */
+            pipeline?: string | null;
+            /**
+             * Files
+             * @description The ids of single model files in `GET /onnx/library`, in the place of a pipeline.
+             */
+            files?: string[] | null;
+        };
+        /**
+         * ModelLicense
+         * @description The license of the weights and those of the training data. `datasets` is empty when the data is not known.
+         */
+        ModelLicense: {
+            model: components["schemas"]["LicenseInfo"];
+            /**
+             * Datasets
+             * @default []
+             */
+            datasets?: components["schemas"]["DatasetInfo"][];
+            /** Training Note */
+            training_note?: string | null;
+        };
+        /** OnlineChoice */
+        OnlineChoice: {
+            /** Enabled */
+            enabled: boolean;
+        };
+        /**
+         * RemovalRequest
+         * @description What to remove: one pipeline with the models that no other pipeline uses, single model files, or one execution provider.
+         */
+        RemovalRequest: {
+            /** Pipeline */
+            pipeline?: string | null;
+            /**
+             * Files
+             * @description The ids of the files in the list.
+             */
+            files?: string[] | null;
+            /** Execution Provider */
+            execution_provider?: string | null;
+        };
+        /** RemovalResult */
+        RemovalResult: {
+            /** Removed */
+            removed: string[];
+            /** Freed Bytes */
+            freed_bytes: number;
+            /**
+             * Failed
+             * @default []
+             */
+            failed?: [
+                string,
+                string
+            ][];
+        };
+        /** SourceChange */
+        SourceChange: {
+            /** Experimental */
+            experimental?: boolean | null;
+            /** Enabled */
+            enabled?: boolean | null;
+        };
+        /** SourceRequest */
+        SourceRequest: {
+            /**
+             * Address
+             * @description The address of a Hugging Face repository.
+             */
+            address: string;
+            /**
+             * Experimental
+             * @default false
+             */
+            experimental?: boolean;
+        };
+        /** SourcesCheck */
+        SourcesCheck: {
+            /**
+             * Error
+             * @description Why an online repository did not answer. The others are up to date.
+             */
+            error: string | null;
+        };
+        /** TrackingLibrary */
+        TrackingLibrary: {
+            library: components["schemas"]["Library"];
+            /**
+             * Folder
+             * @description The downloads folder on the computer of the server.
+             */
+            folder: string;
+            download: components["schemas"]["DownloadState"] | null;
         };
         /** ExecutionProviderKey */
         ExecutionProviderKey: {
@@ -5119,17 +5581,6 @@ export interface components {
              */
             installed: boolean | null;
             /**
-             * Reason
-             * @description Why it is not usable.
-             */
-            reason: string | null;
-            /** Download Bytes */
-            download_bytes: number;
-            /** Licences */
-            licences: components["schemas"]["PipelineLicence"][];
-            /** Devices */
-            devices: components["schemas"]["PipelineDevice"][];
-            /**
              * Stopped
              * @description Why it is stopped after a failure on this computer. `allow` lets it run again.
              */
@@ -5144,14 +5595,17 @@ export interface components {
              * @description A new test can end the stop or the warning.
              */
             can_check: boolean;
-        };
-        /** PipelineKey */
-        PipelineKey: {
             /**
-             * Pipeline
-             * @description None is the default pipeline.
+             * Reason
+             * @description Why it is not usable.
              */
-            pipeline?: string | null;
+            reason: string | null;
+            /** Download Bytes */
+            download_bytes: number;
+            /** Licences */
+            licences: components["schemas"]["PipelineLicence"][];
+            /** Devices */
+            devices: components["schemas"]["PipelineDevice"][];
         };
         /** PipelineLicence */
         PipelineLicence: {
@@ -8283,6 +8737,9 @@ export interface operations {
         parameters: {
             query?: {
                 pipeline?: string | null;
+                execution_provider?: string | null;
+                device?: string | null;
+                precision?: string | null;
             };
             header?: never;
             path?: never;
@@ -8359,7 +8816,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PipelineKey"];
+                "application/json": components["schemas"]["ModelFilesRequest"];
             };
         };
         responses: {
@@ -8696,6 +9153,223 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DownloadState"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_tracking_library: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackingLibrary"];
+                };
+            };
+        };
+    };
+    remove_tracking_download: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemovalRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemovalResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_all_tracking_downloads: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemovalResult"];
+                };
+            };
+        };
+    };
+    check_tracking_sources: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourcesCheck"];
+                };
+            };
+        };
+    };
+    set_tracking_sources_online: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OnlineChoice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_tracking_source: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SourceRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_tracking_source: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_tracking_source: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SourceChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

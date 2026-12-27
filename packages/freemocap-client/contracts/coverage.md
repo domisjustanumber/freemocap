@@ -68,6 +68,14 @@ errors, aborts, cancellation and asset ownership; compatibility records list act
 | POST | `/freemocap/onnx/pipelines/allow` | `allow_pipeline_execution_provider_freemocap_onnx_pipelines_allow_post` | Core integration |
 | DELETE | `/freemocap/onnx/pipelines/allow` | `stop_pipeline_execution_provider_freemocap_onnx_pipelines_allow_delete` | Core integration |
 | POST | `/freemocap/onnx/pipelines/check` | `check_pipeline_execution_provider_freemocap_onnx_pipelines_check_post` | Core integration |
+| GET | `/freemocap/onnx/library` | `get_tracking_library` | Core integration |
+| POST | `/freemocap/onnx/library/remove` | `remove_tracking_download` | Core integration |
+| POST | `/freemocap/onnx/library/remove_all` | `remove_all_tracking_downloads` | Core integration |
+| POST | `/freemocap/onnx/library/check` | `check_tracking_sources` | Core integration |
+| PUT | `/freemocap/onnx/library/online` | `set_tracking_sources_online` | Core integration |
+| POST | `/freemocap/onnx/library/sources` | `add_tracking_source` | Core integration |
+| PATCH | `/freemocap/onnx/library/sources/{name}` | `change_tracking_source` | Core integration |
+| DELETE | `/freemocap/onnx/library/sources/{name}` | `remove_tracking_source` | Core integration |
 | POST | `/freemocap/telemetry/track` | `track_telemetry_event_freemocap_telemetry_track_post` | Core integration |
 | POST | `/skellycam/camera/detect` | `cameras_detect_endpoint_skellycam_camera_detect_post` | SkellyCam |
 | GET | `/skellycam/camera/microphone/detect` | `microphone_detect_endpoint_skellycam_camera_microphone_detect_get` | SkellyCam |

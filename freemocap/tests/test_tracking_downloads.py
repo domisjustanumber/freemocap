@@ -9,7 +9,7 @@ import pytest
 from freemocap.core.tracking import tracking_downloads
 from freemocap.core.tracking.tracking_downloads import DownloadRefusedError, TrackingDownloads
 
-ITEMS = (SimpleNamespace(key="person", filename="a.onnx"), SimpleNamespace(key="body", filename="a.onnx"))
+ITEMS = tuple(SimpleNamespace(key=key, version="1.0.0", filename="a.onnx") for key in ("person", "body"))
 
 
 @pytest.fixture

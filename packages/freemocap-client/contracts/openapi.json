@@ -3540,7 +3540,7 @@
           "ONNX"
         ],
         "summary": "Get Pipeline Setup",
-        "description": "The execution providers of this computer, and the model files that the pipeline still needs. With no `pipeline`, it is the default one.\n\nIt reads the pipeline files again, so a file that the user copied or removed shows in the list.",
+        "description": "The execution providers of this computer, and the model files that the pipeline still needs. With no `pipeline`, it is the default one.\n\nNothing is missing when the files of the precision that this choice runs are on the computer. When one is absent, the list has the\nabsent files of each precision, as a download gets them. It reads the pipeline files again, so it shows a file that the user copied.",
         "operationId": "get_pipeline_setup_freemocap_onnx_pipelines_setup_get",
         "parameters": [
           {
@@ -3557,6 +3557,54 @@
                 }
               ],
               "title": "Pipeline"
+            }
+          },
+          {
+            "name": "execution_provider",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Execution Provider"
+            }
+          },
+          {
+            "name": "device",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Device"
+            }
+          },
+          {
+            "name": "precision",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Precision"
             }
           }
         ],
@@ -3652,7 +3700,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PipelineKey"
+                "$ref": "#/components/schemas/ModelFilesRequest"
               }
             }
           },
@@ -4069,6 +4117,261 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/freemocap/onnx/library": {
+      "get": {
+        "tags": [
+          "ONNX"
+        ],
+        "summary": "Get Tracking Library",
+        "description": "Each pipeline, model file and execution provider, with its size, its source and its licenses. It uses no network.",
+        "operationId": "get_tracking_library",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackingLibrary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/freemocap/onnx/library/remove": {
+      "post": {
+        "tags": [
+          "ONNX"
+        ],
+        "summary": "Remove Tracking Download",
+        "operationId": "remove_tracking_download",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RemovalRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemovalResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/freemocap/onnx/library/remove_all": {
+      "post": {
+        "tags": [
+          "ONNX"
+        ],
+        "summary": "Remove All Tracking Downloads",
+        "description": "Delete each download. The files of the user and the files of the installer stay.",
+        "operationId": "remove_all_tracking_downloads",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RemovalResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/freemocap/onnx/library/check": {
+      "post": {
+        "tags": [
+          "ONNX"
+        ],
+        "summary": "Check Tracking Sources",
+        "description": "Ask the online repositories for new pipelines and models. It downloads only their small description files.",
+        "operationId": "check_tracking_sources",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourcesCheck"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/freemocap/onnx/library/online": {
+      "put": {
+        "tags": [
+          "ONNX"
+        ],
+        "summary": "Set Tracking Sources Online",
+        "description": "Permit or stop the check of each online repository, also of those that come with FreeMoCap.",
+        "operationId": "set_tracking_sources_online",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OnlineChoice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/freemocap/onnx/library/sources": {
+      "post": {
+        "tags": [
+          "ONNX"
+        ],
+        "summary": "Add Tracking Source",
+        "operationId": "add_tracking_source",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SourceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/freemocap/onnx/library/sources/{name}": {
+      "patch": {
+        "tags": [
+          "ONNX"
+        ],
+        "summary": "Change Tracking Source",
+        "operationId": "change_tracking_source",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SourceChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "ONNX"
+        ],
+        "summary": "Remove Tracking Source",
+        "description": "Forget an online repository of the user. The model files that came from it stay until the user removes them.",
+        "operationId": "remove_tracking_source",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -11510,8 +11813,16 @@
             "title": "Kind"
           },
           "name": {
-            "type": "string",
-            "title": "Name"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name",
+            "description": "The execution provider, or the pipeline: empty for the default one. None for single model files."
           },
           "state": {
             "type": "string",
@@ -11560,6 +11871,14 @@
               }
             ],
             "title": "Error"
+          },
+          "files": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Files",
+            "description": "The ids of the model files in `GET /onnx/library`."
           }
         },
         "type": "object",
@@ -11570,9 +11889,922 @@
           "phase",
           "bytes_done",
           "bytes_total",
-          "error"
+          "error",
+          "files"
         ],
         "title": "DownloadState"
+      },
+      "DatasetInfo": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "use": {
+            "type": "string",
+            "title": "Use"
+          },
+          "license": {
+            "$ref": "#/components/schemas/LicenseInfo"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "use",
+          "license"
+        ],
+        "title": "DatasetInfo",
+        "description": "One set of training data. `note` tells why its license is not known."
+      },
+      "Library": {
+        "properties": {
+          "pipelines": {
+            "items": {
+              "$ref": "#/components/schemas/LibraryPipeline"
+            },
+            "type": "array",
+            "title": "Pipelines"
+          },
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/LibraryModel"
+            },
+            "type": "array",
+            "title": "Models"
+          },
+          "execution_providers": {
+            "items": {
+              "$ref": "#/components/schemas/LibraryProvider"
+            },
+            "type": "array",
+            "title": "Execution Providers"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/LibrarySource"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "skipped_sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Skipped Sources"
+          },
+          "online": {
+            "type": "boolean",
+            "title": "Online"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pipelines",
+          "models",
+          "execution_providers",
+          "sources",
+          "skipped_sources",
+          "online"
+        ],
+        "title": "Library"
+      },
+      "LibraryFile": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "size": {
+            "type": "string",
+            "title": "Size"
+          },
+          "precision": {
+            "type": "string",
+            "title": "Precision"
+          },
+          "bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bytes"
+          },
+          "place": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "bundled",
+                  "downloaded",
+                  "own"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place"
+          },
+          "downloadable": {
+            "type": "boolean",
+            "title": "Downloadable"
+          },
+          "path": {
+            "type": "string",
+            "format": "path",
+            "title": "Path"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "filename",
+          "size",
+          "precision",
+          "bytes",
+          "place",
+          "downloadable",
+          "path"
+        ],
+        "title": "LibraryFile",
+        "description": "One model file. `bytes` is its size on the computer, else the size of its download, or None when that is not known."
+      },
+      "LibraryModel": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "finds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Finds"
+          },
+          "point_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Point Count"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "channel": {
+            "type": "string",
+            "title": "Channel"
+          },
+          "made_by_user": {
+            "type": "boolean",
+            "title": "Made By User"
+          },
+          "experimental": {
+            "type": "boolean",
+            "title": "Experimental"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/LibraryFile"
+            },
+            "type": "array",
+            "title": "Files"
+          },
+          "license": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ModelLicense"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "commercial_use": {
+            "type": "string",
+            "enum": [
+              "allowed",
+              "not-allowed",
+              "check",
+              "unknown"
+            ],
+            "title": "Commercial Use"
+          },
+          "training": {
+            "type": "string",
+            "enum": [
+              "open",
+              "non-commercial",
+              "custom",
+              "unknown"
+            ],
+            "title": "Training"
+          },
+          "used_by": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Used By"
+          },
+          "own_file": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "path"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Own File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "version",
+          "finds",
+          "point_count",
+          "source",
+          "channel",
+          "made_by_user",
+          "experimental",
+          "problem",
+          "files",
+          "license",
+          "commercial_use",
+          "training",
+          "used_by"
+        ],
+        "title": "LibraryModel",
+        "description": "One version of a model, with each of its files."
+      },
+      "LibraryPipeline": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "channel": {
+            "type": "string",
+            "title": "Channel"
+          },
+          "is_default": {
+            "type": "boolean",
+            "title": "Is Default"
+          },
+          "made_by_user": {
+            "type": "boolean",
+            "title": "Made By User"
+          },
+          "experimental": {
+            "type": "boolean",
+            "title": "Experimental"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "files": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Files"
+          },
+          "models": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Models"
+          },
+          "ready": {
+            "type": "boolean",
+            "title": "Ready"
+          },
+          "removes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Removes"
+          },
+          "shares": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "title": "Shares"
+          },
+          "own_file": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "path"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Own File"
+          },
+          "commercial_use": {
+            "type": "string",
+            "enum": [
+              "allowed",
+              "not-allowed",
+              "check",
+              "unknown"
+            ],
+            "title": "Commercial Use"
+          },
+          "training": {
+            "type": "string",
+            "enum": [
+              "open",
+              "non-commercial",
+              "custom",
+              "unknown"
+            ],
+            "title": "Training"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "description",
+          "version",
+          "source",
+          "channel",
+          "is_default",
+          "made_by_user",
+          "experimental",
+          "problem",
+          "files",
+          "models",
+          "ready",
+          "removes",
+          "shares",
+          "own_file",
+          "commercial_use",
+          "training"
+        ],
+        "title": "LibraryPipeline",
+        "description": "One pipeline. `files` are the ids of its model files: each precision of the size that it uses."
+      },
+      "LibraryProvider": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "experimental": {
+            "type": "boolean",
+            "title": "Experimental"
+          },
+          "installed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Installed"
+          },
+          "place": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "bundled",
+                  "downloaded",
+                  "own"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place"
+          },
+          "download_bytes": {
+            "type": "integer",
+            "title": "Download Bytes"
+          },
+          "disk_bytes": {
+            "type": "integer",
+            "title": "Disk Bytes"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "licenses": {
+            "items": {
+              "$ref": "#/components/schemas/LicenseInfo"
+            },
+            "type": "array",
+            "title": "Licenses"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "description",
+          "experimental",
+          "installed",
+          "place",
+          "download_bytes",
+          "disk_bytes",
+          "version",
+          "licenses",
+          "reason"
+        ],
+        "title": "LibraryProvider",
+        "description": "One EP that this computer can use."
+      },
+      "LibrarySource": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "experimental": {
+            "type": "boolean",
+            "title": "Experimental"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "checked_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "address",
+          "experimental",
+          "enabled",
+          "checked_at"
+        ],
+        "title": "LibrarySource",
+        "description": "An online repository of the user."
+      },
+      "LicenseInfo": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/LicensePart"
+            },
+            "type": "array",
+            "title": "Parts"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "terms": {
+            "type": "string",
+            "enum": [
+              "allowed",
+              "not-allowed",
+              "check",
+              "unknown"
+            ],
+            "title": "Terms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "parts",
+          "url",
+          "terms"
+        ],
+        "title": "LicenseInfo",
+        "description": "One license. `parts` are the ids of an expression with `AND`: each one applies."
+      },
+      "LicensePart": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "terms": {
+            "type": "string",
+            "enum": [
+              "allowed",
+              "not-allowed",
+              "check",
+              "unknown"
+            ],
+            "title": "Terms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "terms"
+        ],
+        "title": "LicensePart"
+      },
+      "ModelFilesRequest": {
+        "properties": {
+          "pipeline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pipeline",
+            "description": "None is the default pipeline."
+          },
+          "files": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Files",
+            "description": "The ids of single model files in `GET /onnx/library`, in the place of a pipeline."
+          }
+        },
+        "type": "object",
+        "title": "ModelFilesRequest"
+      },
+      "ModelLicense": {
+        "properties": {
+          "model": {
+            "$ref": "#/components/schemas/LicenseInfo"
+          },
+          "datasets": {
+            "items": {
+              "$ref": "#/components/schemas/DatasetInfo"
+            },
+            "type": "array",
+            "title": "Datasets",
+            "default": []
+          },
+          "training_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Training Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "model"
+        ],
+        "title": "ModelLicense",
+        "description": "The license of the weights and those of the training data. `datasets` is empty when the data is not known."
+      },
+      "OnlineChoice": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "title": "OnlineChoice"
+      },
+      "RemovalRequest": {
+        "properties": {
+          "pipeline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pipeline"
+          },
+          "files": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Files",
+            "description": "The ids of the files in the list."
+          },
+          "execution_provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Execution Provider"
+          }
+        },
+        "type": "object",
+        "title": "RemovalRequest",
+        "description": "What to remove: one pipeline with the models that no other pipeline uses, single model files, or one execution provider."
+      },
+      "RemovalResult": {
+        "properties": {
+          "removed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Removed"
+          },
+          "freed_bytes": {
+            "type": "integer",
+            "title": "Freed Bytes"
+          },
+          "failed": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "title": "Failed",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "removed",
+          "freed_bytes"
+        ],
+        "title": "RemovalResult"
+      },
+      "SourceChange": {
+        "properties": {
+          "experimental": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Experimental"
+          },
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enabled"
+          }
+        },
+        "type": "object",
+        "title": "SourceChange"
+      },
+      "SourceRequest": {
+        "properties": {
+          "address": {
+            "type": "string",
+            "title": "Address",
+            "description": "The address of a Hugging Face repository."
+          },
+          "experimental": {
+            "type": "boolean",
+            "title": "Experimental",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "address"
+        ],
+        "title": "SourceRequest"
+      },
+      "SourcesCheck": {
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error",
+            "description": "Why an online repository did not answer. The others are up to date."
+          }
+        },
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "title": "SourcesCheck"
+      },
+      "TrackingLibrary": {
+        "properties": {
+          "library": {
+            "$ref": "#/components/schemas/Library"
+          },
+          "folder": {
+            "type": "string",
+            "title": "Folder",
+            "description": "The downloads folder on the computer of the server."
+          },
+          "download": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DownloadState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "library",
+          "folder",
+          "download"
+        ],
+        "title": "TrackingLibrary"
       },
       "ExecutionProviderKey": {
         "properties": {
@@ -11646,6 +12878,35 @@
             "title": "Installed",
             "description": "Null for an execution provider that needs no download."
           },
+          "stopped": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stopped",
+            "description": "Why it is stopped after a failure on this computer. `allow` lets it run again."
+          },
+          "warning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warning",
+            "description": "It failed a test, and the user allowed it. `DELETE allow` stops it again."
+          },
+          "can_check": {
+            "type": "boolean",
+            "title": "Can Check",
+            "description": "A new test can end the stop or the warning."
+          },
           "reason": {
             "anyOf": [
               {
@@ -11675,35 +12936,6 @@
             },
             "type": "array",
             "title": "Devices"
-          },
-          "stopped": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Stopped",
-            "description": "Why it is stopped after a failure on this computer. `allow` lets it run again."
-          },
-          "warning": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Warning",
-            "description": "It failed a test, and the user allowed it. `DELETE allow` stops it again."
-          },
-          "can_check": {
-            "type": "boolean",
-            "title": "Can Check",
-            "description": "A new test can end the stop or the warning."
           }
         },
         "type": "object",
@@ -11723,24 +12955,6 @@
           "devices"
         ],
         "title": "PipelineExecutionProvider"
-      },
-      "PipelineKey": {
-        "properties": {
-          "pipeline": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Pipeline",
-            "description": "None is the default pipeline."
-          }
-        },
-        "type": "object",
-        "title": "PipelineKey"
       },
       "PipelineLicence": {
         "properties": {

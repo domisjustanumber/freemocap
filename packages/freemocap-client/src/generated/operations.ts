@@ -439,5 +439,45 @@ export const operationDefinitions = {
     "method": "POST",
     "path": "/freemocap/onnx/pipelines/check",
     "asset": false
+  },
+  "get_tracking_library": {
+    "method": "GET",
+    "path": "/freemocap/onnx/library",
+    "asset": false
+  },
+  "remove_tracking_download": {
+    "method": "POST",
+    "path": "/freemocap/onnx/library/remove",
+    "asset": false
+  },
+  "remove_all_tracking_downloads": {
+    "method": "POST",
+    "path": "/freemocap/onnx/library/remove_all",
+    "asset": false
+  },
+  "check_tracking_sources": {
+    "method": "POST",
+    "path": "/freemocap/onnx/library/check",
+    "asset": false
+  },
+  "set_tracking_sources_online": {
+    "method": "PUT",
+    "path": "/freemocap/onnx/library/online",
+    "asset": false
+  },
+  "add_tracking_source": {
+    "method": "POST",
+    "path": "/freemocap/onnx/library/sources",
+    "asset": false
+  },
+  "change_tracking_source": {
+    "method": "PATCH",
+    "path": "/freemocap/onnx/library/sources/{name}",
+    "asset": false
+  },
+  "remove_tracking_source": {
+    "method": "DELETE",
+    "path": "/freemocap/onnx/library/sources/{name}",
+    "asset": false
   }
 } as const;

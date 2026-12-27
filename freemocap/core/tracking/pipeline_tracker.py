@@ -82,7 +82,7 @@ class PipelineTracker:
                  stopped: Callable[[], bool] = lambda: False) -> None:
         """`progress` gets a text for the user. `stopped` tells a long start that the user stopped it."""
         from skellytracker.core.eps import EpStoppedError
-        from skellytracker.core.pipelines import load_pipeline, plan_pipeline_download, start_pipeline_for_user
+        from skellytracker.core.pipelines import load_pipeline, plan_run_download, start_pipeline_for_user
 
         self.tracker = self
         self._selection = selection = selection.resolved()
@@ -99,7 +99,8 @@ class PipelineTracker:
         except EpStoppedError as error:
             raise RuntimeError(f"{error} Select another Execution Provider in the 2D tracking settings, or check it again there.") from error
         except Exception as error:
-            if plan_pipeline_download(config).items:
+            if plan_run_download(config, execution_provider=selection.execution_provider, device=selection.device,
+                                 precision=selection.precision).items:
                 raise RuntimeError(FILES_ARE_MISSING) from error
             raise
         note = " ".join(text for text in (choice.note, _REMEDIES.get(choice.remedy)) if text) or None if choice else None

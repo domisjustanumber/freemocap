@@ -818,6 +818,110 @@
       ]
     },
     {
+      "method": "GET",
+      "path": "/freemocap/onnx/library",
+      "operation_id": "get_tracking_library",
+      "handler": "get_tracking_library",
+      "source": "freemocap/api/http/onnx/library_router.py",
+      "owner": "Core integration",
+      "validation": [
+        "request path/body serialization matches declared optionality",
+        "lists local files and licenses; no network",
+        "network failure surfaced without blind mutation retry"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/freemocap/onnx/library/remove",
+      "operation_id": "remove_tracking_download",
+      "handler": "remove_tracking_download",
+      "source": "freemocap/api/http/onnx/library_router.py",
+      "owner": "Core integration",
+      "validation": [
+        "request path/body serialization matches declared optionality",
+        "changes nothing while a download runs; 409 carries the sentence for the user",
+        "network failure surfaced without blind mutation retry"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/freemocap/onnx/library/remove_all",
+      "operation_id": "remove_all_tracking_downloads",
+      "handler": "remove_all_tracking_downloads",
+      "source": "freemocap/api/http/onnx/library_router.py",
+      "owner": "Core integration",
+      "validation": [
+        "request path/body serialization matches declared optionality",
+        "changes nothing while a download runs; 409 carries the sentence for the user",
+        "network failure surfaced without blind mutation retry"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/freemocap/onnx/library/check",
+      "operation_id": "check_tracking_sources",
+      "handler": "check_tracking_sources",
+      "source": "freemocap/api/http/onnx/library_router.py",
+      "owner": "Core integration",
+      "validation": [
+        "request path/body serialization matches declared optionality",
+        "asks the online repositories; downloads no model file",
+        "network failure surfaced without blind mutation retry"
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/freemocap/onnx/library/online",
+      "operation_id": "set_tracking_sources_online",
+      "handler": "set_tracking_sources_online",
+      "source": "freemocap/api/http/onnx/library_router.py",
+      "owner": "Core integration",
+      "validation": [
+        "request path/body serialization matches declared optionality",
+        "changes nothing while a download runs; 409 carries the sentence for the user",
+        "network failure surfaced without blind mutation retry"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/freemocap/onnx/library/sources",
+      "operation_id": "add_tracking_source",
+      "handler": "add_tracking_source",
+      "source": "freemocap/api/http/onnx/library_router.py",
+      "owner": "Core integration",
+      "validation": [
+        "request path/body serialization matches declared optionality",
+        "changes nothing while a download runs; 409 carries the sentence for the user",
+        "network failure surfaced without blind mutation retry"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/freemocap/onnx/library/sources/{name}",
+      "operation_id": "change_tracking_source",
+      "handler": "change_tracking_source",
+      "source": "freemocap/api/http/onnx/library_router.py",
+      "owner": "Core integration",
+      "validation": [
+        "request path/body serialization matches declared optionality",
+        "changes nothing while a download runs; 409 carries the sentence for the user",
+        "network failure surfaced without blind mutation retry"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/freemocap/onnx/library/sources/{name}",
+      "operation_id": "remove_tracking_source",
+      "handler": "remove_tracking_source",
+      "source": "freemocap/api/http/onnx/library_router.py",
+      "owner": "Core integration",
+      "validation": [
+        "request path/body serialization matches declared optionality",
+        "forgets a repository of the user; deletes no model file",
+        "network failure surfaced without blind mutation retry"
+      ]
+    },
+    {
       "method": "POST",
       "path": "/freemocap/telemetry/track",
       "operation_id": "track_telemetry_event_freemocap_telemetry_track_post",
@@ -1772,5 +1876,11 @@
     ],
     "total": 88,
     "verification": "Focused router tests in freemocap/tests/http/test_tracker_router.py against skellytracker dom/sidecars-pipelines."
+  },
+  "tracking_library_delta": {
+    "date": "2026-12-27",
+    "operations": 8,
+    "total": 96,
+    "verification": "Focused router tests in freemocap/tests/http/test_library_router.py against skellytracker dom/download-manager."
   }
 }

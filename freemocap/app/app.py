@@ -30,6 +30,7 @@ from freemocap.api.websocket.websocket_connect import websocket_router
 from freemocap.app.freemocap_application import create_freemocap_app, get_freemocap_app
 from freemocap.core.pipeline.realtime.camera_node_config import CameraNodeConfig
 from freemocap.core.skeletons.tracked_skeleton_set import build_tracked_skeletons
+from freemocap.core.tracking.tracking_folders import use_tracking_folders
 from freemocap.system.default_paths import (
     get_default_freemocap_base_folder_path, FREEMOCAP_FAVICON_ICO_PATH
 )
@@ -353,6 +354,7 @@ async def app_lifespan(
     try:
         # ===== STARTUP =====
         logger.api("FreeMoCap API starting...")
+        use_tracking_folders()
         # Required stream resources must be usable before accepting connections.
         build_tracked_skeletons(camera_node_config=CameraNodeConfig())
         _log_system_info()

@@ -1,5 +1,6 @@
 import {useSyncExternalStore} from 'react';
 import ButtonSm from '@/components/ui-components/ButtonSm';
+import {openTrackingDownloads} from '@/components/tracking-downloads/open-tracking-downloads';
 import {usePipelineSetup} from '@/hooks/usePipelineSetup';
 import {cancelPipelineDownload, isDownloading, megabytes} from '@/services/server/pipeline-setup';
 import {
@@ -47,6 +48,7 @@ function WaitingStart({start: {selection, setup, answer}}: {start: PipelineStart
     };
     return <TrackerSettingsDialog compact title="Downloads for tracking" onClose={cancel} footer={<>
         <ButtonSm text="Cancel" className="secondary" onClick={cancel}/>
+        <ButtonSm text="Manage downloads" className="quaternary" onClick={() => openTrackingDownloads({kind: 'pipeline', key: selection.pipeline})}/>
         <DownloadBothButton selection={selection} controls={controls}/>
         <ButtonSm text="Start" className="primary accent" textColor="text-white"
             disabled={needs === null || needs.required || isDownloading(controls.download) || controls.queued !== null} onClick={() => {

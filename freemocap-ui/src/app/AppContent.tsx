@@ -13,6 +13,7 @@ import { fetchAllRecordings } from "@/store/slices/recording-status/recording-st
 import { WelcomeModal } from "@/components/ui-components/WelcomeModal";
 import { SettingsModal } from "@/components/ui-components/SettingsModal";
 import { PipelineStartDialog } from "@/components/mocap-setup/pipeline-start-dialog";
+import TrackingDownloadsWindow from '@/components/tracking-downloads/TrackingDownloadsWindow';
 import { TutorialProvider, TourController } from "@/components/tutorial";
 
 const WELCOME_SESSION_KEY = 'freemocap.welcomeShown';
@@ -57,6 +58,7 @@ export const AppContent = function () {
                 <UpdateBanner />
                 <PipelineProgressSnackbar />
                 <PipelineStartDialog />
+                <TrackingDownloadsWindow />
             </AutoUpdateProvider>
         </HashRouter>
     );

@@ -8,6 +8,7 @@ import {recordingsDirFromBaseFolder} from '@/utils/dataFolder';
 import ButtonSm from '@/components/ui-components/ButtonSm';
 import IconButton from '@/components/ui-components/IconButton';
 import Checkbox from '@/components/ui-components/Checkbox';
+import {openTrackingDownloads} from '@/components/tracking-downloads/open-tracking-downloads';
 import SubactionHeader from '@/components/ui-components/SubactionHeader';
 import {useTutorial} from '@/components/tutorial';
 
@@ -191,6 +192,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({open, onClose}) => 
                         <p className="text sm text-darkgray">
                             Changing the folder restarts the server. Existing recordings are not moved.
                         </p>
+                    </div>
+
+                    {/* Tracking downloads */}
+                    <div className="flex flex-col gap-2 bg-secondary p-2 br-1">
+                        <SubactionHeader text="Tracking downloads" className="text-gray"/>
+                        <p className="text sm text-gray">
+                            The pipelines, models and execution providers on this computer: their sizes, their licenses, and what you can remove.
+                        </p>
+                        <div className="flex flex-row">
+                            <ButtonSm text="Manage downloads" buttonType="quaternary" onClick={() => {
+                                onClose();
+                                openTrackingDownloads();
+                            }}/>
+                        </div>
                     </div>
 
                     {/* Privacy */}

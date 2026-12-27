@@ -12,6 +12,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import {APP_PATHS} from './app-paths';
 import {getBaseDataFolder, setBaseDataFolder, resetBaseDataFolder} from './base-folder';
+import {fileInDownloads} from './downloads-folder';
 import {openPipelineMetricsWindow} from './services/pipeline-metrics-window';
 
 const { autoUpdater } = pkg;
@@ -212,6 +213,14 @@ export const api = t.router({
                 if (errorMessage) {
                     throw new Error(errorMessage);
                 }
+                return true;
+            }),
+
+        // A file of the user in the downloads folder, for example a pipeline of the editor. The server never deletes one.
+        trashDownload: t.procedure
+            .input(z.object({ path: z.string().min(1) }))
+            .mutation(async ({ input }) => {
+                await shell.trashItem(fileInDownloads(input.path, getBaseDataFolder()));
                 return true;
             }),
 

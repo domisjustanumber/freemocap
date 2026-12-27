@@ -13,6 +13,7 @@ import {
 } from '@/services/server/pipeline-setup';
 import {forgetDeclinedOffer} from '@/services/server/pipeline-start';
 import {DEFAULT_PIPELINE_SELECTION, findPipeline, pipelineLabel, pipelineOptions, type PipelineSelection, type TrackingPipelines} from '@/types/pipeline-selection';
+import {openTrackingDownloads} from '@/components/tracking-downloads/open-tracking-downloads';
 import {CONFIDENCE_INFO} from './detector-setting-rows';
 import PipelineSelect from './pipeline-select';
 
@@ -50,6 +51,11 @@ const precisionInfo = (precisions: PipelineSetup['precisions']) => ({
         {precisions.map(({key, label, description}) => <p key={key}><strong>{label}</strong>{description && ` — ${description}`}</p>)}
     </>,
 });
+
+const DOWNLOADS_INFO = {
+    title: 'Tracking downloads',
+    text: 'The pipelines, models and execution providers on this computer: their sizes and licenses, and what you can download or remove.',
+};
 
 const AUTO = 'auto';
 
@@ -239,6 +245,9 @@ export function PipelineRows({selection, onChange, context, controls}: PipelineR
                 control={<ValueSelector ariaLabel="Confidence threshold" value={selection.confidence_threshold} min={0} max={1} step={0.05}
                     unit="" onChange={confidence_threshold => onChange({...selection, confidence_threshold})}/>}/>
         </>}
+
+        <SettingRow label="Tracking downloads" info={DOWNLOADS_INFO}
+            control={<ButtonSm text="Manage downloads" className="setting-action-button" onClick={() => openTrackingDownloads({kind: 'pipeline', key: selection.pipeline})}/>}/>
     </>;
 }
 

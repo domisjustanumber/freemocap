@@ -1,0 +1,208 @@
+/* The "Tracking downloads" window. Buttons, tabs, switches, tables and dialogs are the shared components; only the layout is here. */
+
+.tracker-settings-modal.downloads-window {
+  width: min(980px, calc(100vw - 48px));
+  height: min(745px, calc(100dvh - 48px));
+}
+
+.tracker-settings-modal.downloads-sources-dialog {
+  height: min(460px, calc(100dvh - 48px));
+}
+
+.downloads-window > .tracker-settings-body {
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.downloads-window > .tracker-settings-body > .settings-note {
+  margin: 0;
+  padding: 16px;
+}
+
+.downloads-window > .tracker-settings-body > .downloads-error {
+  padding: 8px 16px;
+}
+
+.downloads-window > .tracker-settings-footer {
+  flex-wrap: wrap;
+}
+
+.downloads-bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding-right: 16px;
+  border-bottom: 1px solid var(--color-border-hairline);
+}
+
+.downloads-filters {
+  flex: none;
+  gap: 0;
+  max-height: 50%;
+  padding: 4px 16px 8px;
+  overflow: auto;
+  background: var(--color-surface-raised);
+  border-bottom: 1px solid var(--color-border-hairline);
+}
+
+.downloads-filters .settings-group-heading.downloads-filter-name {
+  flex: 0 0 130px;
+  padding: 0;
+}
+
+.downloads-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.downloads-list {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+}
+
+/* ---------- the list ---------- */
+.downloads-table {
+  table-layout: fixed;
+}
+
+.downloads-table :is(th, td) {
+  padding: 8px 6px;
+  vertical-align: middle;
+}
+
+.downloads-table .c-name { padding-left: 16px; }
+.downloads-table .c-license { width: 210px; }
+.downloads-table .c-size { width: 120px; padding-right: 18px; }
+.downloads-table .c-action { width: 146px; }
+.downloads-table .c-more { width: 43px; }
+
+.downloads-table tbody tr:hover { background: var(--color-surface-raised); }
+.downloads-table tbody tr.selected { background: var(--color-surface-control); }
+
+/* The license is in the pop-out too, so the list gives it the room. */
+.has-detail .c-license { display: none; }
+
+.downloads-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+}
+
+.downloads-name > .icon { flex: none; }
+
+.downloads-label {
+  flex: 1;
+  min-width: 0;
+}
+
+.downloads-sub {
+  display: block;
+  margin-top: 2px;
+}
+
+.downloads-sub:not(.text-danger, .text-warning) { color: var(--color-text-help); }
+
+.downloads-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: inherit;
+}
+
+.downloads-going { width: 100%; }
+.downloads-going .icon-button { margin-left: auto; }
+
+.downloads-hidden {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 12px 16px;
+}
+
+/* ---------- the pop-out ---------- */
+.downloads-detail {
+  flex: 0 0 340px;
+  box-sizing: border-box;
+  padding: 14px 10px;
+  overflow-y: auto;
+  border-left: 1px solid var(--color-border-hairline-strong);
+}
+
+.downloads-detail > * { flex-shrink: 0; }
+
+.downloads-files :is(th, td) {
+  padding: 4px 8px 4px 0;
+  vertical-align: middle;
+}
+
+.downloads-files .c-file {
+  width: 122px;
+  padding-right: 0;
+}
+
+.downloads-link.button.sm { margin-left: -6px; }
+
+.downloads-id {
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+}
+
+.downloads-total { margin-right: auto; }
+
+/* ---------- the online sources ---------- */
+.downloads-sources-dialog { --settings-control-column: auto; }
+.downloads-sources-dialog .settings-layout { --settings-control-column: auto; }
+
+.downloads-sources { table-layout: fixed; }
+
+.downloads-sources :is(th, td) {
+  padding-block: 5px;
+  vertical-align: middle;
+}
+
+.downloads-sources .c-exp { width: 96px; text-align: center; }
+.downloads-sources .c-on { width: 52px; text-align: center; }
+.downloads-sources .c-x { width: 20px; padding-right: 0; }
+
+.downloads-sources tfoot td {
+  padding-top: 8px;
+  border-bottom: 0;
+}
+
+.downloads-x {
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.downloads-x:hover {
+  color: var(--color-text-primary);
+  background: var(--color-surface-hover);
+}
+
+.downloads-window :is(button, input):focus-visible,
+.downloads-sources-dialog :is(button, input):focus-visible {
+  outline: 2px solid var(--color-info-strong);
+  outline-offset: 2px;
+}
+
+@media (max-width: 760px) {
+  .downloads-table .c-license,
+  .has-detail .downloads-list { display: none; }
+  .downloads-detail { flex: 1; }
+}

@@ -5,12 +5,12 @@ import SettingToggleSwitch from '@/components/common/settings-layout/setting-tog
 import SettingsGroupHeading from '@/components/common/settings-layout/settings-group-heading';
 import {useEditor} from './editor-store';
 import {OUTPUTS_ID} from './flow-graph';
+import {nodeLook} from './node-look';
 import ParamField from './ParamField';
 import {
-    disconnect, type Grammar, inputItems, nameError, type NodeType, nodeIdError, paramRows, type PipelineConfig, prevError, removeNode, renameNode, setModel,
+    disconnect, type Grammar, inputItems, nameError, nodeModel, type NodeType, nodeIdError, paramRows, type PipelineConfig, prevError, removeNode, renameNode, setModel,
     setNodeDescription, setOutput, setParam, setPrev, sourceNameError, versionError, withText,
 } from './pipeline-model';
-import type {Catalog} from './tracker-service';
 
 /** A text field that commits on blur or Enter, and only when `valid` accepts the text. `multiline` commits on blur only. */
 function CommitInput({label, value, valid = () => null, onCommit, multiline = false}: {label: string; value: string;
@@ -29,19 +29,19 @@ function CommitInput({label, value, valid = () => null, onCommit, multiline = fa
     </span>;
 }
 
-function NodeInspector({config, id, type, grammar, catalog}: {config: PipelineConfig; id: string; type: NodeType | undefined; grammar: Grammar;
-    catalog: Catalog | null}) {
+function NodeInspector({config, id, type, grammar}: {config: PipelineConfig; id: string; type: NodeType | undefined; grammar: Grammar}) {
     const edit = useEditor(state => state.edit);
     const select = useEditor(state => state.select);
     const node = config.nodes.find(item => item.id === id)!;
-    const models = catalog?.models ?? [];
-    const model = models.find(item => item.key === node.params?.[type?.model_param ?? '']);
+    const model = nodeModel(node, type, grammar.models);
+    // A node keeps what it gives: a person detector offers the other person detectors.
+    const models = grammar.models.filter(item => !model || item.outputs.some(output => model.outputs.includes(output)));
     const choicesFor = (param: string) => {
         if (param === type?.model_param) return models.map(({key, name}) => ({label: name && name !== key ? `${name} (${key})` : key, value: key}));
         return param === type?.model_size_param && model ? model.sizes.map(size => ({label: size, value: size})) : undefined;
     };
     return <>
-        <SettingsGroupHeading text={node.type} info={{title: node.type, text: type ? `Tracker section ${type.section}.`
+        <SettingsGroupHeading text={nodeLook(node, grammar).name} info={{title: node.type, text: type ? `Node type ${node.type}, Tracker section ${type.section}.`
             : 'The catalog has no node type of this name. The node keeps its data, and Tracker refuses the file until it is replaced.'}}/>
         <SettingRow label="id" info={{title: 'Node id', text: 'Renaming updates every reference to this node.'}}
             control={<CommitInput label="node id" value={id}
@@ -92,14 +92,14 @@ function PipelineInspector({config, grammar: {format}}: {config: PipelineConfig;
     </>;
 }
 
-export default function Inspector({grammar, catalog}: {grammar: Grammar; catalog: Catalog | null}) {
+export default function Inspector({grammar}: {grammar: Grammar}) {
     const config = useEditor(state => state.config);
     const selection = useEditor(state => state.selection);
     const edit = useEditor(state => state.edit);
     let body;
     if (selection?.kind === 'node' && config.nodes.some(node => node.id === selection.id)) {
         const node = config.nodes.find(item => item.id === selection.id)!;
-        body = <NodeInspector config={config} id={node.id} type={grammar.types.get(node.type)} grammar={grammar} catalog={catalog}/>;
+        body = <NodeInspector config={config} id={node.id} type={grammar.types.get(node.type)} grammar={grammar}/>;
     } else if (selection?.kind === 'node' && selection.id === grammar.format.frame) {
         body = <p className="pe-note">The camera frame of each call. Its ports: {Object.keys(grammar.format.frame_ports).map(name => <code key={name}>{grammar.format.frame}.{name}</code>)}.</p>;
     } else if (selection?.kind === 'edge') {

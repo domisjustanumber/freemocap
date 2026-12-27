@@ -12830,11 +12830,28 @@
             "type": "array",
             "title": "Model Dependent Params",
             "default": []
+          },
+          "family": {
+            "type": "string",
+            "title": "Family"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "model_names": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Model Names"
           }
         },
         "type": "object",
         "required": [
           "type",
+          "family",
+          "name",
           "section",
           "inputs",
           "outputs",
@@ -12844,7 +12861,7 @@
           "params_schema"
         ],
         "title": "NodeTypeInfo",
-        "description": "One node type: its section ID, its ports (the inputs, then the outputs), its timing spans and its params.\n\n`any_from` names the inputs that give an output with two or more port types its type\n(pipeline.graph, Behaviour item 4). `params_schema` is the JSON Schema of the params model of the node type. An editor makes\nits param fields from it (ADR-4WR9). `model_param` names the param that takes a key of `list_pipeline_models`, and\n`model_size_param` the one that takes a size of that model. `model_dependent_params` are the params that an editor removes\nwhen the model changes. They are empty for a node type with no such model."
+        "description": "One node type: its section ID, its ports (the inputs, then the outputs), its timing spans and its params.\n\n`any_from` names the inputs that give an output with two or more port types its type\n(pipeline.graph, Behaviour item 4). `params_schema` is the JSON Schema of the params model of the node type. An editor makes\nits param fields from it (ADR-4WR9). `model_param` names the param that takes a key of `list_pipeline_models`, and\n`model_size_param` the one that takes a size of that model. `model_dependent_params` are the params that an editor removes\nwhen the model changes. They are empty for a node type with no such model.\n\n`family` groups the node types for an editor: `detectors`, `boxes`, `keypoints` or `flow`. `name` is the name for people.\nWhen the model decides what the node gives, `model_names` has the name for each output."
       },
       "PipelineWarning": {
         "properties": {
@@ -13172,16 +13189,24 @@
             },
             "type": "array",
             "title": "Sizes"
+          },
+          "outputs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Outputs"
           }
         },
         "type": "object",
         "required": [
           "key",
           "name",
-          "sizes"
+          "sizes",
+          "outputs"
         ],
         "title": "PipelineModel",
-        "description": "A model that a node can use. `key` has a version pin when a key with no pin does not select the model."
+        "description": "A model that a node can use. `key` has a version pin when a key with no pin does not select the model.\n\n`outputs` are the outputs that an `onnx_model` node of this model gives."
       },
       "PipelineOffer": {
         "properties": {

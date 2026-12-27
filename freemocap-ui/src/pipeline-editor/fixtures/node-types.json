@@ -1,6 +1,8 @@
 [
  {
   "type": "onnx_model",
+  "family": "detectors",
+  "name": "ONNX model",
   "section": "node.onnx_model",
   "inputs": [
    {
@@ -243,10 +245,16 @@
    "size",
    "precision",
    "object_decode"
-  ]
+  ],
+  "model_names": {
+   "boxes": "ONNX object detector",
+   "keypoints": "ONNX keypoint detector"
+  }
  },
  {
   "type": "mediapipe_tasks",
+  "family": "detectors",
+  "name": "MediaPipe task",
   "section": "node.mediapipe_tasks",
   "inputs": [
    {
@@ -419,10 +427,13 @@
   },
   "model_param": null,
   "model_size_param": null,
-  "model_dependent_params": []
+  "model_dependent_params": [],
+  "model_names": {}
  },
  {
   "type": "boxes_from_points",
+  "family": "boxes",
+  "name": "Boxes from points",
   "section": "node.boxes_from_points",
   "inputs": [
    {
@@ -811,10 +822,13 @@
   },
   "model_param": null,
   "model_size_param": null,
-  "model_dependent_params": []
+  "model_dependent_params": [],
+  "model_names": {}
  },
  {
   "type": "hold_boxes",
+  "family": "boxes",
+  "name": "Hold boxes",
   "section": "node.hold_boxes",
   "inputs": [
    {
@@ -942,10 +956,13 @@
   },
   "model_param": null,
   "model_size_param": null,
-  "model_dependent_params": []
+  "model_dependent_params": [],
+  "model_names": {}
  },
  {
   "type": "gate",
+  "family": "flow",
+  "name": "Gate",
   "section": "node.gate",
   "inputs": [
    {
@@ -1078,10 +1095,13 @@
   },
   "model_param": null,
   "model_size_param": null,
-  "model_dependent_params": []
+  "model_dependent_params": [],
+  "model_names": {}
  },
  {
   "type": "first_of",
+  "family": "flow",
+  "name": "First available",
   "section": "node.first_of",
   "inputs": [
    {
@@ -1121,10 +1141,13 @@
   },
   "model_param": null,
   "model_size_param": null,
-  "model_dependent_params": []
+  "model_dependent_params": [],
+  "model_names": {}
  },
  {
   "type": "assign_keypoints",
+  "family": "keypoints",
+  "name": "Assign keypoints",
   "section": "node.assign_keypoints",
   "inputs": [
    {
@@ -1250,10 +1273,13 @@
   },
   "model_param": null,
   "model_size_param": null,
-  "model_dependent_params": []
+  "model_dependent_params": [],
+  "model_names": {}
  },
  {
   "type": "associate",
+  "family": "keypoints",
+  "name": "Track people and hands",
   "section": "node.associate",
   "inputs": [
    {
@@ -1444,10 +1470,13 @@
   },
   "model_param": null,
   "model_size_param": null,
-  "model_dependent_params": []
+  "model_dependent_params": [],
+  "model_names": {}
  },
  {
   "type": "merge",
+  "family": "keypoints",
+  "name": "Merge",
   "section": "node.merge",
   "inputs": [
    {
@@ -1552,10 +1581,13 @@
   },
   "model_param": null,
   "model_size_param": null,
-  "model_dependent_params": []
+  "model_dependent_params": [],
+  "model_names": {}
  },
  {
   "type": "flag_when",
+  "family": "flow",
+  "name": "Flag when",
   "section": "node.flag_when",
   "inputs": [
    {
@@ -1673,10 +1705,13 @@
   },
   "model_param": null,
   "model_size_param": null,
-  "model_dependent_params": []
+  "model_dependent_params": [],
+  "model_names": {}
  },
  {
   "type": "smooth_keypoints",
+  "family": "keypoints",
+  "name": "Smooth keypoints",
   "section": "node.smooth_keypoints",
   "inputs": [
    {
@@ -1989,10 +2024,13 @@
   },
   "model_param": null,
   "model_size_param": null,
-  "model_dependent_params": []
+  "model_dependent_params": [],
+  "model_names": {}
  },
  {
   "type": "smooth_boxes",
+  "family": "boxes",
+  "name": "Smooth boxes",
   "section": "node.smooth_boxes",
   "inputs": [
    {
@@ -2156,10 +2194,13 @@
   },
   "model_param": null,
   "model_size_param": null,
-  "model_dependent_params": []
+  "model_dependent_params": [],
+  "model_names": {}
  },
  {
   "type": "redetect_trigger",
+  "family": "flow",
+  "name": "Detect again?",
   "section": "node.redetect_trigger",
   "inputs": [
    {
@@ -2368,6 +2409,7 @@
   },
   "model_param": null,
   "model_size_param": null,
-  "model_dependent_params": []
+  "model_dependent_params": [],
+  "model_names": {}
  }
 ]

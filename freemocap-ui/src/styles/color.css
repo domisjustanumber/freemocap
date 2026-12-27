@@ -69,6 +69,28 @@
   --blue-800: #26676a;
   --blue-900: #184446;
 
+  /* Gold Shades: a category, with no meaning of its own. Not for caution. */
+  --gold-100: #faefc8;
+  --gold-200: #f4e5ae;
+  --gold-300: #eed991;
+  --gold-400: #e9ce6f;
+  --gold-500: #e6c64f;
+  --gold-600: #daba41;
+  --gold-700: #ae9325;
+  --gold-800: #897526;
+  --gold-900: #5c4e19;
+
+  /* Violet Shades: a category, with no meaning of its own. */
+  --violet-100: #edecff;
+  --violet-200: #dad7ff;
+  --violet-300: #c3bdff;
+  --violet-400: #b0a6fe;
+  --violet-500: #a394ff;
+  --violet-600: #9a8af4;
+  --violet-700: #796bc6;
+  --violet-800: #5f559a;
+  --violet-900: #3f3867;
+
   /* ========================================
      ALPHA / OPACITY TOKENS
      EVERYTHING RGBA TOKENIZED
@@ -239,6 +261,12 @@
   --graph-bad: var(--red-400);
   --graph-bad-line: var(--red-700);
   --graph-bad-tint: var(--red-900);
+
+  /* Pipeline editor: what a wire carries, and the nodes that make or change it. */
+  --pipeline-frame: var(--gray-400);
+  --pipeline-boxes: var(--gold-500);
+  --pipeline-keypoints: var(--blue-500);
+  --pipeline-flow: var(--violet-500);
 
   /* One colour per data type, assigned in order of first appearance in a plan. */
   --graph-type-1: #8ab6ff;

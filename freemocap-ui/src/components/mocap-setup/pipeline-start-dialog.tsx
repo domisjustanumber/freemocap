@@ -38,7 +38,7 @@ export function DownloadBothButton({selection, controls: {setup, download, queue
 }
 
 function WaitingStart({start: {selection, setup, answer}}: {start: PipelineStart}) {
-    const controls = usePipelineSetup(selection.pipeline, setup);
+    const controls = usePipelineSetup(selection, setup);
     const needs = controls.setup && pipelineNeeds(controls.setup, selection);
     const cancel = () => {
         controls.unqueue();

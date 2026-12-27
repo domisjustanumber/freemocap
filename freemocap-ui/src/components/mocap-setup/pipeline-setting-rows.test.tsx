@@ -21,7 +21,7 @@ const setupWith = (more: Partial<PipelineSetup> = {}): PipelineSetup => ({
     description_error: null, missing_files: [], missing_bytes: 0, missing_hosts: [], download: null, ...more,
 });
 const JOB: PipelineDownload = {
-    kind: 'execution_provider', name: 'cuda', state: 'running', phase: 'download', bytes_done: 5e8, bytes_total: 1.009e9, error: null,
+    kind: 'execution_provider', name: 'cuda', state: 'running', phase: 'download', bytes_done: 5e8, bytes_total: 1.009e9, error: null, files: [],
 };
 const offer = (key: string, name: string, more: Partial<TrackingPipeline> = {}): TrackingPipeline => ({
     key, name, description: `About ${name}.`, version: '1.0.0', is_default: false, experimental: false, made_by_user: false, problem: null,

@@ -1,4 +1,5 @@
 import {getDetailedErrorMessage} from '@/store/slices/thunk-helpers';
+import type {PipelineSelection} from '@/types/pipeline-selection';
 import {serverClient} from './sdk';
 
 export interface PipelineExecutionProvider {
@@ -13,9 +14,13 @@ export interface PipelineExecutionProvider {
 }
 
 export interface PipelineDownload {
-    kind: 'execution_provider' | 'model_files' | 'execution_provider_check'; name: string;
+    kind: 'execution_provider' | 'model_files' | 'execution_provider_check';
+    /** The execution provider or the pipeline: empty for the default one. Null for single model files. */
+    name: string | null;
     state: 'running' | 'cancelling' | 'done' | 'cancelled' | 'failed';
     phase: string | null; bytes_done: number; bytes_total: number | null; error: string | null;
+    /** The ids of the model files in the list of the "Tracking downloads" window. */
+    files: string[];
 }
 
 export interface PipelineSetup {
@@ -37,14 +42,21 @@ export type PipelineCommand = () => Promise<PipelineDownload | null | void>;
 
 const JSON_HEADERS = {'Content-Type': 'application/json'};
 
-async function read<T>(request: Promise<Response>): Promise<T> {
+export async function read<T>(request: Promise<Response>): Promise<T> {
     const response = await request;
-    if (!response.ok) throw new Error(await getDetailedErrorMessage(response));
+    if (!response.ok) {
+        const message = await getDetailedErrorMessage(response);
+        // A refusal is a sentence of the server for the user.
+        throw new Error(response.status === 409 ? message.slice(message.indexOf('\n') + 1) : message);
+    }
     return response.status === 204 ? undefined as T : await response.json() as T;
 }
 
-export const requestPipelineSetup = (pipeline: string | null, signal?: AbortSignal) => read<PipelineSetup>(
-    serverClient().responses.get_pipeline_setup_freemocap_onnx_pipelines_setup_get({query: pipeline === null ? {} : {pipeline}, signal}));
+/** The pipeline, and what decides which precision of its files a run uses. Null is the default, or Auto. */
+export type PipelineSetupChoice = Pick<PipelineSelection, 'pipeline' | 'execution_provider' | 'device' | 'precision'>;
+
+export const requestPipelineSetup = ({pipeline, execution_provider, device, precision}: PipelineSetupChoice, signal?: AbortSignal) => read<PipelineSetup>(
+    serverClient().responses.get_pipeline_setup_freemocap_onnx_pipelines_setup_get({query: {pipeline, execution_provider, device, precision}, signal}));
 
 export const requestPipelineDownload = (signal?: AbortSignal) => read<PipelineDownload | null>(
     serverClient().responses.get_pipeline_download_freemocap_onnx_pipelines_download_get({signal}));

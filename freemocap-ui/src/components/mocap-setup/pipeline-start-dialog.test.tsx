@@ -80,7 +80,7 @@ test('the dialog opens with the answer that the start got, so it does not wait f
     const start = waitForPipelineDownloads(AUTO);
     const waiting = (await opened())!;
     // A static render runs no effects, so the request of the hook never gets an answer here.
-    const Opened = () => <PipelineStartBody selection={AUTO} controls={usePipelineSetup(AUTO.pipeline, waiting.setup)}/>;
+    const Opened = () => <PipelineStartBody selection={AUTO} controls={usePipelineSetup(AUTO, waiting.setup)}/>;
     const html = renderToStaticMarkup(<Provider store={store}><Opened/></Provider>);
     waiting.answer(true);
     await start;
@@ -122,7 +122,7 @@ test('after an install whose test failed, the dialog shows why and still lets tr
 test('both sections stay on the screen while one of them works, waits or is done', () => {
     const missing = {...NO_MODELS, auto_install: 'cuda'};
     const job = (kind: PipelineDownload['kind'], name: string): PipelineDownload =>
-        ({kind, name, state: 'running', phase: 'download', bytes_done: 1e8, bytes_total: 4.96e8, error: null});
+        ({kind, name, state: 'running', phase: 'download', bytes_done: 1e8, bytes_total: 4.96e8, error: null, files: []});
     const models = job('model_files', '');
     assert.match(body(missing, {download: models}), /Downloading the default model files: 100 MB.*>Cancel<.*>Install</s);
     assert.match(body(missing, {download: models, queued: 'execution_provider'}), /Downloading the default.*Waiting for the other download/s);
@@ -152,7 +152,7 @@ test('the question comes back after a stopped install, after a new install, and 
     };
     const offered = {...READY, auto_install: 'cuda'};
     const install: PipelineDownload = {kind: 'execution_provider', name: 'cuda', state: 'cancelled', phase: 'download',
-        bytes_done: 0, bytes_total: null, error: null};
+        bytes_done: 0, bytes_total: null, error: null, files: []};
     declineOffer('cuda', install);
     assert.equal(await asks(offered), true);
     declineOffer('cuda', null);

@@ -61,7 +61,7 @@ function providerOptionLabel(provider: PipelineExecutionProvider): string {
 
 /** What the download is doing, for the user. */
 export function downloadText(download: PipelineDownload, setup: PipelineSetup | null, pipelines: TrackingPipelines): string {
-    const name = download.kind === 'model_files' ? `the ${pipelineLabel(download.name || null, pipelines)} model files`
+    const name = download.name === null ? 'the model files' : download.kind === 'model_files' ? `the ${pipelineLabel(download.name || null, pipelines)} model files`
         : setup?.execution_providers.find(row => row.key === download.name)?.label ?? download.name;
     if (download.kind === 'execution_provider_check') return download.state === 'failed' ? `${name} failed the test again: ${download.error}`
         : download.state === 'cancelling' ? `Stopping the test of ${name}…` : `Testing ${name} on this computer…`;
@@ -246,7 +246,7 @@ export function PipelineRows({selection, onChange, context, controls}: PipelineR
 export function PipelineSettingRows({selection, onChange, context}: {
     selection: PipelineSelection | null; onChange: (selection: PipelineSelection | null) => void; context: 'posthoc' | 'realtime';
 }) {
-    const controls = usePipelineSetup(selection?.pipeline ?? null, null, selection !== null);
+    const controls = usePipelineSetup(selection);
     return <>
         <SettingRow label="Use legacy tracker" info={LEGACY_INFO}
             control={<SettingToggleSwitch label="Use legacy tracker" isToggled={selection === null}

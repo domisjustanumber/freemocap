@@ -55,7 +55,7 @@ export const forgetDeclinedOffer = () => localStorage.removeItem(DECLINED_KEY);
 export async function waitForPipelineDownloads(selection: PipelineSelection): Promise<void> {
     let setup: PipelineSetup;
     try {
-        setup = await requestPipelineSetup(selection.pipeline);
+        setup = await requestPipelineSetup(selection);
     } catch {
         return; // This check never blocks a start: the start itself reports what is wrong.
     }

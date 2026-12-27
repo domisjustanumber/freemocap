@@ -107,7 +107,7 @@ def build_recording_pipeline(*, sources: RecordingVideoSources, recording: Recor
     def use_board(board):
         """Add the board stage for the annotation, and the board model."""
         nonlocal tracker_config, bundles
-        from skellytracker.core.tracker.tracker_presets import with_charuco_tracker
+        from skellytracker.core.legacy.tracker.tracker_presets import with_charuco_tracker
         tracker_config = with_charuco_tracker(tracker_config, board)
         bundles += (build_charuco_board_bundle(board=board),)
 
@@ -124,7 +124,7 @@ def build_recording_pipeline(*, sources: RecordingVideoSources, recording: Recor
         model_name = config.tracking_pipeline.used.key
     dlc_metadata = None
     if config.detector_type == "dlc":
-        from skellytracker.core.tracker.tracker_presets import dlc_tracker_metadata
+        from skellytracker.core.legacy.tracker.tracker_presets import dlc_tracker_metadata
         dlc_metadata = dlc_tracker_metadata(sidecar_path=config.dlc_model_path)
         model_name = f"dlc:{dlc_metadata.model_sha256}"
     tracker_source = f"keypoint_model:{model_name}"

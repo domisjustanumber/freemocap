@@ -1,5 +1,5 @@
 import numpy as np
-from skellytracker.core.detectors.keypoint_detectors.charuco import CharucoBoardDefinition
+from skellytracker.core.detectors.marker_detectors.charuco import CharucoBoardDefinition
 
 from freemocap.core.pipeline.realtime import camera_node
 from freemocap.core.pipeline.realtime.camera_node_config import CameraNodeConfig
@@ -42,7 +42,7 @@ def test_a_live_frame_with_the_board_gives_the_board_points_on_each_frame():
 
 def test_the_legacy_tracker_keeps_its_board_detector_and_a_pipeline_gets_the_board_tracker():
     from skellytracker.core import Tracker
-    from skellytracker.core.detectors.keypoint_detectors.charuco import CharucoBoardTracker
+    from skellytracker.core.detectors.marker_detectors.charuco import CharucoBoardTracker
 
     from freemocap.core.tracking.pipeline_tracker import PipelineSelection
     legacy = CameraNodeConfig(charuco_board=BOARD)

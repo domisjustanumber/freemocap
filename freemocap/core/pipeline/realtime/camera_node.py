@@ -5,7 +5,7 @@ publishes CameraNodeOutputMessages.
 Runs indefinitely until shutdown. Responds to pipeline config updates
 (toggling trackers, changing charuco board params, etc).
 """
-from skellytracker.core.sessions.execution_provider_name import ExecutionProviderName
+from skellytracker.core.legacy.sessions.execution_provider_name import ExecutionProviderName
 from freemocap.core.tracking.capture_timing import tracker_capture_timestamp_ms
 from freemocap.core.tracking.pipeline_tracker import BOARD_STAGE, board_stage
 from freemocap.core.streaming.outputs.capture_time import camera_capture_timestamp_ns
@@ -67,7 +67,7 @@ def _board_was_seen(observation: Observation | None) -> bool:
 
 def _build_charuco_tracker_from_config(node_config: CameraNodeConfig):
     """Return (Tracker, CpuSession) for charuco detection."""
-    from skellytracker.core.detectors.keypoint_detectors.charuco import (
+    from skellytracker.core.detectors.marker_detectors.charuco import (
         CharucoDetectorConfig,
         CharucoBoardDefinition,
     )
@@ -84,7 +84,7 @@ def _build_charuco_tracker_from_config(node_config: CameraNodeConfig):
 
 def _build_board_tracker_from_config(node_config: CameraNodeConfig, camera_id: CameraIdString):
     """The board tracker of SkellyTracker for this camera. It decides on which frames it looks for the board."""
-    from skellytracker.core.detectors.keypoint_detectors.charuco import CharucoBoardTracker
+    from skellytracker.core.detectors.marker_detectors.charuco import CharucoBoardTracker
     return CharucoBoardTracker(camera_ids=(camera_id,), board=node_config.charuco_board)
 
 
@@ -185,7 +185,7 @@ class CameraNode(SourceNode):
             execution_provider: ExecutionProviderName | None = None,
     ) -> None:
         import cv2
-        from skellytracker.core.tracker.tracker_state import TrackerState
+        from skellytracker.core.legacy.tracker.tracker_state import TrackerState
 
         logger.debug(f"RealtimeCameraNode [{camera_id}] initializing")
         camera_shm = CameraSharedMemoryRingBuffer.recreate(

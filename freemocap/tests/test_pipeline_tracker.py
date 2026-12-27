@@ -3,7 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 from pydantic import ValidationError
-from skellytracker.core.detectors.keypoint_detectors.charuco import CharucoBoardDefinition
+from skellytracker.core.detectors.marker_detectors.charuco import CharucoBoardDefinition
 from skellytracker.core.pipelines import list_pipeline_offers, open_pipeline_for_edit, save_pipeline
 
 from freemocap.core.pipeline.realtime.camera_node_config import CameraNodeConfig
@@ -88,7 +88,7 @@ def test_the_board_tracker_of_skellytracker_checks_a_frame_before_the_pipeline_c
 
     import numpy as np
     import skellytracker.core.pipelines as pipelines
-    from skellytracker.core.detectors.keypoint_detectors.charuco import CharucoBoardDetection
+    from skellytracker.core.detectors.marker_detectors.charuco import CharucoBoardDetection
 
     import freemocap.core.tracking.pipeline_tracker as module
     from freemocap.core.tracking.pipeline_tracker import BoardTracking

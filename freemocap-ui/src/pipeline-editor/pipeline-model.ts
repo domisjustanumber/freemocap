@@ -5,13 +5,14 @@ import yaml from 'js-yaml';
 import type {OperationData} from '@freemocap/client/http';
 
 export type NodeType = OperationData<'tracker_list_node_types'>[number];
+export type PipelineModel = OperationData<'tracker_list_models'>[number];
 /** `Required`: the server always sends each field, but a field with a default is optional in its schema. */
 export type PipelineFormat = Required<OperationData<'tracker_get_pipeline_format'>>;
 /** One reason why Tracker does not save the config. */
 export type Problem = OperationData<'tracker_check_pipeline_config'>['problems'][number];
 
 /** What Tracker says that a config can hold. */
-export interface Grammar {types: Map<string, NodeType>; format: PipelineFormat}
+export interface Grammar {types: Map<string, NodeType>; format: PipelineFormat; models: PipelineModel[]}
 
 /** Until the server answers: a file can open, and only Tracker's answer gives the frame, the outputs and the name rules. */
 export const NO_FORMAT: PipelineFormat = {
@@ -59,6 +60,13 @@ export const inputItems = (node: PipelineNode): [string, string][] =>
     Array.isArray(node.inputs) ? node.inputs.map(ref => [VARIADIC, ref]) : Object.entries(node.inputs ?? {});
 
 export const isVariadic = (type: NodeType) => type.inputs.some(port => port.name === VARIADIC);
+
+/** The model that a node runs, or undefined when it has none or the catalog lacks it. A key can have a version pin. */
+export const nodeModel = (node: PipelineNode, type: NodeType | undefined, models: PipelineModel[]) => {
+    const key = type?.model_param && node.params?.[type.model_param];
+    const base = (text: string) => text.split('==')[0];
+    return typeof key === 'string' ? models.find(model => model.key === key) ?? models.find(model => base(model.key) === base(key)) : undefined;
+};
 
 export const typesByName = (types: NodeType[]) => new Map(types.map(type => [type.type, type]));
 

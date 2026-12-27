@@ -4,9 +4,8 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
 import type {OperationData} from '@freemocap/client/http';
 import {serverClient} from '@/services/server/sdk';
-import type {NodeType, PipelineConfig, PipelineFormat} from './pipeline-model';
+import type {NodeType, PipelineConfig, PipelineFormat, PipelineModel} from './pipeline-model';
 
-export type PipelineModel = OperationData<'tracker_list_models'>[number];
 export type PipelineOffer = OperationData<'tracker_list_pipelines'>[number];
 export type PipelineConfigCheck = OperationData<'tracker_check_pipeline_config'>;
 

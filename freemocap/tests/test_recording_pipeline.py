@@ -11,7 +11,7 @@ from freemocap.core.reconstruction.alignment_config import MocapAlignmentConfig
 from freemocap.core.recording.parquet_storage.parquet_reader import read_metadata
 from freemocap.system.recording_structure.recording_structure import RecordingStructure
 from freemocap.core.types.channel_kind import ChannelKind
-from skellytracker.core.detectors.keypoint_detectors.charuco import CharucoBoardDefinition
+from skellytracker.core.detectors.marker_detectors.charuco import CharucoBoardDefinition
 from skellycam.core.recorders.videos.recording_info import RecordingInfo
 import unittest
 from dataclasses import replace
@@ -56,7 +56,7 @@ class RecordingPipelineTests(unittest.TestCase):
         import tempfile
         from types import SimpleNamespace
         from unittest.mock import patch
-        from skellytracker.core.detectors.keypoint_detectors.charuco import CharucoBoardDetection, StandardCharucoBoard
+        from skellytracker.core.detectors.marker_detectors.charuco import CharucoBoardDetection, StandardCharucoBoard
         from skellytracker.core.pipelines import list_pipeline_offers
         import freemocap.core.pipeline.dataflow.recording_pipeline as module
         from freemocap.core.tracking.pipeline_tracker import BoardTracking, PipelineSelection

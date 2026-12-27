@@ -15,9 +15,10 @@ import {type CardNode, layoutEdges, OUTPUTS_ID, toFlow, type Wire} from './flow-
 import {layoutGraph} from './graph-layout';
 import Inspector from './Inspector';
 import NodeCard from './NodeCard';
+import {colourStyle, familiesOf, iconKey, NodeIcon, type PaletteItem, paletteItems, typeColour} from './node-look';
 import {
-    addNode, connect, disconnect, type Grammar, NO_FORMAT, type NodeType, parsePipelineYaml, pipelineFileName, type PipelineConfig, type Problem,
-    refType, removeNode, setOutput, toPipelineYaml, typesByName, uniqueId, wouldCycle,
+    addNode, connect, disconnect, type Grammar, NO_FORMAT, parsePipelineYaml, pipelineFileName, type PipelineConfig, type Problem,
+    refType, removeNode, setModel, setOutput, toPipelineYaml, typesByName, uniqueId, wouldCycle,
 } from './pipeline-model';
 import {type Catalog, type CheckState, openPipeline, savePipeline, useTrackerCatalog, useTrackerCheck} from './tracker-service';
 
@@ -51,24 +52,38 @@ function useUndoKeys() {
     }, []);
 }
 
-function Palette({types, onAdd}: {types: NodeType[]; onAdd: (type: NodeType) => void}) {
+const portList = (ports: PaletteItem['type']['inputs']) => ports.map(port => port.port_types.join('|')).join(', ') || 'no inputs';
+
+function Palette({items, onAdd}: {items: PaletteItem[]; onAdd: (item: PaletteItem) => void}) {
     const [filter, setFilter] = useState('');
-    const shown = types.filter(type => type.type.includes(filter.trim().toLowerCase()));
+    const text = filter.trim().toLowerCase();
+    const shown = items.filter(item => item.name.toLowerCase().includes(text) || item.type.type.includes(text));
     return <nav className="mp-outline" aria-label="Node types">
-        <span className="mp-outline-heading">Node types</span>
+        <span className="mp-outline-heading">Add a node</span>
         <input className="setting-text-input" placeholder="Search node types" aria-label="Search node types"
             value={filter} onChange={event => setFilter(event.target.value)}/>
-        {!types.length && <p className="pe-note">Waiting for the node types from the FreeMoCap server…</p>}
-        {shown.map(type => <button key={type.type} type="button" className="mp-outline-link pe-palette-item" draggable
-            title="Click to add, or drag onto the canvas"
-            onDragStart={event => event.dataTransfer.setData(DRAG_TYPE, type.type)} onClick={() => onAdd(type)}>
-            <strong>{type.type}</strong>
-            <small>{type.inputs.map(port => port.port_types.join('|')).join(', ') || 'no inputs'} → {type.outputs.map(port => port.port_types.join('|')).join(', ')}</small>
-        </button>)}
+        {!items.length && <p className="pe-note">Waiting for the node types from the FreeMoCap server…</p>}
+        {familiesOf(shown).map(family => <section key={family} className="pe-palette-section" aria-label={family}>
+            <span className="mp-outline-heading">{family}</span>
+            {shown.filter(item => item.type.family === family).map(item => <button key={item.key} type="button"
+                className="mp-outline-link pe-palette-item" draggable style={colourStyle(typeColour(item.type, item.output))}
+                title={`${item.type.type}: ${portList(item.type.inputs)} → ${item.output ?? portList(item.type.outputs)}\nClick to add, or drag onto the canvas`}
+                onDragStart={event => event.dataTransfer.setData(DRAG_TYPE, item.key)} onClick={() => onAdd(item)}>
+                <NodeIcon icon={iconKey(item.type.type, item.output)}/>{item.name}
+            </button>)}
+        </section>)}
     </nav>;
 }
 
-function Canvas({grammar, problems, catalogReady}: {grammar: Grammar; problems: Problem[]; catalogReady: boolean}) {
+/** Add the node of a palette line, with an id made from its name. A line for one output starts with the first model that gives it. */
+function addItem(config: PipelineConfig, item: PaletteItem, {format, models}: Grammar) {
+    const {type, name, output} = item;
+    const id = uniqueId(config, name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''), format.reserved_node_ids);
+    const model = output && models.find(entry => entry.outputs.includes(output));
+    return {id, add: (current: PipelineConfig) => model ? setModel(addNode(current, type, id), id, type, model.key) : addNode(current, type, id)};
+}
+
+function Canvas({items, grammar, problems, catalogReady}: {items: PaletteItem[]; grammar: Grammar; problems: Problem[]; catalogReady: boolean}) {
     const config = useEditor(state => state.config);
     const positions = useEditor(state => state.positions);
     const selection = useEditor(state => state.selection);
@@ -137,15 +152,15 @@ function Canvas({grammar, problems, catalogReady}: {grammar: Grammar; problems: 
     }, [edit]);
 
     const onDrop = useCallback((event: DragEvent) => {
-        const type = types.get(event.dataTransfer.getData(DRAG_TYPE));
-        if (!type) return;
+        const item = items.find(({key}) => key === event.dataTransfer.getData(DRAG_TYPE));
+        if (!item) return;
         event.preventDefault();
         event.stopPropagation();
-        const id = uniqueId(useEditor.getState().config, type.type, format.reserved_node_ids);
+        const {id, add} = addItem(useEditor.getState().config, item, grammar);
         move(id, flow.screenToFlowPosition({x: event.clientX, y: event.clientY}));
-        edit(current => addNode(current, type, id));
+        edit(add);
         select({kind: 'node', id});
-    }, [types, format, flow, edit, move, select]);
+    }, [items, grammar, flow, edit, move, select]);
 
     return <div className="pe-canvas pg-canvas" onDragOver={event => event.preventDefault()} onDrop={onDrop}>
         <ReactFlow nodes={shownNodes} edges={shownEdges} nodeTypes={NODE_TYPES} onNodesChange={onNodesChange} onEdgesChange={onEdgesChange}
@@ -201,7 +216,9 @@ function Editor() {
     const fileInput = useRef<HTMLInputElement>(null);
     const flow = useReactFlow();
 
-    const grammar = useMemo(() => ({types: typesByName(catalog?.types ?? []), format: catalog?.format ?? NO_FORMAT}), [catalog]);
+    const grammar = useMemo(() => ({types: typesByName(catalog?.types ?? []), format: catalog?.format ?? NO_FORMAT,
+        models: catalog?.models ?? []}), [catalog]);
+    const items = useMemo(() => paletteItems(catalog?.types ?? []), [catalog]);
     const check = useTrackerCheck(config, refresh);
     const problems = useMemo(() => check.status === 'checked' ? check.result.problems : [], [check]);
 
@@ -307,11 +324,11 @@ function Editor() {
         }
     };
 
-    const addAtCentre = (type: NodeType) => {
-        const id = uniqueId(config, type.type, grammar.format.reserved_node_ids);
+    const addAtCentre = (item: PaletteItem) => {
+        const {id, add} = addItem(config, item, grammar);
         const bounds = document.querySelector('.pe-canvas')?.getBoundingClientRect();
         if (bounds) move(id, flow.screenToFlowPosition({x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2}));
-        edit(current => addNode(current, type, id));
+        edit(add);
         select({kind: 'node', id});
     };
 
@@ -357,9 +374,9 @@ function Editor() {
         {message && <p className="pe-message" role="alert">{message}</p>}
         {notice && <p className="pe-message done" role="status">{notice}</p>}
         <main className="mp-body">
-            <Palette types={catalog?.types ?? []} onAdd={addAtCentre}/>
-            <div className="mp-main"><Canvas grammar={grammar} problems={problems} catalogReady={!!catalog}/></div>
-            <Inspector grammar={grammar} catalog={catalog}/>
+            <Palette items={items} onAdd={addAtCentre}/>
+            <div className="mp-main"><Canvas items={items} grammar={grammar} problems={problems} catalogReady={!!catalog}/></div>
+            <Inspector grammar={grammar}/>
         </main>
         <footer className="pe-problems" aria-label="Problems">
             {problems.length === 0 ? <span className="pe-note">{check.status === 'checked' ? 'No problems found.' : 'Waiting for the check of the FreeMoCap server…'}</span>

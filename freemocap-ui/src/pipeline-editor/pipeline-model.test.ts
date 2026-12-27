@@ -8,13 +8,15 @@ import {
     prevError, refType, removeNode, renameNode, setModel, setNodeDescription, setParam, setPrev, sourceNameError, toPipelineYaml, typesByName, versionError,
     withText, wouldCycle,
 } from './pipeline-model';
+import {familiesOf, nodeLook, paletteItems, titleOf} from './node-look';
 import nodeTypes from './fixtures/node-types.json';
 import examples from './fixtures/examples.json';
 import formatFacts from './fixtures/format.json';
 
 const types = typesByName(nodeTypes as NodeType[]);
 const format = formatFacts as unknown as PipelineFormat;
-const grammar: Grammar = {types, format};
+const grammar: Grammar = {types, format, models: [{key: 'person@lab', name: 'Person', sizes: ['m'], outputs: ['boxes']},
+    {key: 'body@lab==0.2.0', name: 'Body', sizes: ['m'], outputs: ['keypoints']}]};
 const newPipeline = () => structuredClone(format.new_pipeline) as unknown as PipelineConfig;
 const exported = Object.values(examples).filter(example => example.export).map(example => example.export as unknown as PipelineConfig);
 const builtIn = (examples as Record<string, {export: unknown}>)['pipelines/yolox-rtmw-wholebody.pipeline.yaml'].export as PipelineConfig;
@@ -135,4 +137,25 @@ test('another model removes the values that belong to the old model', () => {
     let config = addNode(newPipeline(), type, 'model');
     for (const [name, value] of Object.entries({key: 'a@lab', size: 'l', precision: 'fp16', confidence: 0.4})) config = setParam(config, 'model', name, value);
     assert.deepEqual(setModel(config, 'model', type, 'b@lab').nodes[0].params, {key: 'b@lab', confidence: 0.4});
+});
+
+test('a node has the name and the colour of what it gives, also a model with a version pin', () => {
+    const node = (type: string, key?: string) => ({id: 'a', type, ...(key ? {params: {key}} : {})});
+    const look = (type: string, key?: string) => {const {name, colour} = nodeLook(node(type, key), grammar); return [name, colour];};
+    assert.deepEqual(look('onnx_model', 'person@lab'), ['ONNX object detector', 'var(--pipeline-boxes)']);
+    assert.deepEqual(look('onnx_model', 'body@lab'), ['ONNX keypoint detector', 'var(--pipeline-keypoints)']);
+    assert.deepEqual(look('mediapipe_tasks'), ['MediaPipe task', 'var(--pipeline-keypoints)']);
+    assert.deepEqual(look('gate'), ['Gate', 'var(--pipeline-flow)']);
+    assert.equal(look('onnx_model')[0], 'ONNX model');
+    assert.equal(look('gone')[0], 'gone');
+    assert.equal(titleOf('points_box'), 'Points box');
+    assert.equal(titleOf('onnx_object_detector_2', 'ONNX object detector'), 'ONNX object detector 2');
+});
+
+test('the list has each node type, with two lines for a type whose model decides what it gives', () => {
+    const items = paletteItems([...types.values()]);
+    assert.equal(items.length, types.size + 1);
+    assert.deepEqual(familiesOf(items), ['detectors', 'boxes', 'keypoints', 'flow']);
+    assert.deepEqual(items.filter(item => item.type.family === 'detectors').map(item => item.name),
+        ['ONNX object detector', 'ONNX keypoint detector', 'MediaPipe task']);
 });

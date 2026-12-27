@@ -80,7 +80,7 @@ def stage_settings(stage: ProcessingStage, config: dict, *, filtering=None) -> d
             "board_mode", "charuco_board") if key in config}
         if config.get("tracking_pipeline") is not None and config.get("charuco_tracking_enabled") and "board_detection" in config:
             # A reader uses `mode`. No group: each frame was checked.
-            from skellytracker.core.detectors.keypoint_detectors.charuco import charuco_board_tracker as rule
+            from skellytracker.core.detectors.marker_detectors.charuco import charuco_board_tracker as rule
             settings["board_detection"] = {"mode": config["board_detection"], "search_wait_step_s": rule.SEARCH_WAIT_STEP_MS / 1000,
                 "longest_search_wait_s": rule.MAXIMUM_SEARCH_WAIT_MS / 1000, "board_lost_after_s": rule.BOARD_LOST_AFTER_MS / 1000}
         return settings

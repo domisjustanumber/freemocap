@@ -14,7 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from skellytracker.core.data_primitives.bounding_box import BoundingBox
 from skellytracker.core.data_primitives.keypoints import Keypoints
 from skellytracker.core.data_primitives.observation import Observation, StageObservation
-from skellytracker.core.detectors.keypoint_detectors.charuco import (
+from skellytracker.core.detectors.marker_detectors.charuco import (
     CharucoBoardDefinition,
     CharucoBoardDetection,
     CharucoBoardTracker,

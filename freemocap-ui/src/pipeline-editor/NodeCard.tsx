@@ -2,8 +2,9 @@ import {memo} from 'react';
 import clsx from 'clsx';
 import {Handle, type NodeProps, Position} from '@xyflow/react';
 import {ROWS} from '@/components/processing-graph/stage-layout';
-import {type CardNode, type CardPort, portColour} from './flow-graph';
+import type {CardNode, CardPort} from './flow-graph';
 import {NODE_WIDTH} from './graph-layout';
+import {colourStyle, NodeIcon, portColour} from './node-look';
 
 function PortRow({port, side}: {port: CardPort; side: 'in' | 'out'}) {
     return <div className={clsx('pg-port', side)} style={{height: ROWS.port}}>
@@ -19,9 +20,10 @@ function PortRow({port, side}: {port: CardPort; side: 'in' | 'out'}) {
 /** One card: the house processing-graph node, with outputs above inputs. */
 function NodeCard({data, selected}: NodeProps<CardNode>) {
     const failed = data.broken || data.problems.length > 0;
-    return <div className={clsx('pg-node pe-node', failed && 'failed', selected && 'focused')} style={{width: NODE_WIDTH}}
+    return <div className={clsx('pg-node pe-node', failed && 'failed', selected && 'focused')} style={{...colourStyle(data.colour), width: NODE_WIDTH}}
         title={[...data.problems.map(problem => problem.message), data.description].filter(Boolean).join('\n\n') || undefined}>
         <div className={clsx('pg-node-head', data.kind)} style={{height: ROWS.head}}>
+            {data.icon && <NodeIcon icon={data.icon}/>}
             <span className="pg-node-title">{data.title}<small>{data.subtitle}</small></span>
             {data.broken && <span className="pg-pill failed">unknown type</span>}
             {data.live && <span title="Some params of this node can change during a run">⏱</span>}

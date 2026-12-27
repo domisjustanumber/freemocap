@@ -1,7 +1,7 @@
 import dagre from '@dagrejs/dagre';
 import {ROWS} from '@/components/processing-graph/stage-layout';
 
-export const NODE_WIDTH = 250;
+export const NODE_WIDTH = 270;
 export const nodeHeight = (ports: number) => ROWS.head + ports * ROWS.port + 2 * ROWS.portsPad;
 
 /** Left-to-right positions of every node [@reactFlowLayouting]. Pass only same-frame edges: `@prev` edges point backwards. */

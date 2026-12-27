@@ -5466,6 +5466,9 @@ export interface components {
          *     its param fields from it (ADR-4WR9). `model_param` names the param that takes a key of `list_pipeline_models`, and
          *     `model_size_param` the one that takes a size of that model. `model_dependent_params` are the params that an editor removes
          *     when the model changes. They are empty for a node type with no such model.
+         *
+         *     `family` groups the node types for an editor: `detectors`, `boxes`, `keypoints` or `flow`. `name` is the name for people.
+         *     When the model decides what the node gives, `model_names` has the name for each output.
          */
         NodeTypeInfo: {
             /** Type */
@@ -5495,6 +5498,14 @@ export interface components {
              * @default []
              */
             model_dependent_params?: string[];
+            /** Family */
+            family: string;
+            /** Name */
+            name: string;
+            /** Model Names */
+            model_names?: {
+                [key: string]: string;
+            };
         };
         /**
          * PipelineWarning
@@ -5679,6 +5690,8 @@ export interface components {
         /**
          * PipelineModel
          * @description A model that a node can use. `key` has a version pin when a key with no pin does not select the model.
+         *
+         *     `outputs` are the outputs that an `onnx_model` node of this model gives.
          */
         PipelineModel: {
             /** Key */
@@ -5687,6 +5700,8 @@ export interface components {
             name: string;
             /** Sizes */
             sizes: string[];
+            /** Outputs */
+            outputs: string[];
         };
         /**
          * PipelineOffer

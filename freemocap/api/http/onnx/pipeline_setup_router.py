@@ -24,9 +24,15 @@ class PipelineExecutionProvider(BaseModel):
     description: str
     usable: bool
     experimental: bool
-    installed: bool | None = Field(description="Null for an execution provider that needs no download.")
-    stopped: str | None = Field(description="Why it is stopped after a failure on this computer. `allow` lets it run again.")
-    warning: str | None = Field(description="It failed a test, and the user allowed it. `DELETE allow` stops it again.")
+    installed: bool | None = Field(
+        description="Null for an execution provider that needs no download."
+    )
+    stopped: str | None = Field(
+        description="Why it is stopped after a failure on this computer. `allow` lets it run again."
+    )
+    warning: str | None = Field(
+        description="It failed a test, and the user allowed it. `DELETE allow` stops it again."
+    )
     can_check: bool = Field(description="A new test can end the stop or the warning.")
     reason: str | None = Field(description="Why it is not usable.")
     download_bytes: int
@@ -49,26 +55,47 @@ class PipelinePrecision(BaseModel):
 
 class DownloadState(BaseModel):
     kind: Literal["execution_provider", "model_files", "execution_provider_check"]
-    name: str | None = Field(description="The execution provider, or the pipeline: empty for the default one. None for single model files.")
+    name: str | None = Field(
+        description="The execution provider, or the pipeline: empty for the default one. None for single model files."
+    )
     state: Literal["running", "cancelling", "done", "cancelled", "failed"]
     phase: str | None
     bytes_done: int
     bytes_total: int | None
     error: str | None
-    files: list[str] = Field(description="The ids of the model files in `GET /onnx/library`.")
+    files: list[str] = Field(
+        description="The ids of the model files in `GET /onnx/library`."
+    )
 
 
 class PipelineSetup(BaseModel):
-    uses_execution_provider: bool = Field(description="False for a pipeline that runs only on the CPU.")
-    precisions: list[PipelinePrecision] = Field(description="Auto, and the precisions that each model of the pipeline has.")
-    execution_providers: list[PipelineExecutionProvider] = Field(description="In the order of preference.")
-    auto: str = Field(description="The key of the execution provider that Auto selects now.")
-    auto_stopped: str | None = Field(description="The key of the execution provider that Auto would select if a failure did not stop it.")
-    auto_instead: str = Field(description="What Auto uses now, as a sentence for the user.")
-    auto_install: str | None = Field(description="The key of a faster execution provider that Auto selects after its install.")
-    auto_note: str | None = Field(description="What else can make Auto faster, for example a driver update.")
+    uses_execution_provider: bool = Field(
+        description="False for a pipeline that runs only on the CPU."
+    )
+    precisions: list[PipelinePrecision] = Field(
+        description="Auto, and the precisions that each model of the pipeline has."
+    )
+    execution_providers: list[PipelineExecutionProvider] = Field(
+        description="In the order of preference."
+    )
+    auto: str = Field(
+        description="The key of the execution provider that Auto selects now."
+    )
+    auto_stopped: str | None = Field(
+        description="The key of the execution provider that Auto would select if a failure did not stop it."
+    )
+    auto_instead: str = Field(
+        description="What Auto uses now, as a sentence for the user."
+    )
+    auto_install: str | None = Field(
+        description="The key of a faster execution provider that Auto selects after its install."
+    )
+    auto_note: str | None = Field(
+        description="What else can make Auto faster, for example a driver update."
+    )
     description_error: str | None = Field(
-        description="Why the pipeline cannot track now: its file is absent or has a fault. The next request tries again.")
+        description="Why the pipeline cannot track now: its file is absent or has a fault. The next request tries again."
+    )
     missing_files: list[PipelineModelFile]
     missing_bytes: int | None
     missing_hosts: list[str]
@@ -80,19 +107,29 @@ class ExecutionProviderKey(BaseModel):
 
 
 class ModelFilesRequest(BaseModel):
-    pipeline: str | None = Field(default=None, description="None is the default pipeline.")
-    files: list[str] | None = Field(default=None, description="The ids of single model files in `GET /onnx/library`, in the place of a pipeline.")
+    pipeline: str | None = Field(
+        default=None, description="None is the default pipeline."
+    )
+    files: list[str] | None = Field(
+        default=None,
+        description="The ids of single model files in `GET /onnx/library`, in the place of a pipeline.",
+    )
 
 
 def _downloads():
     from freemocap.app.freemocap_application import get_freemocap_app
+
     return get_freemocap_app().tracking_downloads
 
 
 def is_tracking(app) -> bool:
     """True while a live run or a recording uses the model files and the execution providers."""
     from freemocap.api.http.onnx.system_information_router import posthoc_runs
-    return bool(app.inference_service.run_models() or posthoc_runs(app.posthoc_pipeline_manager.pipelines))
+
+    return bool(
+        app.inference_service.run_models()
+        or posthoc_runs(app.posthoc_pipeline_manager.pipelines)
+    )
 
 
 def _state(job) -> DownloadState | None:
@@ -100,17 +137,30 @@ def _state(job) -> DownloadState | None:
 
 
 @pipeline_setup_router.get("/setup")
-def get_pipeline_setup(pipeline: str | None = None, execution_provider: str | None = None, device: str | None = None,
-                       precision: str | None = None) -> PipelineSetup:
+def get_pipeline_setup(
+    pipeline: str | None = None,
+    execution_provider: str | None = None,
+    device: str | None = None,
+    precision: str | None = None,
+) -> PipelineSetup:
     """The execution providers of this computer, and the model files that the pipeline still needs. With no `pipeline`, it is the default one.
 
     Nothing is missing when the files of the precision that this choice runs are on the computer. When one is absent, the list has the
     absent files of each precision, as a download gets them. It reads the pipeline files again, so it shows a file that the user copied.
     """
     from skellytracker.core.eps import execution_provider_settings
-    from skellytracker.core.pipelines import check_pipeline, load_offered_pipeline, pipeline_layout, precision_texts
+    from skellytracker.core.pipelines import (
+        check_pipeline,
+        load_offered_pipeline,
+        pipeline_layout,
+        precision_texts,
+    )
 
-    from freemocap.core.tracking.tracking_downloads import can_start, missing_model_files
+    from freemocap.core.tracking.tracking_downloads import (
+        can_start,
+        missing_model_files,
+    )
+
     problem, plan, check = _downloads().find(pipeline), None, None
     if problem is None:
         try:
@@ -125,19 +175,52 @@ def get_pipeline_setup(pipeline: str | None = None, execution_provider: str | No
     model_licences = dict(plan.licenses) if plan else {}
     return PipelineSetup(
         uses_execution_provider=check is None or check.needs_execution_provider,
-        precisions=[PipelinePrecision(**asdict(text)) for text in precision_texts(check.precisions if check else ())],
-        execution_providers=[PipelineExecutionProvider(
-            key=row.key, label=row.label, description=row.description, usable=row.usable, experimental=row.experimental,
-            installed=row.installed, stopped=row.stopped, warning=row.warning, can_check=row.can_check, reason=row.reason,
-            download_bytes=row.download_bytes, licences=[PipelineLicence(name=name, url=url) for name, url in row.licences],
-            devices=[PipelineDevice(key=device.device_key, name=device.name) for device in row.devices],
-        ) for row in settings.execution_providers],
-        auto=settings.auto, auto_stopped=settings.auto_stopped, auto_instead=settings.auto_instead,
-        auto_install=settings.auto_install, auto_note=settings.auto_note,
+        precisions=[
+            PipelinePrecision(**asdict(text))
+            for text in precision_texts(check.precisions if check else ())
+        ],
+        execution_providers=[
+            PipelineExecutionProvider(
+                key=row.key,
+                label=row.label,
+                description=row.description,
+                usable=row.usable,
+                experimental=row.experimental,
+                installed=row.installed,
+                stopped=row.stopped,
+                warning=row.warning,
+                can_check=row.can_check,
+                reason=row.reason,
+                download_bytes=row.download_bytes,
+                licences=[
+                    PipelineLicence(name=name, url=url) for name, url in row.licences
+                ],
+                devices=[
+                    PipelineDevice(key=device.device_key, name=device.name)
+                    for device in row.devices
+                ],
+            )
+            for row in settings.execution_providers
+        ],
+        auto=settings.auto,
+        auto_stopped=settings.auto_stopped,
+        auto_instead=settings.auto_instead,
+        auto_install=settings.auto_install,
+        auto_note=settings.auto_note,
         description_error=problem,
-        missing_files=[PipelineModelFile(filename=item.filename, model=item.key, bytes=item.bytes,
-                                         licence=model_licences.get(item.key)) for item in (plan.items if plan else ())],
-        missing_bytes=plan.total_bytes if plan else None, missing_hosts=list(plan.hosts) if plan else [], download=_state(_downloads().job))
+        missing_files=[
+            PipelineModelFile(
+                filename=item.filename,
+                model=item.key,
+                bytes=item.bytes,
+                licence=model_licences.get(item.key),
+            )
+            for item in (plan.items if plan else ())
+        ],
+        missing_bytes=plan.total_bytes if plan else None,
+        missing_hosts=list(plan.hosts) if plan else [],
+        download=_state(_downloads().job),
+    )
 
 
 @pipeline_setup_router.get("/download")
@@ -154,17 +237,27 @@ def cancel_pipeline_download() -> DownloadState | None:
 @pipeline_setup_router.post("/download/model_files", status_code=202)
 def download_pipeline_model_files(request: ModelFilesRequest) -> DownloadState:
     from freemocap.core.tracking.tracking_downloads import DownloadRefusedError
+
     try:
-        return _state(_downloads().download_model_files(request.pipeline) if request.files is None else _downloads().download_files(request.files))
+        return _state(
+            _downloads().download_model_files(request.pipeline)
+            if request.files is None
+            else _downloads().download_files(request.files)
+        )
     except DownloadRefusedError as error:
         raise HTTPException(status_code=409, detail=str(error)) from error
 
 
 @pipeline_setup_router.post("/download/execution_provider", status_code=202)
-def download_pipeline_execution_provider(request: ExecutionProviderKey) -> DownloadState:
+def download_pipeline_execution_provider(
+    request: ExecutionProviderKey,
+) -> DownloadState:
     from freemocap.core.tracking.tracking_downloads import DownloadRefusedError
+
     try:
-        return _state(_downloads().install_execution_provider(request.execution_provider))
+        return _state(
+            _downloads().install_execution_provider(request.execution_provider)
+        )
     except DownloadRefusedError as error:
         raise HTTPException(status_code=409, detail=str(error)) from error
 
@@ -174,11 +267,16 @@ def check_pipeline_execution_provider(request: ExecutionProviderKey) -> Download
     """Test again an execution provider that failed a test. It reports its progress as a download does."""
     from freemocap.app.freemocap_application import get_freemocap_app
     from freemocap.core.tracking.tracking_downloads import DownloadRefusedError
+
     app = get_freemocap_app()
     if is_tracking(app):
-        raise HTTPException(status_code=409, detail="Stop tracking first, then check again.")
+        raise HTTPException(
+            status_code=409, detail="Stop tracking first, then check again."
+        )
     try:
-        return _state(app.tracking_downloads.check_execution_provider(request.execution_provider))
+        return _state(
+            app.tracking_downloads.check_execution_provider(request.execution_provider)
+        )
     except DownloadRefusedError as error:
         raise HTTPException(status_code=409, detail=str(error)) from error
 
@@ -188,6 +286,7 @@ def stop_pipeline_execution_provider(execution_provider: str) -> None:
     """Stop an execution provider again that the user allowed after a failed test."""
     from skellytracker.core import eps
     from skellytracker.core.errors import EpRequestError
+
     try:
         eps.end_local_permission(execution_provider)
     except EpRequestError as error:
@@ -199,6 +298,7 @@ def allow_pipeline_execution_provider(request: ExecutionProviderKey) -> None:
     """The user chose an experimental execution provider, or one that failed on this computer before."""
     from skellytracker.core.eps import allow_execution_provider
     from skellytracker.core.errors import EpRequestError
+
     try:
         allow_execution_provider(request.execution_provider)
     except EpRequestError as error:

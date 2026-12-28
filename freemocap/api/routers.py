@@ -24,20 +24,32 @@ from freemocap.api.http.realtime.realtime_router import realtime_router
 from freemocap.api.http.telemetry.telemetry_router import telemetry_router
 from freemocap.api.http.tracker.tracker_router import tracker_router
 
-APP_ROUTERS = [health_router,
-               shutdown_router]
+APP_ROUTERS = [health_router, shutdown_router]
 
 SKELLYCAM_ROUTERS = [
     camera_router,
 ]
 
-FREEMOCAP_ROUTERS = [streaming_router, capture_router, import_router, processing_router, recordings_router, recording_exports_router, exports_router, tasks_router, realtime_router,
-                     calibration_router,
-                     mocap_router,
-                     blender_router,
-                     ffmpeg_router,
-                     onnx_router, pipeline_setup_router, library_router, system_information_router, dlc_router,
-                     playback_router,
-                     telemetry_router,
-                     tracker_router
-                     ]
+FREEMOCAP_ROUTERS = [
+    streaming_router,
+    capture_router,
+    import_router,
+    processing_router,
+    recordings_router,
+    recording_exports_router,
+    exports_router,
+    tasks_router,
+    realtime_router,
+    calibration_router,
+    mocap_router,
+    blender_router,
+    ffmpeg_router,
+    onnx_router,
+    pipeline_setup_router,
+    library_router,
+    system_information_router,
+    dlc_router,
+    playback_router,
+    telemetry_router,
+    tracker_router,
+]

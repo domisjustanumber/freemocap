@@ -10,22 +10,37 @@ from skellytracker.core.annotation.keypoint_annotator import (
 )
 
 from skellytracker.core import TrackerConfig  # noqa: TC002 - evaluated by beartype
-from skellytracker.core.annotation.keypoint_annotator import KeypointAnnotator, KeypointAnnotatorConfig, StageKeypointAnnotator
-from skellytracker.core.detectors.keypoint_detectors.charuco.charuco_annotator import CharucoAnnotator, CharucoAnnotatorConfig
-from skellytracker.core.detectors.keypoint_detectors.charuco import CharucoDetectorConfig
-from skellytracker.core.detectors.keypoint_detectors.mediapipe.body.mediapipe_pose_detector import MediapipePoseDetectorConfig
-from freemocap.core.tracking.tracker_definitions import MEDIAPIPE_WHOLEBODY_DEFINITION, RTMPOSE_WHOLEBODY_DEFINITION, tracker_definition
+from skellytracker.core.annotation.keypoint_annotator import (
+    KeypointAnnotator,
+    KeypointAnnotatorConfig,
+    StageKeypointAnnotator,
+)
+from skellytracker.core.detectors.keypoint_detectors.charuco.charuco_annotator import (
+    CharucoAnnotator,
+    CharucoAnnotatorConfig,
+)
+from skellytracker.core.detectors.keypoint_detectors.charuco import (
+    CharucoDetectorConfig,
+)
+from skellytracker.core.detectors.keypoint_detectors.mediapipe.body.mediapipe_pose_detector import (
+    MediapipePoseDetectorConfig,
+)
+from freemocap.core.tracking.tracker_definitions import (
+    MEDIAPIPE_WHOLEBODY_DEFINITION,
+    RTMPOSE_WHOLEBODY_DEFINITION,
+    tracker_definition,
+)
 
 # BGR (cv2 convention) equivalents of the realtime renderer's hex colors.
-_CENTER_COLOR = (0, 170, 0)       # #00AA00
-_RIGHT_COLOR = (68, 68, 255)      # #FF4444
-_LEFT_COLOR = (255, 136, 68)      # #4488FF
+_CENTER_COLOR = (0, 170, 0)  # #00AA00
+_RIGHT_COLOR = (68, 68, 255)  # #FF4444
+_LEFT_COLOR = (255, 136, 68)  # #4488FF
 _RIGHT_HAND_COLOR = (0, 100, 255)  # #FF6400
 _LEFT_HAND_COLOR = (255, 170, 0)  # #00AAFF
-_FACE_COLOR = (0, 215, 255)       # #FFD700
+_FACE_COLOR = (0, 215, 255)  # #FFD700
 
-_BOX_COLOR_DETECTED = (0, 255, 0)   # #00FF00
-_BOX_COLOR_REUSED = (0, 140, 255)   # #FF8C00
+_BOX_COLOR_DETECTED = (0, 255, 0)  # #00FF00
+_BOX_COLOR_REUSED = (0, 140, 255)  # #FF8C00
 
 
 def _classify_hand(name: str) -> str | None:
@@ -137,19 +152,26 @@ def build_observation_annotator(tracker_config: TrackerConfig) -> KeypointAnnota
     stage_annotators: dict[str, StageKeypointAnnotator] = {}
     if tracker_config.preset_name == "dlc":
         from skellytracker.core.tracker.tracker_presets import dlc_tracker_metadata
+
         schemas = {}
         for stage in tracker_config.stages:
             for detector in stage.keypoint_detectors:
                 if detector.detector_type == "dlc":
                     metadata = dlc_tracker_metadata(sidecar_path=detector.model_name)
                     schemas[metadata.stage_path[-1]] = StageAnnotationSchema(
-                        connections=metadata.connections, keypoint_color=_CENTER_COLOR,
-                        connection_color=_CENTER_COLOR, draw_boxes=False)
+                        connections=metadata.connections,
+                        keypoint_color=_CENTER_COLOR,
+                        connection_color=_CENTER_COLOR,
+                        draw_boxes=False,
+                    )
                 elif isinstance(detector, CharucoDetectorConfig):
                     stage_annotators[stage.name] = CharucoAnnotator(
-                        config=CharucoAnnotatorConfig(), board_def=detector.board)
-        return KeypointAnnotator(config=KeypointAnnotatorConfig(stage_schemas=schemas),
-                                 stage_annotators=stage_annotators)
+                        config=CharucoAnnotatorConfig(), board_def=detector.board
+                    )
+        return KeypointAnnotator(
+            config=KeypointAnnotatorConfig(stage_schemas=schemas),
+            stage_annotators=stage_annotators,
+        )
     uses_mediapipe = False
     pending_stages = list(tracker_config.stages)
     while pending_stages:
@@ -159,21 +181,31 @@ def build_observation_annotator(tracker_config: TrackerConfig) -> KeypointAnnota
             uses_mediapipe |= isinstance(detector, MediapipePoseDetectorConfig)
             if isinstance(detector, CharucoDetectorConfig):
                 if stage.name in stage_annotators:
-                    raise ValueError(f"Multiple Charuco annotation definitions for stage {stage.name}")
+                    raise ValueError(
+                        f"Multiple Charuco annotation definitions for stage {stage.name}"
+                    )
                 stage_annotators[stage.name] = CharucoAnnotator(
-                    config=CharucoAnnotatorConfig(), board_def=detector.board,
+                    config=CharucoAnnotatorConfig(),
+                    board_def=detector.board,
                 )
 
-    definition = tracker_definition(tracker_config.preset_name) if tracker_config.preset_name else (
-        MEDIAPIPE_WHOLEBODY_DEFINITION
-        if uses_mediapipe
-        else RTMPOSE_WHOLEBODY_DEFINITION
+    definition = (
+        tracker_definition(tracker_config.preset_name)
+        if tracker_config.preset_name
+        else (
+            MEDIAPIPE_WHOLEBODY_DEFINITION
+            if uses_mediapipe
+            else RTMPOSE_WHOLEBODY_DEFINITION
+        )
     )
     return KeypointAnnotator(
-        config=KeypointAnnotatorConfig(stage_schemas={
-            "body": build_skeleton_stage_schema(
-                definition.connections, definition.tracked_points,
-            ),
-        }),
+        config=KeypointAnnotatorConfig(
+            stage_schemas={
+                "body": build_skeleton_stage_schema(
+                    definition.connections,
+                    definition.tracked_points,
+                ),
+            }
+        ),
         stage_annotators=stage_annotators,
     )

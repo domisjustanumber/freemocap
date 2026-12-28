@@ -10,14 +10,21 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 from skellytracker.core.library import Library, RemovalResult
 
-from freemocap.api.http.onnx.pipeline_setup_router import DownloadState, _downloads, _state, is_tracking
+from freemocap.api.http.onnx.pipeline_setup_router import (
+    DownloadState,
+    _downloads,
+    _state,
+    is_tracking,
+)
 
 library_router = APIRouter(prefix="/onnx/library", tags=["ONNX"])
 
 
 class TrackingLibrary(BaseModel):
     library: Library
-    folder: str = Field(description="The downloads folder on the computer of the server.")
+    folder: str = Field(
+        description="The downloads folder on the computer of the server."
+    )
     download: DownloadState | None
 
 
@@ -25,7 +32,9 @@ class RemovalRequest(BaseModel):
     """What to remove: one pipeline with the models that no other pipeline uses, single model files, or one execution provider."""
 
     pipeline: str | None = None
-    files: list[str] | None = Field(default=None, description="The ids of the files in the list.")
+    files: list[str] | None = Field(
+        default=None, description="The ids of the files in the list."
+    )
     execution_provider: str | None = None
 
 
@@ -44,7 +53,9 @@ class OnlineChoice(BaseModel):
 
 
 class SourcesCheck(BaseModel):
-    error: str | None = Field(description="Why an online repository did not answer. The others are up to date.")
+    error: str | None = Field(
+        description="Why an online repository did not answer. The others are up to date."
+    )
 
 
 def _change(change: Callable[[], Any], *, removes: bool = False) -> Any:
@@ -54,12 +65,20 @@ def _change(change: Callable[[], Any], *, removes: bool = False) -> Any:
 
     from freemocap.app.freemocap_application import get_freemocap_app
     from freemocap.core.tracking.tracking_downloads import DownloadRefusedError
+
     # Windows does not delete a file that a run has open, and a run that starts again needs its files.
     if removes and is_tracking(get_freemocap_app()):
-        raise HTTPException(status_code=409, detail="Stop tracking first, then remove it.")
+        raise HTTPException(
+            status_code=409, detail="Stop tracking first, then remove it."
+        )
     try:
         return _downloads().change(change)
-    except (DownloadRefusedError, LibraryError, ModelSourceError, EpRequestError) as error:
+    except (
+        DownloadRefusedError,
+        LibraryError,
+        ModelSourceError,
+        EpRequestError,
+    ) as error:
         raise HTTPException(status_code=409, detail=str(error)) from error
 
 
@@ -69,15 +88,32 @@ def get_tracking_library() -> TrackingLibrary:
     from skellytracker.core.library import read_library
 
     from freemocap.core.tracking.tracking_folders import tracking_downloads_folder
-    return TrackingLibrary(library=read_library(), folder=str(tracking_downloads_folder()), download=_state(_downloads().job))
+
+    return TrackingLibrary(
+        library=read_library(),
+        folder=str(tracking_downloads_folder()),
+        download=_state(_downloads().job),
+    )
 
 
 @library_router.post("/remove", operation_id="remove_tracking_download")
 def remove_tracking_download(request: RemovalRequest) -> RemovalResult:
-    from skellytracker.core.library import remove_files, remove_pipeline, remove_provider
-    chosen = [value for value in (request.pipeline, request.files, request.execution_provider) if value is not None]
+    from skellytracker.core.library import (
+        remove_files,
+        remove_pipeline,
+        remove_provider,
+    )
+
+    chosen = [
+        value
+        for value in (request.pipeline, request.files, request.execution_provider)
+        if value is not None
+    ]
     if len(chosen) != 1:
-        raise HTTPException(status_code=422, detail="Give one of `pipeline`, `files` and `execution_provider`.")
+        raise HTTPException(
+            status_code=422,
+            detail="Give one of `pipeline`, `files` and `execution_provider`.",
+        )
     if request.pipeline is not None:
         return _change(lambda: remove_pipeline(request.pipeline), removes=True)
     if request.files is not None:
@@ -89,6 +125,7 @@ def remove_tracking_download(request: RemovalRequest) -> RemovalResult:
 def remove_all_tracking_downloads() -> RemovalResult:
     """Delete each download. The files of the user and the files of the installer stay."""
     from skellytracker.core.library import delete_all_downloads
+
     return _change(delete_all_downloads, removes=True)
 
 
@@ -98,27 +135,43 @@ def check_tracking_sources() -> SourcesCheck:
     return SourcesCheck(error=_downloads().refresh(force=True))
 
 
-@library_router.put("/online", status_code=204, operation_id="set_tracking_sources_online")
+@library_router.put(
+    "/online", status_code=204, operation_id="set_tracking_sources_online"
+)
 def set_tracking_sources_online(choice: OnlineChoice) -> None:
     """Permit or stop the check of each online repository, also of those that come with FreeMoCap."""
     from skellytracker.core.detectors import set_online
+
     _change(lambda: set_online(choice.enabled))
 
 
 @library_router.post("/sources", status_code=204, operation_id="add_tracking_source")
 def add_tracking_source(request: SourceRequest) -> None:
     from skellytracker.core.detectors import add_model_repository
-    _change(lambda: add_model_repository(request.address, experimental=request.experimental))
+
+    _change(
+        lambda: add_model_repository(request.address, experimental=request.experimental)
+    )
 
 
-@library_router.patch("/sources/{name}", status_code=204, operation_id="change_tracking_source")
+@library_router.patch(
+    "/sources/{name}", status_code=204, operation_id="change_tracking_source"
+)
 def change_tracking_source(name: str, change: SourceChange) -> None:
     from skellytracker.core.detectors import update_model_source
-    _change(lambda: update_model_source(name, experimental=change.experimental, enabled=change.enabled))
+
+    _change(
+        lambda: update_model_source(
+            name, experimental=change.experimental, enabled=change.enabled
+        )
+    )
 
 
-@library_router.delete("/sources/{name}", status_code=204, operation_id="remove_tracking_source")
+@library_router.delete(
+    "/sources/{name}", status_code=204, operation_id="remove_tracking_source"
+)
 def remove_tracking_source(name: str) -> None:
     """Forget an online repository of the user. The model files that came from it stay until the user removes them."""
     from skellytracker.core.detectors import remove_model_source
+
     _change(lambda: remove_model_source(name))

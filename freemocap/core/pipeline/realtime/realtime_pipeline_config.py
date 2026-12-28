@@ -1,7 +1,9 @@
 from pydantic import BaseModel, Field, model_validator
 
 from freemocap.core.pipeline.realtime.camera_node_config import CameraNodeConfig
-from freemocap.core.pipeline.realtime.realtime_aggregator_node_config import RealtimeAggregatorNodeConfig
+from freemocap.core.pipeline.realtime.realtime_aggregator_node_config import (
+    RealtimeAggregatorNodeConfig,
+)
 from freemocap.core.pipeline.realtime.realtime_skeleton_inference_node_config import (
     RealtimeSkeletonInferenceNodeConfig,
 )
@@ -27,8 +29,18 @@ class RealtimePipelineConfig(BaseModel):
     @model_validator(mode="after")
     def validate_dlc_execution(self):
         if self.camera_node_config.detector_type == "dlc":
-            if self.skeleton_inference_node_config.execution_provider not in ("cpu", "cuda"):
-                raise ValueError("DLC requires an explicit CPU or CUDA Execution Provider (FP32)")
-            if self.aggregator_config.skeleton_fitting_enabled and not self.camera_node_config.dlc_geometry_path:
-                raise ValueError("DLC skeleton fitting requires an explicit object geometry association; disable skeleton fitting for model-only keypoints")
+            if self.skeleton_inference_node_config.execution_provider not in (
+                "cpu",
+                "cuda",
+            ):
+                raise ValueError(
+                    "DLC requires an explicit CPU or CUDA Execution Provider (FP32)"
+                )
+            if (
+                self.aggregator_config.skeleton_fitting_enabled
+                and not self.camera_node_config.dlc_geometry_path
+            ):
+                raise ValueError(
+                    "DLC skeleton fitting requires an explicit object geometry association; disable skeleton fitting for model-only keypoints"
+                )
         return self

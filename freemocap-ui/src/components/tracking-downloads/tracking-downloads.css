@@ -5,7 +5,7 @@
   height: min(745px, calc(100dvh - 48px));
 }
 
-.tracker-settings-modal.downloads-sources-dialog {
+.tracker-settings-modal:is(.downloads-sources-dialog, .downloads-import-dialog) {
   height: min(460px, calc(100dvh - 48px));
 }
 

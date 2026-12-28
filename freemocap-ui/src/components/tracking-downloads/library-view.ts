@@ -54,6 +54,11 @@ export const precisionName = (file: LibraryFile) => file.precision.toUpperCase()
 export const licenseName = (id: string | undefined) => id === undefined || id === 'none' ? 'Not recorded' : id === 'unknown' ? 'Not known' : id;
 const shortLicense = (model: LibraryModel) => model.license?.model.id.startsWith('LicenseRef-') ? 'Custom terms' : licenseName(model.license?.model.id);
 
+/** The rule of the server for the id of an import, so the window can ask before the import replaces another one. */
+const importId = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+export const isImported = (library: TrackingLibrary, name: string) => [...library.pipelines, ...library.models]
+    .some(item => item.source === 'deeplabcut' && importId(item.name) === importId(name));
+
 export const filesOf = (library: TrackingLibrary) => new Map(library.models.flatMap(model => model.files.map(file => [file.id, file] as const)));
 const modelsOf = (library: TrackingLibrary, pipeline: LibraryPipeline) => library.models.filter(model => pipeline.models.includes(model.id));
 const listed = (files: Map<string, LibraryFile>, ids: string[]) => ids.map(id => files.get(id)).filter(file => file !== undefined);
@@ -196,6 +201,7 @@ export function filterRows(rows: Row[], filters: Filters): {shown: Row[]; hidden
 
 /** What the licenses mean for the results of the user. It gives no legal advice. */
 export function licenseNote(row: Row, one: boolean): string {
+    if (row.use === USES.unknown && row.madeByUser) return 'License: unknown. You imported this model yourself. Check its license before you share it.';
     if (row.use === USES.unknown) return 'No license is on record, so ask its author before commercial use.';
     if (!row.useIsOpen) return `Read the license of ${one ? 'this model' : 'these models'} before commercial use. FreeMoCap’s own license puts no limit on your results.`;
     return `${one ? 'This model’s license' : 'The licenses of these models'} and FreeMoCap’s own ${one ? 'both ' : ''}allow commercial use of your results.`
@@ -288,12 +294,18 @@ export function removalPlan(library: TrackingLibrary, kind: Kind, key: string, c
     } : null;
 }
 
+export const converterRemoval = ({deeplabcut_converter}: TrackingLibrary): RemovalPlan => ({
+    title: 'Remove the DeepLabCut converter?', intro: '', files: [], bytes: deeplabcut_converter.disk_bytes, trash: [], removal: {deeplabcut_converter: true},
+    notes: [note('The projects that you imported stay. The next import downloads the converter again.')],
+});
+
 /** What "Delete all downloads" deletes and keeps. */
 export function storageOf(library: TrackingLibrary) {
     const files = library.models.flatMap(model => model.files);
     const bytes = (place: string) => files.filter(file => file.place === place).reduce((sum, file) => sum + (file.bytes ?? 0), 0);
     const providers = (place: string) => library.execution_providers.filter(item => item.place === place).reduce((sum, item) => sum + item.disk_bytes, 0);
-    const downloads = [{name: 'Downloaded models', bytes: bytes('downloaded')}, {name: 'Execution providers', bytes: providers('downloaded')}].filter(item => item.bytes > 0);
+    const downloads = [{name: 'Downloaded models', bytes: bytes('downloaded')}, {name: 'Execution providers', bytes: providers('downloaded')},
+        {name: 'DeepLabCut converter', bytes: library.deeplabcut_converter.installed ? library.deeplabcut_converter.disk_bytes : 0}].filter(item => item.bytes > 0);
     const bundled = bytes('bundled') + providers('bundled'), own = bytes('own');
     const downloaded = downloads.reduce((sum, item) => sum + item.bytes, 0);
     return {downloads, downloaded, bundled, own, total: downloaded + bundled + own};

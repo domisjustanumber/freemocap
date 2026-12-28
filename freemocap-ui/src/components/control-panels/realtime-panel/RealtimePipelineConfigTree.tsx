@@ -16,7 +16,7 @@ import {useAppDispatch, useAppSelector} from "@/store/hooks";
 import {mocapTrackingPipelineChanged} from "@/store/slices/mocap";
 import {pipelineConfigUpdated, resetSkeletonFitter} from "@/store/slices/realtime";
 import ValueSelector from "@/components/ui-components/ValueSelector";
-import {pipelineLabel} from "@/types/pipeline-selection";
+import {detectorBeside, pipelineLabel} from "@/types/pipeline-selection";
 import {selectLoadedCalibration} from "@/store/slices/calibration/calibration-slice";
 
 export type PipelineContext = "realtime" | "posthoc";
@@ -207,11 +207,9 @@ export const RealtimePipelineConfigTree: React.FC<PipelineConfigTreeProps> = ({
                     <div className="p-1 flex flex-col gap-1 pl-4" style={{borderLeft: '2px solid var(--color-border-secondary)'}}>
 
                         <PipelineSettingRows selection={trackingPipeline} context={context}
-                            onChange={selection => context === "realtime"
-                                // DLC runs only on the legacy tracker.
-                                ? handleCameraNodeConfigUpdate({tracking_pipeline: selection, detector_type:
-                                    selection && activeDetectorType === "dlc" ? "rtmpose" : activeDetectorType})
-                                : dispatch(mocapTrackingPipelineChanged(selection))}/>
+                            onChange={(selection, isDlc) => context === "realtime"
+                                ? handleCameraNodeConfigUpdate({tracking_pipeline: selection, detector_type: detectorBeside(isDlc, activeDetectorType)})
+                                : dispatch(mocapTrackingPipelineChanged({selection, isDlc}))}/>
 
                         {trackingPipeline === null && <>
                         {/* Detector toggle */}

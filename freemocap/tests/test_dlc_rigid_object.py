@@ -7,9 +7,12 @@ import numpy as np
 import pytest
 import yaml
 
+from skellytracker.core.tracker.tracker_presets import dlc_tracker_metadata
+
 from freemocap.tests.test_dlc_application import dlc_sidecar
 from freemocap.core.skeletons.dlc_object_skeleton import build_dlc_object_bundle
 from freemocap.core.recording.data_descriptors.recording_model import RecordedModel
+from freemocap.core.tracking.pipeline_tracker import PipelineSelection, UsedPipeline
 
 
 @pytest.fixture
@@ -44,9 +47,28 @@ def object_inputs(dlc_sidecar):
     return dlc_sidecar, geometry, names, points
 
 
+def imported_pipeline(sidecar):
+    """The choice of a pipeline that came from a DeepLabCut project, with the points of the sidecar."""
+    return PipelineSelection(
+        pipeline="object@deeplabcut",
+        execution_provider="directml",
+        used=UsedPipeline(
+            key="object@deeplabcut",
+            version="1.0.0",
+            name="Object",
+            layout="dlc",
+            gives=("points",),
+            config={},
+            points=dlc_tracker_metadata(sidecar_path=sidecar),
+        ),
+    )
+
+
 def test_object_identity_and_mesh_frame_survive_recording_roundtrip(object_inputs):
     sidecar, geometry, names, _ = object_inputs
-    bundle = build_dlc_object_bundle(sidecar_path=sidecar, geometry_path=geometry)
+    bundle = build_dlc_object_bundle(
+        metadata=dlc_tracker_metadata(sidecar_path=sidecar), geometry_path=geometry
+    )
     recorded = RecordedModel.from_bundle(bundle)
     restored = RecordedModel.model_validate_json(recorded.model_dump_json()).to_bundle()
     assert restored.object_geometry == bundle.object_geometry
@@ -65,7 +87,9 @@ def test_object_identity_and_mesh_frame_survive_recording_roundtrip(object_input
     data["feature_names"].reverse()
     geometry.write_text(json.dumps(data))
     with pytest.raises(ValueError, match="names and order"):
-        build_dlc_object_bundle(sidecar_path=sidecar, geometry_path=geometry)
+        build_dlc_object_bundle(
+            metadata=dlc_tracker_metadata(sidecar_path=sidecar), geometry_path=geometry
+        )
 
 
 def test_object_live_reconstruction_publishes_one_tracker_and_mesh_frame(object_inputs):
@@ -87,7 +111,6 @@ def test_object_live_reconstruction_publishes_one_tracker_and_mesh_frame(object_
     from freemocap.core.pipeline.realtime.realtime_pipeline_config import (
         RealtimePipelineConfig,
     )
-    from skellytracker.core.tracker.tracker_presets import dlc_tracker_metadata
     from skellyforge.core.data_tensors.channel_values import ChannelValues
     from skellytracker.core.data_primitives.observation import (
         Observation,
@@ -96,7 +119,9 @@ def test_object_live_reconstruction_publishes_one_tracker_and_mesh_frame(object_
     from skellytracker.core.data_primitives.keypoints import Keypoints
 
     sidecar, geometry, names, points = object_inputs
-    bundle = build_dlc_object_bundle(sidecar_path=sidecar, geometry_path=geometry)
+    bundle = build_dlc_object_bundle(
+        metadata=dlc_tracker_metadata(sidecar_path=sidecar), geometry_path=geometry
+    )
     state = build_reconstruction_states(
         bundles=(bundle,),
         scale_source_for=streaming_model_scale_source(window_frames=8),
@@ -161,7 +186,29 @@ def test_object_live_reconstruction_publishes_one_tracker_and_mesh_frame(object_
     )
 
 
-def test_object_posthoc_graph_triangulates_fits_and_saves_without_human(object_inputs):
+def test_live_settings_take_the_points_of_an_imported_pipeline(object_inputs):
+    from freemocap.core.pipeline.realtime.camera_node_config import CameraNodeConfig
+    from freemocap.core.tracking.tracker_factory import dlc_metadata_for_settings
+    from freemocap.core.pipeline.realtime.realtime_pipeline_config import (
+        RealtimePipelineConfig,
+    )
+
+    sidecar, geometry, names, _ = object_inputs
+    camera = CameraNodeConfig(
+        tracking_pipeline=imported_pipeline(sidecar),
+        dlc_geometry_path=str(geometry),
+        charuco_tracking_enabled=False,
+    )
+    config = RealtimePipelineConfig(camera_node_config=camera)
+    assert config.camera_node_config.detector_type == "dlc"
+    metadata = dlc_metadata_for_settings(config.camera_node_config)
+    assert metadata.keypoint_names == names
+
+
+@pytest.mark.parametrize("source_of_points", ["legacy detector", "imported pipeline"])
+def test_object_posthoc_graph_triangulates_fits_and_saves_without_human(
+    object_inputs, source_of_points
+):
     from freemocap.tests.test_recording_pipeline import RecordingPipelineTests
     from freemocap.core.pipeline.dataflow.recording_processing import (
         ObservationCollection,
@@ -210,15 +257,22 @@ def test_object_posthoc_graph_triangulates_fits_and_saves_without_human(object_i
             collection.accept(replace(event, observation=observation))
         for event in source.outcomes:
             collection.accept(event)
+        detector = (
+            {"trackingPipeline": imported_pipeline(sidecar)}
+            if source_of_points == "imported pipeline"
+            else {
+                "detectorType": "dlc",
+                "dlcModelPath": str(sidecar),
+                "graphExecutionProvider": "cpu",
+            }
+        )
         config = PosthocMocapPipelineConfig(
-            detectorType="dlc",
-            dlcModelPath=str(sidecar),
+            **detector,
             dlcGeometryPath=str(geometry),
             stopStage="reconstruction",
-            graphExecutionProvider="cpu",
             charuco_tracking_enabled=False,
             export_to_blender=False,
-            calibration_toml_path=str(fixture.calibration),
+            calibration_toml_path=str(fixture.calibration)
         )
         graph, handlers = build_recording_pipeline(
             sources=source.sources,

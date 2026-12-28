@@ -54,9 +54,16 @@ class PipelinePrecision(BaseModel):
 
 
 class DownloadState(BaseModel):
-    kind: Literal["execution_provider", "model_files", "execution_provider_check"]
+    kind: Literal[
+        "execution_provider",
+        "model_files",
+        "execution_provider_check",
+        "deeplabcut_converter",
+        "deeplabcut_import",
+    ]
     name: str | None = Field(
-        description="The execution provider, or the pipeline: empty for the default one. None for single model files."
+        description="The execution provider, or the pipeline: empty for the default one. None for single model files and the "
+        "DeepLabCut converter. An import has the name that the user gave, and the key of its new pipeline when it is done."
     )
     state: Literal["running", "cancelling", "done", "cancelled", "failed"]
     phase: str | None

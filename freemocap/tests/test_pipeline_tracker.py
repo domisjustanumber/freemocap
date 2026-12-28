@@ -82,7 +82,7 @@ def test_no_choice_is_the_default_of_skellytracker():
 
 def test_a_recording_cannot_use_a_pipeline_that_finds_no_body():
     with pytest.raises(
-        ValidationError, match="finds no body, so it is for realtime tracking only"
+        ValidationError, match="finds no body, so it is for real-time processing only"
     ):
         PosthocMocapPipelineConfig(
             trackingPipeline=PipelineSelection(pipeline=key_with("mediapipe_hands"))

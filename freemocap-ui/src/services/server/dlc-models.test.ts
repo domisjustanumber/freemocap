@@ -12,7 +12,7 @@ import {DETECTOR_OPTIONS} from '@/components/mocap-setup/detector-options';
 test('DLC selection preserves calibrated triangulation while projecting explicit CPU/CUDA execution', () => {
     const human = structuredClone(defaultRealtimePipelineConfig);
     human.skeleton_inference_node_config.execution_provider = 'trt';
-    const requested = {...human, camera_node_config: {...human.camera_node_config, detector_type: 'dlc' as const, dlc_model_path: '/model.yaml'}};
+    const requested = {...human, camera_node_config: {...human.camera_node_config, tracking_pipeline: null, detector_type: 'dlc' as const, dlc_model_path: '/model.yaml'}};
     for (const provider of ['cpu', 'cuda'] as const) {
         const outgoing = realtimeExecutionSettings(requested, provider);
         assert.equal(outgoing.skeleton_inference_node_config.execution_provider, provider);
@@ -56,6 +56,10 @@ test('optional object geometry enables reconstruction only with triangulation', 
     assert.equal(realtimeExecutionSettings(requested, 'cpu').aggregator_config.skeleton_fitting_enabled, true);
     requested.aggregator_config.triangulation_enabled = false;
     assert.equal(realtimeExecutionSettings(requested, 'cpu').aggregator_config.skeleton_fitting_enabled, false);
+    // A pipeline has its own execution provider, so the provider of the legacy detector does not reach the server.
+    const chosen = requested.skeleton_inference_node_config.execution_provider;
+    assert.equal(realtimeExecutionSettings(requested, 'cuda').skeleton_inference_node_config.execution_provider, chosen);
+    assert.equal('graphExecutionProvider' in dlcPosthocExecutionSettings('dlc', null, true), false);
 });
 
 test('DLC observation-only settings override a selected reconstruction stage and preserve run selection', () => {
@@ -111,7 +115,7 @@ test('live DLC applies with an unavailable calibration without requesting one', 
         loadRequestId: 'unrelated-calibration-load', loadedCalibration: null, error: 'No calibration'},
         mocap: {...original.mocap, config: {...original.mocap.config, dlcExecutionProvider: 'cpu' as const}}};
     const requested = {...defaultRealtimePipelineConfig, aggregator_config: {...defaultRealtimePipelineConfig.aggregator_config, triangulation_enabled: false}, camera_node_config: {...defaultRealtimePipelineConfig.camera_node_config,
-        detector_type: 'dlc' as const, dlc_model_path: '/model.yaml'}};
+        tracking_pipeline: null, detector_type: 'dlc' as const, dlc_model_path: '/model.yaml'}};
     const requests: string[] = [];
     context.mock.method(globalThis, 'fetch', async (input: string | URL, init?: RequestInit) => {
         const url = String(input);

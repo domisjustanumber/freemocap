@@ -18,7 +18,7 @@ from freemocap.core.tasks.calibration.camera_matching.matching_models import (
     CameraMatchingConfig,
 )
 from freemocap.core.tracking.board_selection import CharucoBoardMode
-from freemocap.core.tracking.pipeline_tracker import RECORDING_NEEDS, PipelineSelection
+from freemocap.core.tracking.pipeline_tracker import PipelineSelection
 from skellytracker.core.detectors.keypoint_detectors.charuco import (
     CharucoBoardDefinition,
 )
@@ -154,10 +154,8 @@ class PosthocMocapPipelineConfig(BaseModel):
     def apply_tracking_pipeline(self):
         if self.tracking_pipeline is not None:
             self.tracking_pipeline = self.tracking_pipeline.resolved()
-            if RECORDING_NEEDS not in self.tracking_pipeline.used.gives:
-                raise ValueError(
-                    f"The pipeline {self.tracking_pipeline.used.name} finds no {RECORDING_NEEDS}, so it is for realtime tracking only"
-                )
+            if problem := self.tracking_pipeline.used.recording_problem:
+                raise ValueError(f"{self.tracking_pipeline.used.name}: {problem}")
             self.detector_type = self.tracking_pipeline.detector_type
         return self
 
@@ -274,12 +272,15 @@ class PosthocMocapPipelineConfig(BaseModel):
                 raise ValueError(
                     "DLC model-only processing supports observations, triangulation and filtering; rigid reconstruction requires an explicit object geometry association and Blender export must be disabled"
                 )
-            if self.graph_execution_provider not in ("cpu", "cuda"):
-                raise ValueError(
-                    "DLC requires graphExecutionProvider=cpu or cuda (FP32)"
-                )
-            if self.execution_provider not in (None, "cpu", "cuda"):
-                raise ValueError("DLC executionProvider must be CPU or CUDA (FP32)")
+            if (
+                self.tracking_pipeline is None
+            ):  # a pipeline has its own choice of an execution provider
+                if self.graph_execution_provider not in ("cpu", "cuda"):
+                    raise ValueError(
+                        "DLC requires graphExecutionProvider=cpu or cuda (FP32)"
+                    )
+                if self.execution_provider not in (None, "cpu", "cuda"):
+                    raise ValueError("DLC executionProvider must be CPU or CUDA (FP32)")
         stages = (
             "observations",
             "triangulation",

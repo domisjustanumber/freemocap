@@ -25,6 +25,7 @@ from skellytracker.core.detectors.keypoint_detectors.charuco import (
 from skellytracker.core.detectors.keypoint_detectors.mediapipe.body.mediapipe_pose_detector import (
     MediapipePoseDetectorConfig,
 )
+from skellytracker.core.tracker.tracker_presets import DlcTrackerMetadata
 from freemocap.core.tracking.tracker_definitions import (
     MEDIAPIPE_WHOLEBODY_DEFINITION,
     RTMPOSE_WHOLEBODY_DEFINITION,
@@ -147,27 +148,34 @@ def build_skeleton_stage_schema(
     )
 
 
-def build_observation_annotator(tracker_config: TrackerConfig) -> KeypointAnnotator:
-    """Compose configured stage annotations on the supplied image."""
+def build_observation_annotator(
+    tracker_config: TrackerConfig, dlc_metadata: DlcTrackerMetadata | None = None
+) -> KeypointAnnotator:
+    """Compose configured stage annotations on the supplied image. A pipeline has no detector in the config, so it needs `dlc_metadata`."""
     stage_annotators: dict[str, StageKeypointAnnotator] = {}
     if tracker_config.preset_name == "dlc":
         from skellytracker.core.tracker.tracker_presets import dlc_tracker_metadata
 
-        schemas = {}
+        models = [dlc_metadata] if dlc_metadata is not None else []
         for stage in tracker_config.stages:
             for detector in stage.keypoint_detectors:
-                if detector.detector_type == "dlc":
-                    metadata = dlc_tracker_metadata(sidecar_path=detector.model_name)
-                    schemas[metadata.stage_path[-1]] = StageAnnotationSchema(
-                        connections=metadata.connections,
-                        keypoint_color=_CENTER_COLOR,
-                        connection_color=_CENTER_COLOR,
-                        draw_boxes=False,
+                if detector.detector_type == "dlc" and dlc_metadata is None:
+                    models.append(
+                        dlc_tracker_metadata(sidecar_path=detector.model_name)
                     )
                 elif isinstance(detector, CharucoDetectorConfig):
                     stage_annotators[stage.name] = CharucoAnnotator(
                         config=CharucoAnnotatorConfig(), board_def=detector.board
                     )
+        schemas = {
+            model.stage_path[-1]: StageAnnotationSchema(
+                connections=model.connections,
+                keypoint_color=_CENTER_COLOR,
+                connection_color=_CENTER_COLOR,
+                draw_boxes=False,
+            )
+            for model in models
+        }
         return KeypointAnnotator(
             config=KeypointAnnotatorConfig(stage_schemas=schemas),
             stage_annotators=stage_annotators,

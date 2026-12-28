@@ -249,11 +249,24 @@ from skellytracker.core.tracker.tracker_presets import (
     build_mediapipe_tracker_config as build_mediapipe_tracker_config,
     mediapipe_tracker_config,
     human_tracker_config,
+    DlcTrackerMetadata,
+    dlc_tracker_metadata,
 )
+
+
+def dlc_metadata_for_settings(settings) -> DlcTrackerMetadata:
+    """The points of the DLC model that the user selected: a pipeline, else a model file of the legacy tracker."""
+    if settings.tracking_pipeline is not None:
+        return settings.tracking_pipeline.used.points
+    return dlc_tracker_metadata(sidecar_path=settings.dlc_model_path)
 
 
 def tracker_config_for_settings(settings, *, video_fps: float = 30.0) -> TrackerConfig:
     """Translate application setting names into Tracker's public preset interface."""
+    if settings.detector_type == "dlc" and settings.tracking_pipeline is not None:
+        return TrackerConfig(
+            preset_name="dlc", stages=[]
+        )  # the pipeline finds the points
     if settings.detector_type == "dlc":
         from skellytracker.core.tracker.tracker_presets import dlc_tracker_config
         from skellytracker.core.sidecar.errors import SidecarError

@@ -12,6 +12,7 @@ import type {ProcessingSection} from '@/components/mocap-setup/processing-sectio
 import SkeletonAnchorSetting from '@/components/mocap-setup/skeleton-anchor-setting';
 import ButtonSm from '@/components/ui-components/ButtonSm';
 import SettingRow from '@/components/common/settings-layout/setting-row';
+import {detectorBeside} from '@/types/pipeline-selection';
 import {openPipelineMetricsWindow} from '@/services/electron-ipc/open-pipeline-metrics-window';
 import {useAppDispatch, useAppSelector} from '@/store/hooks';
 import {logPipelineTimesChanged} from '@/store/slices/mocap';
@@ -63,9 +64,8 @@ export default function RealtimeProcessingSettings({onClose}: {onClose: () => vo
                 <SettingRow label="Track person" info={{title: 'Track person', text: 'Run the selected person detector on camera images.'}} control={toggle('Track person', camera.skeleton_tracking_enabled,
                     enabled => applyOrUpdatePipelineConfig({...pipelineConfig, camera_node_config: {...camera, skeleton_tracking_enabled: enabled}}))}/>
                 <PipelineSettingRows selection={camera.tracking_pipeline} context="realtime"
-                    onChange={tracking_pipeline => applyOrUpdatePipelineConfig({...pipelineConfig, camera_node_config: {...camera, tracking_pipeline,
-                        // DLC runs only on the legacy tracker.
-                        detector_type: tracking_pipeline && camera.detector_type === 'dlc' ? 'rtmpose' : camera.detector_type}})}/>
+                    onChange={(tracking_pipeline, isDlc) => applyOrUpdatePipelineConfig({...pipelineConfig, camera_node_config: {...camera, tracking_pipeline,
+                        detector_type: detectorBeside(isDlc, camera.detector_type)}})}/>
                 {camera.tracking_pipeline === null && <DetectorSettingRows value={value} onChange={changeDetector} detectors={detectorOptions}
                     providerOptions={providers} dlcControl={<DlcModelSettings context="realtime"/>} context="realtime" rows="all"/>}
                 <SettingRow label="Track Charuco board" info={{title: 'Track Charuco board', text: 'Detect the configured Charuco board alongside the person tracker.'}} control={toggle('Track Charuco board', camera.charuco_tracking_enabled,

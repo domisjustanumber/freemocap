@@ -73,10 +73,10 @@ function DownloadsTable({rows, selected, failures, commands, busy, sorted, onSor
 
 const jobKey = (row: Row, file?: string) => `${row.kind}:${row.key}${file ? `:${file}` : ''}`;
 
-export default function DownloadsList({target, library, controls, canTrash, busy, onRemove}: {
+export default function DownloadsList({target, library, controls, canTrash, busy, onRemove, onImport}: {
     target: DownloadsTarget; library: TrackingLibrary;
     controls: Pick<TrackingLibraryControls, 'download' | 'queue' | 'failures' | 'start' | 'cancel'>;
-    canTrash: boolean; busy: boolean; onRemove: (plan: RemovalPlan | null) => void;
+    canTrash: boolean; busy: boolean; onRemove: (plan: RemovalPlan | null) => void; onImport: () => void;
 }) {
     const {download, queue, failures, start, cancel} = controls;
     const [kind, setKind] = useState<Kind>(target.kind);
@@ -126,6 +126,7 @@ export default function DownloadsList({target, library, controls, canTrash, busy
             <TabbedContent activeTab={KINDS.indexOf(kind)} onTabChange={index => show(KINDS[index], null)}
                 tabs={KINDS.map(item => ({label: `${KIND_LABELS[item]} ${all[item].length}`, content: null}))}/>
             <div className="flex flex-wrap items-center gap-2">
+                <ButtonSm text="Import DeepLabCut project…" iconClass="import-icon" className="secondary" onClick={onImport}/>
                 <SegmentedControl size="sm" className="segmented-control-sm" options={SHOW} value={filters.show} onChange={value => setFilters({...filters, show: value as Filters['show']})}/>
                 <ButtonSm text="Filters" iconClass={filtered ? 'filter-active-icon' : 'filter-icon'} className={`secondary${showFilters ? ' activated' : ''}`} onClick={() => setShowFilters(!showFilters)}/>
             </div>

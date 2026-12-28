@@ -38,6 +38,10 @@ test('the choices of live tracking are back after the app loads again', async ()
     const old = await reload({...choice, pipeline: 'high_res'}, null);
     assert.deepEqual(old.camera_node_config.tracking_pipeline, {...choice, pipeline: null}, 'A name from before the keys returns to the default');
 
+    store.dispatch(pipelineConfigUpdated({...defaults, camera_node_config: {...defaults.camera_node_config, tracking_pipeline: {...choice, pipeline: 'mouse@deeplabcut'}, detector_type: 'dlc'}}));
+    await new Promise(resolve => setTimeout(resolve, 400));
+    assert.equal(savedTrackingChoices(defaults).camera_node_config.detector_type, 'dlc', 'The points of a DeepLabCut project stay');
+
     const legacy = await reload(null, 'cpu');
     assert.equal(legacy.camera_node_config.tracking_pipeline, null, 'The legacy tracker stays on');
     assert.equal(legacy.skeleton_inference_node_config.execution_provider, 'cpu');

@@ -14,6 +14,7 @@ from skellycam.core.ipc.process_management.managed_worker import WorkerMode
 from skellycam.core.ipc.process_management.worker_registry import WorkerRegistry
 from skellytracker.core import TrackerConfig
 from skellytracker.core.data_primitives.observation import Observation
+from skellytracker.core.tracker.tracker_presets import DlcTrackerMetadata
 from freemocap.core.tracking.observation_series import (
     ObservationSeries,
     RecordingObservationSeries,
@@ -40,6 +41,7 @@ class CameraAnnotationJob:
         Observation, ...
     ] | ObservationSeries | RecordingObservationSeries
     run_id: int = 0
+    dlc_metadata: DlcTrackerMetadata | None = None
 
 
 def write_camera_annotation(
@@ -51,7 +53,7 @@ def write_camera_annotation(
     """The same complete-video operation for thread and process comparisons."""
     if cancelled():
         raise CancelledError("Annotation cancelled")
-    annotator = build_observation_annotator(job.tracker_config)
+    annotator = build_observation_annotator(job.tracker_config, job.dlc_metadata)
     reader = cv2.VideoCapture(str(job.video.file_path))
     output = None
     try:

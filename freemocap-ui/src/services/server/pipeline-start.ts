@@ -1,4 +1,4 @@
-import {isDownloading, requestPipelineSetup, type PipelineDownload, type PipelineExecutionProvider, type PipelineSetup} from './pipeline-setup';
+import {isDownloading, isProviderJob, requestPipelineSetup, type PipelineDownload, type PipelineExecutionProvider, type PipelineSetup} from './pipeline-setup';
 import {StartupStoppedError} from './startup-stopped';
 import type {PipelineSelection} from '@/types/pipeline-selection';
 
@@ -20,7 +20,7 @@ export function pipelineNeeds(setup: PipelineSetup, {execution_provider: chosen}
     return {
         required: setup.description_error !== null || setup.missing_files.length > 0 || (provider && !row(chosen)?.usable),
         offer: setup.uses_execution_provider && chosen === null ? row(setup.auto_install) ?? null : null,
-        installing: setup.uses_execution_provider && isDownloading(download) && download?.kind !== 'model_files'
+        installing: setup.uses_execution_provider && isDownloading(download) && isProviderJob(download)
             && (chosen === null || chosen === download.name),
     };
 }

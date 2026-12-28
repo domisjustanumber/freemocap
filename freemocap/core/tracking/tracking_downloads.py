@@ -10,7 +10,7 @@ import logging
 import threading
 from typing import Any, Literal
 
-from freemocap.core.tracking.pipeline_tracker import RECORDING_NEEDS
+from freemocap.core.tracking.pipeline_tracker import recording_problem
 
 logger = logging.getLogger(__name__)
 
@@ -23,9 +23,16 @@ class DownloadRefusedError(RuntimeError):
 
 @dataclass(frozen=True)
 class DownloadJob:
-    kind: Literal["execution_provider", "model_files", "execution_provider_check"]
+    kind: Literal[
+        "execution_provider",
+        "model_files",
+        "execution_provider_check",
+        "deeplabcut_converter",
+        "deeplabcut_import",
+    ]
     name: str | None
-    """The EP key, or the key of the pipeline: empty for the default one. None for single model files."""
+    """The EP key, or the key of the pipeline: empty for the default one. None for single model files and the converter.
+    An import has the name that the user gave, and the key of its new pipeline when it is done."""
     state: Literal["running", "cancelling", "done", "cancelled", "failed"] = "running"
     phase: str | None = None
     bytes_done: int = 0
@@ -64,14 +71,6 @@ def can_start(
 
 def _for_the_user(offer) -> dict:
     """An offer of SkellyTracker, with the reason why a recording cannot use it."""
-    gives = offer.layout.gives if offer.layout else ()
-    recording_problem = (
-        None
-        if offer.problem or RECORDING_NEEDS in gives
-        else (
-            f"This pipeline finds no {RECORDING_NEEDS}, so it is for real-time processing only."
-        )
-    )
     shown = (
         "key",
         "name",
@@ -85,7 +84,10 @@ def _for_the_user(offer) -> dict:
         "needs_execution_provider",
     )
     return {name: getattr(offer, name) for name in shown} | {
-        "recording_problem": recording_problem
+        "recording_problem": None
+        if offer.problem
+        else recording_problem(offer.layout.gives if offer.layout else ()),
+        "detector_type": offer.layout.preset if offer.layout else None,
     }
 
 
@@ -237,6 +239,58 @@ class TrackingDownloads:
             work,
         )
 
+    def install_deeplabcut_converter(self) -> DownloadJob:
+        from skellytracker.core.library import converter_status, install_converter
+
+        status = converter_status()
+        if status.installed or status.reason:
+            raise DownloadRefusedError(
+                status.reason or "The DeepLabCut converter is on this computer."
+            )
+
+        def work(cancel: threading.Event) -> dict:
+            install_converter(
+                progress=lambda phase: self._update(phase=phase), cancel=cancel
+            )
+            return {"state": "done"}
+
+        return self._start(
+            DownloadJob("deeplabcut_converter", None, phase="download"), work
+        )
+
+    def import_deeplabcut_project(
+        self,
+        folder: str,
+        name: str,
+        run: str | None,
+        size: tuple[int, int] | None,
+        replace_old: bool,
+    ) -> DownloadJob:
+        """Convert a DeepLabCut project of the user to a model and a pipeline. It uses no network."""
+        from skellytracker.core.library import (
+            LibraryError,
+            check_new_name,
+            import_project,
+        )
+
+        try:
+            if not replace_old:
+                check_new_name(name)
+        except LibraryError as error:
+            raise DownloadRefusedError(str(error)) from error
+
+        def work(cancel: threading.Event) -> dict:
+            return {
+                "state": "done",
+                "name": import_project(
+                    folder, name, run=run, size=size, replace=replace_old, cancel=cancel
+                ),
+            }
+
+        return self._start(
+            DownloadJob("deeplabcut_import", name, phase="convert"), work
+        )
+
     def _start(
         self, job: DownloadJob, work: Callable[[threading.Event], dict]
     ) -> DownloadJob:
@@ -263,12 +317,16 @@ class TrackingDownloads:
         work: Callable[[threading.Event], dict],
         cancel: threading.Event,
     ) -> None:
+        from skellytracker.core.library import CancelledError
+
         try:
             ended = work(cancel)
+        except CancelledError:
+            ended = {"state": "cancelled"}
         except Exception as error:  # noqa: BLE001 - the user sees how the download ended
             logger.exception("Download of %s failed", job.name or "model files")
             ended = {"state": "failed", "error": str(error) or type(error).__name__}
-        if job.kind == "model_files":
+        if job.kind in ("model_files", "deeplabcut_import"):
             self.read_pipelines()
         self._update(**ended)
         logger.info(

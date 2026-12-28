@@ -88,6 +88,7 @@ from freemocap.core.tasks.triangulation.helpers.reprojection_diagnostics import 
 )
 from freemocap.core.tracking.board_selection import CharucoBoardMode
 from freemocap.core.tracking.tracker_definitions import MEDIAPIPE_WHOLEBODY_DEFINITION
+from freemocap.core.tracking.tracker_factory import dlc_metadata_for_settings
 from freemocap.core.types.channel_kind import ChannelKind
 from freemocap.system.recording_structure.recording_structure import RecordingStructure
 
@@ -178,9 +179,12 @@ def build_recording_pipeline(
     )
     performance = performance if performance is not None else PerformanceReport()
     tracker_config = config.tracker_config.model_copy(deep=True)
+    dlc_metadata = (
+        dlc_metadata_for_settings(config) if config.detector_type == "dlc" else None
+    )
     bundles = (
         ()
-        if config.detector_type == "dlc"
+        if dlc_metadata is not None
         else (
             build_standard_human_bundle(
                 detector_type=config.detector_type,
@@ -188,13 +192,12 @@ def build_recording_pipeline(
             ),
         )
     )
-    if config.detector_type == "dlc" and config.dlc_geometry_path:
+    if dlc_metadata is not None and config.dlc_geometry_path:
         from freemocap.core.skeletons.dlc_object_skeleton import build_dlc_object_bundle
 
         bundles = (
             build_dlc_object_bundle(
-                sidecar_path=config.dlc_model_path,
-                geometry_path=config.dlc_geometry_path,
+                metadata=dlc_metadata, geometry_path=config.dlc_geometry_path
             ),
         )
     # AUTO remains unresolved when the application's recording-wide search found
@@ -217,11 +220,7 @@ def build_recording_pipeline(
         model_name = f"{config.rtmpose_model_name}+mediapipe_hands"
     if config.tracking_pipeline is not None:
         model_name = config.tracking_pipeline.used.key
-    dlc_metadata = None
-    if config.detector_type == "dlc":
-        from skellytracker.core.tracker.tracker_presets import dlc_tracker_metadata
-
-        dlc_metadata = dlc_tracker_metadata(sidecar_path=config.dlc_model_path)
+    elif dlc_metadata is not None:
         model_name = f"dlc:{dlc_metadata.model_sha256}"
     tracker_source = f"keypoint_model:{model_name}"
     timing = RecordingGroupTiming(
@@ -649,6 +648,7 @@ def build_recording_pipeline(
                     camera_id=source.camera_id,
                     video=source.video_metadata,
                     tracker_config=tracker_config,
+                    dlc_metadata=dlc_metadata,
                     observations=(
                         collection.frames.camera_series[source.camera_id]
                         if isinstance(collection.frames, ObservationFrames)

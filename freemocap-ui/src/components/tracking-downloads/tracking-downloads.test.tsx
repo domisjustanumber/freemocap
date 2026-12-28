@@ -6,7 +6,8 @@ import {notRemoved, progressOf} from '@/hooks/useTrackingLibrary';
 import type {PipelineDownload} from '@/services/server/pipeline-setup';
 import type {LibraryFile, LibraryModel, LibraryPipeline, TrackingLibrary} from '@/services/server/tracking-library';
 import DownloadsFilters from './DownloadsFilters';
-import {filterRows, licenseMode, licenseNote, NO_FILTERS, removalPlan, rowsOf, storageOf, withLicenseMode} from './library-view';
+import {filterRows, licenseMode, licenseNote, NO_FILTERS, removalPlan, converterRemoval, isImported, rowsOf, storageOf, withLicenseMode} from './library-view';
+import {choicesFor, importRequest} from './DeepLabCutImportDialog';
 import DownloadsList from './DownloadsList';
 
 type Terms = LibraryModel['commercial_use'];
@@ -33,7 +34,7 @@ const LIBRARY: TrackingLibrary = {
         {key: 'cuda', label: 'CUDA', description: 'NVIDIA cards.', experimental: false, installed: false, place: null, download_bytes: 1e9, disk_bytes: 0, version: null, licenses: [], reason: null},
         {key: 'cpu', label: 'CPU', description: 'Each computer.', experimental: false, installed: null, place: null, download_bytes: 0, disk_bytes: 0, version: null, licenses: [], reason: null},
     ],
-    sources: [], skipped_sources: [], online: true,
+    deeplabcut_converter: {installed: false, reason: null, download_bytes: 350e6, disk_bytes: 1.4e9}, sources: [], skipped_sources: [], online: true,
 };
 /** The library with these files on the computer. The server decides `ready`, `removes` and `shares`. */
 const having = (places: Record<string, LibraryFile['place']>, pipelines: Record<string, Partial<LibraryPipeline>> = {}): TrackingLibrary => ({
@@ -47,7 +48,7 @@ const job = (more: Partial<PipelineDownload>): PipelineDownload => ({
 });
 type Controls = Parameters<typeof DownloadsList>[0]['controls'];
 const page = (library: TrackingLibrary, more: Partial<Controls> = {}, target: Parameters<typeof DownloadsList>[0]['target'] = {kind: 'pipeline'}) => renderToStaticMarkup(
-    <DownloadsList target={target} library={library} canTrash busy={false} onRemove={() => {}}
+    <DownloadsList target={target} library={library} canTrash busy={false} onRemove={() => {}} onImport={() => {}}
         controls={{download: null, queue: [], failures: {}, start: () => {}, cancel: () => {}, ...more}}/>);
 
 test('a pipeline that is absent offers its download with the size of each precision, and a ready one offers its removal', () => {
@@ -98,6 +99,7 @@ test('the license note tells what is not settled, and never calls an unknown lic
     const [row] = rowsOf(unknown, 'model');
     assert.deepEqual([row.license, row.use, row.useIsOpen], ['Not recorded', 'Commercial use not known', false]);
     assert.match(licenseNote(row, true), /ask its author/);
+    assert.equal(licenseNote({...row, madeByUser: true}, true), 'License: unknown. You imported this model yourself. Check its license before you share it.');
 });
 
 test('the removal of a pipeline names the models that go and those that stay', () => {
@@ -132,6 +134,9 @@ test('the storage counts what a removal of all downloads frees, and what stays',
     const library = having({'box:m-fp16': 'downloaded', 'box:m-fp32': 'own', 'body:l-fp16': 'bundled'});
     const {downloads, ...sums} = storageOf(library);
     assert.deepEqual([downloads, sums], [[{name: 'Downloaded models', bytes: 50e6}], {downloaded: 50e6, bundled: 50e6, own: 100e6, total: 200e6}]);
+    const converter = {...library, deeplabcut_converter: {...library.deeplabcut_converter, installed: true}};
+    assert.deepEqual(storageOf(converter).downloads.at(-1), {name: 'DeepLabCut converter', bytes: 1.4e9});
+    assert.deepEqual(converterRemoval(converter).removal, {deeplabcut_converter: true});
 });
 
 test('the button shows the download that has its files, and waits for another one', () => {
@@ -162,4 +167,28 @@ test('a running download shows on its row, and a failed one leaves its reason th
     assert.ok(markup.includes('Downloading 30%') && markup.includes('Cancel the download of Standard'));
     assert.equal(markup.match(/>Download</g)?.length, 1); // High-res still needs its own model
     assert.ok(page(LIBRARY, {failures: {'pipeline:Standard': 'huggingface.co did not answer.'}}).includes('The download failed: huggingface.co did not answer.'));
+});
+
+test('an import asks only for what the project does not say, and waits for each answer', () => {
+    const project = {task: 'openfield', runs: ['a', 'b'], run: 'a', video_sizes: [[640, 480]] as [number, number][]};
+    assert.deepEqual(importRequest('C:/lab', choicesFor(project)), {folder: 'C:/lab', name: 'openfield', run: 'a', size: [640, 480]});
+    assert.equal(importRequest('C:/lab', choicesFor({...project, run: null})), null);
+    for (const video_sizes of [[], [[640, 480], [320, 240]] as [number, number][]]) {
+        const choices = choicesFor({...project, video_sizes});
+        assert.equal(importRequest('C:/lab', choices), null);
+        assert.deepEqual(importRequest('C:/lab', {...choices, name: ' Mouse ', width: '320', height: '240'})?.size, [320, 240]);
+    }
+    assert.equal(importRequest('C:/lab', {...choicesFor(project), name: ' '}), null);
+});
+
+test('the window knows a name that an import uses already, also when only the model is left', () => {
+    const library = {...LIBRARY, models: [...LIBRARY.models, model('mouse', [], {name: 'My Mouse', source: 'deeplabcut'})]};
+    assert.ok(isImported(library, 'my-mouse') && !isImported(library, 'My mouse 2') && !isImported(library, 'Standard'));
+});
+
+test('the converter and the import show their progress', () => {
+    const converter = job({kind: 'deeplabcut_converter', name: null, phase: 'install', files: []});
+    assert.equal(progressOf('x', ['deeplabcut_converter'], converter, [])?.text, 'Installing…');
+    assert.equal(progressOf('x', ['deeplabcut_import'], converter, []), null);
+    assert.equal(progressOf('x', ['deeplabcut_import'], job({kind: 'deeplabcut_import', name: 'Mouse', phase: 'convert', files: []}), [])?.text, 'Converting…');
 });

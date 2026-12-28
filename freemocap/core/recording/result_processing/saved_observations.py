@@ -22,7 +22,6 @@ from freemocap.core.recording.result_processing.saved_reconstruction import (
     read_saved_channel,
 )
 from freemocap.core.tasks.mocap.mocap_task_config import PosthocMocapPipelineConfig
-from freemocap.core.tracking.pipeline_tracker import RECORDING_NEEDS
 from freemocap.core.types.channel_kind import ChannelKind
 from freemocap.system.recording_structure.recording_structure import RecordingStructure
 
@@ -80,7 +79,7 @@ def read_saved_observations(
                     version="",
                     name=pipeline["pipeline"],
                     layout=configuration["detector_type"],
-                    gives=(RECORDING_NEEDS,),
+                    gives=("body",),
                     config={},
                 ),
             }

@@ -1,3 +1,4 @@
+from freemocap.api.http.onnx.deeplabcut_router import deeplabcut_router
 from freemocap.api.http.onnx.library_router import library_router
 from freemocap.api.http.onnx.onnx_router import onnx_router
 from freemocap.api.http.onnx.pipeline_setup_router import pipeline_setup_router
@@ -47,6 +48,7 @@ FREEMOCAP_ROUTERS = [
     onnx_router,
     pipeline_setup_router,
     library_router,
+    deeplabcut_router,
     system_information_router,
     dlc_router,
     playback_router,

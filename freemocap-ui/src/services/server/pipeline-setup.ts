@@ -14,8 +14,9 @@ export interface PipelineExecutionProvider {
 }
 
 export interface PipelineDownload {
-    kind: 'execution_provider' | 'model_files' | 'execution_provider_check';
-    /** The execution provider or the pipeline: empty for the default one. Null for single model files. */
+    kind: 'execution_provider' | 'model_files' | 'execution_provider_check' | 'deeplabcut_converter' | 'deeplabcut_import';
+    /** The execution provider or the pipeline: empty for the default one. Null for single model files and the converter.
+     * An import has the name that the user gave, and the key of its new pipeline when it is done. */
     name: string | null;
     state: 'running' | 'cancelling' | 'done' | 'cancelled' | 'failed';
     phase: string | null; bytes_done: number; bytes_total: number | null; error: string | null;
@@ -96,6 +97,9 @@ export const requestTrackingNote = async (signal?: AbortSignal): Promise<Trackin
     const model = runs.flatMap(run => run.models).find(item => item.note);
     return model ? {text: model.note!, dismissible: model.note_dismissible ?? true} : null;
 };
+
+export const isProviderJob = (download: PipelineDownload | null): download is PipelineDownload & {kind: 'execution_provider' | 'execution_provider_check'} =>
+    download?.kind === 'execution_provider' || download?.kind === 'execution_provider_check';
 
 export const isDownloading = (download: PipelineDownload | null): download is PipelineDownload =>
     download?.state === 'running' || download?.state === 'cancelling';

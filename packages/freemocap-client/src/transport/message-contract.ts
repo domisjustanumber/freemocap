@@ -286,7 +286,7 @@ export const AppStateMessageSchema = z.object({
   tracking_pipelines: z.array(z.object({
     key: z.string(), name: z.string(), description: z.string(), version: z.string(), is_default: z.boolean(), experimental: z.boolean(),
     made_by_user: z.boolean(), problem: z.string().nullable(), recording_problem: z.string().nullable(), needs_download: z.boolean(),
-    needs_execution_provider: z.boolean(),
+    needs_execution_provider: z.boolean(), detector_type: z.string().nullable(),
   })).optional(),
   state: z.object({
     camera_groups: z.record(

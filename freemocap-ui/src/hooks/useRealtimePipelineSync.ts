@@ -14,6 +14,10 @@ import {
 } from "@/store/slices/realtime";
 import {RealtimePipelineConfig} from "@/store/slices/realtime/realtime-types";
 
+/** False while the DLC detector of the legacy tracker has no model yet. */
+const canTrack = ({camera_node_config: camera}: RealtimePipelineConfig) =>
+    camera.detector_type !== 'dlc' || camera.tracking_pipeline !== null || Boolean(camera.dlc_model_path);
+
 /**
  * Shared realtime-pipeline sync logic used by the Realtime Pipeline sidebar panel,
  * the streaming-view settings overlay, and the RTP settings modals — keeping all of
@@ -32,7 +36,7 @@ export function useRealtimePipelineSync() {
     /** Applies a new pipeline config live if connected, otherwise updates local config only. */
     const applyOrUpdatePipelineConfig = useCallback(
         (newConfig: RealtimePipelineConfig) => {
-            if (isConnected && (newConfig.camera_node_config.detector_type !== 'dlc' || newConfig.camera_node_config.dlc_model_path)) {
+            if (isConnected && canTrack(newConfig)) {
                 dispatch(applyRealtimePipeline(newConfig));
             } else {
                 dispatch(pipelineConfigUpdated(newConfig));
@@ -45,7 +49,7 @@ export function useRealtimePipelineSync() {
     const triggerRealtimeApply = useCallback(() => {
         if (isConnected) {
             const config = store.getState().realtime.pipelineConfig;
-            if (config.camera_node_config.detector_type !== 'dlc' || config.camera_node_config.dlc_model_path) dispatch(applyRealtimePipeline(config));
+            if (canTrack(config)) dispatch(applyRealtimePipeline(config));
         }
     }, [dispatch, isConnected]);
 

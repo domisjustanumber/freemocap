@@ -24,7 +24,9 @@ export function realtimeExecutionSettings(config: RealtimePipelineConfig, dlcPro
     return {
         ...settings,
         camera_node_config: {...settings.camera_node_config, charuco_tracking_enabled: false},
-        skeleton_inference_node_config: {...settings.skeleton_inference_node_config, execution_provider: dlcProvider},
+        // A pipeline has its own choice of an execution provider.
+        skeleton_inference_node_config: settings.camera_node_config.tracking_pipeline ? settings.skeleton_inference_node_config
+            : {...settings.skeleton_inference_node_config, execution_provider: dlcProvider},
         aggregator_config: {...settings.aggregator_config, skeleton_fitting_enabled: !!settings.camera_node_config.dlc_geometry_path && settings.aggregator_config.triangulation_enabled,
             center_of_mass_enabled: false},
     };

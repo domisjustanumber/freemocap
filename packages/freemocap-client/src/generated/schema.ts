@@ -1542,6 +1542,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/freemocap/onnx/deeplabcut/project": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Inspect Deeplabcut Project
+         * @description What the project holds, and what the user must still select. It needs the converter.
+         */
+        post: operations["inspect_deeplabcut_project"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/freemocap/onnx/deeplabcut/converter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Install Deeplabcut Converter */
+        post: operations["install_deeplabcut_converter"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/freemocap/onnx/deeplabcut/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import Deeplabcut Project */
+        post: operations["import_deeplabcut_project"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/freemocap/onnx/library": {
         parameters: {
             query?: never;
@@ -2723,6 +2777,17 @@ export interface components {
             /** Detail */
             detail?: string | null;
         };
+        /** ConverterStatus */
+        ConverterStatus: {
+            /** Installed */
+            installed: boolean;
+            /** Reason */
+            reason: string | null;
+            /** Download Bytes */
+            download_bytes: number;
+            /** Disk Bytes */
+            disk_bytes: number;
+        };
         /** CreateCameraGroupResponse */
         CreateCameraGroupResponse: {
             /** Group Id */
@@ -2731,6 +2796,23 @@ export interface components {
             camera_configs: {
                 [key: string]: components["schemas"]["CameraConfig-Output"];
             };
+        };
+        /**
+         * DeepLabCutProject
+         * @description What the converter found in the project. The caller asks its user for each fact that is not clear.
+         */
+        DeepLabCutProject: {
+            /** Task */
+            task: string;
+            /** Runs */
+            runs: string[];
+            /** Run */
+            run: string | null;
+            /** Video Sizes */
+            video_sizes: [
+                number,
+                number
+            ][];
         };
         /** DetectBlenderResponse */
         DetectBlenderResponse: {
@@ -2877,6 +2959,40 @@ export interface components {
              * Format: path
              */
             sidecar_path: string;
+        };
+        /**
+         * DlcTrackerMetadata
+         * @description Immutable model identities and output layout; no anatomical interpretation.
+         */
+        DlcTrackerMetadata: {
+            /** Model Name */
+            model_name: string;
+            /** Model Sha256 */
+            model_sha256: string;
+            /** Input Size */
+            input_size: [
+                number,
+                number
+            ] | null;
+            /** Resize Method */
+            resize_method: string | null;
+            /** Stage Path */
+            stage_path: string[];
+            /** Keypoint Names */
+            keypoint_names: string[];
+            /** Connections */
+            connections: [
+                string,
+                string
+            ][];
+            /** Connection Groups */
+            connection_groups: [
+                string,
+                [
+                    string,
+                    string
+                ][]
+            ][];
         };
         /** ExportInventory */
         ExportInventory: {
@@ -3956,6 +4072,46 @@ export interface components {
          * @enum {string}
          */
         ProcessingStage: "timing" | "observations" | "triangulation" | "filtering" | "scale_fit" | "reconstruction" | "biomechanics" | "reprojection";
+        /** ProjectFolder */
+        ProjectFolder: {
+            /**
+             * Folder
+             * @description The project folder on the computer of the server: the one with `config.yaml`.
+             */
+            folder: string;
+        };
+        /** ProjectImport */
+        ProjectImport: {
+            /**
+             * Folder
+             * @description The project folder on the computer of the server: the one with `config.yaml`.
+             */
+            folder: string;
+            /**
+             * Name
+             * @description The name of the new pipeline and its model.
+             */
+            name: string;
+            /**
+             * Run
+             * @description One of the training runs of the project. Null is the run that the project gives.
+             */
+            run?: string | null;
+            /**
+             * Size
+             * @description Width and height of the camera picture. Null is the size that the project gives.
+             */
+            size?: [
+                number,
+                number
+            ] | null;
+            /**
+             * Replace
+             * @description Replace an import with this name.
+             * @default false
+             */
+            replace?: boolean;
+        };
         /** PublishedArtifact */
         PublishedArtifact: {
             /** Path */
@@ -5208,10 +5364,10 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "execution_provider" | "model_files" | "execution_provider_check";
+            kind: "execution_provider" | "model_files" | "execution_provider_check" | "deeplabcut_converter" | "deeplabcut_import";
             /**
              * Name
-             * @description The execution provider, or the pipeline: empty for the default one. None for single model files.
+             * @description The execution provider, or the pipeline: empty for the default one. None for single model files and the DeepLabCut converter. An import has the name that the user gave, and the key of its new pipeline when it is done.
              */
             name: string | null;
             /**
@@ -5254,6 +5410,7 @@ export interface components {
             models: components["schemas"]["LibraryModel"][];
             /** Execution Providers */
             execution_providers: components["schemas"]["LibraryProvider"][];
+            deeplabcut_converter: components["schemas"]["ConverterStatus"];
             /** Sources */
             sources: components["schemas"]["LibrarySource"][];
             /** Skipped Sources */
@@ -5485,7 +5642,8 @@ export interface components {
         };
         /**
          * RemovalRequest
-         * @description What to remove: one pipeline with the models that no other pipeline uses, single model files, or one execution provider.
+         * @description What to remove: one pipeline with the models that no other pipeline uses, single model files, one execution provider,
+         *     or the DeepLabCut converter.
          */
         RemovalRequest: {
             /** Pipeline */
@@ -5497,6 +5655,8 @@ export interface components {
             files?: string[] | null;
             /** Execution Provider */
             execution_provider?: string | null;
+            /** Deeplabcut Converter */
+            deeplabcut_converter?: true | null;
         };
         /** RemovalResult */
         RemovalResult: {
@@ -6249,6 +6409,8 @@ export interface components {
             config: {
                 [key: string]: unknown;
             };
+            /** @description The points and their connections, for the layout `dlc`. No other layout needs them: its points are always the same. */
+            points?: components["schemas"]["DlcTrackerMetadata"] | null;
         };
     };
     responses: never;
@@ -9142,6 +9304,92 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ExecutionProviderKey"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DownloadState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    inspect_deeplabcut_project: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectFolder"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeepLabCutProject"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    install_deeplabcut_converter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DownloadState"];
+                };
+            };
+        };
+    };
+    import_deeplabcut_project: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectImport"];
             };
         };
         responses: {

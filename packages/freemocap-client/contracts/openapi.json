@@ -4131,6 +4131,110 @@
         }
       }
     },
+    "/freemocap/onnx/deeplabcut/project": {
+      "post": {
+        "tags": [
+          "ONNX"
+        ],
+        "summary": "Inspect Deeplabcut Project",
+        "description": "What the project holds, and what the user must still select. It needs the converter.",
+        "operationId": "inspect_deeplabcut_project",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectFolder"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeepLabCutProject"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/freemocap/onnx/deeplabcut/converter": {
+      "post": {
+        "tags": [
+          "ONNX"
+        ],
+        "summary": "Install Deeplabcut Converter",
+        "operationId": "install_deeplabcut_converter",
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DownloadState"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/freemocap/onnx/deeplabcut/import": {
+      "post": {
+        "tags": [
+          "ONNX"
+        ],
+        "summary": "Import Deeplabcut Project",
+        "operationId": "import_deeplabcut_project",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectImport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DownloadState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/freemocap/onnx/library": {
       "get": {
         "tags": [
@@ -6496,6 +6600,41 @@
         ],
         "title": "CheckVideoSyncResponse"
       },
+      "ConverterStatus": {
+        "properties": {
+          "installed": {
+            "type": "boolean",
+            "title": "Installed"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "download_bytes": {
+            "type": "integer",
+            "title": "Download Bytes"
+          },
+          "disk_bytes": {
+            "type": "integer",
+            "title": "Disk Bytes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "installed",
+          "reason",
+          "download_bytes",
+          "disk_bytes"
+        ],
+        "title": "ConverterStatus"
+      },
       "CreateCameraGroupResponse": {
         "properties": {
           "group_id": {
@@ -6516,6 +6655,58 @@
           "camera_configs"
         ],
         "title": "CreateCameraGroupResponse"
+      },
+      "DeepLabCutProject": {
+        "properties": {
+          "task": {
+            "type": "string",
+            "title": "Task"
+          },
+          "runs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Runs"
+          },
+          "run": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run"
+          },
+          "video_sizes": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "title": "Video Sizes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "task",
+          "runs",
+          "run",
+          "video_sizes"
+        ],
+        "title": "DeepLabCutProject",
+        "description": "What the converter found in the project. The caller asks its user for each fact that is not clear."
       },
       "DetectBlenderResponse": {
         "properties": {
@@ -6880,6 +7071,125 @@
           "sidecar_path"
         ],
         "title": "DlcInspectRequest"
+      },
+      "DlcTrackerMetadata": {
+        "properties": {
+          "model_name": {
+            "type": "string",
+            "title": "Model Name"
+          },
+          "model_sha256": {
+            "type": "string",
+            "title": "Model Sha256"
+          },
+          "input_size": {
+            "anyOf": [
+              {
+                "prefixItems": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ],
+                "type": "array",
+                "maxItems": 2,
+                "minItems": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input Size"
+          },
+          "resize_method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resize Method"
+          },
+          "stage_path": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Stage Path"
+          },
+          "keypoint_names": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Keypoint Names"
+          },
+          "connections": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "title": "Connections"
+          },
+          "connection_groups": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "prefixItems": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ],
+                    "type": "array",
+                    "maxItems": 2,
+                    "minItems": 2
+                  },
+                  "type": "array"
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "title": "Connection Groups"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "model_name",
+          "model_sha256",
+          "input_size",
+          "resize_method",
+          "stage_path",
+          "keypoint_names",
+          "connections",
+          "connection_groups"
+        ],
+        "title": "DlcTrackerMetadata",
+        "description": "Immutable model identities and output layout; no anatomical interpretation."
       },
       "ExportInventory": {
         "properties": {
@@ -9091,6 +9401,80 @@
           "reprojection"
         ],
         "title": "ProcessingStage"
+      },
+      "ProjectFolder": {
+        "properties": {
+          "folder": {
+            "type": "string",
+            "title": "Folder",
+            "description": "The project folder on the computer of the server: the one with `config.yaml`."
+          }
+        },
+        "type": "object",
+        "required": [
+          "folder"
+        ],
+        "title": "ProjectFolder"
+      },
+      "ProjectImport": {
+        "properties": {
+          "folder": {
+            "type": "string",
+            "title": "Folder",
+            "description": "The project folder on the computer of the server: the one with `config.yaml`."
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "The name of the new pipeline and its model."
+          },
+          "run": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run",
+            "description": "One of the training runs of the project. Null is the run that the project gives."
+          },
+          "size": {
+            "anyOf": [
+              {
+                "prefixItems": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ],
+                "type": "array",
+                "maxItems": 2,
+                "minItems": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size",
+            "description": "Width and height of the camera picture. Null is the size that the project gives."
+          },
+          "replace": {
+            "type": "boolean",
+            "title": "Replace",
+            "description": "Replace an import with this name.",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "folder",
+          "name"
+        ],
+        "title": "ProjectImport"
       },
       "PublishedArtifact": {
         "properties": {
@@ -11808,7 +12192,9 @@
             "enum": [
               "execution_provider",
               "model_files",
-              "execution_provider_check"
+              "execution_provider_check",
+              "deeplabcut_converter",
+              "deeplabcut_import"
             ],
             "title": "Kind"
           },
@@ -11822,7 +12208,7 @@
               }
             ],
             "title": "Name",
-            "description": "The execution provider, or the pipeline: empty for the default one. None for single model files."
+            "description": "The execution provider, or the pipeline: empty for the default one. None for single model files and the DeepLabCut converter. An import has the name that the user gave, and the key of its new pipeline when it is done."
           },
           "state": {
             "type": "string",
@@ -11951,6 +12337,9 @@
             "type": "array",
             "title": "Execution Providers"
           },
+          "deeplabcut_converter": {
+            "$ref": "#/components/schemas/ConverterStatus"
+          },
           "sources": {
             "items": {
               "$ref": "#/components/schemas/LibrarySource"
@@ -11975,6 +12364,7 @@
           "pipelines",
           "models",
           "execution_providers",
+          "deeplabcut_converter",
           "sources",
           "skipped_sources",
           "online"
@@ -12664,11 +13054,23 @@
               }
             ],
             "title": "Execution Provider"
+          },
+          "deeplabcut_converter": {
+            "anyOf": [
+              {
+                "type": "boolean",
+                "const": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deeplabcut Converter"
           }
         },
         "type": "object",
         "title": "RemovalRequest",
-        "description": "What to remove: one pipeline with the models that no other pipeline uses, single model files, or one execution provider."
+        "description": "What to remove: one pipeline with the models that no other pipeline uses, single model files, one execution provider,\nor the DeepLabCut converter."
       },
       "RemovalResult": {
         "properties": {
@@ -14650,6 +15052,17 @@
             "type": "object",
             "title": "Config",
             "description": "The full contents of the pipeline file."
+          },
+          "points": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DlcTrackerMetadata"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The points and their connections, for the layout `dlc`. No other layout needs them: its points are always the same."
           }
         },
         "additionalProperties": false,

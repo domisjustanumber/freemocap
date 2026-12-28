@@ -1,5 +1,5 @@
 // The "Tracking downloads" window (decision K3WD): what tracking uses on this computer, and what it can download.
-import {useState, useSyncExternalStore} from 'react';
+import {useCallback, useState, useSyncExternalStore} from 'react';
 import ButtonSm from '@/components/ui-components/ButtonSm';
 import IconButton from '@/components/ui-components/IconButton';
 import TrackerSettingsDialog from '@/components/mocap-setup/tracker-settings-dialog';
@@ -8,17 +8,19 @@ import {electronIpc} from '@/services/electron-ipc/electron-ipc';
 import {megabytes} from '@/services/server/pipeline-setup';
 import {checkForNew} from '@/services/server/tracking-library';
 import '@/components/pipeline-metrics/pipeline-metrics.css';
+import DeepLabCutImportDialog from './DeepLabCutImportDialog';
 import DownloadsList from './DownloadsList';
 import OnlineSourcesDialog from './OnlineSourcesDialog';
 import {DeleteAllDialog, RemovalDialog} from './RemovalDialog';
-import {storageOf, type RemovalPlan} from './library-view';
-import {closeTrackingDownloads, subscribeToTrackingDownloads, trackingDownloadsTarget, type DownloadsTarget} from './open-tracking-downloads';
+import {converterRemoval, storageOf, type RemovalPlan} from './library-view';
+import {closeTrackingDownloads, openTrackingDownloads, subscribeToTrackingDownloads, trackingDownloadsTarget, type DownloadsTarget} from './open-tracking-downloads';
 import './tracking-downloads.css';
 
 function DownloadsWindow({target}: {target: DownloadsTarget}) {
     const controls = useTrackingLibrary();
     const {answer, error, isConnected, run, remove, removeAll} = controls;
-    const [dialog, setDialog] = useState<'sources' | 'all' | RemovalPlan | null>(null);
+    const [dialog, setDialog] = useState<'sources' | 'all' | 'import' | RemovalPlan | null>(null);
+    const imported = useCallback((key: string) => {setDialog(null); openTrackingDownloads({kind: 'pipeline', key});}, []);
     const [checked, setChecked] = useState<string | null>(null);
     const [busy, setBusy] = useState<'check' | 'remove' | null>(null);
     if (!answer) return <TrackerSettingsDialog title="Tracking downloads" className="downloads-window" onClose={closeTrackingDownloads}>
@@ -53,9 +55,11 @@ function DownloadsWindow({target}: {target: DownloadsTarget}) {
         <ButtonSm text="Done" className="primary accent" textColor="text-white" onClick={closeTrackingDownloads}/>
     </>}>
         {error && dialog !== 'sources' && <p className="settings-note settings-note-error downloads-error" role="alert">{error}</p>}
-        <DownloadsList target={target} library={library} controls={controls} canTrash={electronIpc !== null} busy={busy === 'remove'} onRemove={setDialog}/>
+        <DownloadsList key={`${target.kind}:${target.key}`} target={target} library={library} controls={controls} canTrash={electronIpc !== null} busy={busy === 'remove'} onRemove={setDialog} onImport={() => setDialog('import')}/>
         {dialog === 'sources' ? <OnlineSourcesDialog library={library} error={error} run={run} onClose={() => setDialog(null)}/>
             : dialog === 'all' ? <DeleteAllDialog library={library} onYes={() => confirm(removeAll)} onClose={() => setDialog(null)}/>
+                : dialog === 'import' ? <DeepLabCutImportDialog library={library} controls={controls} onDone={imported}
+                    onRemoveConverter={() => setDialog(converterRemoval(library))} onClose={() => setDialog(null)}/>
                 : dialog && <RemovalDialog plan={dialog} onYes={() => confirm(() => remove(dialog.removal, dialog.trash))} onClose={() => setDialog(null)}/>}
     </TrackerSettingsDialog>;
 }

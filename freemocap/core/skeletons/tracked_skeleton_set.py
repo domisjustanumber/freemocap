@@ -48,10 +48,11 @@ def build_tracked_skeletons(
         and camera_node_config.dlc_geometry_path
     ):
         from freemocap.core.skeletons.dlc_object_skeleton import build_dlc_object_bundle
+        from freemocap.core.tracking.tracker_factory import dlc_metadata_for_settings
 
         bundles.append(
             build_dlc_object_bundle(
-                sidecar_path=camera_node_config.dlc_model_path,
+                metadata=dlc_metadata_for_settings(camera_node_config),
                 geometry_path=camera_node_config.dlc_geometry_path,
             )
         )

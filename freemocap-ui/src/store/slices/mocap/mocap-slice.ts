@@ -8,7 +8,7 @@ import type {ExportChannel, ExportFormat, ExportChannelKind} from '@/types/recor
 import {loadFromStorage} from '@/store/persistence';
 import {serverStateReceived} from '@/store/slices/connection/connection-slice';
 import {followServerRecording} from '@/store/slices/recording/follow-server-recording';
-import {DEFAULT_PIPELINE_SELECTION, savedPipelineSelection, type PipelineSelection} from '@/types/pipeline-selection';
+import {DEFAULT_PIPELINE_SELECTION, detectorBeside, savedPipelineSelection, type PipelineSelection} from '@/types/pipeline-selection';
 import {matchesSavedManualOffset, saveCalibrationTransform} from '@/store/slices/calibration/calibration-save';
 import {
     processMocapRecording,
@@ -176,7 +176,7 @@ export const DEFAULT_POSTHOC_FILTER_CONFIG: PosthocFilterConfig ={
 };
 
 
- 
+
 export interface MocapDirectoryInfo {
     exists: boolean;
     canRecord: boolean;
@@ -244,7 +244,7 @@ const _persistedMocapConfig = exportSettingsMigration.config as Partial<MocapCon
 
 const initialMocapConfig: MocapConfig = {
     ...DEFAULT_MOCAP_CONFIG,
-    // DLC runs only on the legacy tracker, so a DLC setup from before the pipelines keeps it.
+    // A DLC setup from before the pipelines keeps the legacy tracker.
     ...(_persistedMocapConfig?.detectorType === 'dlc' ? {trackingPipeline: null} : {}),
     ...(_persistedMocapConfig ?? {}),
     ...(_persistedMocapConfig?.trackingPipeline ? {trackingPipeline: savedPipelineSelection(_persistedMocapConfig.trackingPipeline)} : {}),
@@ -335,10 +335,9 @@ export const mocapSlice = createSlice({
             state.config.detectorType = action.payload;
         },
 
-        mocapTrackingPipelineChanged: (state, action: PayloadAction<PipelineSelection | null>) => {
-            state.config.trackingPipeline = action.payload;
-            // DLC runs only on the legacy tracker.
-            if (action.payload && state.config.detectorType === 'dlc') state.config.detectorType = DEFAULT_MOCAP_CONFIG.detectorType;
+        mocapTrackingPipelineChanged: (state, action: PayloadAction<{selection: PipelineSelection | null; isDlc: boolean}>) => {
+            state.config.trackingPipeline = action.payload.selection;
+            state.config.detectorType = detectorBeside(action.payload.isDlc, state.config.detectorType);
         },
 
         logPipelineTimesChanged: (state, action: PayloadAction<boolean>) => {

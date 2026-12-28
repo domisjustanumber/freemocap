@@ -35,10 +35,29 @@ export interface TrackingPipeline {
     /** Why a recording cannot use it; null when it can. */
     recording_problem: string | null;
     needs_download: boolean; needs_execution_provider: boolean;
+    /** `dlc` for the points of a DeepLabCut project: their names and number are different in each project. */
+    detector_type: string | null;
 }
 
 /** The offers in the order of the menu. It is empty until the server has read the pipeline files. */
 export type TrackingPipelines = TrackingPipeline[];
+
+/** True for a pipeline of a DeepLabCut project. The application then tracks points of the user and not a person: `detectorType` is `dlc`. */
+export const isDlcPipeline = (selection: PipelineSelection | null, pipelines: TrackingPipelines) =>
+    selection !== null && findPipeline(selection.pipeline, pipelines)?.detector_type === 'dlc';
+
+/** The detector type beside a new choice of a pipeline. Only `dlc` comes from the pipeline: each other one is the choice of the legacy tracker. */
+export const detectorBeside = <Detector extends string>(isDlc: boolean, current: Detector | undefined) =>
+    isDlc ? 'dlc' as const : current === undefined || current === 'dlc' ? 'rtmpose' as const : current;
+
+/** DeepLabCut's own limit is lower than that of the pipelines for a person. */
+const DLC_CONFIDENCE = 0.4;
+/** The choice with another pipeline. The confidence threshold goes to the default when the kind of the points changes. */
+export function withPipeline(selection: PipelineSelection, pipeline: string, pipelines: TrackingPipelines): PipelineSelection {
+    const next = {...selection, pipeline}, isDlc = isDlcPipeline(next, pipelines);
+    return isDlc === isDlcPipeline(selection, pipelines) ? next
+        : {...next, confidence_threshold: isDlc ? DLC_CONFIDENCE : DEFAULT_PIPELINE_SELECTION.confidence_threshold};
+}
 
 export interface PipelineOption {
     value: string; label: string; needsDownload: boolean; experimental: boolean; madeByUser: boolean;

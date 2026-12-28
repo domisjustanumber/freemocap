@@ -7,22 +7,20 @@ import ButtonSm from '@/components/ui-components/ButtonSm';
 import ValueSelector from '@/components/ui-components/ValueSelector';
 import {usePipelineSetup, type QueuedDownload} from '@/hooks/usePipelineSetup';
 import {
-    allowExecutionProvider, cancelPipelineDownload, checkExecutionProvider, downloadModelFiles, installExecutionProvider, isDownloading, megabytes,
+    allowExecutionProvider, cancelPipelineDownload, checkExecutionProvider, downloadModelFiles, installExecutionProvider, isDownloading, isProviderJob, megabytes,
     stopExecutionProvider,
     type PipelineDownload, type PipelineExecutionProvider, type PipelineSetup,
 } from '@/services/server/pipeline-setup';
 import {forgetDeclinedOffer} from '@/services/server/pipeline-start';
-import {DEFAULT_PIPELINE_SELECTION, findPipeline, pipelineLabel, pipelineOptions, type PipelineSelection, type TrackingPipelines} from '@/types/pipeline-selection';
+import {DEFAULT_PIPELINE_SELECTION, findPipeline, isDlcPipeline, pipelineLabel, pipelineOptions, withPipeline, type PipelineSelection, type TrackingPipelines} from '@/types/pipeline-selection';
 import {openTrackingDownloads} from '@/components/tracking-downloads/open-tracking-downloads';
 import {CONFIDENCE_INFO} from './detector-setting-rows';
+import DlcObjectRows from './dlc-object-rows';
 import PipelineSelect from './pipeline-select';
 
 const LEGACY_INFO = {
     title: 'Use legacy tracker',
-    text: <>
-        <p>Track with the earlier version of SkellyTracker and its own settings.</p>
-        <p><em>DLC models run only on the legacy tracker.</em></p>
-    </>,
+    text: 'Track with the earlier version of SkellyTracker and its own settings.',
 };
 
 const pipelineInfo = (pipelines: TrackingPipelines) => ({
@@ -120,7 +118,7 @@ export function ModelFilesNote({pipeline, controls, showReady = false}: {
 }) {
     const {setup, download, error, start, queued, trackingPipelines} = controls;
     // A pipeline with no provider section shows each download here.
-    const mine = download?.kind === 'model_files' || setup?.uses_execution_provider === false;
+    const mine = download?.kind === 'model_files' || (isProviderJob(download) && setup?.uses_execution_provider === false);
     const running = mine && isDownloading(download);
     const waiting = queued === 'model_files';
     const get = () => void start(modelFilesDownload(pipeline));
@@ -157,7 +155,7 @@ export function ProviderNote({chosen, controls, showReady = false}: {
     const row = (key: string | null) => setup?.execution_providers.find(provider => provider.key === key);
     const shown = row(chosen);
     const install = installableProvider(setup, chosen);
-    const mine = download != null && download.kind !== 'model_files';
+    const mine = isProviderJob(download);
     const failed = [shown, chosen === null ? row(setup?.auto_stopped ?? null) : undefined, chosen === null ? row(setup?.auto ?? null) : undefined]
         .find(provider => provider?.stopped || provider?.warning);
     const running = mine && isDownloading(download);
@@ -221,7 +219,7 @@ export function PipelineRows({selection, onChange, context, controls}: PipelineR
         <SettingRow promoted={context === 'posthoc'} label="Pipeline" info={pipelineInfo(trackingPipelines)}
             control={<PipelineSelect value={selection.pipeline ?? offer?.key ?? pipelineLabel(null, trackingPipelines)}
                 options={pipelineOptions(trackingPipelines, selection.pipeline, context)}
-                onChange={pipeline => onChange({...selection, pipeline})}/>}/>
+                onChange={pipeline => onChange(withPipeline(selection, pipeline, trackingPipelines))}/>}/>
 
         <ModelFilesNote pipeline={selection.pipeline} controls={controls}/>
 
@@ -253,13 +251,17 @@ export function PipelineRows({selection, onChange, context, controls}: PipelineR
 
 /** The switch between the two trackers, and the rows of the new one. The caller shows the legacy rows for `null`. */
 export function PipelineSettingRows({selection, onChange, context}: {
-    selection: PipelineSelection | null; onChange: (selection: PipelineSelection | null) => void; context: 'posthoc' | 'realtime';
+    selection: PipelineSelection | null; context: 'posthoc' | 'realtime';
+    /** `isDlc` decides the detector type beside the choice: see `detectorBeside`. */
+    onChange: (selection: PipelineSelection | null, isDlc: boolean) => void;
 }) {
     const controls = usePipelineSetup(selection);
+    const change = (next: PipelineSelection | null) => onChange(next, isDlcPipeline(next, controls.trackingPipelines));
     return <>
         <SettingRow label="Use legacy tracker" info={LEGACY_INFO}
             control={<SettingToggleSwitch label="Use legacy tracker" isToggled={selection === null}
-                onToggle={legacy => onChange(legacy ? null : DEFAULT_PIPELINE_SELECTION)}/>}/>
-        {selection && <PipelineRows selection={selection} onChange={onChange} context={context} controls={controls}/>}
+                onToggle={legacy => change(legacy ? null : DEFAULT_PIPELINE_SELECTION)}/>}/>
+        {selection && <PipelineRows selection={selection} onChange={change} context={context} controls={controls}/>}
+        {isDlcPipeline(selection, controls.trackingPipelines) && <DlcObjectRows context={context}/>}
     </>;
 }

@@ -1,6 +1,6 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {electronIpc} from '@/services/electron-ipc/electron-ipc';
-import {cancelPipelineDownload, isDownloading, requestPipelineDownload, requestPipelineSetup, type PipelineDownload} from '@/services/server/pipeline-setup';
+import {cancelPipelineDownload, isDownloading, isProviderJob, requestPipelineDownload, requestPipelineSetup, type PipelineDownload} from '@/services/server/pipeline-setup';
 import {
     removeAllDownloads, removeDownload, requestTrackingLibrary, type Removal, type RemovalResult, type TrackingLibraryAnswer,
 } from '@/services/server/tracking-library';
@@ -13,7 +13,7 @@ const POLL_MS = 1000;
 export interface DownloadRequest {
     /** The row that asked. */
     key: string;
-    /** The ids of its model files, or the key of its execution provider. */
+    /** The ids of its model files, the key of its execution provider, or the kind of any other job. */
     wants: string[];
     command: () => Promise<PipelineDownload>;
 }
@@ -136,11 +136,12 @@ export interface Progress {text: string; percent: number; canCancel: boolean}
 
 /** What the button of a row shows while something that it wants is on its way. */
 export function progressOf(key: string, wants: string[], download: PipelineDownload | null, queue: DownloadRequest[]): Progress | null {
-    const running = isDownloading(download) && (download.kind === 'model_files' ? download.files.some(file => wants.includes(file)) : wants.includes(download.name ?? ''));
+    const running = isDownloading(download) && (download.kind === 'model_files' ? download.files.some(file => wants.includes(file))
+        : wants.includes(isProviderJob(download) ? download.name ?? '' : download.kind));
     if (running) {
         const percent = download.bytes_total ? Math.min(100, Math.round(100 * download.bytes_done / download.bytes_total)) : 0;
         const text = download.state === 'cancelling' ? 'Stopping…' : download.kind === 'execution_provider_check' ? 'Testing…'
-            : download.phase !== null && download.phase !== 'download' ? 'Installing…' : download.bytes_total ? `Downloading ${percent}%` : 'Downloading…';
+            : download.phase === 'convert' ? 'Converting…' : download.phase !== null && download.phase !== 'download' ? 'Installing…' : download.bytes_total ? `Downloading ${percent}%` : 'Downloading…';
         return {text, percent, canCancel: download.state === 'running'};
     }
     const waiting = queue.find(item => item.key === key) ?? queue.find(item => item.wants.some(want => wants.includes(want)));

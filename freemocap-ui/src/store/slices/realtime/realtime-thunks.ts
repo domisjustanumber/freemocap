@@ -20,7 +20,7 @@ export const applyRealtimePipeline = createAsyncThunk<
     'realtime/apply',
     async (realtimeConfig, {getState, dispatch}) => {
         const {tracking_pipeline, skeleton_tracking_enabled, detector_type} = realtimeConfig.camera_node_config;
-        if (tracking_pipeline && skeleton_tracking_enabled && detector_type !== 'dlc') await waitForPipelineDownloads(tracking_pipeline);
+        if (tracking_pipeline && skeleton_tracking_enabled) await waitForPipelineDownloads(tracking_pipeline);
         const isDlc = detector_type === 'dlc';
         if ((!isDlc || realtimeConfig.aggregator_config.triangulation_enabled) && getState().calibration.loadRequestId) throw new Error('Wait for the selected calibration to finish loading.');
         // Null is the product's default-calibration selection. The backend also

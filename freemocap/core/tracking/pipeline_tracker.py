@@ -12,12 +12,13 @@ from pydantic import BaseModel, ConfigDict, Field
 from skellytracker.core import TrackerConfig
 from skellytracker.core.data_primitives.observation import Observation
 from skellytracker.core.io.pipeline_observations import stages_from_result
+from skellytracker.core.tracker.tracker_presets import DlcTrackerMetadata
 
 from freemocap.core.tracking.execution_providers import ModelProviderStatus
 
 BOARD_STAGE = "charuco"
-RECORDING_NEEDS = "body"
-"""What a pipeline must find for the processing of a recording: the skeleton starts from the body."""
+RECORDING_NEEDS = ("body", "points")
+"""What a pipeline must find for the processing of a recording: the body, where the skeleton starts, or the points of a subject with no skeleton."""
 FILES_ARE_MISSING = (
     "Model files of this pipeline are not on this computer. "
     "Download them in the 2D tracking settings, then start again."
@@ -27,6 +28,15 @@ _REMEDIES = {
     "allow": "You can use it again in the 2D tracking settings.",
     "install": "You can install it in the 2D tracking settings.",
 }
+
+
+def recording_problem(gives: tuple[str, ...]) -> str | None:
+    """Why a pipeline that finds `gives` cannot process a recording."""
+    return (
+        None
+        if set(gives) & set(RECORDING_NEEDS)
+        else "This pipeline finds no body, so it is for real-time processing only."
+    )
 
 
 class UsedPipeline(BaseModel):
@@ -43,6 +53,14 @@ class UsedPipeline(BaseModel):
     config: dict[str, Any] = Field(
         description="The full contents of the pipeline file."
     )
+    points: DlcTrackerMetadata | None = Field(
+        default=None,
+        description="The points and their connections, for the layout `dlc`. No other layout needs them: its points are always the same.",
+    )
+
+    @property
+    def recording_problem(self) -> str | None:
+        return recording_problem(self.gives)
 
 
 class PipelineSelection(BaseModel):
@@ -83,10 +101,15 @@ class PipelineSelection(BaseModel):
             load_offered_pipeline,
             pipeline_layout,
         )
+        from skellytracker.core.tracker.tracker_presets import pipeline_point_metadata
 
         try:
             config = load_offered_pipeline(self.pipeline)
             layout = pipeline_layout(config)
+            contents = export_pipeline(config)
+            points = (
+                pipeline_point_metadata(contents) if layout.preset == "dlc" else None
+            )
         except (KeyError, ValueError, RuntimeError, OSError) as error:
             reason = (
                 error.args[0] if isinstance(error, KeyError) and error.args else error
@@ -101,7 +124,8 @@ class PipelineSelection(BaseModel):
             name=config.name or config.pipeline_id,
             layout=layout.preset,
             gives=layout.gives,
-            config=export_pipeline(config),
+            config=contents,
+            points=points,
         )
         return self.model_copy(update={"pipeline": key, "used": used})
 

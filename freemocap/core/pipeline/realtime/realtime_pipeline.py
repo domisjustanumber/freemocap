@@ -14,10 +14,7 @@ import multiprocessing
 import multiprocessing.synchronize
 import uuid
 from dataclasses import dataclass
-from skellytracker.core.tracker.tracker_presets import (
-    DlcTrackerMetadata,
-    dlc_tracker_metadata,
-)
+from skellytracker.core.tracker.tracker_presets import DlcTrackerMetadata
 from queue import Empty
 
 from pydantic import BaseModel, ConfigDict
@@ -501,7 +498,11 @@ class RealtimePipeline:
     ) -> DlcTrackerMetadata | None:
         camera = config.camera_node_config
         if camera.detector_type == "dlc" and camera.skeleton_tracking_enabled:
-            return dlc_tracker_metadata(sidecar_path=camera.dlc_model_path)
+            from freemocap.core.tracking.tracker_factory import (
+                dlc_metadata_for_settings,
+            )
+
+            return dlc_metadata_for_settings(camera)
         return None
 
     def enter_calibration_charuco_only_mode(self) -> None:

@@ -440,6 +440,21 @@ export const operationDefinitions = {
     "path": "/freemocap/onnx/pipelines/check",
     "asset": false
   },
+  "inspect_deeplabcut_project": {
+    "method": "POST",
+    "path": "/freemocap/onnx/deeplabcut/project",
+    "asset": false
+  },
+  "install_deeplabcut_converter": {
+    "method": "POST",
+    "path": "/freemocap/onnx/deeplabcut/converter",
+    "asset": false
+  },
+  "import_deeplabcut_project": {
+    "method": "POST",
+    "path": "/freemocap/onnx/deeplabcut/import",
+    "asset": false
+  },
   "get_tracking_library": {
     "method": "GET",
     "path": "/freemocap/onnx/library",

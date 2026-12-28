@@ -29,9 +29,10 @@ class RealtimePipelineConfig(BaseModel):
     @model_validator(mode="after")
     def validate_dlc_execution(self):
         if self.camera_node_config.detector_type == "dlc":
-            if self.skeleton_inference_node_config.execution_provider not in (
-                "cpu",
-                "cuda",
+            if (
+                self.camera_node_config.tracking_pipeline is None
+                and self.skeleton_inference_node_config.execution_provider
+                not in ("cpu", "cuda")
             ):
                 raise ValueError(
                     "DLC requires an explicit CPU or CUDA Execution Provider (FP32)"

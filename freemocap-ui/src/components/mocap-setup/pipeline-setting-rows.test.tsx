@@ -6,7 +6,7 @@ import {renderToStaticMarkup} from 'react-dom/server';
 import {store} from '@/store';
 import {mocapDetectorTypeChanged, mocapTrackingPipelineChanged} from '@/store/slices/mocap';
 import type {PipelineDownload, PipelineExecutionProvider, PipelineSetup} from '@/services/server/pipeline-setup';
-import {DEFAULT_PIPELINE_SELECTION, type PipelineSelection, type TrackingPipeline} from '@/types/pipeline-selection';
+import {DEFAULT_PIPELINE_SELECTION, withPipeline, isDlcPipeline, type PipelineSelection, type TrackingPipeline} from '@/types/pipeline-selection';
 import {downloadText, PipelineRows} from './pipeline-setting-rows';
 
 const provider = (key: string, label: string, more: Partial<PipelineExecutionProvider> = {}): PipelineExecutionProvider => ({
@@ -25,12 +25,12 @@ const JOB: PipelineDownload = {
 };
 const offer = (key: string, name: string, more: Partial<TrackingPipeline> = {}): TrackingPipeline => ({
     key, name, description: `About ${name}.`, version: '1.0.0', is_default: false, experimental: false, made_by_user: false, problem: null,
-    recording_problem: null, needs_download: false, needs_execution_provider: true, ...more,
+    recording_problem: null, needs_download: false, needs_execution_provider: true, detector_type: 'rtmpose', ...more,
 });
 const PIPELINES = [
     offer('first@test', 'First', {is_default: true}), offer('hands@test', 'Hands', {recording_problem: 'It finds no body.', needs_execution_provider: false}),
     offer('new@lab', 'New', {experimental: true, needs_download: true}), offer('mine@user', 'Mine', {made_by_user: true}),
-    offer('broken@user', 'Broken', {made_by_user: true, problem: 'It names no node.'}),
+    offer('mouse@deeplabcut', 'Mouse', {made_by_user: true, detector_type: 'dlc'}), offer('broken@user', 'Broken', {made_by_user: true, problem: 'It names no node.'}),
 ];
 const rows = (setup: PipelineSetup | null, more: {selection?: Partial<PipelineSelection>; context?: 'realtime' | 'posthoc'; download?: PipelineDownload} = {}) =>
     renderToStaticMarkup(<PipelineRows selection={{...DEFAULT_PIPELINE_SELECTION, ...more.selection}} onChange={() => {}}
@@ -157,10 +157,28 @@ test('a CPU pipeline has no provider rows, and a recording cannot use a pipeline
     assert.match(rows(null, {context: 'posthoc'}), /aria-disabled="true"[^>]*><span[^>]*>Hands<small>It finds no body/);
 });
 
-test('a pipeline replaces a selected DLC model, and the legacy tracker keeps it', () => {
-    store.dispatch(mocapDetectorTypeChanged('dlc'));
-    store.dispatch(mocapTrackingPipelineChanged(null));
-    assert.equal(store.getState().mocap.config.detectorType, 'dlc');
-    store.dispatch(mocapTrackingPipelineChanged(DEFAULT_PIPELINE_SELECTION));
-    assert.equal(store.getState().mocap.config.detectorType, 'rtmpose');
+test('the detector type follows a pipeline of a DeepLabCut project, and each other choice keeps the legacy detector', () => {
+    const detectorAfter = (selection: PipelineSelection | null) => {
+        store.dispatch(mocapTrackingPipelineChanged({selection, isDlc: isDlcPipeline(selection, PIPELINES)}));
+        return store.getState().mocap.config.detectorType;
+    };
+    const mouse = {...DEFAULT_PIPELINE_SELECTION, pipeline: 'mouse@deeplabcut'};
+    store.dispatch(mocapDetectorTypeChanged('mediapipe'));
+    assert.equal(detectorAfter(DEFAULT_PIPELINE_SELECTION), 'mediapipe');
+    assert.equal(detectorAfter(mouse), 'dlc');
+    assert.equal(detectorAfter(null), 'rtmpose', 'The legacy DLC detector has no model of this pipeline');
+    detectorAfter(mouse);
+    assert.equal(detectorAfter(DEFAULT_PIPELINE_SELECTION), 'rtmpose');
+});
+
+test('the confidence threshold changes only between a person and a DeepLabCut project', () => {
+    const mine = {...DEFAULT_PIPELINE_SELECTION, confidence_threshold: 0.7};
+    assert.equal(withPipeline(mine, 'new@lab', PIPELINES).confidence_threshold, 0.7);
+    const mouse = withPipeline(mine, 'mouse@deeplabcut', PIPELINES);
+    assert.deepEqual([mouse.pipeline, mouse.confidence_threshold], ['mouse@deeplabcut', 0.4]);
+    assert.equal(withPipeline(mouse, 'first@test', PIPELINES).confidence_threshold, 0.5);
+});
+
+test('the import of a project does not show as a download of model files or of a provider', () => {
+    assert.doesNotMatch(rows(setupWith(), {download: {...JOB, kind: 'deeplabcut_import', name: 'Mouse', phase: 'convert'}}), /Mouse…|Cancel/);
 });

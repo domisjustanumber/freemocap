@@ -266,9 +266,13 @@ class TrackingDownloads:
         size: tuple[int, int] | None,
         replace_old: bool,
     ) -> DownloadJob:
-        """Convert a DeepLabCut project of the user to a model and a pipeline. It uses no network."""
+        """Convert a DeepLabCut project of the user to a model and a pipeline. It uses no network.
+
+        Raise `ProjectExistsError` for a name in use without `replace_old`.
+        """
         from skellytracker.core.library import (
             LibraryError,
+            ProjectExistsError,
             check_new_name,
             import_project,
         )
@@ -276,6 +280,8 @@ class TrackingDownloads:
         try:
             if not replace_old:
                 check_new_name(name)
+        except ProjectExistsError:
+            raise
         except LibraryError as error:
             raise DownloadRefusedError(str(error)) from error
 

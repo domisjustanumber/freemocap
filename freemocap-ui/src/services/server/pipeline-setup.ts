@@ -48,7 +48,7 @@ export async function read<T>(request: Promise<Response>): Promise<T> {
     if (!response.ok) {
         const message = await getDetailedErrorMessage(response);
         // A refusal is a sentence of the server for the user.
-        throw new Error(response.status === 409 ? message.slice(message.indexOf('\n') + 1) : message);
+        throw new Error([409, 412].includes(response.status) ? message.slice(message.indexOf('\n') + 1) : message, {cause: response.status});
     }
     return response.status === 204 ? undefined as T : await response.json() as T;
 }

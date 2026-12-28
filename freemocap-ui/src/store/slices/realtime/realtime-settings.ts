@@ -1,4 +1,4 @@
-import {pipelineChoice} from '@/types/pipeline-selection';
+import {pipelineChoice, type TrackingChoice} from '@/types/pipeline-selection';
 import type {CameraNodeConfig, RealtimePipelineConfig} from './realtime-types';
 
 /** Keep application settings separate from Tracker's server-generated recipes.
@@ -17,17 +17,24 @@ export function realtimePipelineSettings(config: RealtimePipelineConfig): Realti
     return {...config, camera_node_config: cameraSettings};
 }
 
+/** The settings of the camera node for a choice of a pipeline. */
+export const cameraTracking = ({selection, detectorType, geometryPath}: TrackingChoice<NonNullable<CameraNodeConfig['detector_type']>>): Partial<CameraNodeConfig> => ({
+    tracking_pipeline: selection, ...(detectorType !== undefined ? {detector_type: detectorType} : {}), ...(geometryPath !== undefined ? {dlc_geometry_path: geometryPath} : {}),
+});
+
 /** DLC uses the existing triangulation controls, independently of model fitting. */
 export function realtimeExecutionSettings(config: RealtimePipelineConfig, dlcProvider: 'cpu' | 'cuda'): RealtimePipelineConfig {
     const settings = realtimePipelineSettings(config);
     if (settings.camera_node_config.detector_type !== 'dlc') return settings;
+    const triangulates = settings.aggregator_config.triangulation_enabled;
     return {
         ...settings,
-        camera_node_config: {...settings.camera_node_config, charuco_tracking_enabled: false},
+        camera_node_config: {...settings.camera_node_config, charuco_tracking_enabled: false,
+            ...(triangulates ? {} : {dlc_geometry_path: null})}, // the shape of an object needs 3D points
         // A pipeline has its own choice of an execution provider.
         skeleton_inference_node_config: settings.camera_node_config.tracking_pipeline ? settings.skeleton_inference_node_config
             : {...settings.skeleton_inference_node_config, execution_provider: dlcProvider},
-        aggregator_config: {...settings.aggregator_config, skeleton_fitting_enabled: !!settings.camera_node_config.dlc_geometry_path && settings.aggregator_config.triangulation_enabled,
+        aggregator_config: {...settings.aggregator_config, skeleton_fitting_enabled: triangulates && !!settings.camera_node_config.dlc_geometry_path,
             center_of_mass_enabled: false},
     };
 }
@@ -37,7 +44,8 @@ export function acceptedRealtimeSettings(resolved: RealtimePipelineConfig, reque
     const settings = realtimePipelineSettings(resolved);
     return requested.camera_node_config.detector_type === 'dlc' ? {
         ...settings,
-        camera_node_config: {...settings.camera_node_config, charuco_tracking_enabled: requested.camera_node_config.charuco_tracking_enabled},
+        camera_node_config: {...settings.camera_node_config, charuco_tracking_enabled: requested.camera_node_config.charuco_tracking_enabled,
+            ...(requested.camera_node_config.dlc_geometry_path ? {dlc_geometry_path: requested.camera_node_config.dlc_geometry_path} : {})},
         aggregator_config: requested.aggregator_config,
         skeleton_inference_node_config: requested.skeleton_inference_node_config,
     } : settings;

@@ -4232,7 +4232,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Start the import. The status 412 means that `replace` is necessary: the text says what the import replaces."
       }
     },
     "/freemocap/onnx/library": {

@@ -9,15 +9,15 @@ import {serverUrls} from "@/constants/server-urls";
 import {fetchTaskSnapshot} from "@/store/slices/pipelines/pipelines-thunks";
 import {selectLoadedCalibration} from "@/store/slices/calibration";
 
-import type {StageSelection} from '@/services/recording/posthoc-processing';
+import type {ResumeStage, StageSelection} from '@/services/recording/posthoc-processing';
 import {waitForPipelineDownloads} from '@/services/server/pipeline-start';
 
 export function waitsForCalibration({mocap: {config}, calibration}: RootState): boolean {
     return (config.detectorType !== 'dlc' || Boolean(config.dlcTriangulationEnabled)) && calibration.loadRequestId !== null;
 }
 
-const dlcSettings = ({mocap: {config}}: RootState) => dlcPosthocExecutionSettings(
-    config.detectorType, config.trackingPipeline ? null : config.dlcExecutionProvider, config.dlcTriangulationEnabled, config.dlcGeometryPath);
+const dlcSettings = ({mocap: {config}}: RootState, start?: ResumeStage) => dlcPosthocExecutionSettings(
+    config.detectorType, config.trackingPipeline ? null : config.dlcExecutionProvider, config.dlcTriangulationEnabled, config.dlcGeometryPath, start);
 
 function buildPosthocConfig(state: RootState) {
     const { config } = state.mocap;
@@ -318,7 +318,7 @@ export const getSyncResult = createAsyncThunk<
 /** The mocap processing configuration sent by Process and by the plan preview: one source for both. */
 export function mocapProcessingConfig(state: RootState, selection: StageSelection | void) {
     return {...buildPosthocConfig(state), ...selection,
-        ...dlcSettings(state)};
+        ...dlcSettings(state, selection?.startStage)};
 }
 
 export const processMocapRecording = createAsyncThunk<

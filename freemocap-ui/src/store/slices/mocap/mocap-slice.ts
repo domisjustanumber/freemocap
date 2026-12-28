@@ -8,7 +8,7 @@ import type {ExportChannel, ExportFormat, ExportChannelKind} from '@/types/recor
 import {loadFromStorage} from '@/store/persistence';
 import {serverStateReceived} from '@/store/slices/connection/connection-slice';
 import {followServerRecording} from '@/store/slices/recording/follow-server-recording';
-import {DEFAULT_PIPELINE_SELECTION, detectorBeside, savedPipelineSelection, type PipelineSelection} from '@/types/pipeline-selection';
+import {DEFAULT_PIPELINE_SELECTION, savedPipelineSelection, type TrackingChoice, type PipelineSelection} from '@/types/pipeline-selection';
 import {matchesSavedManualOffset, saveCalibrationTransform} from '@/store/slices/calibration/calibration-save';
 import {
     processMocapRecording,
@@ -335,9 +335,11 @@ export const mocapSlice = createSlice({
             state.config.detectorType = action.payload;
         },
 
-        mocapTrackingPipelineChanged: (state, action: PayloadAction<{selection: PipelineSelection | null; isDlc: boolean}>) => {
-            state.config.trackingPipeline = action.payload.selection;
-            state.config.detectorType = detectorBeside(action.payload.isDlc, state.config.detectorType);
+        mocapTrackingPipelineChanged: (state, action: PayloadAction<TrackingChoice<DetectorType>>) => {
+            const {selection, detectorType, geometryPath} = action.payload;
+            state.config.trackingPipeline = selection;
+            if (detectorType !== undefined) state.config.detectorType = detectorType;
+            if (geometryPath !== undefined) state.config.dlcGeometryPath = geometryPath;
         },
 
         logPipelineTimesChanged: (state, action: PayloadAction<boolean>) => {

@@ -7,13 +7,15 @@ test.use({channel: process.env.PLAYWRIGHT_CHANNEL || process.env.FREEMOCAP_TEST_
 const FOLDER = 'C:/lab/openfield-2026-12-27';
 const license = {id: 'unknown', parts: [{id: 'unknown', terms: 'unknown'}], url: null, terms: 'unknown'};
 const file = {id: 'mouse:640x480-fp32', filename: '640x480_b3_fp32.onnx', size: '640x480', precision: 'fp32', bytes: 95e6, place: 'own', downloadable: false, path: 'C:/data/mouse.onnx'};
-const MOUSE_MODEL = {id: 'mouse@deeplabcut', name: 'My mouse', version: '1.0.0', finds: ['keypoint_detector'], point_count: 4, source: 'deeplabcut', channel: 'user', made_by_user: true,
+const MOUSE_MODEL = {id: 'mouse@deeplabcut', name: 'My mouse', version: '1.0.0', finds: ['keypoint_detector'], point_count: 4, source: 'user', channel: 'user', made_by_user: true,
     experimental: false, problem: null, files: [file], license: {model: license, datasets: [], training_note: null}, commercial_use: 'unknown', training: 'unknown', used_by: ['mouse@deeplabcut'], own_file: 'C:/data/mouse.yaml'};
-const MOUSE = {key: 'mouse@deeplabcut', name: 'My mouse', description: '4 points of a DeepLabCut project.', version: '1.0.0', source: 'deeplabcut', channel: 'user', is_default: false,
+const MOUSE = {key: 'mouse@deeplabcut', name: 'My mouse', description: '4 points of a DeepLabCut project.', version: '1.0.0', source: 'user', channel: 'user', is_default: false,
     made_by_user: true, experimental: false, problem: null, files: [file.id], models: [MOUSE_MODEL.id], ready: true, removes: [], shares: [], own_file: 'C:/data/mouse.pipeline.yaml', commercial_use: 'unknown', training: 'unknown'};
 const OFFER = {key: MOUSE.key, name: MOUSE.name, description: MOUSE.description, version: '1.0.0', is_default: false, experimental: false, made_by_user: true, problem: null,
     recording_problem: null, needs_download: false, needs_execution_provider: true, detector_type: 'dlc'};
 const PERSON = {...OFFER, key: 'person@skellytracker', name: 'Whole body', description: 'Finds the points of a person.', is_default: true, made_by_user: false, detector_type: 'rtmpose'};
+
+const TAKEN = 'my Mouse is on this computer already. These other pipelines use it and stop working when you replace it: copy@user.';
 
 async function open(page: Page) {
     const server = {installed: false, imported: false, polls: 0, job: null as Record<string, unknown> | null, imports: [] as Record<string, unknown>[]};
@@ -34,7 +36,9 @@ async function open(page: Page) {
                 : route.fulfill({status: 409, json: {detail: 'This folder has no config.yaml, so it is not a DeepLabCut project.'}});
         }
         if (url.endsWith('/onnx/deeplabcut/import')) {
-            server.imports.push(route.request().postDataJSON());
+            const request = route.request().postDataJSON();
+            server.imports.push(request);
+            if (server.imported && !request.replace) return route.fulfill({status: 412, json: {detail: TAKEN}});
             return route.fulfill({status: 202, json: started('deeplabcut_import', 'My mouse', 'convert')});
         }
         if (url.endsWith('/onnx/pipelines/download') && method === 'GET') {
@@ -118,8 +122,16 @@ test('a user gets the converter, imports a DeepLabCut project and finds its pipe
     await dialog.getByRole('textbox', {name: 'Pipeline name'}).fill('my Mouse');
     await dialog.getByRole('combobox', {name: 'Training run'}).selectOption('shuffle1');
     await dialog.getByRole('combobox', {name: 'Picture size'}).selectOption('320x240');
-    await expect(dialog.getByText('my Mouse is on this computer already.')).toBeVisible();
-    await dialog.getByRole('button', {name: 'Replace and import'}).click();
+    await start.click();
+    await expect(dialog.getByRole('alert')).toHaveText(TAKEN);
+    const replace = dialog.getByRole('button', {name: 'Replace and import'}), name = dialog.getByRole('textbox', {name: 'Pipeline name'});
+    await name.fill('Rat');
+    await expect(start).toBeVisible();
+    await expect(dialog.getByRole('alert')).toHaveCount(0);
+    await name.fill('my Mouse');
+    await page.screenshot({path: info.outputPath('taken.png')});
+    await replace.click();
+    await expect(dialog.getByText('Converting…')).toBeVisible();
     await expect(dialog).toHaveCount(0);
     expect(server.imports.at(-1)).toMatchObject({name: 'my Mouse', replace: true});
 });

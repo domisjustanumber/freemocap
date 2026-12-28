@@ -58,7 +58,9 @@ export function useTrackingLibrary() {
     const ended = useCallback((result: PipelineDownload | null) => {
         const request = asked.current;
         asked.current = null;
-        if (request && result?.state === 'failed') setFailures(all => ({...all, [request.key]: result.error ?? 'The download failed.'}));
+        const problem = result === null ? 'FreeMoCap’s server restarted, so this stopped. Start it again.'
+            : result.state === 'failed' ? result.error ?? 'The download failed.' : null;
+        if (request && problem) setFailures(all => ({...all, [request.key]: problem}));
         reload();
     }, [reload]);
 
@@ -82,6 +84,7 @@ export function useTrackingLibrary() {
         const [request, ...rest] = queue;
         asked.current = request;
         setQueue(rest);
+        setDownload(null); // the one before must not look like the result of this one
         request.command().then(result => {
             setDownload(result);
             if (!isDownloading(result)) ended(result); // a small one can end before the first poll

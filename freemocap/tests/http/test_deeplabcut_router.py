@@ -82,7 +82,7 @@ def test_an_import_replaces_only_when_the_user_says_so_and_nothing_tracks(
     )
     answer = window.client.post("/onnx/deeplabcut/import", json=IMPORT)
     assert (answer.status_code, answer.json()["detail"]) == (
-        409,
+        412,
         "Mouse is on this computer already.",
     )
     window.runs.append({"pipeline_id": "live"})

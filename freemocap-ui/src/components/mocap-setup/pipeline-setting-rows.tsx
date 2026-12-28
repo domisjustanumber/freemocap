@@ -12,7 +12,7 @@ import {
     type PipelineDownload, type PipelineExecutionProvider, type PipelineSetup,
 } from '@/services/server/pipeline-setup';
 import {forgetDeclinedOffer} from '@/services/server/pipeline-start';
-import {DEFAULT_PIPELINE_SELECTION, findPipeline, isDlcPipeline, pipelineLabel, pipelineOptions, withPipeline, type PipelineSelection, type TrackingPipelines} from '@/types/pipeline-selection';
+import {chooseTracking, DEFAULT_PIPELINE_SELECTION, findPipeline, pipelineLabel, pipelineOptions, type PipelineSelection, type TrackingChoice, type TrackingPipelines} from '@/types/pipeline-selection';
 import {openTrackingDownloads} from '@/components/tracking-downloads/open-tracking-downloads';
 import {CONFIDENCE_INFO} from './detector-setting-rows';
 import DlcObjectRows from './dlc-object-rows';
@@ -219,7 +219,7 @@ export function PipelineRows({selection, onChange, context, controls}: PipelineR
         <SettingRow promoted={context === 'posthoc'} label="Pipeline" info={pipelineInfo(trackingPipelines)}
             control={<PipelineSelect value={selection.pipeline ?? offer?.key ?? pipelineLabel(null, trackingPipelines)}
                 options={pipelineOptions(trackingPipelines, selection.pipeline, context)}
-                onChange={pipeline => onChange(withPipeline(selection, pipeline, trackingPipelines))}/>}/>
+                onChange={pipeline => onChange({...selection, pipeline})}/>}/>
 
         <ModelFilesNote pipeline={selection.pipeline} controls={controls}/>
 
@@ -250,18 +250,17 @@ export function PipelineRows({selection, onChange, context, controls}: PipelineR
 }
 
 /** The switch between the two trackers, and the rows of the new one. The caller shows the legacy rows for `null`. */
-export function PipelineSettingRows({selection, onChange, context}: {
-    selection: PipelineSelection | null; context: 'posthoc' | 'realtime';
-    /** `isDlc` decides the detector type beside the choice: see `detectorBeside`. */
-    onChange: (selection: PipelineSelection | null, isDlc: boolean) => void;
+export function PipelineSettingRows<Detector extends string>({selection, detectorType, onChange, context}: {
+    selection: PipelineSelection | null; detectorType: Detector | undefined; context: 'posthoc' | 'realtime';
+    onChange: (choice: TrackingChoice<Detector>) => void;
 }) {
     const controls = usePipelineSetup(selection);
-    const change = (next: PipelineSelection | null) => onChange(next, isDlcPipeline(next, controls.trackingPipelines));
+    const change = (next: PipelineSelection | null) => onChange(chooseTracking(next, selection, detectorType, controls.trackingPipelines));
     return <>
         <SettingRow label="Use legacy tracker" info={LEGACY_INFO}
             control={<SettingToggleSwitch label="Use legacy tracker" isToggled={selection === null}
                 onToggle={legacy => change(legacy ? null : DEFAULT_PIPELINE_SELECTION)}/>}/>
         {selection && <PipelineRows selection={selection} onChange={change} context={context} controls={controls}/>}
-        {isDlcPipeline(selection, controls.trackingPipelines) && <DlcObjectRows context={context}/>}
+        {selection && detectorType === 'dlc' && <DlcObjectRows context={context}/>}
     </>;
 }

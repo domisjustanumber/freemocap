@@ -1588,7 +1588,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Import Deeplabcut Project */
+        /**
+         * Import Deeplabcut Project
+         * @description Start the import. The status 412 means that `replace` is necessary: the text says what the import replaces.
+         */
         post: operations["import_deeplabcut_project"];
         delete?: never;
         options?: never;

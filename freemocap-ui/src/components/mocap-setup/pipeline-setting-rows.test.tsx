@@ -4,9 +4,9 @@ import type {ReactElement, ReactNode} from 'react';
 import {test} from 'node:test';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {store} from '@/store';
-import {mocapDetectorTypeChanged, mocapTrackingPipelineChanged} from '@/store/slices/mocap';
+import {mocapDetectorTypeChanged, mocapDlcSettingsChanged, mocapTrackingPipelineChanged} from '@/store/slices/mocap';
 import type {PipelineDownload, PipelineExecutionProvider, PipelineSetup} from '@/services/server/pipeline-setup';
-import {DEFAULT_PIPELINE_SELECTION, withPipeline, isDlcPipeline, type PipelineSelection, type TrackingPipeline} from '@/types/pipeline-selection';
+import {chooseTracking, DEFAULT_PIPELINE_SELECTION, type PipelineSelection, type TrackingPipeline} from '@/types/pipeline-selection';
 import {downloadText, PipelineRows} from './pipeline-setting-rows';
 
 const provider = (key: string, label: string, more: Partial<PipelineExecutionProvider> = {}): PipelineExecutionProvider => ({
@@ -159,24 +159,37 @@ test('a CPU pipeline has no provider rows, and a recording cannot use a pipeline
 
 test('the detector type follows a pipeline of a DeepLabCut project, and each other choice keeps the legacy detector', () => {
     const detectorAfter = (selection: PipelineSelection | null) => {
-        store.dispatch(mocapTrackingPipelineChanged({selection, isDlc: isDlcPipeline(selection, PIPELINES)}));
+        const {trackingPipeline, detectorType} = store.getState().mocap.config;
+        store.dispatch(mocapTrackingPipelineChanged(chooseTracking(selection, trackingPipeline, detectorType, PIPELINES)));
         return store.getState().mocap.config.detectorType;
     };
-    const mouse = {...DEFAULT_PIPELINE_SELECTION, pipeline: 'mouse@deeplabcut'};
+    const mouse = {...DEFAULT_PIPELINE_SELECTION, pipeline: 'mouse@deeplabcut'}, hands = {...DEFAULT_PIPELINE_SELECTION, pipeline: 'hands@test'};
+    store.dispatch(mocapTrackingPipelineChanged({selection: hands}));
     store.dispatch(mocapDetectorTypeChanged('mediapipe'));
     assert.equal(detectorAfter(DEFAULT_PIPELINE_SELECTION), 'mediapipe');
     assert.equal(detectorAfter(mouse), 'dlc');
     assert.equal(detectorAfter(null), 'rtmpose', 'The legacy DLC detector has no model of this pipeline');
     detectorAfter(mouse);
+    store.dispatch(mocapDlcSettingsChanged({dlcGeometryPath: 'C:/lab/mouse.json'}));
+    assert.equal(detectorAfter({...mouse, precision: 'fp16'}), 'dlc');
+    assert.equal(store.getState().mocap.config.dlcGeometryPath, 'C:/lab/mouse.json');
     assert.equal(detectorAfter(DEFAULT_PIPELINE_SELECTION), 'rtmpose');
+    assert.equal(store.getState().mocap.config.dlcGeometryPath, null, 'The file belongs to the points of the mouse');
 });
 
 test('the confidence threshold changes only between a person and a DeepLabCut project', () => {
     const mine = {...DEFAULT_PIPELINE_SELECTION, confidence_threshold: 0.7};
-    assert.equal(withPipeline(mine, 'new@lab', PIPELINES).confidence_threshold, 0.7);
-    const mouse = withPipeline(mine, 'mouse@deeplabcut', PIPELINES);
+    const after = (from: PipelineSelection, detector: string, pipeline: string, pipelines = PIPELINES) => chooseTracking({...from, pipeline}, from, detector, pipelines).selection!;
+    assert.equal(after(mine, 'rtmpose', 'new@lab').confidence_threshold, 0.7);
+    const mouse = after(mine, 'rtmpose', 'mouse@deeplabcut');
     assert.deepEqual([mouse.pipeline, mouse.confidence_threshold], ['mouse@deeplabcut', 0.4]);
-    assert.equal(withPipeline(mouse, 'first@test', PIPELINES).confidence_threshold, 0.5);
+    assert.equal(after(mouse, 'dlc', 'first@test').confidence_threshold, 0.5);
+    assert.equal(after(mouse, 'dlc', 'first@test', PIPELINES.filter(({key}) => key !== mouse.pipeline)).confidence_threshold, 0.5, 'Also when the project was removed');
+});
+
+test('another setting of a DeepLabCut pipeline keeps its detector type, also before the server list arrives', () => {
+    const mouse = {...DEFAULT_PIPELINE_SELECTION, pipeline: 'mouse@deeplabcut'}, next = {...mouse, confidence_threshold: 0.6};
+    assert.deepEqual(chooseTracking(next, mouse, 'dlc', []), {selection: next});
 });
 
 test('the import of a project does not show as a download of model files or of a provider', () => {

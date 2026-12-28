@@ -61,8 +61,8 @@ export default function MocapDetectorSettings() {
     };
 
     return <>
-        <PipelineSettingRows selection={trackingPipeline} context="posthoc"
-            onChange={(selection, isDlc) => dispatch(mocapTrackingPipelineChanged({selection, isDlc}))}/>
+        <PipelineSettingRows selection={trackingPipeline} detectorType={detector} context="posthoc"
+            onChange={choice => dispatch(mocapTrackingPipelineChanged(choice))}/>
         {trackingPipeline === null && <DetectorSettingRows value={value} onChange={applyChange} detectors={detectorOptions}
             providerOptions={executionProviderOptions} dlcControl={<DlcModelSettings context="posthoc"/>}
             context="posthoc" rows="all"/>}

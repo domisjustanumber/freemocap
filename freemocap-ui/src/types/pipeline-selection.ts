@@ -46,17 +46,24 @@ export type TrackingPipelines = TrackingPipeline[];
 export const isDlcPipeline = (selection: PipelineSelection | null, pipelines: TrackingPipelines) =>
     selection !== null && findPipeline(selection.pipeline, pipelines)?.detector_type === 'dlc';
 
-/** The detector type beside a new choice of a pipeline. Only `dlc` comes from the pipeline: each other one is the choice of the legacy tracker. */
-export const detectorBeside = <Detector extends string>(isDlc: boolean, current: Detector | undefined) =>
-    isDlc ? 'dlc' as const : current === undefined || current === 'dlc' ? 'rtmpose' as const : current;
+/** What a choice of the user changes. The last two are absent when the pipeline stays the same. */
+export interface TrackingChoice<Detector extends string = string> {selection: PipelineSelection | null; detectorType?: Detector | 'dlc' | 'rtmpose'; geometryPath?: null}
 
 /** DeepLabCut's own limit is lower than that of the pipelines for a person. */
 const DLC_CONFIDENCE = 0.4;
-/** The choice with another pipeline. The confidence threshold goes to the default when the kind of the points changes. */
-export function withPipeline(selection: PipelineSelection, pipeline: string, pipelines: TrackingPipelines): PipelineSelection {
-    const next = {...selection, pipeline}, isDlc = isDlcPipeline(next, pipelines);
-    return isDlc === isDlcPipeline(selection, pipelines) ? next
-        : {...next, confidence_threshold: isDlc ? DLC_CONFIDENCE : DEFAULT_PIPELINE_SELECTION.confidence_threshold};
+/** Only another pipeline changes the kind of the points: a change of another setting can come while the server list is absent.
+ * Of the detector types, only `dlc` comes from the pipeline: each other one is the choice of the legacy tracker.
+ * A geometry file belongs to the points of one project.
+ */
+export function chooseTracking<Detector extends string>(next: PipelineSelection | null, selection: PipelineSelection | null, detectorType: Detector | undefined,
+    pipelines: TrackingPipelines): TrackingChoice<Detector> {
+    if (next && selection && next.pipeline === selection.pipeline) return {selection: next};
+    const isDlc = isDlcPipeline(next, pipelines), wasDlc = selection !== null && detectorType === 'dlc';
+    return {
+        selection: next && isDlc !== wasDlc ? {...next, confidence_threshold: isDlc ? DLC_CONFIDENCE : DEFAULT_PIPELINE_SELECTION.confidence_threshold} : next,
+        detectorType: isDlc ? 'dlc' : detectorType === undefined || detectorType === 'dlc' ? 'rtmpose' : detectorType,
+        geometryPath: null,
+    };
 }
 
 export interface PipelineOption {

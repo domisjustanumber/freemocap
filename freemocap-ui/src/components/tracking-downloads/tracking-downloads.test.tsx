@@ -6,7 +6,7 @@ import {notRemoved, progressOf} from '@/hooks/useTrackingLibrary';
 import type {PipelineDownload} from '@/services/server/pipeline-setup';
 import type {LibraryFile, LibraryModel, LibraryPipeline, TrackingLibrary} from '@/services/server/tracking-library';
 import DownloadsFilters from './DownloadsFilters';
-import {filterRows, licenseMode, licenseNote, NO_FILTERS, removalPlan, converterRemoval, isImported, rowsOf, storageOf, withLicenseMode} from './library-view';
+import {filterRows, licenseMode, licenseNote, NO_FILTERS, removalPlan, converterRemoval, rowsOf, storageOf, withLicenseMode} from './library-view';
 import {choicesFor, importRequest} from './DeepLabCutImportDialog';
 import DownloadsList from './DownloadsList';
 
@@ -179,11 +179,6 @@ test('an import asks only for what the project does not say, and waits for each 
         assert.deepEqual(importRequest('C:/lab', {...choices, name: ' Mouse ', width: '320', height: '240'})?.size, [320, 240]);
     }
     assert.equal(importRequest('C:/lab', {...choicesFor(project), name: ' '}), null);
-});
-
-test('the window knows a name that an import uses already, also when only the model is left', () => {
-    const library = {...LIBRARY, models: [...LIBRARY.models, model('mouse', [], {name: 'My Mouse', source: 'deeplabcut'})]};
-    assert.ok(isImported(library, 'my-mouse') && !isImported(library, 'My mouse 2') && !isImported(library, 'Standard'));
 });
 
 test('the converter and the import show their progress', () => {

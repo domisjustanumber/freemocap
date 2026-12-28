@@ -44,7 +44,10 @@ def inspect_deeplabcut_project(request: ProjectFolder) -> DeepLabCutProject:
 
     try:
         return inspect_project(request.folder)
-    except LibraryError as error:
+    except (
+        LibraryError,
+        RuntimeError,
+    ) as error:  # RuntimeError: the converter itself failed
         raise HTTPException(status_code=409, detail=str(error)) from error
 
 
@@ -64,6 +67,9 @@ def install_deeplabcut_converter() -> DownloadState:
     "/import", status_code=202, operation_id="import_deeplabcut_project"
 )
 def import_deeplabcut_project(request: ProjectImport) -> DownloadState:
+    """Start the import. The status 412 means that `replace` is necessary: the text says what the import replaces."""
+    from skellytracker.core.library import ProjectExistsError
+
     from freemocap.app.freemocap_application import get_freemocap_app
     from freemocap.core.tracking.tracking_downloads import DownloadRefusedError
 
@@ -78,5 +84,7 @@ def import_deeplabcut_project(request: ProjectImport) -> DownloadState:
                 request.folder, request.name, request.run, request.size, request.replace
             )
         )
+    except ProjectExistsError as error:
+        raise HTTPException(status_code=412, detail=str(error)) from error
     except DownloadRefusedError as error:
         raise HTTPException(status_code=409, detail=str(error)) from error

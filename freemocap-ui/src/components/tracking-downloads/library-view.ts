@@ -54,11 +54,6 @@ export const precisionName = (file: LibraryFile) => file.precision.toUpperCase()
 export const licenseName = (id: string | undefined) => id === undefined || id === 'none' ? 'Not recorded' : id === 'unknown' ? 'Not known' : id;
 const shortLicense = (model: LibraryModel) => model.license?.model.id.startsWith('LicenseRef-') ? 'Custom terms' : licenseName(model.license?.model.id);
 
-/** The rule of the server for the id of an import, so the window can ask before the import replaces another one. */
-const importId = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-export const isImported = (library: TrackingLibrary, name: string) => [...library.pipelines, ...library.models]
-    .some(item => item.source === 'deeplabcut' && importId(item.name) === importId(name));
-
 export const filesOf = (library: TrackingLibrary) => new Map(library.models.flatMap(model => model.files.map(file => [file.id, file] as const)));
 const modelsOf = (library: TrackingLibrary, pipeline: LibraryPipeline) => library.models.filter(model => pipeline.models.includes(model.id));
 const listed = (files: Map<string, LibraryFile>, ids: string[]) => ids.map(id => files.get(id)).filter(file => file !== undefined);

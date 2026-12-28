@@ -1,5 +1,5 @@
 import {loadFromStorage, saveToStorage} from '@/store/persistence';
-import {detectorBeside, savedPipelineSelection, type PipelineSelection} from '@/types/pipeline-selection';
+import {savedPipelineSelection, type PipelineSelection} from '@/types/pipeline-selection';
 import type {ExecutionProviderName} from '@/store/slices/mocap';
 import type {RealtimePipelineConfig} from './realtime-types';
 
@@ -30,7 +30,7 @@ export function savedTrackingChoices(defaults: RealtimePipelineConfig): Realtime
         camera_node_config: {
             ...defaults.camera_node_config,
             tracking_pipeline: savedPipelineSelection(saved.trackingPipeline),
-            detector_type: detectorBeside(saved.isDlc ?? false, defaults.camera_node_config.detector_type),
+            detector_type: saved.isDlc ? 'dlc' : defaults.camera_node_config.detector_type,
         },
         skeleton_inference_node_config: {
             ...defaults.skeleton_inference_node_config, execution_provider: saved.legacyExecutionProvider,

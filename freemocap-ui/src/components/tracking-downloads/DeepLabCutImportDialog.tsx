@@ -9,7 +9,6 @@ import {electronIpc} from '@/services/electron-ipc/electron-ipc';
 import {megabytes} from '@/services/server/pipeline-setup';
 import {importProject, inspectProject, installConverter, type DeepLabCutProject, type TrackingLibrary} from '@/services/server/tracking-library';
 import DownloadButton from './DownloadButton';
-import {isImported} from './library-view';
 
 const CONVERTER = 'deeplabcut_converter', IMPORT = 'deeplabcut_import';
 const NAME_INFO = {title: 'Pipeline name', text: 'The name in the pipeline menu. The model gets the same name.'};
@@ -60,12 +59,17 @@ export default function DeepLabCutImportDialog({library, controls, onDone, onRem
     const [choices, setChoices] = useState<ImportChoices | null>(null);
     const [reading, setReading] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const [asked, setAsked] = useState(false);
+    /** This window saw the import run, so its end closes the window. */
+    const [seen, setSeen] = useState(false);
+    /** The name that the server has already. */
+    const [taken, setTaken] = useState<string | null>(null);
     const installing = progressOf(CONVERTER, [CONVERTER], download, queue), importing = progressOf(IMPORT, [IMPORT], download, queue);
     const request = choices && importRequest(folder, choices);
-    const exists = request !== null && isImported(library, request.name);
+    const exists = request !== null && request.name === taken;
 
-    const done = asked && !importing && download?.kind === IMPORT && download.state === 'done' ? download.name : null;
+    const isImporting = importing !== null;
+    useEffect(() => {if (isImporting) setSeen(true);}, [isImporting]);
+    const done = seen && !importing && !failures[IMPORT] && download?.kind === IMPORT && download.state === 'done' ? download.name : null;
     useEffect(() => {if (done) onDone(done);}, [done, onDone]);
 
     const read = async (path: string) => {
@@ -86,11 +90,13 @@ export default function DeepLabCutImportDialog({library, controls, onDone, onRem
         }
     };
     const choose = async () => read(await electronIpc!.fileSystem.selectDirectory.mutate(folder ? {defaultPath: folder} : undefined) ?? '');
-    const begin = () => {
-        start({key: IMPORT, wants: [IMPORT], command: () => importProject({...request!, replace: exists})});
-        setAsked(true);
-    };
-    const problem = error ?? failures[converter.installed ? IMPORT : CONVERTER];
+    const begin = () => start({key: IMPORT, wants: [IMPORT], command: () => importProject({...request!, replace: exists}).catch(reason => {
+        if (reason.cause === 412) setTaken(request!.name);
+        throw reason;
+    })});
+    const job = converter.installed ? IMPORT : CONVERTER;
+    // The job can have failed while no window was open. The question about a name goes when the user changes the name.
+    const problem = error ?? (taken !== null && !exists ? null : failures[job] ?? (download?.kind === job && download.state === 'failed' ? download.error : null));
 
     return <TrackerSettingsDialog compact title="Import DeepLabCut project" className="downloads-import-dialog" onClose={onClose} footer={<>
         <ButtonSm text={importing ? 'Close' : 'Cancel'} className="secondary" onClick={onClose}/>
@@ -110,10 +116,9 @@ export default function DeepLabCutImportDialog({library, controls, onDone, onRem
             <SettingRow label="Project folder" info={{title: 'Project folder', text: 'The folder that DeepLabCut made for your project. It has the file config.yaml.'}}
                 control={electronIpc ? <button type="button" className="setting-path-button" disabled={reading} title={folder || undefined} onClick={() => void choose()}>{folder || 'Choose the project folder…'}</button>
                     : <input className="setting-text-input" type="text" aria-label="Project folder" placeholder="Path of the folder on the server" value={folder} disabled={reading}
-                        onChange={event => setFolder(event.target.value)} onBlur={() => void read(folder.trim())}/>}/>
+                        onChange={event => {setFolder(event.target.value); setProject(null); setChoices(null);}} onBlur={() => {if (!project) void read(folder.trim());}}/>}/>
             {reading && <p className="settings-note" role="status">Reading the project…</p>}
             {project && choices && <ProjectRows project={project} choices={choices} onChange={setChoices}/>}
-            {exists && <p className="settings-note text-warning">{request.name} is on this computer already. The import replaces its model and its pipeline.</p>}
         </>}
         {problem && <p className="settings-note settings-note-error" role="alert">{problem}</p>}
         {converter.installed && !importing && <p className="settings-note">The DeepLabCut converter uses {megabytes(converter.disk_bytes)}.{' '}

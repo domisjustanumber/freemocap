@@ -49,13 +49,24 @@ test('optional object geometry enables reconstruction only with triangulation', 
     assert.ok('stopStage' in spatial && 'stopStage' in imageOnly);
     assert.equal(spatial.stopStage, 'reconstruction');
     assert.equal(imageOnly.stopStage, 'observations');
+    assert.equal('dlcGeometryPath' in spatial && spatial.dlcGeometryPath, '/features.json');
+    assert.equal('dlcGeometryPath' in imageOnly, false);
+    const startOf = (triangulate: boolean, start: 'triangulation' | 'reconstruction') => {
+        const settings = dlcPosthocExecutionSettings('dlc', 'cpu', triangulate, null, start);
+        return 'startStage' in settings && settings.startStage;
+    };
+    assert.deepEqual([startOf(true, 'triangulation'), startOf(false, 'triangulation'), startOf(true, 'reconstruction')], ['triangulation', 'observations', 'observations']);
     const requested = structuredClone(defaultRealtimePipelineConfig);
     requested.camera_node_config.detector_type = 'dlc';
     requested.camera_node_config.dlc_geometry_path = '/features.json';
     requested.aggregator_config.triangulation_enabled = true;
     assert.equal(realtimeExecutionSettings(requested, 'cpu').aggregator_config.skeleton_fitting_enabled, true);
+    assert.equal(realtimeExecutionSettings(requested, 'cpu').camera_node_config.dlc_geometry_path, '/features.json');
     requested.aggregator_config.triangulation_enabled = false;
-    assert.equal(realtimeExecutionSettings(requested, 'cpu').aggregator_config.skeleton_fitting_enabled, false);
+    const flat = realtimeExecutionSettings(requested, 'cpu');
+    assert.equal(flat.aggregator_config.skeleton_fitting_enabled, false);
+    assert.equal(flat.camera_node_config.dlc_geometry_path, null);
+    assert.equal(acceptedRealtimeSettings(flat, requested).camera_node_config.dlc_geometry_path, '/features.json');
     // A pipeline has its own execution provider, so the provider of the legacy detector does not reach the server.
     const chosen = requested.skeleton_inference_node_config.execution_provider;
     assert.equal(realtimeExecutionSettings(requested, 'cuda').skeleton_inference_node_config.execution_provider, chosen);

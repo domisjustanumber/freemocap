@@ -27,6 +27,7 @@ export const removeAllDownloads = () => read<RemovalResult>(serverClient().respo
 /** What a DeepLabCut project on the computer of the server holds. An error is a sentence for the user. */
 export const inspectProject = (folder: string) => read<DeepLabCutProject>(serverClient().responses.inspect_deeplabcut_project({body: {folder}}));
 export const installConverter = () => read<PipelineDownload>(serverClient().responses.install_deeplabcut_converter());
+/** The error for a name in use has the `cause` 412: the same request with `replace` then replaces that import. */
 export const importProject = (project: {folder: string; name: string; run: string; size: [number, number]; replace: boolean}) => read<PipelineDownload>(
     serverClient().responses.import_deeplabcut_project({body: project}));
 

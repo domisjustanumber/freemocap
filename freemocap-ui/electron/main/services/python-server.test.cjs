@@ -51,46 +51,75 @@ test('graceful child exit clears ownership and cannot kill a stale PID later', a
 });
 
 
-test('Python stderr survives shutdown and an old child cannot overwrite the next session', async t => {
+/** The real logger on a temporary folder. Each `session()` is one start of the app. */
+async function loggerSessions(t) {
     const fs = require('node:fs/promises');
     const os = require('node:os');
     const {PassThrough} = require('node:stream');
     const {finished} = require('node:stream/promises');
     const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'freemocap-server-log-'));
     t.after(() => fs.rm(directory, {recursive: true, force: true}));
-    const module = {exports: {}};
-    const writes = [];
     const source = transformSync(readFileSync(path.join(__dirname, 'logger.ts'), 'utf8'),
         {loader: 'ts', platform: 'node', format: 'cjs'}).code;
-    vm.runInNewContext(source, {module, exports: module.exports, console, require(name) {
-        if (name === 'electron') return {app: {getPath: () => directory}};
-        if (name === 'node:fs') return {...require(name), createWriteStream(...args) {
-            const writer = require(name).createWriteStream(...args);
-            writes.push(finished(writer));
-            return writer;
-        }};
-        return require(name);
-    }});
-    const logger = module.exports.LifecycleLogger;
-    const child = pid => Object.assign(new EventEmitter(), {pid, stdout: new PassThrough(), stderr: new PassThrough()});
-    const first = child(111), second = child(222);
-    logger.logPythonProcess(first);
-    first.stderr.write('first failure');
-    first.emit('close', 1, null);
-    await writes[0];
-    const file = logger.getPythonServerLogPath();
-    assert.match(await fs.readFile(file, 'utf8'), /first failure/);
-    logger.logPythonProcess(second);
-    first.stderr.write('stale diagnostic');
-    second.stdout.write('second ready');
-    second.stderr.write('second failure');
-    second.emit('close', 1, null);
-    await writes[1];
-    const contents = await fs.readFile(file, 'utf8');
-    assert.match(contents, /second ready/);
-    assert.match(contents, /second failure/);
-    assert.match(contents, /Process closed: code=1/);
-    assert.doesNotMatch(contents, /stale diagnostic|first failure/);
+    const read = name => fs.readFile(path.join(directory, 'logs', name), 'utf8');
+    const session = (fsStubs = {}) => {
+        const module = {exports: {}};
+        const writes = [];
+        vm.runInNewContext(source, {module, exports: module.exports, console: {...console, error() {}}, require(name) {
+            if (name === 'electron') return {app: {getPath: () => directory}};
+            if (name === 'node:fs') return {...require(name), createWriteStream(...args) {
+                const writer = require(name).createWriteStream(...args);
+                writes.push(finished(writer));
+                return writer;
+            }, ...fsStubs};
+            return require(name);
+        }});
+        const logger = module.exports.LifecycleLogger;
+        const start = () => {
+            const child = Object.assign(new EventEmitter(), {pid: 111, stdout: new PassThrough(), stderr: new PassThrough()});
+            logger.logPythonProcess(child);
+            const written = writes.at(-1);
+            return {child, async close() {child.emit('close', 1, null); await written;}};
+        };
+        return {start, async run(text) {const server = start(); server.child.stderr.write(text); await server.close();}};
+    };
+    return {session, current: () => read('python-server.log'), previous: () => read('python-server.previous.log')};
+}
+
+test('a server restart keeps the log of the crash, also its output after the restart', async t => {
+    const {session, current, previous} = await loggerSessions(t);
+    const app = session();
+    const first = app.start();
+    first.child.stderr.write('first failure');
+    const second = app.start();
+    first.child.stderr.write('late diagnostic');
+    await first.close();
+    second.child.stdout.write('second ready');
+    second.child.stderr.write('second failure');
+    await second.close();
+    const contents = await current();
+    for (const text of ['first failure', 'late diagnostic', 'second ready', 'second failure']) assert.ok(contents.includes(text), text);
+    assert.equal(contents.match(/Process closed: code=1/g).length, 2);
+    await assert.rejects(previous, {code: 'ENOENT'});
+});
+
+test('the next start of the app keeps the log of one previous session', async t => {
+    const {session, current, previous} = await loggerSessions(t);
+    await session().run('session one');
+    await session().run('session two');
+    assert.match(await previous(), /session one/);
+    await session().run('session three');
+    assert.match(await previous(), /session two/);
+    assert.doesNotMatch(await previous(), /session one/);
+    assert.match(await current(), /session three/);
+    assert.doesNotMatch(await current(), /session two/);
+});
+
+test('a log that cannot be renamed loses nothing and does not stop the start', async t => {
+    const {session, current} = await loggerSessions(t);
+    await session().run('session one');
+    await session({renameSync() {throw Object.assign(new Error('busy'), {code: 'EBUSY'});}}).run('session two');
+    assert.match(await current(), /session one[^]*session two/);
 });
 
 test('early signal termination reports signal name and log path instead of code null', async () => {

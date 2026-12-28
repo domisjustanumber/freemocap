@@ -1,11 +1,11 @@
 import {app, BrowserWindow} from 'electron';
 import {exec} from 'child_process';
 import type {WriteStream} from "node:fs";
-import {createWriteStream, mkdirSync} from 'node:fs';
+import {createWriteStream, mkdirSync, renameSync} from 'node:fs';
 import path from 'node:path';
 
 export class LifecycleLogger {
-    private static pythonLogStream: WriteStream | null = null;
+    private static keptPreviousPythonLog = false;
 
     /** Development-only renderer console capture, readable without DevTools. */
     static saveRendererConsole(win: BrowserWindow) {
@@ -53,23 +53,17 @@ export class LifecycleLogger {
 
     static logPythonProcess(pythonProcess: ReturnType<typeof exec>) {
         console.log(`[Python Server] Started process PID: ${pythonProcess.pid}`);
-        this.openPythonLogFile();
-        const output = this.pythonLogStream;
+        const output = this.openPythonLogFile();
         const write = (stream: 'stdout' | 'stderr', chunk: Buffer | string) => {
             const text = chunk.toString();
             if (stream === 'stderr') console.error(`[Python Server stderr] ${text}`);
             else console.log(`[Python Server stdout] ${text}`);
-            if (output && output === this.pythonLogStream) {
-                output.write(`[${stream}] ${text}${text.endsWith('\n') ? '' : '\n'}`);
-            }
+            output?.write(`[${stream}] ${text}${text.endsWith('\n') ? '' : '\n'}`);
         };
         pythonProcess.stdout?.on('data', chunk => write('stdout', chunk));
         pythonProcess.stderr?.on('data', chunk => write('stderr', chunk));
         pythonProcess.once('close', (code, signal) => {
-            if (output && output === this.pythonLogStream) {
-                output.end(`=== Process closed: code=${code}, signal=${signal} ===\n`);
-                this.pythonLogStream = null;
-            }
+            output?.end(`=== Process closed: code=${code}, signal=${signal} ===\n`);
         });
     }
 
@@ -77,19 +71,30 @@ export class LifecycleLogger {
         return path.join(app.getPath('userData'), 'logs', 'python-server.log');
     }
 
-    private static openPythonLogFile() {
+    /** One stream for each server process: the last output of a crashed server can come after the start of the next one. */
+    private static openPythonLogFile(): WriteStream | null {
         try {
             const logPath = this.getPythonServerLogPath();
             mkdirSync(path.dirname(logPath), {recursive: true});
-            this.pythonLogStream?.end();
-            this.pythonLogStream = createWriteStream(logPath, {flags: 'w'});
-            this.pythonLogStream.on('error', (error) => {
+            // Once for each app session: a server restart must not move the log of a crash out of the two files.
+            if (!this.keptPreviousPythonLog) {
+                this.keptPreviousPythonLog = true;
+                try {
+                    renameSync(logPath, path.join(path.dirname(logPath), 'python-server.previous.log'));
+                } catch (error) {
+                    // Another program can hold the file open on Windows. The new session then goes to the end of it.
+                    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') console.error('Could not keep the previous Python server log:', error);
+                }
+            }
+            const output = createWriteStream(logPath, {flags: 'a'});
+            output.on('error', (error) => {
                 console.error('Python server log stream error:', error);
             });
-            this.pythonLogStream.write(`=== Python server session started at ${new Date().toISOString()} ===\n`);
+            output.write(`=== Python server session started at ${new Date().toISOString()} ===\n`);
+            return output;
         } catch (error) {
             console.error('Failed to open Python server log file:', error);
-            this.pythonLogStream = null;
+            return null;
         }
     }
 }

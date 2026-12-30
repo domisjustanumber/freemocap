@@ -48,7 +48,7 @@ and the system, before it starts the plugin. An interface goes away only in a ne
 
 The install must work with no git and no compiler on the computer. So a plugin takes no package from git.
 It can use another package index than PyPI, for example the CPU index of PyTorch, when that index needs no sign-in. `uv.lock` must have the
-hash of each package.
+hash of each package. An index can have no hashes, for example the one of mmcv: then give the address of the wheel for each system in `[tool.uv.sources]`.
 
 A user can copy an install folder to another computer with the same system. A Python environment holds the full path of its
 Python, so FreeMoCap must write the new path into `.venv/pyvenv.cfg` before it starts a plugin whose folder moved. The project itself must not

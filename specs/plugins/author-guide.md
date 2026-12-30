@@ -38,7 +38,10 @@ models can use the same code, and each published model also tests your plugin.
   the file itself. Ask the user when it is not there.
 - **An ONNX file can hold private data.** Some exporters write the path of the user's dataset in its metadata. Remove each path before you
   calculate the SHA-256.
-- **A config file can be a program.** A `.py` config of OpenMMLab runs when the library opens it. Read it as text, or warn the user and ask before you open it.
+- **A config file can be a program.** A `.py` config of OpenMMLab runs when the library opens it. Read it as text.
+  That is not sufficient when the library then builds a model from it: mmengine imports and calls each dotted name that it finds in a `type`, so a config with
+  the type `subprocess.getoutput` runs a command. Accept only the model types on a list of your own, and remove each entry that loads another file, for example
+  `init_cfg`. When you cannot do this, warn the user and ask before you open the file.
 - **A checkpoint can run code.** `torch.load` with `weights_only=False` runs what is in the file. Use the safe loader of the library for a
   file of a user. When there is none, tell the user, and ask before you load it.
 - Compare one picture in the original library and in ONNX Runtime.

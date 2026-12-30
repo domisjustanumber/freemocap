@@ -79,11 +79,11 @@ message ends the launch.
 | `screen.notice` | no | `text` |
 | `screen.picture` | no | `path` of a PNG or JPEG in the work folder, `title` |
 | `screen.open_address` | no | `address`: `https`, or `http` to this computer. It opens in the browser of the user. |
-| `models.list` | yes | → `models`: `key`, `name`, `roles`, `sizes` |
+| `models.list` | yes | → `models`: `key`, `name`, `roles`, `sizes`. The `key` goes into a pipeline as it is: the one of an imported model has its version. FreeMoCap downloads a model that is not on the computer when the user wants the pipeline. |
 | `pipelines.list` | yes | → `pipelines`: `key`, `name`, `description` |
 | `pipelines.get` | yes | `key` → `pipeline`: the content of an installed pipeline |
 | `pipelines.format` | yes | → what a pipeline can contain |
-| `pipelines.check` | yes | `pipeline` → `problems`. The pipeline can use only models that are on the computer already. |
+| `pipelines.check` | yes | `pipeline` → `problems`. The pipeline can use only models of `models.list`, so not the new one. |
 | `names.claim` | yes | `model_id` → `free` ([Converter plugins](converter.md#names)) |
 | `done` | yes | `models`, `pipelines`, `landmark_schemas` → `keys` ([Converter plugins](converter.md)) |
 | `fail` | no | `message`: one sentence for the user |

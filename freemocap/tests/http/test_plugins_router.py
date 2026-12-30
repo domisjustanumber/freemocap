@@ -3,6 +3,7 @@ import hashlib
 import json
 import shutil
 import sys
+import threading
 import time
 import zipfile
 from pathlib import Path
@@ -347,6 +348,37 @@ def test_a_folder_that_is_no_plugin_and_a_plugin_for_another_version_show_why(pl
     )
     project.write_text("", encoding="utf-8")
     assert "has no table" in example(plugins)["problem"]
+
+
+def test_a_plugin_can_use_a_model_that_the_user_imported_before(plugins):
+    from freemocap.core.plugins.plugin_launch import _Answers
+
+    copy_by_hand(plugins)
+    install(plugins)
+    assert import_model(plugins)["state"] == "imported"
+    answers = _Answers(
+        plugins.launches, "other", threading.Event(), lambda: None, lambda: False
+    )
+    keys = {model["key"]: model for model in answers.models()}
+    assert keys["my-mouse@example==1.0.0"]["roles"] == ["keypoint_detector"]
+    assert (
+        "yolox-person@openmmlab-exporter" in keys
+    )  # not downloaded, and good for a pipeline
+    pipeline = answers.pipeline("my-mouse@example") | {
+        "pipeline_id": "second",
+        "source": {"name": "other", "version": "1.0.0"},
+    }
+    for key in keys:
+        if key.startswith("my-mouse"):
+            pipeline["nodes"][0]["params"]["key"] = key
+    person = {
+        "id": "person",
+        "type": "onnx_model",
+        "inputs": {"image": "frame.image"},
+        "params": {"key": "yolox-person@openmmlab-exporter", "size": "m"},
+    }
+    pipeline["nodes"].insert(0, person)
+    assert answers.pipeline_problems(pipeline) == []
 
 
 def test_a_removal_keeps_the_models_and_asks_for_the_data(plugins):

@@ -15,6 +15,9 @@ Copy [`packages/freemocap-plugin/examples/example-plugin`](../../packages/freemo
 uv build --wheel <freemocap>/packages/freemocap-plugin --out-dir .
 ```
 
+When you replace the wheel later, run `uv lock --upgrade-package freemocap-plugin`. A plain `uv lock` keeps the old hash when the version is the
+same, and the install then stops because the hash is wrong.
+
 Keep the module folder beside `pyproject.toml`, and keep `package = false`: else the plugin does not start after its folder moves.
 
 Change `PLUGIN` in `describe.py` to the name of your plugin. Rename the package. Run `uv sync`.

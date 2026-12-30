@@ -299,16 +299,21 @@ class _Answers:
 
     def models(self) -> list[dict[str, Any]]:
         from skellytracker.core.detectors import list_detectors
+        from skellytracker.core.pipelines import list_pipeline_models
 
+        roles = {
+            entry.key: list(entry.role)
+            for entry in list_detectors()
+            if not entry.superseded
+        }
         return [
             {
-                "key": entry.key,
-                "name": entry.display_name,
-                "roles": list(entry.role),
-                "sizes": list(dict.fromkeys(one.size for one in entry.artifacts)),
+                "key": model.key,
+                "name": model.name,
+                "roles": roles[model.key.partition("==")[0]],
+                "sizes": list(model.sizes),
             }
-            for entry in list_detectors()
-            if entry.artifacts and not entry.superseded
+            for model in list_pipeline_models()
         ]
 
     def pipelines(self) -> list[dict[str, Any]]:

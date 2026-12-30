@@ -118,36 +118,44 @@ def skellytracker_problems(work_folder: Path) -> list[str] | None:
         return None
     from skellytracker.core.detectors.catalog import discover_sidecars, list_detectors
     from skellytracker.core.pipelines.catalog import (
-        list_pipelines,
+        scan_pipelines,
         user_pipelines_folder,
     )
+    from skellytracker.core.pipelines.offers import list_pipeline_offers
 
     root, pipelines = (
         work_folder.resolve(),
         user_pipelines_folder(work_folder).resolve(),
     )
-    entries = [
+    models = [
         entry
         for entry in list_detectors(work_folder, full_hash=True)
         if entry.sidecar_path and entry.sidecar_path.resolve().is_relative_to(root)
     ]
-    entries += [
-        entry
-        for entry in list_pipelines(work_folder)
+    keys = {
+        entry.key
+        for entry in scan_pipelines(work_folder)
         if entry.path.resolve().is_relative_to(pipelines)
-    ]
+    }
     problems = [
         f"{entry.key}: {entry.unavailable_reason}"
-        for entry in entries
+        for entry in models
         if not entry.available
     ]
+    # An offer has no problem when FreeMoCap must only download a model of its own for the pipeline.
+    problems += [
+        f"{offer.key}: {offer.problem}"
+        for offer in list_pipeline_offers(work_folder)
+        if offer.key in keys and offer.problem
+    ]
+    found = len(models) + len(keys)
     expected = len(discover_sidecars(work_folder)) + len(
         list(pipelines.glob("*.pipeline.yaml"))
     )
     return (
         problems
-        if len(entries) == expected
-        else [*problems, f"skellytracker lists {len(entries)} of {expected} files."]
+        if found == expected
+        else [*problems, f"skellytracker lists {found} of {expected} files."]
     )
 
 
@@ -199,6 +207,8 @@ def main() -> int:
         parser.error(
             f"{python} does not exist. Run `uv sync` in {folder}, or give --python."
         )
+    # The plugin runs in its own folder, so a relative path must become absolute here.
+    keep = options.keep and options.keep.resolve()
     answers = ScriptedAnswers(
         json.loads(options.answers.read_text(encoding="utf-8"))
         if options.answers
@@ -214,7 +224,7 @@ def main() -> int:
                     folder,
                     answers,
                     python=python,
-                    work_folder=options.keep or place / "work",
+                    work_folder=keep or place / "work",
                     data_folder=place / "data",
                     log=log,
                 )

@@ -36,6 +36,8 @@ models can use the same code, and each published model also tests your plugin.
 - Take the point names, the picture size and the class names from the files of the user, never from a constant.
 - **A library can fill in a missing fact and not say so,** for example the 80 COCO names, or a model size from the file name. Read each fact from
   the file itself. Ask the user when it is not there.
+- **An ONNX file can hold private data.** Some exporters write the path of the user's dataset in its metadata. Remove each path before you
+  calculate the SHA-256.
 - **A config file can be a program.** A `.py` config of OpenMMLab runs when the library opens it. Read it as text, or warn the user and ask before you open it.
 - **A checkpoint can run code.** `torch.load` with `weights_only=False` runs what is in the file. Use the safe loader of the library for a
   file of a user. When there is none, tell the user, and ask before you load it.
@@ -46,6 +48,7 @@ models can use the same code, and each published model also tests your plugin.
 ## 3. Describe the model
 
 `describe.py` writes the landmark schema, the sidecar and the pipeline. Read the [places and names](converter.md#the-files) and the specs of skellytracker.
+A point name has no space and no `/`: write `_`, and make sure that two points do not get the same name.
 When a property of your model has no field in the sidecar spec, stop and ask there. A field that almost fits gives wrong points.
 
 **Done when** the test host says `checked by skellytracker` and `imported`. It runs those checks only when skellytracker is in its

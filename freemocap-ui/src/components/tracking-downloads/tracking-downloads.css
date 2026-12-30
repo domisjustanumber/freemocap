@@ -200,9 +200,8 @@
 
 /* ---------- the launch of a plugin ---------- */
 .tracker-settings-modal.downloads-plugin-dialog {
-  height: auto;
-  min-height: 260px;
-  max-height: calc(100dvh - 48px);
+  /* The window control keeps the height of the first screen, and later screens and pictures need more. */
+  height: min(640px, calc(100dvh - 48px));
 }
 
 .downloads-plugin-form {

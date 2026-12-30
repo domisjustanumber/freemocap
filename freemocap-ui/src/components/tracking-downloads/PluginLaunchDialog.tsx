@@ -46,6 +46,9 @@ export default function PluginLaunchDialog({launch, error, run, onShow, onClose}
         {onShow && launch.state === 'imported' && <ButtonSm text="Show the pipeline" className="secondary" onClick={onShow}/>}
         <ButtonSm text="Close" className="secondary" onClick={onClose}/>
     </>}>
+        {!running && <p className={`settings-note downloads-plugin-end${launch.state === 'failed' ? ' settings-note-error' : ''}`} role={launch.state === 'failed' ? 'alert' : 'status'}>
+            {launch.message || ENDED[launch.state as keyof typeof ENDED]}</p>}
+        {launch.state === 'failed' && <p className="settings-note">The log of the plugin: {launch.log}</p>}
         {launch.notices.map((notice, index) => <p key={index} className="settings-note">{notice}</p>)}
         {launch.address && <p className="settings-note"><a href={launch.address} target="_blank" rel="noreferrer">Open {new URL(launch.address).host} in your browser</a></p>}
         {launch.pictures.map((picture, index) => <Picture key={index} number={index} title={picture}/>)}
@@ -55,9 +58,6 @@ export default function PluginLaunchDialog({launch, error, run, onShow, onClose}
             <div className="update-progress-track progress-track-sm"><div className="update-progress-fill progress-fill-sm" style={{width: `${Math.round(100 * (launch.fraction ?? 0))}%`}}/></div>
             <p className="settings-note">You can close this window. The plugin goes on.</p>
         </div>}
-        {!running && <p className={`settings-note downloads-plugin-end${launch.state === 'failed' ? ' settings-note-error' : ''}`} role={launch.state === 'failed' ? 'alert' : 'status'}>
-            {launch.message || ENDED[launch.state as keyof typeof ENDED]}</p>}
-        {launch.state === 'failed' && <p className="settings-note">The log of the plugin: {launch.log}</p>}
         {error && <p className="settings-note settings-note-error" role="alert">{error}</p>}
     </TrackerSettingsDialog>;
 }

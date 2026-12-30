@@ -26,5 +26,5 @@ points, stay.
 
 - A plugin runs with all rights of the user. There is no sandbox. FreeMoCap warns before it runs one that it did not download from the store.
 - Somebody who uses SkellyTracker alone cannot launch a plugin, but can add its result.
-- A Python environment does not start after its folder moves. FreeMoCap must repair one path in it (tried on Windows, 2026-12-30: it starts again).
+- A Python environment does not start after its folder moves. FreeMoCap must repair the paths in it, also after its own install (tried on Windows, 2026-12-30: it starts again).
 - The window, the routes and the converter download of 9WQ2 go away when the DeepLabCut plugin works.

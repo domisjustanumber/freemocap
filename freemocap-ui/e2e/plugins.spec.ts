@@ -13,6 +13,8 @@ const SCREENS = [
     {title: 'Choose model', type: 'object', required: ['key'], properties: {key: {type: 'string', format: 'password', title: 'Key'}, size: {type: 'integer', title: 'Picture size', default: 256}}},
 ];
 
+const PICTURE = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="700"><rect width="600" height="700" fill="teal"/></svg>')}`;
+
 async function open(page: Page) {
     const server = {ready: false, allowed: false, removed: null as unknown, imported: false, polls: 0, answers: [] as Record<string, unknown>[],
         job: null as Record<string, unknown> | null, launch: null as Record<string, unknown> | null};
@@ -41,10 +43,11 @@ async function open(page: Page) {
             server.answers.push(answers);
             if (answers.key) {
                 server.imported = true;
-                server.launch = {...server.launch, state: 'imported', screen: null, keys: [PIPELINE.key]};
+                server.launch = {...server.launch, state: 'imported', screen: null, keys: [PIPELINE.key], pictures: ['The best box', 'The points']};
             } else server.launch = {...server.launch, screen: answers.folder === 'C:/lab/mouse' ? screen(1) : screen(0, {folder: 'This folder has no file points.txt.'})};
             return route.fulfill({status: 204});
         }
+        if (path.includes('/plugins/launch/picture')) return route.fulfill({json: {address: PICTURE}});
         if (path.endsWith('/plugins/launch/cancel')) return route.fulfill({json: server.launch = {...server.launch, state: 'cancelled', screen: null}});
         if (path.endsWith('/plugins/remove')) {server.removed = given(); return route.fulfill({status: 204});}
         return route.fulfill({contentType: 'text/html', body: '<div id="root"></div>'});
@@ -105,7 +108,8 @@ test('a user installs a copied plugin, allows it, answers its screens and finds 
     await key.fill('secret');
     await dialogOf(page).getByRole('button', {name: 'Next'}).click();
 
-    await expect(dialogOf(page).getByText('The import is done.')).toBeVisible();
+    await expect(dialogOf(page).getByRole('img', {name: 'The points'})).toBeVisible();
+    await expect(dialogOf(page).getByText('The import is done.')).toBeInViewport({ratio: 1}); // the pictures do not hide the result
     expect(server.answers.at(-1)).toEqual({key: 'secret', size: 256});
     await page.evaluate(() => (window as any).sendState(1));
     await dialogOf(page).getByRole('button', {name: 'Show the pipeline'}).click();
@@ -141,7 +145,6 @@ test('after a stop, a failure or a new server, Launch starts the plugin again', 
 test('a removal asks about what the plugin remembers', async ({page}) => {
     const server = await open(page);
     await page.getByRole('button', {name: 'Details of Example'}).click();
-    if (process.env.SHOTS) await page.screenshot({path: `${process.env.SHOTS}/9-details.png`});
     await page.getByRole('button', {name: 'Remove', exact: true}).click();
     await page.getByRole('checkbox', {name: /Also delete what it remembers/}).check();
     await page.getByRole('dialog', {name: 'Remove Example?'}).getByRole('button', {name: 'Remove', exact: true}).click();

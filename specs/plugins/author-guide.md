@@ -19,6 +19,7 @@ When you replace the wheel later, run `uv lock --upgrade-package freemocap-plugi
 same, and the install then stops because the hash is wrong.
 
 Keep the module folder beside `pyproject.toml`, and keep `package = false`: else the plugin does not start after its folder moves.
+Each install moves the folder one time. Start a Python program with `sys.executable` and `-m`: the other programs in the environment hold the old path.
 
 Change `PLUGIN` in `describe.py` to the name of your plugin. Rename the package. Run `uv sync`.
 

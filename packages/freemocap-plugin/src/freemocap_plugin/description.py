@@ -18,6 +18,8 @@ SYSTEMS = ("windows-x86_64", "macos-arm64", "linux-x86_64")
 KNOWN_TYPES = ("converter",)
 RESERVED_NAMES = ("user", "skellytracker", "freemocap")
 """Names that a source of models has already."""
+WINDOWS_NAMES = re.compile(r"con|prn|aux|nul|com[0-9]|lpt[0-9]")
+"""Older versions of Windows refuse a file or a folder with one of these names."""
 
 
 class DescriptionError(ValueError):
@@ -60,9 +62,13 @@ def read_description(folder: Path) -> Description:
     if not isinstance(version, str):
         raise DescriptionError("[project] needs a `version`.")
     name, interface, module = text("name"), text("interface"), text("module")
-    if not NAME.fullmatch(name) or name in RESERVED_NAMES:
+    if (
+        not NAME.fullmatch(name)
+        or name in RESERVED_NAMES
+        or WINDOWS_NAMES.fullmatch(name)
+    ):
         raise DescriptionError(
-            f"`{name}` is not a plugin name: use a to z, 0 to 9 and `-`, start with a letter, and take no name of FreeMoCap."
+            f"`{name}` is not a plugin name: use a to z, 0 to 9 and `-`, start with a letter, and take no name of FreeMoCap or Windows."
         )
     if not VERSION.fullmatch(interface):
         raise DescriptionError(

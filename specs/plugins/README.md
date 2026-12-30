@@ -24,7 +24,7 @@ A plugin is a Python project with a `pyproject.toml` and a `uv.lock`. The table 
 
 | Key | Content |
 |---|---|
-| `name` | The unique name: 1 to 40 characters of `a` to `z`, `0` to `9` and `-`. It starts with a letter. `user`, `skellytracker` and `freemocap` are taken. |
+| `name` | The unique name: 1 to 40 characters of `a` to `z`, `0` to `9` and `-`. It starts with a letter. `user`, `skellytracker` and `freemocap` are taken, and so are the device names of Windows, for example `con` and `com1`. |
 | `title` | The name for people |
 | `type` | `converter`. FreeMoCap lists a plugin of another type as "needs a newer FreeMoCap". |
 | `summary` | One sentence for the list of plugins |
@@ -46,8 +46,11 @@ and the system, before it starts the plugin. An interface goes away only in a ne
 | Data folder | What the plugin must remember between two launches, for example a sign-in. An update keeps it. It is outside the install folder, so a copy of the install folder carries no sign-in. |
 | Work folder | New for each launch, and deleted after it. The plugin writes its results here. |
 
+The install must work with no git and no compiler on the computer. So a plugin takes no package from git.
+
 A user can copy an install folder to another computer with the same system. A Python environment holds the full path of its
-Python, so FreeMoCap must write the new path into `.venv/pyvenv.cfg` before it starts a plugin whose folder moved.
+Python, so FreeMoCap must write the new path into `.venv/pyvenv.cfg` before it starts a plugin whose folder moved. The project itself must not
+be installed in its environment (`package = false` for uv), because that writes one more full path.
 
 ## The launch
 

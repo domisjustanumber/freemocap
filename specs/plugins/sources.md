@@ -19,10 +19,11 @@ A source of plugins is the `https` address of one JSON file. Each host works, an
       "version": "0.1.0",
       "interface": "2.1.0-alpha.1",
       "systems": ["windows-x86_64", "macos-arm64", "linux-x86_64"],
-      "install_bytes": 350000000,
+      "download_bytes": 350000000,
+      "installed_bytes": 1400000000,
       "archive": "https://example.org/example-0.1.0.zip",
       "sha256": "<the SHA-256 of the archive>",
-      "files": {"pyproject.toml": "<SHA-256>", "uv.lock": "<SHA-256>", "src/example_plugin/__main__.py": "<SHA-256>"}
+      "files": {"pyproject.toml": "<SHA-256>", "uv.lock": "<SHA-256>", "example_plugin/__main__.py": "<SHA-256>"}
     }
   ]
 }
@@ -39,7 +40,7 @@ list of its own release for a computer that is offline. It never installs or upd
 
 ## The install
 
-FreeMoCap shows the size, downloads the archive, checks its SHA-256, and unpacks it into the install folder. Then it runs
+FreeMoCap shows both sizes, the download with all packages and the space on the disk. It downloads the archive, checks its SHA-256, and unpacks it into the install folder. Then it runs
 `uv sync --frozen --no-dev` there, with the Python inside the folder. It records the source and the version last, so an install that
 stopped is not complete.
 

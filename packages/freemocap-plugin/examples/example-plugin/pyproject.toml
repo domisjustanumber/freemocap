@@ -20,13 +20,10 @@ module = "example_plugin"
 systems = ["windows-x86_64", "macos-arm64", "linux-x86_64"]
 writes = { sidecar = "2.0.0-alpha.2", pipeline = "2.0.0-alpha.3" }
 
-[build-system]
-requires = ["hatchling>=1.27"]
-build-backend = "hatchling.build"
-
-[tool.hatch.build.targets.wheel]
-packages = ["src/example_plugin"]
+[tool.uv]
+# FreeMoCap starts the module from this folder. An installed project would hold the full path of the folder, and not start after a move.
+package = false
 
 [tool.uv.sources]
-# In your own repository: { git = "https://github.com/freemocap/freemocap", subdirectory = "packages/freemocap-plugin", rev = "<commit>" }
-freemocap-plugin = { path = "../..", editable = true }
+# In your own repository: { path = "<the wheel file beside this file>" }. Not git: the computer of a user can have no git.
+freemocap-plugin = { path = "../.." }

@@ -9,7 +9,13 @@ To publish converted models for others, with no plugin, use the model publishing
 Copy [`packages/freemocap-plugin/examples/example-plugin`](../../packages/freemocap-plugin/examples/example-plugin/) into a new repository. In `pyproject.toml`:
 
 - change `[project]` and `[tool.freemocap.plugin]` ([the keys](README.md#the-description));
-- take `freemocap-plugin` from git at one commit, as the comment there shows.
+- build the wheel of `freemocap-plugin`, put it beside `pyproject.toml`, and give its path in `[tool.uv.sources]`.
+
+```sh
+uv build --wheel <freemocap>/packages/freemocap-plugin --out-dir .
+```
+
+Keep the module folder beside `pyproject.toml`, and keep `package = false`: else the plugin does not start after its folder moves.
 
 Change `PLUGIN` in `describe.py` to the name of your plugin. Rename the package. Run `uv sync`.
 
@@ -62,7 +68,7 @@ environment, so run it with the Python of skellytracker or FreeMoCap, and give y
 
 Install from the lock file alone, in a new folder: `uv sync --frozen --no-dev`.
 
-**Done when** step 4 passes from that folder on each entry of `systems`. Remove a system that you cannot test.
+**Done when** step 4 passes from that folder on each entry of `systems`. A run on a build server counts. Remove a system that you cannot test.
 
 ## 6. Publish
 

@@ -198,3 +198,24 @@ def test_the_example_asks_for_another_name_when_one_is_taken(tmp_path):
         check=False,
     )
     assert "imported: second-mouse" in done.stdout, done.stdout + done.stderr
+
+
+def test_a_validator_of_the_author_gives_its_own_sentence(launch):
+    launch(
+        START
+        + """
+from pydantic import BaseModel, field_validator
+class Name(BaseModel):
+    name: str
+    @field_validator("name")
+    @classmethod
+    def check(cls, name):
+        if name == "bad":
+            raise ValueError("Take another name.")
+        return name
+with connect() as host:
+    host.ask(Name)
+""",
+        {"answers": [{"name": "bad"}, {"name": "good"}]},
+    )
+    assert launch.answers.shown[1][1]["errors"] == {"name": "Take another name."}

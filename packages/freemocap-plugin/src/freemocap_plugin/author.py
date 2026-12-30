@@ -87,7 +87,7 @@ class Host:
                     raise
                 values = screens.without_hidden(schema, answers)
                 errors = {
-                    str(item["loc"][0]) if item["loc"] else "": item["msg"]
+                    str(item["loc"][0]) if item["loc"] else "": _sentence(item)
                     for item in error.errors()
                 }
 
@@ -244,3 +244,9 @@ class Host:
         self._replies.put(None)
         if not self._ended:
             _thread.interrupt_main()
+
+
+def _sentence(item: dict[str, Any]) -> str:
+    """The text of the author. Pydantic puts "Value error, " before it in `msg`."""
+    raised = item.get("ctx", {}).get("error")
+    return str(raised) if isinstance(raised, Exception) else item["msg"]

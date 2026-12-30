@@ -54,6 +54,7 @@ def test_a_good_result_has_no_problem(write, tmp_path):
         (MODEL, sidecar(source="lab"), "must be the name of the plugin"),
         (MODEL, sidecar(model_id="rat"), "must be at lab/rat/rat.yaml"),
         (MODEL, sidecar(model_id="../mouse"), "`model_id` needs"),
+        (MODEL, sidecar(model_id="con"), "Windows keeps"),
         (MODEL, sidecar(sizes={}), "has no `sizes`"),
         (MODEL, sidecar(sizes={"m": {"onnx": None}}), "names no ONNX file"),
         (MODEL, sidecar(sha256="0" * 64), "another SHA-256"),

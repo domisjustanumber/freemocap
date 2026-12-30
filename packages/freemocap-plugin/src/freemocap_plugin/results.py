@@ -11,6 +11,8 @@ from typing import Any
 
 import yaml
 
+from freemocap_plugin.description import WINDOWS_NAMES
+
 MODEL_ID = re.compile(r"[a-z][a-z0-9-]{0,49}")
 
 
@@ -59,6 +61,8 @@ def _identity(
         return [
             f"`{key}` needs 1 to 50 characters of a to z, 0 to 9 and `-`, and starts with a letter."
         ]
+    if WINDOWS_NAMES.fullmatch(identifier):
+        return [f"`{key}` is {identifier}, which Windows keeps for itself."]
     problems = []
     if _source(data) != plugin:
         problems.append(f"`source.name` must be the name of the plugin, {plugin}.")

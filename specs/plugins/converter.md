@@ -26,9 +26,10 @@ pipeline can use, for example a detector that finds the person first. The format
 ## Names
 
 - `source.name` of each sidecar and pipeline is the name of the plugin. So no plugin can replace a model of FreeMoCap or of another plugin.
-- `model_id` and `pipeline_id` have 1 to 50 characters of `a` to `z`, `0` to `9` and `-`, and start with a letter.
+- `model_id` and `pipeline_id` have 1 to 50 characters of `a` to `z`, `0` to `9` and `-`, and start with a letter. A device name of Windows is not allowed.
 - The name of a landmark schema starts with the name of the plugin and `_`, with `_` for each `-`.
 - `names.claim` tells if a `model_id` is free. When an older import has it, FreeMoCap asks the user if the new one may replace it.
+  The question names each other pipeline that uses the old model, because it can stop working.
   The plugin sends it before the long work.
 
 ## The check

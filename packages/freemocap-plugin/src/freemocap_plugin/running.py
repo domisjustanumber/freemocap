@@ -51,6 +51,9 @@ class Answers(Protocol):
     def pipelines(self) -> list[dict[str, Any]]:
         ...
 
+    def pipeline(self, key: str) -> dict[str, Any] | None:
+        """The content of an installed pipeline, or None when there is none with this key."""
+
     def pipeline_format(self) -> dict[str, Any]:
         ...
 
@@ -291,6 +294,11 @@ class _Connection:
     def pipelines(self) -> Any:
         return {"pipelines": self.answers.pipelines()}
 
+    def pipeline(self, key: str) -> Any:
+        if (content := self.answers.pipeline(key)) is None:
+            raise _Refusal(f"There is no pipeline {key} on this computer.")
+        return {"pipeline": content}
+
     def pipeline_format(self) -> Any:
         return self.answers.pipeline_format()
 
@@ -334,6 +342,7 @@ _METHODS = {
     "screen.open_address": _Connection.open_address,
     "models.list": _Connection.models,
     "pipelines.list": _Connection.pipelines,
+    "pipelines.get": _Connection.pipeline,
     "pipelines.format": _Connection.pipeline_format,
     "pipelines.check": _Connection.check_pipeline,
     "names.claim": _Connection.claim_name,

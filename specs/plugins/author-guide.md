@@ -72,6 +72,7 @@ Install from the lock file alone, in a new folder: `uv sync --frozen --no-dev`.
 
 ## 6. Publish
 
-Make a zip of the project with no `.venv`. Write a [list file](sources.md#a-list-file) and put both on a web server or in a release.
+Make a zip with only what `uv sync --frozen --no-dev` and the launch need: `pyproject.toml`, `uv.lock`, the wheel, the module folder, and the
+license. Leave out `.venv`, tests, tools and exports. Make it with a script, and run step 5 from the unpacked zip. Write a [list file](sources.md#a-list-file) and put both on a web server or in a release.
 
 **Done when** the SHA-256 of the downloaded zip is the one in your list file.

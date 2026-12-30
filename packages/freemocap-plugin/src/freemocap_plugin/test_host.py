@@ -3,6 +3,7 @@
     python -m freemocap_plugin.test_host <plugin folder> --answers answers.json
 
 The file: {"answers": [{...}, ...], "models": [...], "pipelines": [...], "taken_names": [...]}. Each screen takes the next answer.
+An entry of `pipelines` has `key`, `name`, `description`, and in `pipeline` the content for `get_pipeline`.
 A field with no answer takes its default. With skellytracker in the same environment, it also runs the checks of skellytracker.
 """
 from __future__ import annotations
@@ -76,7 +77,16 @@ class ScriptedAnswers:
         return self.script.get("models", [])
 
     def pipelines(self) -> list[dict[str, Any]]:
-        return self.script.get("pipelines", [])
+        return [
+            {name: value for name, value in entry.items() if name != "pipeline"}
+            for entry in self.script.get("pipelines", [])
+        ]
+
+    def pipeline(self, key: str) -> dict[str, Any] | None:
+        for entry in self.script.get("pipelines", []):
+            if entry["key"] == key:
+                return entry.get("pipeline", {})
+        return None
 
     def pipeline_format(self) -> dict[str, Any]:
         return self.script.get("pipeline_format", {})

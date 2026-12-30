@@ -47,6 +47,8 @@ and the system, before it starts the plugin. An interface goes away only in a ne
 | Work folder | New for each launch, and deleted after it. The plugin writes its results here. |
 
 The install must work with no git and no compiler on the computer. So a plugin takes no package from git.
+It can use another package index than PyPI, for example the CPU index of PyTorch, when that index needs no sign-in. `uv.lock` must have the
+hash of each package.
 
 A user can copy an install folder to another computer with the same system. A Python environment holds the full path of its
 Python, so FreeMoCap must write the new path into `.venv/pyvenv.cfg` before it starts a plugin whose folder moved. The project itself must not
@@ -79,6 +81,7 @@ message ends the launch.
 | `screen.open_address` | no | `address`: `https`, or `http` to this computer. It opens in the browser of the user. |
 | `models.list` | yes | → `models`: `key`, `name`, `roles`, `sizes` |
 | `pipelines.list` | yes | → `pipelines`: `key`, `name`, `description` |
+| `pipelines.get` | yes | `key` → `pipeline`: the content of an installed pipeline |
 | `pipelines.format` | yes | → what a pipeline can contain |
 | `pipelines.check` | yes | `pipeline` → `problems`. The pipeline can use only models that are on the computer already. |
 | `names.claim` | yes | `model_id` → `free` ([Converter plugins](converter.md#names)) |

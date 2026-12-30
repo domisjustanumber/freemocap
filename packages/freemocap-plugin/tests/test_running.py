@@ -219,3 +219,25 @@ with connect() as host:
         {"answers": [{"name": "bad"}, {"name": "good"}]},
     )
     assert launch.answers.shown[1][1]["errors"] == {"name": "Take another name."}
+
+
+def test_a_plugin_reads_an_installed_pipeline(launch):
+    pipeline = {"pipeline_id": "body", "nodes": []}
+    entry = {"key": "body@skellytracker", "name": "Body", "description": ""}
+    outcome = launch(
+        START
+        + """
+with connect() as host:
+    (entry,) = host.list_pipelines()
+    host.notice(str(sorted(entry)) + host.get_pipeline(entry["key"])["pipeline_id"])
+    try:
+        host.get_pipeline("other")
+    except RefusedError as error:
+        host.notice(str(error))
+""",
+        {"pipelines": [{**entry, "pipeline": pipeline}]},
+    )
+    assert outcome.kind == "nothing", launch.log
+    first, second = (what for _, what in launch.answers.shown)
+    assert first == "['description', 'key', 'name']body"
+    assert "no pipeline other" in second

@@ -143,6 +143,10 @@ class Host:
         """The pipelines on this computer: `key`, `name` and `description`."""
         return self._request("pipelines.list", {})["pipelines"]
 
+    def get_pipeline(self, key: str) -> dict[str, Any]:
+        """The content of an installed pipeline, to start your own from it. Give the result your own `pipeline_id` and `source`."""
+        return self._request("pipelines.get", {"key": key})["pipeline"]
+
     def pipeline_format(self) -> dict[str, Any]:
         """What a pipeline can contain."""
         return self._request("pipelines.format", {})

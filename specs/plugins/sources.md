@@ -29,6 +29,9 @@ A source of plugins is the `https` address of one JSON file. Each host works, an
 }
 ```
 
+The author measures `download_bytes` and `installed_bytes` with a real install, and gives the largest of the systems. `uv.lock` is no source for them:
+it has no sizes for the packages of some indexes.
+
 `files` has each file of the archive. FreeMoCap uses it to recognise a plugin that the user copied.
 
 - **The store** is the source that FreeMoCap has from the start: a repository of FreeMoCap on GitHub. A plugin of somebody else

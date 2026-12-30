@@ -15,6 +15,9 @@ The plugin writes these files in the work folder. `done` names the YAML files, w
 | Landmark schema | `landmark_schemas/<name>.yaml` |
 | Pipeline | `pipelines/<pipeline_id>.pipeline.yaml` |
 
+FreeMoCap tracks only with a pipeline that gives points. So a model that gives only boxes is of use as the first step of a pipeline with
+a point model.
+
 One model or more is necessary. The pipelines are the choice of the plugin: `pipelines.list` and `models.list` tell what a
 pipeline can use, for example a detector that finds the person first. The formats belong to skellytracker: the
 [sidecar spec](https://github.com/freemocap/skellytracker/tree/development/specs/model-sidecars) and the

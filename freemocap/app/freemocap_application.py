@@ -1,4 +1,5 @@
 from freemocap.core.pipeline.posthoc.calibration_pipeline import CalibrationPipeline
+
 """
 Top-level FreemocapApplication: owns the camera group manager, the realtime and
 posthoc pipeline managers, and the worker registry, and orchestrates recording and
@@ -13,7 +14,9 @@ from multiprocessing.sharedctypes import Synchronized
 
 from fastapi import FastAPI
 from skellycam.core.camera.config.camera_config import CameraConfigs
-from skellycam.core.camera_group.camera_group_manager import get_or_create_camera_group_manager
+from skellycam.core.camera_group.camera_group_manager import (
+    get_or_create_camera_group_manager,
+)
 from skellycam.core.camera_group.camera_backend_manager import CameraBackendManager
 from freemocap.core.pipeline.realtime.capture_group import CaptureGroup
 from skellycam.core.ipc.process_management.worker_registry import WorkerRegistry
@@ -22,18 +25,28 @@ from skellycam.core.types.type_overloads import CameraIdString
 
 from freemocap.core.pipeline.inference_service import InferenceService
 from freemocap.core.pipeline.posthoc.mocap_pipeline import MocapPipeline
-from freemocap.core.pipeline.posthoc.posthoc_pipeline_manager import PosthocPipelineManager
+from freemocap.core.pipeline.posthoc.posthoc_pipeline_manager import (
+    PosthocPipelineManager,
+)
 from freemocap.core.pipeline.posthoc.sync_job import SyncJob
 from freemocap.core.pipeline.posthoc.sync_job_manager import SyncJobManager
-from freemocap.core.pipeline.realtime.realtime_aggregator_node import RealtimePipelineConfig
+from freemocap.core.pipeline.realtime.realtime_aggregator_node import (
+    RealtimePipelineConfig,
+)
 from freemocap.core.pipeline.realtime.realtime_pipeline import RealtimePipeline
-from freemocap.core.pipeline.realtime.realtime_pipeline_manager import RealtimePipelineManager
+from freemocap.core.pipeline.realtime.realtime_pipeline_manager import (
+    RealtimePipelineManager,
+)
 from freemocap.core.pipeline.realtime.startup_status import RealtimeStartupStatus
-from freemocap.core.tasks.calibration.calibration_task_config import PosthocCalibrationPipelineConfig
+from freemocap.core.tasks.calibration.calibration_task_config import (
+    PosthocCalibrationPipelineConfig,
+)
 from freemocap.core.tasks.mocap.mocap_task_config import PosthocMocapPipelineConfig
 from freemocap.core.types.type_overloads import FrameNumberInt
 from freemocap.core.pipeline.posthoc.progress_messages import PipelineProgressMessage
-from freemocap.pubsub.pubsub_topics import AggregationNodeOutputMessage  # noqa: TC001 — beartype resolves the get_latest_aggregator_outputs return annotation at runtime
+from freemocap.pubsub.pubsub_topics import (
+    AggregationNodeOutputMessage,
+)  # noqa: TC001 — beartype resolves the get_latest_aggregator_outputs return annotation at runtime
 from skelly_synchronize.core.models import SyncRequest
 from freemocap.core.streaming.outputs.manager import StreamingOutputManager
 from freemocap.core.streaming.pipeline_timing_relay import PipelineTimingRelay
@@ -70,19 +83,33 @@ class FreemocapApplication:
     sync_job_manager: SyncJobManager
     camera_group_manager: CameraBackendManager
     streaming_outputs: StreamingOutputManager = field(init=False)
-    pipeline_timing_relay: PipelineTimingRelay = field(default_factory=PipelineTimingRelay, init=False)
-    tracking_downloads: TrackingDownloads = field(default_factory=TrackingDownloads, init=False)
-    startup_status: RealtimeStartupStatus = field(default_factory=RealtimeStartupStatus, init=False)
-    _realtime_lifecycle_lock: asyncio.Lock = field(default_factory=asyncio.Lock, init=False, repr=False)
-    _realtime_startup_operation: asyncio.Task | None = field(default=None, init=False, repr=False)
-    _realtime_stop_task: asyncio.Task | None = field(default=None, init=False, repr=False)
+    pipeline_timing_relay: PipelineTimingRelay = field(
+        default_factory=PipelineTimingRelay, init=False
+    )
+    tracking_downloads: TrackingDownloads = field(
+        default_factory=TrackingDownloads, init=False
+    )
+    startup_status: RealtimeStartupStatus = field(
+        default_factory=RealtimeStartupStatus, init=False
+    )
+    _realtime_lifecycle_lock: asyncio.Lock = field(
+        default_factory=asyncio.Lock, init=False, repr=False
+    )
+    _realtime_startup_operation: asyncio.Task | None = field(
+        default=None, init=False, repr=False
+    )
+    _realtime_stop_task: asyncio.Task | None = field(
+        default=None, init=False, repr=False
+    )
     _startup_pipeline_owned: bool = field(default=False, init=False, repr=False)
 
     def __post_init__(self) -> None:
         from freemocap.core.streaming.outputs.registry import builtin_protocols
         from freemocap.core.streaming.outputs.source import RuntimeOutputSource
+
         self.streaming_outputs = StreamingOutputManager(
-            source=RuntimeOutputSource(self), protocols=builtin_protocols())
+            source=RuntimeOutputSource(self), protocols=builtin_protocols()
+        )
 
     @classmethod
     def create(cls, fastapi_app: FastAPI) -> "FreemocapApplication":
@@ -98,11 +125,13 @@ class FreemocapApplication:
             global_kill_flag=global_kill_flag,
             worker_registry=worker_registry,
             realtime_pipeline_manager=RealtimePipelineManager(
-                inference_service=inference_service,                worker_registry=worker_registry,
+                inference_service=inference_service,
+                worker_registry=worker_registry,
             ),
             posthoc_pipeline_manager=PosthocPipelineManager(
                 access=access,
-                inference_service=inference_service,                global_kill_flag=global_kill_flag,
+                inference_service=inference_service,
+                global_kill_flag=global_kill_flag,
                 worker_registry=worker_registry,
             ),
             sync_job_manager=SyncJobManager(
@@ -133,10 +162,10 @@ class FreemocapApplication:
         return recording_infos[0][0]
 
     async def create_or_update_realtime_pipeline(
-            self,
-            camera_configs: CameraConfigs,
-            pipeline_config: RealtimePipelineConfig,
-            realtime_camera_ids: list[CameraIdString] | None = None,
+        self,
+        camera_configs: CameraConfigs,
+        pipeline_config: RealtimePipelineConfig,
+        realtime_camera_ids: list[CameraIdString] | None = None,
     ) -> RealtimePipeline:
         # Keep the lock until a cancelled caller's actual operation has drained.
         # Cancelling to_thread's await does not stop its native work.
@@ -145,10 +174,13 @@ class FreemocapApplication:
         async with self._realtime_lifecycle_lock:
             self.startup_status.begin()
             self._startup_pipeline_owned = False
-            operation = asyncio.create_task(self._apply_realtime_pipeline(
-                camera_configs=camera_configs, pipeline_config=pipeline_config,
-                realtime_camera_ids=realtime_camera_ids,
-            ))
+            operation = asyncio.create_task(
+                self._apply_realtime_pipeline(
+                    camera_configs=camera_configs,
+                    pipeline_config=pipeline_config,
+                    realtime_camera_ids=realtime_camera_ids,
+                )
+            )
             self._realtime_startup_operation = operation
             try:
                 return await asyncio.shield(operation)
@@ -159,23 +191,33 @@ class FreemocapApplication:
                 except RealtimeStartupStopped:
                     pass
                 except Exception as error:
-                    logger.error("Realtime startup failed while its caller was stopping: %s", error)
+                    logger.error(
+                        "Realtime startup failed while its caller was stopping: %s",
+                        error,
+                    )
                 else:
                     # Cancellation can arrive after creation's final stop check.
                     if self._startup_pipeline_owned:
                         self.startup_status.phase("stopping_pipeline")
-                        cleanup = asyncio.create_task(asyncio.to_thread(
-                            self.realtime_pipeline_manager.stop_pipeline, pipeline_id=pipeline.id,
-                        ))
+                        cleanup = asyncio.create_task(
+                            asyncio.to_thread(
+                                self.realtime_pipeline_manager.stop_pipeline,
+                                pipeline_id=pipeline.id,
+                            )
+                        )
                         try:
                             await _drain_realtime_operation(cleanup)
                         except Exception as error:
                             self.startup_status.fail(str(error))
-                            logger.exception("Cancelled startup pipeline cleanup failed")
+                            logger.exception(
+                                "Cancelled startup pipeline cleanup failed"
+                            )
                         else:
                             self.startup_status.stopped()
                     else:
-                        self.startup_status.stopped("Startup request stopped; the existing pipeline remains running")
+                        self.startup_status.stopped(
+                            "Startup request stopped; the existing pipeline remains running"
+                        )
                 raise
             finally:
                 self._realtime_startup_operation = None
@@ -188,9 +230,13 @@ class FreemocapApplication:
         if operation is None or operation.done():
             if self._startup_pipeline_owned:
                 if self._realtime_stop_task is None or self._realtime_stop_task.done():
-                    self._realtime_stop_task = asyncio.create_task(self._stop_created_startup_pipeline())
+                    self._realtime_stop_task = asyncio.create_task(
+                        self._stop_created_startup_pipeline()
+                    )
             else:
-                self.startup_status.stopped("Startup request stopped; the existing pipeline remains running")
+                self.startup_status.stopped(
+                    "Startup request stopped; the existing pipeline remains running"
+                )
         return True
 
     async def _stop_created_startup_pipeline(self) -> None:
@@ -198,7 +244,10 @@ class FreemocapApplication:
             pipeline_id = self.startup_status.snapshot()["pipeline_id"]
             try:
                 self.startup_status.phase("stopping_pipeline")
-                await asyncio.to_thread(self.realtime_pipeline_manager.stop_pipeline, pipeline_id=pipeline_id)
+                await asyncio.to_thread(
+                    self.realtime_pipeline_manager.stop_pipeline,
+                    pipeline_id=pipeline_id,
+                )
             except Exception as error:
                 self.startup_status.fail(str(error))
                 logger.exception("Failed to stop newly created realtime pipeline")
@@ -210,12 +259,16 @@ class FreemocapApplication:
             raise RealtimeStartupStopped("Realtime startup stopped at a safe boundary")
 
     async def _apply_realtime_pipeline(
-        self, *, camera_configs: CameraConfigs, pipeline_config: RealtimePipelineConfig,
+        self,
+        *,
+        camera_configs: CameraConfigs,
+        pipeline_config: RealtimePipelineConfig,
         realtime_camera_ids: list[CameraIdString] | None,
     ) -> RealtimePipeline:
         try:
             return await self._apply_realtime_pipeline_steps(
-                camera_configs=camera_configs, pipeline_config=pipeline_config,
+                camera_configs=camera_configs,
+                pipeline_config=pipeline_config,
                 realtime_camera_ids=realtime_camera_ids,
             )
         except RealtimeStartupStopped:
@@ -228,18 +281,27 @@ class FreemocapApplication:
             raise
 
     async def _apply_realtime_pipeline_steps(
-        self, *, camera_configs: CameraConfigs, pipeline_config: RealtimePipelineConfig,
+        self,
+        *,
+        camera_configs: CameraConfigs,
+        pipeline_config: RealtimePipelineConfig,
         realtime_camera_ids: list[CameraIdString] | None,
     ) -> RealtimePipeline:
         for pipeline in list(self.realtime_pipeline_manager.pipelines.values()):
             self._check_startup_stop()
             if not pipeline.alive:
                 self.startup_status.phase("stopping_pipeline")
-                await asyncio.to_thread(self.realtime_pipeline_manager.stop_pipeline, pipeline_id=pipeline.id)
+                await asyncio.to_thread(
+                    self.realtime_pipeline_manager.stop_pipeline,
+                    pipeline_id=pipeline.id,
+                )
                 continue
             self.startup_status.phase("updating_pipeline")
-            await asyncio.to_thread(self.realtime_pipeline_manager.update_pipeline_config,
-                                    pipeline_id=pipeline.id, new_config=pipeline_config)
+            await asyncio.to_thread(
+                self.realtime_pipeline_manager.update_pipeline_config,
+                pipeline_id=pipeline.id,
+                new_config=pipeline_config,
+            )
             self._check_startup_stop()
             self.startup_status.pipeline_created(pipeline.id)
             return pipeline
@@ -252,7 +314,9 @@ class FreemocapApplication:
         )
         self._check_startup_stop()
         self.startup_status.phase("starting_pipeline")
-        capture = await asyncio.to_thread(CaptureGroup, camera_group, self.global_kill_flag)
+        capture = await asyncio.to_thread(
+            CaptureGroup, camera_group, self.global_kill_flag
+        )
         try:
             self._check_startup_stop()
             pipeline = await asyncio.to_thread(
@@ -267,15 +331,17 @@ class FreemocapApplication:
         self._startup_pipeline_owned = True
         if self.startup_status.stop_requested.is_set():
             self.startup_status.phase("stopping_pipeline")
-            await asyncio.to_thread(self.realtime_pipeline_manager.stop_pipeline, pipeline_id=pipeline.id)
+            await asyncio.to_thread(
+                self.realtime_pipeline_manager.stop_pipeline, pipeline_id=pipeline.id
+            )
             self._check_startup_stop()
         self.startup_status.pipeline_created(pipeline.id)
         return pipeline
 
     async def create_posthoc_calibration_pipeline(
-            self,
-            recording_info: RecordingInfo,
-            calibration_config: PosthocCalibrationPipelineConfig,
+        self,
+        recording_info: RecordingInfo,
+        calibration_config: PosthocCalibrationPipelineConfig,
     ) -> CalibrationPipeline:
         pipeline = self.posthoc_pipeline_manager.create_calibration_pipeline(
             recording_info=recording_info,
@@ -284,9 +350,9 @@ class FreemocapApplication:
         return pipeline
 
     async def create_posthoc_mocap_pipeline(
-            self,
-            recording_info: RecordingInfo,
-            mocap_config: PosthocMocapPipelineConfig,
+        self,
+        recording_info: RecordingInfo,
+        mocap_config: PosthocMocapPipelineConfig,
     ) -> MocapPipeline:
         pipeline = self.posthoc_pipeline_manager.create_mocap_pipeline(
             recording_info=recording_info,
@@ -305,8 +371,8 @@ class FreemocapApplication:
         await self.realtime_pipeline_manager.wait_for_any_result_ready(timeout=timeout)
 
     def get_latest_aggregator_outputs(
-            self,
-            if_newer_than: FrameNumberInt,
+        self,
+        if_newer_than: FrameNumberInt,
     ) -> list["AggregationNodeOutputMessage"]:
         """The newest aggregator output per live pipeline (standard-stream frame source)."""
         return self.realtime_pipeline_manager.get_latest_aggregator_outputs(
@@ -344,6 +410,7 @@ class FreemocapApplication:
 
     def close(self) -> None:
         from skellytracker.core.eps import note_exit_requested
+
         note_exit_requested()
         self.global_kill_flag.value = True
         try:

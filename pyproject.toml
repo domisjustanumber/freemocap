@@ -67,7 +67,7 @@ freemocap = "freemocap.__main__:console_main"
 packages = { find = { include = ["freemocap", "freemocap.*"], exclude = ["freemocap.__pycache__", "freemocap.*.__pycache__"] } }
 
 [tool.setuptools.package-data]
-freemocap = ["tests/streaming_fixtures/*.bin", "tests/fixtures/*.md", "tests/connected_recording_review.html"]
+freemocap = ["tests/streaming_fixtures/*.bin", "tests/fixtures/*.md", "tests/connected_recording_review.html", "core/plugins/plugin_sources.yaml", "core/plugins/plugin_store.json"]
 
   [tool.uv]
   package = true

@@ -21,13 +21,13 @@ from typing import Any, Literal
 
 from freemocap_plugin import INTERFACE
 from freemocap_plugin.description import (
-    NAME,
     Description,
     DescriptionError,
     read_description,
     why_not,
 )
 
+from freemocap.core.plugins.plugin_store import read_json, read_store, store_file
 from freemocap.core.tracking.tracking_folders import tracking_downloads_folder
 
 logger = logging.getLogger(__name__)
@@ -72,24 +72,9 @@ def data_folder(name: str) -> Path:
     return tracking_downloads_folder() / "plugin_data" / name
 
 
-def _store_file() -> Path:
-    return tracking_downloads_folder() / "plugin_store.json"
-
-
 def _records_file() -> Path:
     # Outside `plugins/`: a plugin that the user copies must not bring its own word that it is official.
     return tracking_downloads_folder() / "plugin_records.json"
-
-
-def _json(path: Path) -> dict[str, Any]:
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except FileNotFoundError:
-        return {}
-    except (OSError, ValueError) as error:
-        logger.warning("Could not read %s: %s", path.name, error)
-        return {}
-    return data if isinstance(data, dict) else {}
 
 
 _RECORDS_LOCK = threading.Lock()
@@ -98,7 +83,9 @@ _RECORDS_LOCK = threading.Lock()
 def _record(name: str, record: dict[str, Any] | None) -> None:
     with _RECORDS_LOCK:
         records = {
-            key: value for key, value in _json(_records_file()).items() if key != name
+            key: value
+            for key, value in read_json(_records_file()).items()
+            if key != name
         }
         if record is not None:
             records[name] = record
@@ -107,37 +94,7 @@ def _record(name: str, record: dict[str, Any] | None) -> None:
         os.replace(temporary, _records_file())
 
 
-def _store() -> dict[str, dict[str, Any]]:
-    """The entries of the store list by name. An entry with a fault is left out."""
-    found = {}
-    for entry in _json(_store_file()).get("plugins", []):
-        texts = (
-            "name",
-            "title",
-            "type",
-            "summary",
-            "version",
-            "interface",
-            "archive",
-            "sha256",
-        )
-        if (
-            isinstance(entry, dict)
-            and all(isinstance(entry.get(key), str) for key in texts)
-            and NAME.fullmatch(entry["name"])
-            and isinstance(entry.get("systems"), list)
-            and isinstance(entry.get("files"), dict)
-        ):
-            found[entry["name"]] = entry
-        else:
-            logger.warning(
-                "An entry of the store list is not valid: %s",
-                entry.get("name") if isinstance(entry, dict) else entry,
-            )
-    return found
-
-
-def _files(folder: Path) -> dict[str, str]:
+def hashes_of(folder: Path) -> dict[str, str]:
     """The SHA-256 of each file of a plugin, but not of its Python and its packages."""
     from skellytracker.core.library import ENVIRONMENT_FOLDERS
 
@@ -184,7 +141,7 @@ def _lock_hash(folder: Path) -> str:
 
 def read_plugins() -> list[Plugin]:
     """Each plugin in the folder and in the store list, by title. It uses no network and starts nothing."""
-    store, records, here = _store(), _json(_records_file()), {}
+    store, records, here = read_store(), read_json(_records_file()), {}
     if plugins_folder().is_dir():
         for folder in plugins_folder().iterdir():
             if folder.is_dir() and not folder.name.startswith("."):
@@ -208,7 +165,7 @@ def _here(folder: Path, offer: dict[str, Any] | None, record: Any) -> Plugin:
     except DescriptionError as error:
         problem = str(error)
         about = Description(folder.name, folder.name, "", "", INTERFACE, "", "", (), {})
-    files = _files(folder)
+    files = hashes_of(folder)
     record = (
         record
         if isinstance(record, dict) and record.get("files") == _digest(files)
@@ -287,7 +244,8 @@ def find_plugin(name: str) -> Plugin:
 def allow(name: str) -> None:
     """The user allowed this plugin with the files that it has now. Changed files need a new word."""
     _record(
-        name, {"files": _digest(_files(plugins_folder() / name)), "downloaded": False}
+        name,
+        {"files": _digest(hashes_of(plugins_folder() / name)), "downloaded": False},
     )
 
 
@@ -308,7 +266,7 @@ def install(
         progress("install")
         _make_environment(folder, cancel)
         return
-    entry = _store()[name]
+    entry = read_store()[name]
     plugins_folder().mkdir(parents=True, exist_ok=True)
     for left in plugins_folder().glob(
         ".install-*"
@@ -329,7 +287,7 @@ def install(
             if (stage / "old").exists():
                 (stage / "old").rename(folder)
             raise
-        _record(name, {"files": _digest(_files(folder)), "downloaded": True})
+        _record(name, {"files": _digest(hashes_of(folder)), "downloaded": True})
     except PermissionError as error:
         raise PluginError(
             "Another program uses the files of the plugin. Try again when it ends."
@@ -345,7 +303,7 @@ def _unpack(entry: dict[str, Any], target: Path, folder: Path, cancel: Any) -> N
     if archive.startswith("https://"):
         fetch(archive, entry["sha256"], target, cancel=cancel)
     else:  # a path beside the list, for a store that is a folder on the computer
-        shutil.copyfile(_store_file().parent / archive, target)
+        shutil.copyfile(store_file().parent / archive, target)
         if hashlib.sha256(target.read_bytes()).hexdigest() != entry["sha256"]:
             raise PluginError(
                 f"The file of the plugin {entry['title']} is not the file of the store."

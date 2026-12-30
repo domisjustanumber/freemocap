@@ -87,6 +87,10 @@ datas.append((os.path.join(sf_path, 'definitions'), 'skellyforge/definitions'))
 # ── skellytracker: its PyInstaller hooks (entry point pyinstaller40) collect its data files and ONNX Runtime ──
 # GPU execution providers are EP packs that skellytracker downloads at run time; none is bundled.
 
+# ── the address of the plugin list, and the list for a computer that is offline ──
+for plugin_file in ('plugin_sources.yaml', 'plugin_store.json'):
+    datas.append((f'freemocap/core/plugins/{plugin_file}', 'freemocap/core/plugins'))
+
 # ── setuptools (_vendor only — jaraco, packaging, etc. needed by vendored deps) ──
 hiddenimports.extend(collect_submodules('setuptools._vendor'))
 jaraco_text_path = os.path.join(

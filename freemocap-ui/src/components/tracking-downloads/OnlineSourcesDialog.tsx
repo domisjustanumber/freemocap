@@ -8,8 +8,8 @@ import {addSource, changeSource, checkForNew, removeSource, setSourcesOnline, ty
 const ONLINE_INFO = {
     title: 'Online pipeline repositories',
     text: <>
-        <p>FreeMoCap looks in its own repositories, and in those that you add, for new pipelines and models.</p>
-        <p><strong>Off</strong>: it looks in none of them. You can still download the built-in pipelines.</p>
+        <p>FreeMoCap looks in its own repositories, and in those that you add, for new pipelines and models. It also gets the list of plugins.</p>
+        <p><strong>Off</strong>: it looks in none of them, and the list of plugins stays as it is. You can still download the built-in pipelines.</p>
     </>,
 };
 const shortName = (address: string) => address.replace('https://huggingface.co/', '');

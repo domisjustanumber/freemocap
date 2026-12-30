@@ -128,7 +128,8 @@ class TrackingDownloads:
     def refresh(self, wanted: str | None = None, *, force: bool = False) -> str | None:
         """Let SkellyTracker get the small description files that it needs, and read the list again. Return why `wanted` is absent.
 
-        `force` asks each online repository now, also one that answered today. Then the result says why one did not answer."""
+        `force` asks each online repository now, also one that answered today. Then the result says why one did not answer.
+        With no `wanted`, it also gets the list of plugins."""
         from skellytracker.core.pipelines import refresh_pipeline_offers
 
         with self._description_lock:
@@ -138,6 +139,12 @@ class TrackingDownloads:
                 logger.warning("Could not refresh the pipelines: %s", error)
                 absent = str(error) or type(error).__name__
             self.read_pipelines()
+        if wanted is None:
+            from freemocap.core.plugins.plugin_store import refresh_store
+
+            absent = (
+                " ".join(filter(None, (absent, refresh_store(force=force)))) or None
+            )
         return absent
 
     def find(self, pipeline: str | None) -> str | None:

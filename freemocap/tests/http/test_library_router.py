@@ -192,6 +192,22 @@ def test_a_check_says_why_a_repository_did_not_answer(window, monkeypatch):
     assert asked == [{"wanted": None, "force": True}]
 
 
+def test_a_check_also_gets_the_list_of_plugins(window, monkeypatch):
+    monkeypatch.setattr(
+        "skellytracker.core.pipelines.refresh_pipeline_offers", lambda **_: None
+    )
+    assert window.client.post("/onnx/library/check").json() == {"error": None}
+    assert (window.folder / "plugin_store.json").is_file()
+
+    def fail(address):
+        raise OSError("offline")
+
+    monkeypatch.setattr("freemocap.core.plugins.plugin_store._get", fail)
+    assert (
+        "list of plugins" in window.client.post("/onnx/library/check").json()["error"]
+    )
+
+
 def test_a_pipeline_can_start_with_the_files_of_the_precision_that_it_runs(
     window, monkeypatch
 ):

@@ -13,6 +13,7 @@ def window(monkeypatch, tmp_path):
     from freemocap.api.http.onnx.pipeline_setup_router import pipeline_setup_router
     from freemocap.api.http.plugins.plugins_router import plugins_router
     from freemocap.app import freemocap_application
+    from freemocap.core.plugins import plugin_store
     from freemocap.core.plugins.plugin_launch import PluginLaunches
     from freemocap.core.tracking.tracking_downloads import TrackingDownloads
     from freemocap.core.tracking.tracking_folders import use_tracking_folders
@@ -37,6 +38,9 @@ def window(monkeypatch, tmp_path):
     )
     monkeypatch.setenv("FREEMOCAP_BASE_FOLDER", str(tmp_path / "data"))
     use_tracking_folders()
+    monkeypatch.setattr(
+        plugin_store, "_get", lambda address: b'{"updated": "", "plugins": []}'
+    )
     runs, downloads, launches = [], TrackingDownloads(), PluginLaunches()
     monkeypatch.setattr(
         freemocap_application,

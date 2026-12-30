@@ -1,8 +1,7 @@
 # The store and other sources
 
 > **What works now:** the Plugins tab of the "Tracking downloads" window, the install, the marks, and a plugin that the user copied.
-> FreeMoCap reads the list of the store from the file `plugin_store.json` of the downloads folder. **Not implemented:** the download of that
-> list, and other sources.
+> FreeMoCap downloads the list of the store. **Not implemented:** other sources.
 
 ## A list file
 
@@ -11,6 +10,7 @@ A source of plugins is the `https` address of one JSON file. Each host works, an
 ```json
 {
   "format": "2.1.0-alpha.1",
+  "updated": "2026-12-30T12:00:00+00:00",
   "plugins": [
     {
       "name": "example",
@@ -34,14 +34,22 @@ A source of plugins is the `https` address of one JSON file. Each host works, an
 The author measures `download_bytes` and `installed_bytes` with a real install, and gives the largest of the systems. `uv.lock` is no source for them:
 it has no sizes for the packages of some indexes.
 
+`updated` is the time of the last change, in UTC. FreeMoCap uses the newer one of the last download and the list of its own release.
+
 `files` has each file of the archive. FreeMoCap uses it to recognise a plugin that the user copied.
 
-- **The store** is the source that FreeMoCap has from the start: a repository of FreeMoCap on GitHub. A plugin of somebody else
-  comes in as a pull request.
+- **The store** is the source that FreeMoCap has from the start. [`plugin_sources.yaml`](../../freemocap/core/plugins/plugin_sources.yaml) has
+  its address, on a domain of the project. The address leads to [`plugin_store.json`](../../freemocap/core/plugins/plugin_store.json) of this
+  repository on GitHub, so the list can move with no new release. A plugin of somebody else comes in as a pull request.
 - **Other sources** are added by the user. FreeMoCap then warns that a plugin runs with all rights of the user. There is no sandbox.
 
 FreeMoCap reads the store at its start only when the user allowed online checks, and never waits for it. It keeps the last list, and has the
 list of its own release for a computer that is offline. It never installs or updates a plugin without a click.
+
+It asks the address one time each day, and at once with "Check for new". An answer that is not a list changes nothing.
+
+To add a release of a plugin to the store, run `tools/add_plugin_to_store.py` with the address of its archive. It writes the hashes. Then review
+and commit the list. Each user gets it when the commit is on the branch that the address leads to.
 
 ## The install
 

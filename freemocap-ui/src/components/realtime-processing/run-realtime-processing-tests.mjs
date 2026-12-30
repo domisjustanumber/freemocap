@@ -16,6 +16,7 @@ const TESTS = [
     'src/components/mocap-setup/pipeline-start-dialog.test.tsx',
     'src/components/tracking-downloads/tracking-downloads.test.tsx',
     'src/components/tracking-downloads/downloads-folder.test.ts',
+    'src/components/tracking-downloads/plugins.test.tsx',
     'src/components/realtime-processing/realtime-switches.test.ts',
 ];
 const OUTPUT = '../.test-artifacts/realtime-processing-tests';

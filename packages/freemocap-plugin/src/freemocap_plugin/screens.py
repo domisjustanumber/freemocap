@@ -4,6 +4,7 @@ A screen is a flat JSON Schema: `specs/plugins/screens.md`.
 """
 from __future__ import annotations
 
+import re
 from typing import Any
 
 _ANY = {"title", "description", "default"}
@@ -73,6 +74,11 @@ def flatten(schema: dict[str, Any]) -> dict[str, Any]:
     flat = {key: schema[key] for key in ("title", "description") if key in schema}
     required = [name for name in schema.get("required", []) if name not in optional]
     return {**flat, "type": "object", "properties": fields, "required": required}
+
+
+def words(name: str) -> str:
+    """The name of a class as a title: "ChooseModel" gives "Choose model"."""
+    return re.sub(r"(?<=[a-z0-9])[A-Z]", lambda capital: f" {capital[0].lower()}", name)
 
 
 def screen_problems(schema: Any) -> list[str]:

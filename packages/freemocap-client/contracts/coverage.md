@@ -107,3 +107,10 @@ errors, aborts, cancellation and asset ownership; compatibility records list act
 | GET | `/freemocap/tracker/pipelines/{key}` | `tracker_open_pipeline` | Core integration |
 | POST | `/freemocap/tracker/pipelines/check` | `tracker_check_pipeline_config` | Core integration |
 | POST | `/freemocap/tracker/pipelines` | `tracker_save_pipeline` | Core integration |
+| GET | `/freemocap/plugins` | `get_plugins` | Core integration |
+| POST | `/freemocap/plugins/install` | `install_plugin` | Core integration |
+| POST | `/freemocap/plugins/remove` | `remove_plugin` | Core integration |
+| POST | `/freemocap/plugins/launch` | `launch_plugin` | Core integration |
+| POST | `/freemocap/plugins/launch/answer` | `answer_plugin` | Core integration |
+| POST | `/freemocap/plugins/launch/cancel` | `cancel_plugin` | Core integration |
+| GET | `/freemocap/plugins/launch/pictures/{number}` | `get_plugin_picture` | Core integration |

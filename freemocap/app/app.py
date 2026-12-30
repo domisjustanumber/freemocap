@@ -422,6 +422,7 @@ async def app_lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
                 await collector
             await get_freemocap_app().streaming_outputs.aclose()
             await asyncio.to_thread(get_freemocap_app().tracking_downloads.close)
+            await asyncio.to_thread(get_freemocap_app().plugin_launches.close)
     except Exception as error:
         app.state.fatal_error = error
         raise

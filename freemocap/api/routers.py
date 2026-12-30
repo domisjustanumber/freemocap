@@ -12,6 +12,7 @@ from freemocap.api.http.recordings.exports_router import recording_exports_route
 from freemocap.api.http.dlc.dlc_router import dlc_router
 from skellycam.api.http.cameras.camera_router import camera_router
 from freemocap.api.http.playback.playback_router import playback_router
+from freemocap.api.http.plugins.plugins_router import plugins_router
 from freemocap.api.http.posthoc.tasks_router import tasks_router
 from freemocap.api.http.posthoc.exports_router import exports_router
 
@@ -49,6 +50,7 @@ FREEMOCAP_ROUTERS = [
     pipeline_setup_router,
     library_router,
     deeplabcut_router,
+    plugins_router,
     system_information_router,
     dlc_router,
     playback_router,

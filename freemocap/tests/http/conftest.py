@@ -11,7 +11,9 @@ def window(monkeypatch, tmp_path):
     from freemocap.api.http.onnx.deeplabcut_router import deeplabcut_router
     from freemocap.api.http.onnx.library_router import library_router
     from freemocap.api.http.onnx.pipeline_setup_router import pipeline_setup_router
+    from freemocap.api.http.plugins.plugins_router import plugins_router
     from freemocap.app import freemocap_application
+    from freemocap.core.plugins.plugin_launch import PluginLaunches
     from freemocap.core.tracking.tracking_downloads import TrackingDownloads
     from freemocap.core.tracking.tracking_folders import use_tracking_folders
     from skellytracker.core.detectors import mediapipe_files
@@ -35,7 +37,7 @@ def window(monkeypatch, tmp_path):
     )
     monkeypatch.setenv("FREEMOCAP_BASE_FOLDER", str(tmp_path / "data"))
     use_tracking_folders()
-    runs, downloads = [], TrackingDownloads()
+    runs, downloads, launches = [], TrackingDownloads(), PluginLaunches()
     monkeypatch.setattr(
         freemocap_application,
         "get_freemocap_app",
@@ -43,15 +45,19 @@ def window(monkeypatch, tmp_path):
             inference_service=SimpleNamespace(run_models=lambda: runs),
             posthoc_pipeline_manager=SimpleNamespace(pipelines={}),
             tracking_downloads=downloads,
+            plugin_launches=launches,
         ),
     )
     app = FastAPI()
     app.include_router(pipeline_setup_router)
     app.include_router(library_router)
     app.include_router(deeplabcut_router)
-    return SimpleNamespace(
+    app.include_router(plugins_router)
+    yield SimpleNamespace(
         client=TestClient(app),
         runs=runs,
         downloads=downloads,
+        launches=launches,
         folder=tmp_path / "data" / "downloads",
     )
+    launches.close()

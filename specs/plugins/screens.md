@@ -6,6 +6,7 @@ A plugin describes a screen, and FreeMoCap draws it. A plugin ships no page of i
 
 `screen.ask` has a `schema`: a flat [JSON Schema](https://json-schema.org/) with `type: object`, `properties`, and optionally
 `required`, `title` and `description`. The author normally writes a Pydantic class, and the helper makes the schema.
+The title of a screen is the name of the class in words: `ChooseModel` gives "Choose model". The docstring is the text below the title.
 
 | Kind | Python type | In the schema |
 |---|---|---|

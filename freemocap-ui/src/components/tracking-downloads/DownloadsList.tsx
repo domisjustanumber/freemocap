@@ -1,5 +1,5 @@
 // The list of the "Tracking downloads" window, with its tabs, filters and pop-out.
-import {useState} from 'react';
+import {useState, type ReactNode} from 'react';
 import ButtonSm from '@/components/ui-components/ButtonSm';
 import IconButton from '@/components/ui-components/IconButton';
 import SegmentedControl from '@/components/ui-components/SegmentedControl';
@@ -17,6 +17,7 @@ import type {DownloadsTarget} from './open-tracking-downloads';
 
 const KINDS: Kind[] = ['pipeline', 'model', 'provider'];
 const KIND_LABELS: Record<Kind, string> = {pipeline: 'Pipelines', model: 'Models', provider: 'Execution providers'};
+const TABS = [...KINDS, 'plugin'] as const;
 const SHOW = [{value: 'all', label: 'All'}, {value: 'here', label: 'On this computer'}, {value: 'absent', label: 'Not downloaded'}];
 const PLACES = {here: 'On this computer', part: 'Partly on this computer', absent: 'Not downloaded'};
 
@@ -73,25 +74,27 @@ function DownloadsTable({rows, selected, failures, commands, busy, sorted, onSor
 
 const jobKey = (row: Row, file?: string) => `${row.kind}:${row.key}${file ? `:${file}` : ''}`;
 
-export default function DownloadsList({target, library, controls, canTrash, busy, onRemove, onImport}: {
+export default function DownloadsList({target, library, controls, canTrash, busy, onRemove, onImport, plugins}: {
     target: DownloadsTarget; library: TrackingLibrary;
     controls: Pick<TrackingLibraryControls, 'download' | 'queue' | 'failures' | 'start' | 'cancel'>;
     canTrash: boolean; busy: boolean; onRemove: (plan: RemovalPlan | null) => void; onImport: () => void;
+    /** The tab with the plugins. `count` is null while the server did not answer yet. */
+    plugins: {count: number | null; content: ReactNode; openFolder: (() => void) | null};
 }) {
     const {download, queue, failures, start, cancel} = controls;
-    const [kind, setKind] = useState<Kind>(target.kind);
+    const [kind, setKind] = useState<Kind | 'plugin'>(target.kind);
     const [selected, setSelected] = useState<string | null>(target.key === null ? library.pipelines.find(item => item.is_default)?.key ?? null : target.key ?? null);
     const [filters, setFilters] = useState<Filters>(NO_FILTERS);
     const [showFilters, setShowFilters] = useState(false);
     const [sorted, setSorted] = useState(false);
 
     const all = Object.fromEntries(KINDS.map(item => [item, rowsOf(library, item)])) as Record<Kind, Row[]>;
-    const rows = all[kind], {shown, hidden} = filterRows(rows, filters);
+    const rows = kind === 'plugin' ? [] : all[kind], {shown, hidden} = filterRows(rows, filters);
     if (sorted) shown.sort((a, b) => b.bytes - a.bytes);
     const detail = rows.find(row => row.key === selected);
     const filtered = filters.sources.length > 0 || filters.licenses.length > 0 || filters.onlyNonCommercial;
 
-    const show = (next: Kind, key: string | null) => {setKind(next); setSelected(key);};
+    const show = (next: Kind | 'plugin', key: string | null) => {setKind(next); setSelected(key);};
     const missing = (row: Row, file?: string) => row.kind === 'provider' ? [row.key] : file ? [file] : row.missing;
     const commands: RowCommands = {
         canTrash,
@@ -123,14 +126,18 @@ export default function DownloadsList({target, library, controls, canTrash, busy
 
     return <>
         <div className="downloads-bar">
-            <TabbedContent activeTab={KINDS.indexOf(kind)} onTabChange={index => show(KINDS[index], null)}
-                tabs={KINDS.map(item => ({label: `${KIND_LABELS[item]} ${all[item].length}`, content: null}))}/>
-            <div className="flex flex-wrap items-center gap-2">
+            <TabbedContent activeTab={TABS.indexOf(kind)} onTabChange={index => show(TABS[index], null)}
+                tabs={[...KINDS.map(item => ({label: `${KIND_LABELS[item]} ${all[item].length}`, content: null})), {label: `Plugins ${plugins.count ?? ''}`.trim(), content: null}]}/>
+            {kind === 'plugin' ? <div className="flex flex-wrap items-center gap-2">
+                {plugins.openFolder && <ButtonSm text="Open plugins folder" className="secondary" onClick={plugins.openFolder}/>}
                 <ButtonSm text="Import DeepLabCut project…" iconClass="import-icon" className="secondary" onClick={onImport}/>
+            </div> : <div className="flex flex-wrap items-center gap-2">
+                <ButtonSm text="Convert your own model…" iconClass="import-icon" className="secondary" onClick={() => show('plugin', null)}/>
                 <SegmentedControl size="sm" className="segmented-control-sm" options={SHOW} value={filters.show} onChange={value => setFilters({...filters, show: value as Filters['show']})}/>
                 <ButtonSm text="Filters" iconClass={filtered ? 'filter-active-icon' : 'filter-icon'} className={`secondary${showFilters ? ' activated' : ''}`} onClick={() => setShowFilters(!showFilters)}/>
-            </div>
+            </div>}
         </div>
+        {kind === 'plugin' ? plugins.content : <>
         {showFilters && <DownloadsFilters rows={rows} filters={filters} onChange={setFilters}/>}
         <div className={`downloads-body${detail ? ' has-detail' : ''}`}>
             <div className="downloads-list">
@@ -143,6 +150,6 @@ export default function DownloadsList({target, library, controls, canTrash, busy
                 </div>}
             </div>
             {detail && <DownloadsDetail library={library} row={detail} commands={commands} onClose={() => setSelected(null)}/>}
-        </div>
+        </div></>}
     </>;
 }

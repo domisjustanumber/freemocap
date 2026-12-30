@@ -68,6 +68,10 @@ OPENAPI_TAGS = [
         "description": "Node types, pipelines and detectors of SkellyTracker, for the pipeline editor.",
     },
     {
+        "name": "Plugins",
+        "description": "Install, launch and remove plugins, and answer their screens.",
+    },
+    {
         "name": "DeepLabCut",
         "description": "Inspect converted keypoint models and manage optional model conversion.",
     },

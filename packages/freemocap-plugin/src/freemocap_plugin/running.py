@@ -9,6 +9,7 @@ import json
 import os
 import signal
 import subprocess
+import sys
 import threading
 from dataclasses import dataclass, field
 from typing import IO, Any, Protocol, TYPE_CHECKING
@@ -18,6 +19,7 @@ from freemocap_plugin import INTERFACE, screens
 from freemocap_plugin.results import result_problems
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
     from pathlib import Path
 
 CANCEL_SECONDS = 10
@@ -109,15 +111,16 @@ def run_plugin(
         if os.name == "nt"
         else {"start_new_session": True}
     )
-    process = subprocess.Popen(
-        command,
-        cwd=folder,
-        env=clean_environment(),
-        stdin=subprocess.PIPE,
-        stdout=subprocess.PIPE,
-        stderr=log,
-        **options,
-    )
+    with _system_dll_search():
+        process = subprocess.Popen(
+            command,
+            cwd=folder,
+            env=clean_environment(),
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=log,
+            **options,
+        )
     finished = threading.Event()
     cancelled = threading.Event()
 
@@ -359,7 +362,29 @@ def clean_environment() -> dict[str, str]:
         if not name.upper().startswith(("UV_", "PYTHON"))
         and name.upper() not in ("VIRTUAL_ENV", "MPLBACKEND")
     }
+    if sys.platform == "linux":  # the frozen FreeMoCap puts its own libraries first
+        original = clean.pop("LD_LIBRARY_PATH_ORIG", None)
+        if original is not None:
+            clean["LD_LIBRARY_PATH"] = original
+        elif getattr(sys, "frozen", False):
+            clean.pop("LD_LIBRARY_PATH", None)
     return clean | {"PYTHONUTF8": "1", "PYTHONNOUSERSITE": "1", "PYTHONUNBUFFERED": "1"}
+
+
+@contextlib.contextmanager
+def _system_dll_search() -> Iterator[None]:
+    """On Windows, a program that the frozen FreeMoCap starts also searches its DLL folder. Not in this block."""
+    folder = getattr(sys, "_MEIPASS", None) if sys.platform == "win32" else None
+    if folder is None:
+        yield
+        return
+    import ctypes
+
+    ctypes.windll.kernel32.SetDllDirectoryW(None)
+    try:
+        yield
+    finally:
+        ctypes.windll.kernel32.SetDllDirectoryW(str(folder))
 
 
 def stop(process: subprocess.Popen[bytes]) -> None:

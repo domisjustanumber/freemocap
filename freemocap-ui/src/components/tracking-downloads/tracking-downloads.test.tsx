@@ -48,7 +48,7 @@ const job = (more: Partial<PipelineDownload>): PipelineDownload => ({
 });
 type Controls = Parameters<typeof DownloadsList>[0]['controls'];
 const page = (library: TrackingLibrary, more: Partial<Controls> = {}, target: Parameters<typeof DownloadsList>[0]['target'] = {kind: 'pipeline'}) => renderToStaticMarkup(
-    <DownloadsList target={target} library={library} canTrash busy={false} onRemove={() => {}} onImport={() => {}}
+    <DownloadsList target={target} library={library} canTrash busy={false} onRemove={() => {}} onImport={() => {}} plugins={{count: 1, content: <p>the plugins</p>, openFolder: null}}
         controls={{download: null, queue: [], failures: {}, start: () => {}, cancel: () => {}, ...more}}/>);
 
 test('a pipeline that is absent offers its download with the size of each precision, and a ready one offers its removal', () => {

@@ -43,7 +43,7 @@ and the system, before it starts the plugin. An interface goes away only in a ne
 | Folder | Rule |
 |---|---|
 | Install folder: `plugins/<name>/` of the downloads folder | The project, its Python and its packages. The plugin does not write here. |
-| Data folder | What the plugin must remember between two launches, for example a sign-in. An update keeps it. It is outside the install folder, so a copy of the install folder carries no sign-in. |
+| Data folder: `plugin_data/<name>/` of the downloads folder | What the plugin must remember between two launches, for example a sign-in. An update keeps it. It is outside the install folder, so a copy of the install folder carries no sign-in. |
 | Work folder | New for each launch, and deleted after it. The plugin writes its results here. |
 
 The install must work with no git and no compiler on the computer. So a plugin takes no package from git.

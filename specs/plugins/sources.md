@@ -1,6 +1,8 @@
 # The store and other sources
 
-> Not implemented. This page is the plan for the launcher of FreeMoCap.
+> **What works now:** the Plugins tab of the "Tracking downloads" window, the install, the marks, and a plugin that the user copied.
+> FreeMoCap reads the list of the store from the file `plugin_store.json` of the downloads folder. **Not implemented:** the download of that
+> list, and other sources.
 
 ## A list file
 
@@ -47,6 +49,11 @@ FreeMoCap shows both sizes, the download with all packages and the space on the 
 `uv sync --frozen --no-dev` there, with the Python inside the folder. It records the source and the version last, so an install that
 stopped is not complete.
 
+An update goes to its place only when it is complete, so the old version works until then. Only an official plugin gets an update.
+
+FreeMoCap keeps its own record of each install in `plugin_records.json`, beside `plugins/` and not in it. So a copied plugin cannot say that it is official.
+A removal of a plugin leaves the models and pipelines that it imported. It asks if it must also delete the data folder.
+
 ## Where a plugin came from
 
 | Mark | Meaning |
@@ -56,4 +63,4 @@ stopped is not complete.
 | The name of the source | FreeMoCap downloaded it from a source of the user |
 | Added by you | Each other plugin in the folder |
 
-FreeMoCap asks one time before the first launch of a plugin that it did not download itself.
+FreeMoCap asks one time before the first launch of a plugin that it did not download itself. It asks again when a file of the plugin changes.

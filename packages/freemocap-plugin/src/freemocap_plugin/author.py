@@ -74,6 +74,8 @@ class Host:
         if isinstance(screen, Mapping):
             return self._request("screen.ask", {"schema": dict(screen)})["answers"]
         schema = screens.flatten(screen.model_json_schema())
+        if schema.get("title") == screen.__name__:
+            schema["title"] = screens.words(screen.__name__)
         values: dict[str, Any] = {}
         errors: dict[str, str] = {}
         while True:

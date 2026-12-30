@@ -1734,6 +1734,137 @@ export interface paths {
         patch: operations["change_tracking_source"];
         trace?: never;
     };
+    "/freemocap/plugins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Plugins
+         * @description Each plugin on this computer and in the store list. It uses no network.
+         */
+        get: operations["get_plugins"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/freemocap/plugins/install": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Install Plugin
+         * @description Install or update a plugin, or make the Python environment of a plugin that the user copied.
+         */
+        post: operations["install_plugin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/freemocap/plugins/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remove Plugin
+         * @description Delete a plugin. The models that it brought in stay.
+         */
+        post: operations["remove_plugin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/freemocap/plugins/launch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Launch Plugin */
+        post: operations["launch_plugin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/freemocap/plugins/launch/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer Plugin
+         * @description Answer the screen that waits. The plugin shows it again, with the reasons, when an answer does not fit.
+         */
+        post: operations["answer_plugin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/freemocap/plugins/launch/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Plugin */
+        post: operations["cancel_plugin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/freemocap/plugins/launch/pictures/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Plugin Picture */
+        get: operations["get_plugin_picture"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5367,10 +5498,10 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "execution_provider" | "model_files" | "execution_provider_check" | "deeplabcut_converter" | "deeplabcut_import";
+            kind: "execution_provider" | "model_files" | "execution_provider_check" | "deeplabcut_converter" | "deeplabcut_import" | "plugin";
             /**
              * Name
-             * @description The execution provider, or the pipeline: empty for the default one. None for single model files and the DeepLabCut converter. An import has the name that the user gave, and the key of its new pipeline when it is done.
+             * @description The execution provider, or the pipeline: empty for the default one. None for single model files and the DeepLabCut converter. An import has the name that the user gave, and the key of its new pipeline when it is done. An install has the name of the plugin.
              */
             name: string | null;
             /**
@@ -6414,6 +6545,146 @@ export interface components {
             };
             /** @description The points and their connections, for the layout `dlc`. No other layout needs them: its points are always the same. */
             points?: components["schemas"]["DlcTrackerMetadata"] | null;
+        };
+        /** PluginRemoval */
+        PluginRemoval: {
+            /** Name */
+            name: string;
+            /**
+             * With Data
+             * @description Also delete what the plugin remembers, for example a sign-in.
+             * @default false
+             */
+            with_data?: boolean;
+        };
+        /** PluginList */
+        PluginList: {
+            /** Plugins */
+            plugins: components["schemas"]["Plugin"][];
+            /**
+             * Folder
+             * @description The user can copy a plugin here.
+             */
+            folder: string;
+            /** @description The running launch, or how the last one ended. */
+            launch: components["schemas"]["PluginLaunch"] | null;
+            /** @description The running install or other download, or how the last one ended. */
+            download: components["schemas"]["DownloadState"] | null;
+        };
+        /** Plugin */
+        Plugin: {
+            /** Name */
+            name: string;
+            /** Title */
+            title: string;
+            /** Summary */
+            summary: string;
+            /** Type */
+            type: string;
+            /** Version */
+            version: string;
+            /** Author */
+            author: string | null;
+            /** Origin */
+            origin: ("official" | "official_by_hand" | "by_hand") | null;
+            /** Ready */
+            ready: boolean;
+            /** Update */
+            update: string | null;
+            /** Problem */
+            problem: string | null;
+            /** Ask First */
+            ask_first: boolean;
+            /** Download Bytes */
+            download_bytes: number | null;
+            /** Installed Bytes */
+            installed_bytes: number | null;
+            /** Has Data */
+            has_data: boolean;
+            /** Folder */
+            folder: string;
+        };
+        /** PluginName */
+        PluginName: {
+            /** Name */
+            name: string;
+        };
+        /** PluginPicture */
+        PluginPicture: {
+            /**
+             * Address
+             * @description The picture as a `data:` address.
+             */
+            address: string;
+        };
+        /** PluginStart */
+        PluginStart: {
+            /** Name */
+            name: string;
+            /**
+             * Allowed
+             * @description The user allowed a plugin that FreeMoCap did not download.
+             * @default false
+             */
+            allowed?: boolean;
+        };
+        /** PluginLaunch */
+        PluginLaunch: {
+            /** Name */
+            name: string;
+            /** Title */
+            title: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "running" | "cancelling" | "imported" | "nothing" | "cancelled" | "failed";
+            /** Fraction */
+            fraction: number | null;
+            /** Text */
+            text: string;
+            /** Notices */
+            notices: string[];
+            /** Pictures */
+            pictures: string[];
+            /** Address */
+            address: string | null;
+            screen: components["schemas"]["PluginScreen"] | null;
+            /** Keys */
+            keys: string[];
+            /** Message */
+            message: string;
+            /** Log */
+            log: string;
+        };
+        /** PluginAnswer */
+        PluginAnswer: {
+            /**
+             * Screen
+             * @description The number of the screen.
+             */
+            screen: number;
+            /** Answers */
+            answers: {
+                [key: string]: unknown;
+            };
+        };
+        /** PluginScreen */
+        PluginScreen: {
+            /** Number */
+            number: number;
+            /** Form */
+            form: {
+                [key: string]: unknown;
+            };
+            /** Values */
+            values: {
+                [key: string]: unknown;
+            };
+            /** Errors */
+            errors: {
+                [key: string]: string;
+            };
         };
     };
     responses: never;
@@ -9621,6 +9892,205 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_plugins: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PluginList"];
+                };
+            };
+        };
+    };
+    install_plugin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PluginName"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DownloadState"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_plugin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PluginRemoval"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    launch_plugin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PluginStart"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PluginLaunch"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    answer_plugin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PluginAnswer"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_plugin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PluginLaunch"] | null;
+                };
+            };
+        };
+    };
+    get_plugin_picture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PluginPicture"];
+                };
             };
             /** @description Validation Error */
             422: {

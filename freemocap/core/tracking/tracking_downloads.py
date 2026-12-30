@@ -29,10 +29,11 @@ class DownloadJob:
         "execution_provider_check",
         "deeplabcut_converter",
         "deeplabcut_import",
+        "plugin",
     ]
     name: str | None
     """The EP key, or the key of the pipeline: empty for the default one. None for single model files and the converter.
-    An import has the name that the user gave, and the key of its new pipeline when it is done."""
+    An import has the name that the user gave, and the key of its new pipeline when it is done. An install has the name of the plugin."""
     state: Literal["running", "cancelling", "done", "cancelled", "failed"] = "running"
     phase: str | None = None
     bytes_done: int = 0
@@ -296,6 +297,25 @@ class TrackingDownloads:
         return self._start(
             DownloadJob("deeplabcut_import", name, phase="convert"), work
         )
+
+    def install_plugin(self, name: str) -> DownloadJob:
+        from freemocap.core.plugins.plugin_folder import (
+            PluginError,
+            find_plugin,
+            install,
+        )
+
+        plugin = find_plugin(name)
+        if plugin.problem or (plugin.ready and plugin.update is None):
+            raise PluginError(plugin.problem or f"{plugin.title} is on this computer.")
+
+        def work(cancel: threading.Event) -> dict:
+            install(
+                name, progress=lambda phase: self._update(phase=phase), cancel=cancel
+            )
+            return {"state": "done"}
+
+        return self._start(DownloadJob("plugin", name, phase="download"), work)
 
     def _start(
         self, job: DownloadJob, work: Callable[[threading.Event], dict]

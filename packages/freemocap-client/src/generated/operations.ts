@@ -494,5 +494,40 @@ export const operationDefinitions = {
     "method": "DELETE",
     "path": "/freemocap/onnx/library/sources/{name}",
     "asset": false
+  },
+  "get_plugins": {
+    "method": "GET",
+    "path": "/freemocap/plugins",
+    "asset": false
+  },
+  "install_plugin": {
+    "method": "POST",
+    "path": "/freemocap/plugins/install",
+    "asset": false
+  },
+  "remove_plugin": {
+    "method": "POST",
+    "path": "/freemocap/plugins/remove",
+    "asset": false
+  },
+  "launch_plugin": {
+    "method": "POST",
+    "path": "/freemocap/plugins/launch",
+    "asset": false
+  },
+  "answer_plugin": {
+    "method": "POST",
+    "path": "/freemocap/plugins/launch/answer",
+    "asset": false
+  },
+  "cancel_plugin": {
+    "method": "POST",
+    "path": "/freemocap/plugins/launch/cancel",
+    "asset": false
+  },
+  "get_plugin_picture": {
+    "method": "GET",
+    "path": "/freemocap/plugins/launch/pictures/{number}",
+    "asset": false
   }
 } as const;

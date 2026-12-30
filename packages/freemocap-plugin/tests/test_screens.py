@@ -110,3 +110,13 @@ def test_a_missing_answer_and_the_hidden_fields():
         )
     ) == ["run"]
     assert "key" not in without_hidden(SCREEN, GOOD)
+
+
+def test_the_name_of_a_class_becomes_a_title_in_words():
+    from freemocap_plugin.screens import words
+
+    assert [words(name) for name in ("ChooseModel", "Folder", "SignIn2Account")] == [
+        "Choose model",
+        "Folder",
+        "Sign in2 account",
+    ]

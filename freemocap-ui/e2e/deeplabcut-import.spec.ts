@@ -29,6 +29,7 @@ async function open(page: Page) {
         if (url.endsWith('/onnx/library')) return route.fulfill({json: {folder: 'C:/data/downloads', download: server.job, library: {
             pipelines: server.imported ? [MOUSE] : [], models: server.imported ? [MOUSE_MODEL] : [], execution_providers: [],
             deeplabcut_converter: {installed: server.installed, reason: null, download_bytes: 350e6, disk_bytes: 1.4e9}, sources: [], skipped_sources: [], online: true}}});
+        if (url.endsWith('/freemocap/plugins')) return route.fulfill({json: {plugins: [], folder: 'C:/data/downloads/plugins', launch: null, download: null}});
         if (url.endsWith('/onnx/deeplabcut/converter')) return route.fulfill({status: 202, json: started('deeplabcut_converter', null, 'install')});
         if (url.endsWith('/onnx/deeplabcut/project')) {
             const {folder} = route.request().postDataJSON();
@@ -86,6 +87,7 @@ test('a user gets the converter, imports a DeepLabCut project and finds its pipe
     test.setTimeout(60000);
     const server = await open(page);
     await page.evaluate(() => (window as any).openDownloads());
+    await page.getByRole('button', {name: 'Convert your own model…'}).click();
     await page.getByRole('button', {name: 'Import DeepLabCut project…'}).click();
     const dialog = page.getByRole('dialog', {name: 'Import DeepLabCut project'});
     await expect(dialog.getByText('a download of 350 MB')).toBeVisible();
@@ -117,6 +119,7 @@ test('a user gets the converter, imports a DeepLabCut project and finds its pipe
     await page.screenshot({path: info.outputPath('imported.png')});
 
     // A second import with this name asks first.
+    await page.getByRole('button', {name: 'Convert your own model…'}).click();
     await page.getByRole('button', {name: 'Import DeepLabCut project…'}).click();
     await pick(FOLDER);
     await dialog.getByRole('textbox', {name: 'Pipeline name'}).fill('my Mouse');

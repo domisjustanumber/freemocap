@@ -1,7 +1,7 @@
 /* The "Tracking downloads" window. Buttons, tabs, switches, tables and dialogs are the shared components; only the layout is here. */
 
 .tracker-settings-modal.downloads-window {
-  width: min(980px, calc(100vw - 48px));
+  width: min(1060px, calc(100vw - 48px));
   height: min(745px, calc(100dvh - 48px));
 }
 
@@ -38,6 +38,9 @@
   padding-right: 16px;
   border-bottom: 1px solid var(--color-border-hairline);
 }
+
+/* The tabs must not take the height of both lines when the buttons go to a second one. */
+.downloads-bar > :first-child { height: auto; }
 
 .downloads-filters {
   flex: none;
@@ -193,6 +196,34 @@
 .downloads-x:hover {
   color: var(--color-text-primary);
   background: var(--color-surface-hover);
+}
+
+/* ---------- the launch of a plugin ---------- */
+.tracker-settings-modal.downloads-plugin-dialog {
+  height: auto;
+  min-height: 260px;
+  max-height: calc(100dvh - 48px);
+}
+
+.downloads-plugin-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.downloads-plugin-next {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.downloads-plugin-form textarea { resize: vertical; }
+
+.downloads-plugin-end { white-space: pre-line; }
+
+.downloads-plugin-picture { margin: 0; }
+.downloads-plugin-picture img {
+  max-width: 100%;
+  max-height: 320px;
 }
 
 .downloads-window :is(button, input):focus-visible,

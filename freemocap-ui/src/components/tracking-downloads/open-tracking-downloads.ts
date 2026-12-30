@@ -2,7 +2,7 @@
 import type {Kind} from './library-view';
 
 /** What the window shows first. `key` null is the default pipeline. */
-export interface DownloadsTarget {kind: Kind; key?: string | null}
+export interface DownloadsTarget {kind: Kind | 'plugin'; key?: string | null}
 
 let target: DownloadsTarget | null = null;
 const listeners = new Set<() => void>();

@@ -4490,6 +4490,252 @@
           }
         }
       }
+    },
+    "/freemocap/plugins": {
+      "get": {
+        "tags": [
+          "Plugins"
+        ],
+        "summary": "Get Plugins",
+        "description": "Each plugin on this computer and in the store list. It uses no network.",
+        "operationId": "get_plugins",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PluginList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/freemocap/plugins/install": {
+      "post": {
+        "tags": [
+          "Plugins"
+        ],
+        "summary": "Install Plugin",
+        "description": "Install or update a plugin, or make the Python environment of a plugin that the user copied.",
+        "operationId": "install_plugin",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PluginName"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DownloadState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/freemocap/plugins/remove": {
+      "post": {
+        "tags": [
+          "Plugins"
+        ],
+        "summary": "Remove Plugin",
+        "description": "Delete a plugin. The models that it brought in stay.",
+        "operationId": "remove_plugin",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PluginRemoval"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/freemocap/plugins/launch": {
+      "post": {
+        "tags": [
+          "Plugins"
+        ],
+        "summary": "Launch Plugin",
+        "operationId": "launch_plugin",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PluginStart"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PluginLaunch"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/freemocap/plugins/launch/answer": {
+      "post": {
+        "tags": [
+          "Plugins"
+        ],
+        "summary": "Answer Plugin",
+        "description": "Answer the screen that waits. The plugin shows it again, with the reasons, when an answer does not fit.",
+        "operationId": "answer_plugin",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PluginAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/freemocap/plugins/launch/cancel": {
+      "post": {
+        "tags": [
+          "Plugins"
+        ],
+        "summary": "Cancel Plugin",
+        "operationId": "cancel_plugin",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/PluginLaunch"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Cancel Plugin"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/freemocap/plugins/launch/pictures/{number}": {
+      "get": {
+        "tags": [
+          "Plugins"
+        ],
+        "summary": "Get Plugin Picture",
+        "operationId": "get_plugin_picture",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PluginPicture"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -12195,7 +12441,8 @@
               "model_files",
               "execution_provider_check",
               "deeplabcut_converter",
-              "deeplabcut_import"
+              "deeplabcut_import",
+              "plugin"
             ],
             "title": "Kind"
           },
@@ -12209,7 +12456,7 @@
               }
             ],
             "title": "Name",
-            "description": "The execution provider, or the pipeline: empty for the default one. None for single model files and the DeepLabCut converter. An import has the name that the user gave, and the key of its new pipeline when it is done."
+            "description": "The execution provider, or the pipeline: empty for the default one. None for single model files and the DeepLabCut converter. An import has the name that the user gave, and the key of its new pipeline when it is done. An install has the name of the plugin."
           },
           "state": {
             "type": "string",
@@ -15078,6 +15325,405 @@
         ],
         "title": "UsedPipeline",
         "description": "What SkellyTracker gave for the choice of the user. A recording keeps it, also after the user changes the pipeline."
+      },
+      "PluginRemoval": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "with_data": {
+            "type": "boolean",
+            "title": "With Data",
+            "description": "Also delete what the plugin remembers, for example a sign-in.",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "PluginRemoval"
+      },
+      "PluginList": {
+        "properties": {
+          "plugins": {
+            "items": {
+              "$ref": "#/components/schemas/Plugin"
+            },
+            "type": "array",
+            "title": "Plugins"
+          },
+          "folder": {
+            "type": "string",
+            "title": "Folder",
+            "description": "The user can copy a plugin here."
+          },
+          "launch": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PluginLaunch"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The running launch, or how the last one ended."
+          },
+          "download": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DownloadState"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The running install or other download, or how the last one ended."
+          }
+        },
+        "type": "object",
+        "required": [
+          "plugins",
+          "folder",
+          "launch",
+          "download"
+        ],
+        "title": "PluginList"
+      },
+      "Plugin": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "author": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Author"
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "official",
+                  "official_by_hand",
+                  "by_hand"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin"
+          },
+          "ready": {
+            "type": "boolean",
+            "title": "Ready"
+          },
+          "update": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Update"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "ask_first": {
+            "type": "boolean",
+            "title": "Ask First"
+          },
+          "download_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Download Bytes"
+          },
+          "installed_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Installed Bytes"
+          },
+          "has_data": {
+            "type": "boolean",
+            "title": "Has Data"
+          },
+          "folder": {
+            "type": "string",
+            "title": "Folder"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "title",
+          "summary",
+          "type",
+          "version",
+          "author",
+          "origin",
+          "ready",
+          "update",
+          "problem",
+          "ask_first",
+          "download_bytes",
+          "installed_bytes",
+          "has_data",
+          "folder"
+        ],
+        "title": "Plugin"
+      },
+      "PluginName": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "PluginName"
+      },
+      "PluginPicture": {
+        "properties": {
+          "address": {
+            "type": "string",
+            "title": "Address",
+            "description": "The picture as a `data:` address."
+          }
+        },
+        "type": "object",
+        "required": [
+          "address"
+        ],
+        "title": "PluginPicture"
+      },
+      "PluginStart": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "allowed": {
+            "type": "boolean",
+            "title": "Allowed",
+            "description": "The user allowed a plugin that FreeMoCap did not download.",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "PluginStart"
+      },
+      "PluginLaunch": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "running",
+              "cancelling",
+              "imported",
+              "nothing",
+              "cancelled",
+              "failed"
+            ],
+            "title": "State"
+          },
+          "fraction": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fraction"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "notices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notices"
+          },
+          "pictures": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Pictures"
+          },
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
+          },
+          "screen": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PluginScreen"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "keys": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Keys"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "log": {
+            "type": "string",
+            "title": "Log"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "title",
+          "state",
+          "fraction",
+          "text",
+          "notices",
+          "pictures",
+          "address",
+          "screen",
+          "keys",
+          "message",
+          "log"
+        ],
+        "title": "PluginLaunch"
+      },
+      "PluginAnswer": {
+        "properties": {
+          "screen": {
+            "type": "integer",
+            "title": "Screen",
+            "description": "The number of the screen."
+          },
+          "answers": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Answers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "screen",
+          "answers"
+        ],
+        "title": "PluginAnswer"
+      },
+      "PluginScreen": {
+        "properties": {
+          "number": {
+            "type": "integer",
+            "title": "Number"
+          },
+          "form": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Form"
+          },
+          "values": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Values"
+          },
+          "errors": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Errors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "number",
+          "form",
+          "values",
+          "errors"
+        ],
+        "title": "PluginScreen"
       }
     }
   },
@@ -15153,6 +15799,10 @@
     {
       "name": "Tracker catalog",
       "description": "Node types, pipelines and detectors of SkellyTracker, for the pipeline editor."
+    },
+    {
+      "name": "Plugins",
+      "description": "Install, launch and remove plugins, and answer their screens."
     },
     {
       "name": "DeepLabCut",

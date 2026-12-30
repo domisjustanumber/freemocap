@@ -50,6 +50,7 @@ from freemocap.pubsub.pubsub_topics import (
 from skelly_synchronize.core.models import SyncRequest
 from freemocap.core.streaming.outputs.manager import StreamingOutputManager
 from freemocap.core.streaming.pipeline_timing_relay import PipelineTimingRelay
+from freemocap.core.plugins.plugin_launch import PluginLaunches
 from freemocap.core.tracking.tracking_downloads import TrackingDownloads
 
 logger = logging.getLogger(__name__)
@@ -89,6 +90,7 @@ class FreemocapApplication:
     tracking_downloads: TrackingDownloads = field(
         default_factory=TrackingDownloads, init=False
     )
+    plugin_launches: PluginLaunches = field(default_factory=PluginLaunches, init=False)
     startup_status: RealtimeStartupStatus = field(
         default_factory=RealtimeStartupStatus, init=False
     )

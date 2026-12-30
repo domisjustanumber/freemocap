@@ -1,0 +1,226 @@
+"""The test host: it starts a plugin, answers its screens from a file, and checks what the plugin hands back.
+
+    python -m freemocap_plugin.test_host <plugin folder> --answers answers.json
+
+The file: {"answers": [{...}, ...], "models": [...], "pipelines": [...], "taken_names": [...]}. Each screen takes the next answer.
+A field with no answer takes its default. With skellytracker in the same environment, it also runs the checks of skellytracker.
+"""
+from __future__ import annotations
+
+import argparse
+import importlib.util
+import json
+import sys
+import tempfile
+from pathlib import Path
+from typing import Any
+
+from freemocap_plugin import INTERFACE
+from freemocap_plugin.description import DescriptionError, read_description, why_not
+from freemocap_plugin.running import Outcome, run_plugin
+from freemocap_plugin.screens import without_hidden
+
+
+class ScriptEndedError(RuntimeError):
+    """The plugin asked more than the file answers."""
+
+
+class ScriptedAnswers:
+    """The answers of a file. `shown` has what a user would have seen, without the hidden fields."""
+
+    def __init__(self, script: dict[str, Any] | None = None) -> None:
+        self.script = script or {}
+        self.left = list(self.script.get("answers", []))
+        self.shown: list[tuple[str, Any]] = []
+
+    def _show(self, kind: str, what: Any) -> None:
+        self.shown.append((kind, what))
+
+    def ask(
+        self, schema: dict[str, Any], values: dict[str, Any], errors: dict[str, str]
+    ) -> dict[str, Any]:
+        title = schema.get("title", "a screen")
+        if not self.left:
+            raise ScriptEndedError(
+                f"The plugin shows {title!r}, and the file has no answer left. Fields: {', '.join(schema['properties'])}. Errors: {errors or 'none'}."
+            )
+        defaults = {
+            name: field["default"]
+            for name, field in schema["properties"].items()
+            if "default" in field
+        }
+        given = {**defaults, **self.left.pop(0)}
+        self._show(
+            "screen",
+            {
+                "title": title,
+                "errors": errors,
+                "answers": without_hidden(schema, given),
+            },
+        )
+        return given
+
+    def progress(self, fraction: float | None, text: str) -> None:
+        self._show("progress", (fraction, text))
+
+    def notice(self, text: str) -> None:
+        self._show("notice", text)
+
+    def picture(self, path: Path, title: str) -> None:
+        self._show("picture", (path.name, title))
+
+    def open_address(self, address: str) -> None:
+        self._show("address", address)
+
+    def models(self) -> list[dict[str, Any]]:
+        return self.script.get("models", [])
+
+    def pipelines(self) -> list[dict[str, Any]]:
+        return self.script.get("pipelines", [])
+
+    def pipeline_format(self) -> dict[str, Any]:
+        return self.script.get("pipeline_format", {})
+
+    def pipeline_problems(self, pipeline: dict[str, Any]) -> list[str]:
+        return []
+
+    def claim_name(self, model_id: str) -> bool:
+        free = model_id not in self.script.get("taken_names", [])
+        self._show("name", (model_id, "free" if free else "taken"))
+        return free
+
+    def store(
+        self, work_folder: Path, files: dict[str, list[str]]
+    ) -> tuple[list[str], list[str]]:
+        problems = skellytracker_problems(work_folder)
+        self._show(
+            "check",
+            "skellytracker is not in this environment, so its rules were not checked"
+            if problems is None
+            else "checked by skellytracker",
+        )
+        return [f"{Path(path).stem}" for path in files["models"]], problems or []
+
+
+def skellytracker_problems(work_folder: Path) -> list[str] | None:
+    """What skellytracker says about the work folder as a user root. None when it is not in this environment."""
+    if importlib.util.find_spec("skellytracker") is None:
+        return None
+    from skellytracker.core.detectors.catalog import discover_sidecars, list_detectors
+    from skellytracker.core.pipelines.catalog import (
+        list_pipelines,
+        user_pipelines_folder,
+    )
+
+    root, pipelines = (
+        work_folder.resolve(),
+        user_pipelines_folder(work_folder).resolve(),
+    )
+    entries = [
+        entry
+        for entry in list_detectors(work_folder, full_hash=True)
+        if entry.sidecar_path and entry.sidecar_path.resolve().is_relative_to(root)
+    ]
+    entries += [
+        entry
+        for entry in list_pipelines(work_folder)
+        if entry.path.resolve().is_relative_to(pipelines)
+    ]
+    problems = [
+        f"{entry.key}: {entry.unavailable_reason}"
+        for entry in entries
+        if not entry.available
+    ]
+    expected = len(discover_sidecars(work_folder)) + len(
+        list(pipelines.glob("*.pipeline.yaml"))
+    )
+    return (
+        problems
+        if len(entries) == expected
+        else [*problems, f"skellytracker lists {len(entries)} of {expected} files."]
+    )
+
+
+def try_plugin(
+    folder: Path,
+    answers: ScriptedAnswers,
+    *,
+    python: str,
+    work_folder: Path,
+    data_folder: Path,
+    log: Any,
+    cancel: Any = None,
+) -> Outcome:
+    description = read_description(folder)
+    if reason := why_not(description, INTERFACE):
+        return Outcome("failed", message=reason)
+    return run_plugin(
+        [python, "-m", description.module],
+        name=description.name,
+        folder=folder,
+        work_folder=work_folder,
+        data_folder=data_folder,
+        answers=answers,
+        log=log,
+        freemocap_version=INTERFACE,
+        cancel=cancel,
+    )
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        prog="python -m freemocap_plugin.test_host",
+        description="Launch a plugin with the answers of a file.",
+    )
+    parser.add_argument("folder", type=Path)
+    parser.add_argument("--answers", type=Path, help="the JSON file with the answers")
+    parser.add_argument(
+        "--python", help="the Python of the plugin; the default is the one in its .venv"
+    )
+    parser.add_argument("--keep", type=Path, help="keep the work folder here")
+    options = parser.parse_args()
+    folder = options.folder.resolve()
+    python = options.python or str(
+        folder
+        / ".venv"
+        / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
+    )
+    if not Path(python).exists():
+        parser.error(
+            f"{python} does not exist. Run `uv sync` in {folder}, or give --python."
+        )
+    answers = ScriptedAnswers(
+        json.loads(options.answers.read_text(encoding="utf-8"))
+        if options.answers
+        else None
+    )
+    with tempfile.TemporaryDirectory(
+        prefix="freemocap-plugin-", ignore_cleanup_errors=True
+    ) as temporary:
+        place = Path(temporary)
+        with (place / "log.txt").open("w+b") as log:
+            try:
+                outcome = try_plugin(
+                    folder,
+                    answers,
+                    python=python,
+                    work_folder=options.keep or place / "work",
+                    data_folder=place / "data",
+                    log=log,
+                )
+            except (DescriptionError, ScriptEndedError) as error:
+                outcome = Outcome("failed", message=str(error))
+            log.seek(0)
+            text = log.read().decode("utf-8", "replace")
+    for kind, what in answers.shown:
+        print(f"{kind:9} {what}")
+    if text.strip():
+        print(f"--- log of the plugin\n{text.rstrip()}\n---")
+    print(
+        f"{outcome.kind}: {', '.join(outcome.keys) or outcome.message or 'the plugin ended with no import'}"
+    )
+    return 0 if outcome.kind == "imported" else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

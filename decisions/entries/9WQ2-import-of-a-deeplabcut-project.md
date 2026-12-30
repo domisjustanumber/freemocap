@@ -1,6 +1,6 @@
 # 9WQ2 — The import of a DeepLabCut project
 
-**Status:** accepted, 2026-12-28 (user). SkellyTracker's [5M3Z](https://github.com/freemocap/skellytracker/tree/development/decisions/entries)
+**Status:** accepted, 2026-12-28 (user). [C6WN](C6WN-plugins-bring-models-of-the-user-in.md) supersedes items 1 to 3. SkellyTracker's [5M3Z](https://github.com/freemocap/skellytracker/tree/development/decisions/entries)
 has the other half: the converter, its folder and the files of an import.
 
 ## Decision

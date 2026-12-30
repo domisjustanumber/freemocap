@@ -1,0 +1,32 @@
+[project]
+name = "freemocap-example-plugin"
+version = "0.1.0"
+description = "A small converter plugin for FreeMoCap. Copy it to start your own."
+requires-python = ">=3.11"
+dependencies = [
+    "freemocap-plugin",
+    "onnx>=1.17",
+    "pydantic>=2.10",
+    "pyyaml>=6",
+]
+
+[tool.freemocap.plugin]
+name = "example"
+title = "Example"
+type = "converter"
+summary = "Turns a small text file with point names into a model that finds nothing. It shows how a plugin works."
+interface = "2.1.0-alpha.1"
+module = "example_plugin"
+systems = ["windows-x86_64", "macos-arm64", "linux-x86_64"]
+writes = { sidecar = "2.0.0-alpha.2", pipeline = "2.0.0-alpha.3" }
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/example_plugin"]
+
+[tool.uv.sources]
+# In your own repository: { git = "https://github.com/freemocap/freemocap", subdirectory = "packages/freemocap-plugin", rev = "<commit>" }
+freemocap-plugin = { path = "../..", editable = true }

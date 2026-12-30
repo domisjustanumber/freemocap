@@ -16,6 +16,7 @@ Core owns **only** multi-repository coordination: composing cameras, Tracker, Fo
 - Dense arrays & identity ordering: [tensor contract](current-work-plans/01-data-model/tensor-contract.md)
 - Tracking integration: [composition integration](TRACKER_COMPOSITION_INTEGRATION.md)
 - Recording & provenance: [recording contract](RECORDING_CONTRACT.md)
+- Plugins (a program that FreeMoCap installs and launches, such as a model converter): [plugin spec](specs/plugins/README.md)
 - Active strategy: [plan index](current-work-plans/README.md) (distinguish proposals from implemented behavior)
 
 ## Self-describing transport and stable controls

@@ -12,6 +12,10 @@ def main() -> None:
         if not dependency.get("editable"):
             continue
         target = (root / dependency["path"]).resolve()
+        if target.is_relative_to(
+            root
+        ):  # a package of this repository, for example packages/freemocap-plugin
+            continue
         target.relative_to(root.parent)
         source = sources[name]
         # This script runs in clean hosted jobs. Git refuses a nonempty target.

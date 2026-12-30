@@ -35,6 +35,8 @@ dependencies = [
     "skellypings",
     #    "skellymodels",
     "skellytracker[mediapipe]",
+    # both sides of the connection to a plugin; it is in this repository
+    "freemocap-plugin[host]",
 ]
 
 [tool.uv.sources]
@@ -47,6 +49,7 @@ skelly_synchronize = { git = "https://github.com/domisjustanumber/skellysync", b
 
 skellylogs = { path = "../utils/skellylogs", editable = true }
 skellypings = { path = "../utils/skellypings", editable = true }
+freemocap-plugin = { path = "packages/freemocap-plugin", editable = true }
 
 # Clone/switch metadata for the workspace tools; UV installs the paths above.
 # The forks hold the Python 3.13 and pipeline branches until they merge to `development`.

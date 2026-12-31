@@ -64,12 +64,17 @@ models can use the same code, and each published model also tests your plugin.
   file of a user. When there is none, tell the user, and ask before you load it.
 - **Compare each ONNX file with the original library** in ONNX Runtime, on a picture of the user when there is one. Write the test so that a NaN fails.
   When the fp32 file differs too much, stop the import. When only the fp16 file does, delete it, tell the user, and import the fp32 file.
+  The limit finds a damaged file, so set it well above the difference that a good model has, and write down that difference. When the outputs are boxes in no
+  fixed order, pair the boxes first.
+- **Write an fp16 file too** when the network permits it, with float32 inputs and outputs. ONNX Runtime calculates much of an fp16 file in float32 on the CPU, so a
+  comparison there does not find a value that is too large for fp16. Measure the largest inner values in the fp32 file, or keep the layers that need it in float32.
 
 **Done when** two real projects with different points convert, and the results of both libraries agree within a limit that you wrote down.
 
 ## 3. Describe the model
 
 `describe.py` writes the landmark schema, the sidecar and the pipeline. Read the [places and names](converter.md#the-files) and the specs of skellytracker.
+The name of a size is height x width, for example `256x192`, in the order of `target_size`. So is the size in the name of an ONNX file.
 When a property of your model has no field in the sidecar spec, stop and ask there. A field that almost fits gives wrong points.
 
 **Done when** the test host says `checked by skellytracker` and `imported`. It runs those checks only when skellytracker is in its

@@ -1,7 +1,37 @@
 {
   "format": "2.1.0-alpha.1",
-  "updated": "2026-12-31T06:54:09+00:00",
+  "updated": "2026-12-31T07:17:34+00:00",
   "plugins": [
+    {
+      "name": "deeplabcut",
+      "title": "DeepLabCut",
+      "type": "converter",
+      "summary": "Imports a project that you trained with DeepLabCut 3: one animal, with a ResNet or an HRNet.",
+      "version": "0.1.0",
+      "interface": "2.1.0-alpha.1",
+      "systems": [
+        "windows-x86_64",
+        "macos-arm64",
+        "linux-x86_64"
+      ],
+      "author": "FreeMoCap",
+      "download_bytes": 659000000,
+      "installed_bytes": 2019557376,
+      "archive": "https://github.com/domisjustanumber/DeepLabCut-Exporter/releases/download/plugin-v0.1.0/deeplabcut-plugin-0.1.0.zip",
+      "sha256": "f01669c722906122a2a69181ba375bba8f486e502344844e5a290f2219544d99",
+      "files": {
+        "LICENSE": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef",
+        "deeplabcut_plugin/__init__.py": "ad965b1f073827b424fa1e66e1867a2d15f1235058a39b0a44b644a2dfd439bf",
+        "deeplabcut_plugin/__main__.py": "e1f9c9ab207463e48a7ecc6bb15315845c89ea0199f65d00d1d14a04a2464a2a",
+        "deeplabcut_plugin/compare.py": "98953f83df030fc9fcf6497f6fe00fa1fec2be518d7ce3b4682fc091a88ebe53",
+        "deeplabcut_plugin/convert.py": "91b82e9aec39152a3dd3c9949504bdca9ebd0e530ad72af13c1cbb923edec72c",
+        "deeplabcut_plugin/describe.py": "0f4215687dee2c2a346d13dc90faa348c29dce17c6f9ad8f0ad1220feb504e58",
+        "deeplabcut_plugin/project.py": "f206f34e66e1a6896a02b8400937777e7d85ce7a2ada09b2bac147d4860ec201",
+        "freemocap_plugin_kit-0.1.0.dev3-py3-none-any.whl": "b0c1e6ad8f6a0c195e795c27ccd9972769035f743777a877b608c14094d213a9",
+        "pyproject.toml": "9b4028464c0242d9fe5ed287d360c2d24af5daf7b1dd3f479362a48e04580ec9",
+        "uv.lock": "3cc7fb4f3e969a514ae580de13b82ce6cdac7b0c8dd3d83acf4fcf195ac79e06"
+      }
+    },
     {
       "name": "openmmlab",
       "title": "OpenMMLab",

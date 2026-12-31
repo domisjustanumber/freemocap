@@ -289,18 +289,12 @@ export function removalPlan(library: TrackingLibrary, kind: Kind, key: string, c
     } : null;
 }
 
-export const converterRemoval = ({deeplabcut_converter}: TrackingLibrary): RemovalPlan => ({
-    title: 'Remove the DeepLabCut converter?', intro: '', files: [], bytes: deeplabcut_converter.disk_bytes, trash: [], removal: {deeplabcut_converter: true},
-    notes: [note('The projects that you imported stay. The next import downloads the converter again.')],
-});
-
 /** What "Delete all downloads" deletes and keeps. */
 export function storageOf(library: TrackingLibrary) {
     const files = library.models.flatMap(model => model.files);
     const bytes = (place: string) => files.filter(file => file.place === place).reduce((sum, file) => sum + (file.bytes ?? 0), 0);
     const providers = (place: string) => library.execution_providers.filter(item => item.place === place).reduce((sum, item) => sum + item.disk_bytes, 0);
-    const downloads = [{name: 'Downloaded models', bytes: bytes('downloaded')}, {name: 'Execution providers', bytes: providers('downloaded')},
-        {name: 'DeepLabCut converter', bytes: library.deeplabcut_converter.installed ? library.deeplabcut_converter.disk_bytes : 0}].filter(item => item.bytes > 0);
+    const downloads = [{name: 'Downloaded models', bytes: bytes('downloaded')}, {name: 'Execution providers', bytes: providers('downloaded')}].filter(item => item.bytes > 0);
     const bundled = bytes('bundled') + providers('bundled'), own = bytes('own');
     const downloaded = downloads.reduce((sum, item) => sum + item.bytes, 0);
     return {downloads, downloaded, bundled, own, total: downloaded + bundled + own};

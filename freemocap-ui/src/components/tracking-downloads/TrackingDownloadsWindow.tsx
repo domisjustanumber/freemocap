@@ -10,13 +10,12 @@ import {megabytes} from '@/services/server/pipeline-setup';
 import {launchPlugin, removePlugin, type Plugin} from '@/services/server/plugins';
 import {checkForNew} from '@/services/server/tracking-library';
 import '@/components/pipeline-metrics/pipeline-metrics.css';
-import DeepLabCutImportDialog from './DeepLabCutImportDialog';
 import DownloadsList from './DownloadsList';
 import OnlineSourcesDialog from './OnlineSourcesDialog';
 import PluginLaunchDialog from './PluginLaunchDialog';
 import PluginsTab, {AllowPluginDialog, RemovePluginDialog} from './PluginsTab';
 import {DeleteAllDialog, RemovalDialog} from './RemovalDialog';
-import {converterRemoval, storageOf, type RemovalPlan} from './library-view';
+import {storageOf, type RemovalPlan} from './library-view';
 import {closeTrackingDownloads, openTrackingDownloads, subscribeToTrackingDownloads, trackingDownloadsTarget, type DownloadsTarget} from './open-tracking-downloads';
 import './tracking-downloads.css';
 
@@ -25,7 +24,7 @@ function DownloadsWindow({target}: {target: DownloadsTarget}) {
     const {answer, error, isConnected, run, remove, removeAll} = controls;
     const {list: plugins, error: pluginError, run: runPlugin} = usePlugins(answer);
     const [pluginDialog, setPluginDialog] = useState<{kind: 'allow' | 'remove'; plugin: Plugin} | {kind: 'launch'; name: string} | null>(null);
-    const [dialog, setDialog] = useState<'sources' | 'all' | 'import' | RemovalPlan | null>(null);
+    const [dialog, setDialog] = useState<'sources' | 'all' | RemovalPlan | null>(null);
     const imported = useCallback((key: string) => {setDialog(null); openTrackingDownloads({kind: 'pipeline', key});}, []);
     const [checked, setChecked] = useState<string | null>(null);
     const [busy, setBusy] = useState<'check' | 'remove' | null>(null);
@@ -73,7 +72,7 @@ function DownloadsWindow({target}: {target: DownloadsTarget}) {
     </>}>
         {pluginError && !shownLaunch && <p className="settings-note settings-note-error downloads-error" role="alert">{pluginError}</p>}
         {error && dialog !== 'sources' && <p className="settings-note settings-note-error downloads-error" role="alert">{error}</p>}
-        <DownloadsList key={`${target.kind}:${target.key}`} target={target} library={library} controls={controls} canTrash={electronIpc !== null} busy={busy === 'remove'} onRemove={setDialog} onImport={() => setDialog('import')} plugins={{
+        <DownloadsList key={`${target.kind}:${target.key}`} target={target} library={library} controls={controls} canTrash={electronIpc !== null} busy={busy === 'remove'} onRemove={setDialog} plugins={{
             count: plugins?.plugins.length ?? null,
             openFolder: electronIpc && plugins && (() => void run(async () => {await electronIpc!.fileSystem.openFolder.mutate({path: plugins.folder});})),
             content: plugins ? <PluginsTab list={plugins} controls={controls} onLaunch={launchOrShow} onRemove={plugin => setPluginDialog({kind: 'remove', plugin})}/>
@@ -85,8 +84,6 @@ function DownloadsWindow({target}: {target: DownloadsTarget}) {
             onShow={newPipeline ? () => {setPluginDialog(null); imported(newPipeline);} : null}/>}
         {dialog === 'sources' ? <OnlineSourcesDialog library={library} error={error} run={run} onClose={() => setDialog(null)}/>
             : dialog === 'all' ? <DeleteAllDialog library={library} onYes={() => confirm(removeAll)} onClose={() => setDialog(null)}/>
-                : dialog === 'import' ? <DeepLabCutImportDialog library={library} controls={controls} onDone={imported}
-                    onRemoveConverter={() => setDialog(converterRemoval(library))} onClose={() => setDialog(null)}/>
                 : dialog && <RemovalDialog plan={dialog} onYes={() => confirm(() => remove(dialog.removal, dialog.trash))} onClose={() => setDialog(null)}/>}
     </TrackerSettingsDialog>;
 }

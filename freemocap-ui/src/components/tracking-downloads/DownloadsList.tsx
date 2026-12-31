@@ -74,10 +74,10 @@ function DownloadsTable({rows, selected, failures, commands, busy, sorted, onSor
 
 const jobKey = (row: Row, file?: string) => `${row.kind}:${row.key}${file ? `:${file}` : ''}`;
 
-export default function DownloadsList({target, library, controls, canTrash, busy, onRemove, onImport, plugins}: {
+export default function DownloadsList({target, library, controls, canTrash, busy, onRemove, plugins}: {
     target: DownloadsTarget; library: TrackingLibrary;
     controls: Pick<TrackingLibraryControls, 'download' | 'queue' | 'failures' | 'start' | 'cancel'>;
-    canTrash: boolean; busy: boolean; onRemove: (plan: RemovalPlan | null) => void; onImport: () => void;
+    canTrash: boolean; busy: boolean; onRemove: (plan: RemovalPlan | null) => void;
     /** The tab with the plugins. `count` is null while the server did not answer yet. */
     plugins: {count: number | null; content: ReactNode; openFolder: (() => void) | null};
 }) {
@@ -128,10 +128,7 @@ export default function DownloadsList({target, library, controls, canTrash, busy
         <div className="downloads-bar">
             <TabbedContent activeTab={TABS.indexOf(kind)} onTabChange={index => show(TABS[index], null)}
                 tabs={[...KINDS.map(item => ({label: `${KIND_LABELS[item]} ${all[item].length}`, content: null})), {label: `Plugins ${plugins.count ?? ''}`.trim(), content: null}]}/>
-            {kind === 'plugin' ? <div className="flex flex-wrap items-center gap-2">
-                {plugins.openFolder && <ButtonSm text="Open plugins folder" className="secondary" onClick={plugins.openFolder}/>}
-                <ButtonSm text="Import DeepLabCut project…" iconClass="import-icon" className="secondary" onClick={onImport}/>
-            </div> : <div className="flex flex-wrap items-center gap-2">
+            {kind === 'plugin' ? plugins.openFolder && <ButtonSm text="Open plugins folder" className="secondary" onClick={plugins.openFolder}/> : <div className="flex flex-wrap items-center gap-2">
                 <ButtonSm text="Convert your own model…" iconClass="import-icon" className="secondary" onClick={() => show('plugin', null)}/>
                 <SegmentedControl size="sm" className="segmented-control-sm" options={SHOW} value={filters.show} onChange={value => setFilters({...filters, show: value as Filters['show']})}/>
                 <ButtonSm text="Filters" iconClass={filtered ? 'filter-active-icon' : 'filter-icon'} className={`secondary${showFilters ? ' activated' : ''}`} onClick={() => setShowFilters(!showFilters)}/>

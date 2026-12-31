@@ -27,13 +27,11 @@ class DownloadJob:
         "execution_provider",
         "model_files",
         "execution_provider_check",
-        "deeplabcut_converter",
-        "deeplabcut_import",
         "plugin",
     ]
     name: str | None
-    """The EP key, or the key of the pipeline: empty for the default one. None for single model files and the converter.
-    An import has the name that the user gave, and the key of its new pipeline when it is done. An install has the name of the plugin."""
+    """The EP key, or the key of the pipeline: empty for the default one. None for single model files.
+    An install has the name of the plugin."""
     state: Literal["running", "cancelling", "done", "cancelled", "failed"] = "running"
     phase: str | None = None
     bytes_done: int = 0
@@ -247,64 +245,6 @@ class TrackingDownloads:
             work,
         )
 
-    def install_deeplabcut_converter(self) -> DownloadJob:
-        from skellytracker.core.library import converter_status, install_converter
-
-        status = converter_status()
-        if status.installed or status.reason:
-            raise DownloadRefusedError(
-                status.reason or "The DeepLabCut converter is on this computer."
-            )
-
-        def work(cancel: threading.Event) -> dict:
-            install_converter(
-                progress=lambda phase: self._update(phase=phase), cancel=cancel
-            )
-            return {"state": "done"}
-
-        return self._start(
-            DownloadJob("deeplabcut_converter", None, phase="download"), work
-        )
-
-    def import_deeplabcut_project(
-        self,
-        folder: str,
-        name: str,
-        run: str | None,
-        size: tuple[int, int] | None,
-        replace_old: bool,
-    ) -> DownloadJob:
-        """Convert a DeepLabCut project of the user to a model and a pipeline. It uses no network.
-
-        Raise `ProjectExistsError` for a name in use without `replace_old`.
-        """
-        from skellytracker.core.library import (
-            LibraryError,
-            ProjectExistsError,
-            check_new_name,
-            import_project,
-        )
-
-        try:
-            if not replace_old:
-                check_new_name(name)
-        except ProjectExistsError:
-            raise
-        except LibraryError as error:
-            raise DownloadRefusedError(str(error)) from error
-
-        def work(cancel: threading.Event) -> dict:
-            return {
-                "state": "done",
-                "name": import_project(
-                    folder, name, run=run, size=size, replace=replace_old, cancel=cancel
-                ),
-            }
-
-        return self._start(
-            DownloadJob("deeplabcut_import", name, phase="convert"), work
-        )
-
     def install_plugin(self, name: str) -> DownloadJob:
         from freemocap.core.plugins.plugin_folder import (
             PluginError,
@@ -359,7 +299,7 @@ class TrackingDownloads:
         except Exception as error:  # noqa: BLE001 - the user sees how the download ended
             logger.exception("Download of %s failed", job.name or "model files")
             ended = {"state": "failed", "error": str(error) or type(error).__name__}
-        if job.kind in ("model_files", "deeplabcut_import"):
+        if job.kind == "model_files":
             self.read_pipelines()
         self._update(**ended)
         logger.info(

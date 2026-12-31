@@ -24,7 +24,7 @@ async function open(page: Page) {
         const path = new URL(route.request().url()).pathname, body = route.request().postDataJSON;
         const given = () => body.call(route.request()) as any;
         if (path.endsWith('/onnx/library')) return route.fulfill({json: {folder: 'C:/data/downloads', download: server.job, library: {pipelines: server.imported ? [PIPELINE] : [], models: [],
-            execution_providers: [], deeplabcut_converter: {installed: false, reason: null, download_bytes: null, disk_bytes: null}, sources: [], skipped_sources: [], online: true}}});
+            execution_providers: [], sources: [], skipped_sources: [], online: true}}});
         if (path.endsWith('/onnx/pipelines/download')) {
             if (server.job && ++server.polls >= 2) {server.ready = true; server.job = {...server.job, state: 'done'};}
             return route.fulfill({json: server.job});

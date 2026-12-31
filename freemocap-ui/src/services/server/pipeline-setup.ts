@@ -14,7 +14,7 @@ export interface PipelineExecutionProvider {
 }
 
 export interface PipelineDownload {
-    kind: 'execution_provider' | 'model_files' | 'execution_provider_check' | 'deeplabcut_converter' | 'deeplabcut_import' | 'plugin';
+    kind: 'execution_provider' | 'model_files' | 'execution_provider_check' | 'plugin';
     /** The execution provider or the pipeline: empty for the default one. Null for single model files and the converter.
      * An import has the name that the user gave, and the key of its new pipeline when it is done. */
     name: string | null;

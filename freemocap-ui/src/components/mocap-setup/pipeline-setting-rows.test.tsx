@@ -192,6 +192,6 @@ test('another setting of a DeepLabCut pipeline keeps its detector type, also bef
     assert.deepEqual(chooseTracking(next, mouse, 'dlc', []), {selection: next});
 });
 
-test('the import of a project does not show as a download of model files or of a provider', () => {
-    assert.doesNotMatch(rows(setupWith(), {download: {...JOB, kind: 'deeplabcut_import', name: 'Mouse', phase: 'convert'}}), /Mouse…|Cancel/);
+test('the install of a plugin does not show as a download of model files or of a provider', () => {
+    assert.doesNotMatch(rows(setupWith(), {download: {...JOB, kind: 'plugin', name: 'Mouse', phase: 'install'}}), /Mouse…|Cancel/);
 });

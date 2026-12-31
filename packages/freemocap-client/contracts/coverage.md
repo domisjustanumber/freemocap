@@ -68,9 +68,6 @@ errors, aborts, cancellation and asset ownership; compatibility records list act
 | POST | `/freemocap/onnx/pipelines/allow` | `allow_pipeline_execution_provider_freemocap_onnx_pipelines_allow_post` | Core integration |
 | DELETE | `/freemocap/onnx/pipelines/allow` | `stop_pipeline_execution_provider_freemocap_onnx_pipelines_allow_delete` | Core integration |
 | POST | `/freemocap/onnx/pipelines/check` | `check_pipeline_execution_provider_freemocap_onnx_pipelines_check_post` | Core integration |
-| POST | `/freemocap/onnx/deeplabcut/project` | `inspect_deeplabcut_project` | Core integration |
-| POST | `/freemocap/onnx/deeplabcut/converter` | `install_deeplabcut_converter` | Core integration |
-| POST | `/freemocap/onnx/deeplabcut/import` | `import_deeplabcut_project` | Core integration |
 | GET | `/freemocap/onnx/library` | `get_tracking_library` | Core integration |
 | POST | `/freemocap/onnx/library/remove` | `remove_tracking_download` | Core integration |
 | POST | `/freemocap/onnx/library/remove_all` | `remove_all_tracking_downloads` | Core integration |

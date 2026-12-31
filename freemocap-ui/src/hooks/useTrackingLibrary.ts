@@ -144,7 +144,7 @@ export function progressOf(key: string, wants: string[], download: PipelineDownl
     if (running) {
         const percent = download.bytes_total ? Math.min(100, Math.round(100 * download.bytes_done / download.bytes_total)) : 0;
         const text = download.state === 'cancelling' ? 'Stopping…' : download.kind === 'execution_provider_check' ? 'Testing…'
-            : download.phase === 'convert' ? 'Converting…' : download.phase !== null && download.phase !== 'download' ? 'Installing…' : download.bytes_total ? `Downloading ${percent}%` : 'Downloading…';
+            : download.phase !== null && download.phase !== 'download' ? 'Installing…' : download.bytes_total ? `Downloading ${percent}%` : 'Downloading…';
         return {text, percent, canCancel: download.state === 'running'};
     }
     const waiting = queue.find(item => item.key === key) ?? queue.find(item => item.wants.some(want => wants.includes(want)));

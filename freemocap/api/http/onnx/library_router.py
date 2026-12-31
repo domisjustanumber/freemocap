@@ -29,15 +29,13 @@ class TrackingLibrary(BaseModel):
 
 
 class RemovalRequest(BaseModel):
-    """What to remove: one pipeline with the models that no other pipeline uses, single model files, one execution provider,
-    or the DeepLabCut converter."""
+    """What to remove: one pipeline with the models that no other pipeline uses, single model files, or one execution provider."""
 
     pipeline: str | None = None
     files: list[str] | None = Field(
         default=None, description="The ids of the files in the list."
     )
     execution_provider: str | None = None
-    deeplabcut_converter: Literal[True] | None = None
 
 
 class SourceRequest(BaseModel):
@@ -101,7 +99,6 @@ def get_tracking_library() -> TrackingLibrary:
 @library_router.post("/remove", operation_id="remove_tracking_download")
 def remove_tracking_download(request: RemovalRequest) -> RemovalResult:
     from skellytracker.core.library import (
-        remove_converter,
         remove_files,
         remove_pipeline,
         remove_provider,
@@ -113,21 +110,18 @@ def remove_tracking_download(request: RemovalRequest) -> RemovalResult:
             request.pipeline,
             request.files,
             request.execution_provider,
-            request.deeplabcut_converter,
         )
         if value is not None
     ]
     if len(chosen) != 1:
         raise HTTPException(
             status_code=422,
-            detail="Give one of `pipeline`, `files`, `execution_provider` and `deeplabcut_converter`.",
+            detail="Give one of `pipeline`, `files` and `execution_provider`.",
         )
     if request.pipeline is not None:
         return _change(lambda: remove_pipeline(request.pipeline), removes=True)
     if request.files is not None:
         return _change(lambda: remove_files(request.files), removes=True)
-    if request.deeplabcut_converter:
-        return _change(remove_converter, removes=True)
     return _change(lambda: remove_provider(request.execution_provider), removes=True)
 
 

@@ -8,7 +8,6 @@ from fastapi.testclient import TestClient
 @pytest.fixture
 def window(monkeypatch, tmp_path):
     """The routes with an empty downloads folder. `window.runs` is what tracks now."""
-    from freemocap.api.http.onnx.deeplabcut_router import deeplabcut_router
     from freemocap.api.http.onnx.library_router import library_router
     from freemocap.api.http.onnx.pipeline_setup_router import pipeline_setup_router
     from freemocap.api.http.plugins.plugins_router import plugins_router
@@ -55,7 +54,6 @@ def window(monkeypatch, tmp_path):
     app = FastAPI()
     app.include_router(pipeline_setup_router)
     app.include_router(library_router)
-    app.include_router(deeplabcut_router)
     app.include_router(plugins_router)
     yield SimpleNamespace(
         client=TestClient(app),

@@ -97,7 +97,8 @@ environment, so run it with the Python of skellytracker or FreeMoCap, and give y
 - Call `connect()` before anything prints. Import heavy libraries after the first screen, so that it comes fast.
 - Ask everything first. The screen with the name comes last, with `host.ask_name`. Then do the long work with `progress`. No question comes after the name.
 - A reason to change an answer goes on the screen, in a validator or with `refuse`. It is not a notice: FreeMoCap shows each notice until the end.
-- Before `done`, tell the largest difference from the original library with `notice`, and show what the converted model finds with `show_picture`.
+- Before `done`, tell the largest difference from the original library with `notice`, and show what the converted model finds with `show_picture`. Write that picture with
+  `cv2.imencode(".jpg", picture)[1].tofile(path)`. On Windows, `cv2.imwrite` cannot write in a folder with a letter such as é in its name, and only its result says so.
 - A model that finds only boxes does not track by itself. Offer a place for it in an installed pipeline.
 - Raise `PluginError` with one sentence that tells the user what to do. Each other error goes to the log.
 - A cancel raises `KeyboardInterrupt`. Put the clean-up in `finally`. It has 10 seconds.

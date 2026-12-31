@@ -14,6 +14,11 @@ The rules are in the [plugin spec](../../specs/plugins/README.md).
 
 The side of FreeMoCap needs Python 3.11 and the extra `host`.
 
+## The version
+
+Each plugin holds its own copy of the wheel. Thus raise `version` in `pyproject.toml` with each change in `src/`, and run `uv lock` here, in the example plugin
+and at the top of the repository. Two wheels with the same version and different content cannot be told apart in a plugin.
+
 ## Tests
 
 ```sh

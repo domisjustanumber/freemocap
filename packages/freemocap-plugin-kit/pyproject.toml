@@ -1,6 +1,6 @@
 [project]
 name = "freemocap-plugin-kit"
-version = "0.1.0.dev3"
+version = "0.1.0.dev4"
 description = "Write a plugin for FreeMoCap, and test it without FreeMoCap"
 readme = "README.md"
 license = "AGPL-3.0-or-later"

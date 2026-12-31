@@ -12,6 +12,7 @@ import {downloadSingleFiles, type TrackingLibrary} from '@/services/server/track
 import DownloadButton from './DownloadButton';
 import DownloadsDetail from './DownloadsDetail';
 import DownloadsFilters from './DownloadsFilters';
+import {ExperimentalMark} from './ExperimentalMark';
 import {filterRows, NO_FILTERS, removalPlan, rowsOf, type Filters, type Kind, type RemovalPlan, type Row} from './library-view';
 import type {DownloadsTarget} from './open-tracking-downloads';
 
@@ -37,7 +38,7 @@ function RowName({row, failure}: {row: Row; failure?: string}) {
         <span className="flex flex-wrap items-center gap-1">
             <span className="text bg text-white">{row.name}</span>
             {row.madeByUser && <><span className="icon icon-size-20 user-icon" aria-hidden="true"/><SettingsSummaryChip tone="quiet">Added by you</SettingsSummaryChip></>}
-            {row.experimental && <><span className="icon icon-size-20 warning-icon" aria-hidden="true"/><SettingsSummaryChip tone="caution">Experimental</SettingsSummaryChip></>}
+            {row.experimental && <ExperimentalMark/>}
         </span>
         <span className={`text sm downloads-sub${failure || row.problem ? ' text-danger' : ' truncate'}`} role={failure ? 'alert' : undefined}>
             {failure ? `The download failed: ${failure}` : row.problem ?? row.about}</span>

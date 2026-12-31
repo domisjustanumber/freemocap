@@ -10,13 +10,20 @@ import {progressOf, type TrackingLibraryControls} from '@/hooks/useTrackingLibra
 import {megabytes} from '@/services/server/pipeline-setup';
 import {installPlugin, type Plugin, type PluginLaunch, type PluginList} from '@/services/server/plugins';
 import DownloadButton from './DownloadButton';
+import {ExperimentalMark, ExperimentalNote} from './ExperimentalMark';
 
 /** Where a plugin came from. The user icon marks what the user put there, as for a pipeline. */
-export const ORIGINS = {
-    official: {label: 'Official', icon: null, about: 'FreeMoCap downloaded it from its store.'},
-    official_by_hand: {label: 'Official, added by you', icon: 'user-icon', about: 'You copied it. Its files are equal to those in the store. FreeMoCap does not check its packages.'},
+const ORIGINS = {
+    official: {label: 'Official', icon: null, about: 'FreeMoCap downloaded it from its own list.'},
+    official_by_hand: {label: 'Official, added by you', icon: 'user-icon', about: 'You copied it. Its files are equal to those in the list of FreeMoCap. FreeMoCap does not check its packages.'},
     by_hand: {label: 'Added by you', icon: 'user-icon', about: 'You copied it. FreeMoCap does not know these files.'},
 } as const;
+
+/** A plugin of a source that the user added shows its source also before the install. */
+function originOf({origin, source}: Plugin) {
+    if (source) return {label: 'From your source', icon: 'user-icon', about: `It comes from a source that you added: ${source}`};
+    return origin && origin !== 'source' ? ORIGINS[origin] : null;
+}
 
 export const installKey = (plugin: Plugin) => `plugin:${plugin.name}`;
 
@@ -43,7 +50,7 @@ function Action({plugin, controls, onLaunch}: Omit<TabProps, 'list' | 'onRemove'
 }
 
 function Detail({plugin, controls, onRemove, onClose}: Omit<TabProps, 'list' | 'onLaunch'> & {plugin: Plugin; onClose: () => void}) {
-    const key = installKey(plugin), origin = plugin.origin && ORIGINS[plugin.origin];
+    const key = installKey(plugin), origin = originOf(plugin);
     const facts: [string, string][] = [
         ...(plugin.author ? [['Author', plugin.author] as [string, string]] : []), ['Version', plugin.version || 'Not known'],
         ...(origin ? [['Origin', origin.label] as [string, string]] : []),
@@ -57,6 +64,7 @@ function Detail({plugin, controls, onRemove, onClose}: Omit<TabProps, 'list' | '
         </div>
         {plugin.summary && <p className="settings-note">{plugin.summary}</p>}
         {plugin.problem && <p className="settings-note settings-note-error">{plugin.problem}</p>}
+        {plugin.experimental && <ExperimentalNote/>}
         {origin && <p className="settings-note">{origin.about}</p>}
         <h3 className="settings-group-heading">About</h3>
         <table className="pipeline-metrics-table"><tbody>{facts.map(([name, value]) =>
@@ -78,7 +86,7 @@ export default function PluginsTab({list, controls, onLaunch, onRemove}: TabProp
                     <thead><tr><th scope="col" className="c-name">Name</th><th scope="col" className="c-size">Type</th><th scope="col" className="c-size num">Size</th>
                         <th scope="col" className="c-action" aria-label="Action"/><th scope="col" className="c-more" aria-label="Details"/></tr></thead>
                     <tbody>{list.plugins.map(plugin => {
-                        const status = statusOf(plugin, list.launch, controls.failures[installKey(plugin)]), origin = plugin.origin && ORIGINS[plugin.origin];
+                        const status = statusOf(plugin, list.launch, controls.failures[installKey(plugin)]), origin = originOf(plugin);
                         const toggle = () => setSelected(plugin.name === selected ? null : plugin.name);
                         const place = plugin.ready ? 'Installed' : 'Not installed';
                         return <tr key={plugin.name} className={plugin.name === selected ? 'selected' : undefined}>
@@ -89,6 +97,7 @@ export default function PluginsTab({list, controls, onLaunch, onRemove}: TabProp
                                         <span className="text bg text-white">{plugin.title}</span>
                                         {origin?.icon && <span className={`icon icon-size-20 ${origin.icon}`} aria-hidden="true"/>}
                                         {origin && <SettingsSummaryChip tone={plugin.origin === 'official' ? 'positive' : 'quiet'} title={origin.about}>{origin.label}</SettingsSummaryChip>}
+                                        {plugin.experimental && <ExperimentalMark/>}
                                         {plugin.update && <SettingsSummaryChip tone="active">Update available</SettingsSummaryChip>}
                                     </span>
                                     <span className={`text sm downloads-sub${status.tone === 'problem' ? ' text-danger' : status.tone === 'attention' ? ' text-warning' : ' truncate'}`}
@@ -112,7 +121,7 @@ export function AllowPluginDialog({plugin, onYes, onClose}: {plugin: Plugin; onY
         <ButtonSm text="Cancel" className="secondary" onClick={onClose}/>
         <ButtonSm text="Allow and launch" className="primary accent" textColor="text-white" onClick={onYes}/>
     </>}>
-        <p className="settings-note">FreeMoCap did not download this plugin. {plugin.origin && ORIGINS[plugin.origin].about}</p>
+        <p className="settings-note">This plugin is not from FreeMoCap. {originOf(plugin)?.about}</p>
         <p className="settings-note text-warning">A plugin is a program. It can read, change and send all that you can on this computer. Launch it only when you trust the person who gave it to you.</p>
         <p className="settings-note">FreeMoCap asks again when its files change.</p>
     </TrackerSettingsDialog>;
@@ -125,7 +134,7 @@ export function RemovePluginDialog({plugin, onYes, onClose}: {plugin: Plugin; on
         <ButtonSm text="Remove" className="btn-danger" textColor="text-white" onClick={() => onYes(withData)}/>
     </>}>
         <p className="settings-note">The models and pipelines that it imported stay.
-            {plugin.origin !== 'official' && ' FreeMoCap cannot download this plugin again, so keep a copy if you still need it.'}</p>
+            {plugin.origin !== 'official' && plugin.origin !== 'source' && ' FreeMoCap cannot download this plugin again, so keep a copy if you still need it.'}</p>
         {plugin.has_data && <Checkbox label="Also delete what it remembers, for example a sign-in" checked={withData} onChange={event => setWithData(event.target.checked)}/>}
     </TrackerSettingsDialog>;
 }

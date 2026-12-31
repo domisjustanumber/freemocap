@@ -1,3 +1,4 @@
+import json
 from types import SimpleNamespace
 
 import pytest
@@ -12,7 +13,7 @@ def window(monkeypatch, tmp_path):
     from freemocap.api.http.onnx.pipeline_setup_router import pipeline_setup_router
     from freemocap.api.http.plugins.plugins_router import plugins_router
     from freemocap.app import freemocap_application
-    from freemocap.core.plugins import plugin_store
+    from freemocap.core.plugins import plugin_sources, plugin_store
     from freemocap.core.plugins.plugin_launch import PluginLaunches
     from freemocap.core.tracking.tracking_downloads import TrackingDownloads
     from freemocap.core.tracking.tracking_folders import use_tracking_folders
@@ -37,13 +38,19 @@ def window(monkeypatch, tmp_path):
     )
     monkeypatch.setenv("FREEMOCAP_BASE_FOLDER", str(tmp_path / "data"))
     use_tracking_folders()
+    # The lists of the release have real plugins, and a test counts its own. The sources of the project are folders here.
+    monkeypatch.setattr(plugin_store, "RELEASE_LISTS", {})
     monkeypatch.setattr(
-        plugin_store, "_get", lambda address: b'{"updated": "", "plugins": []}'
+        plugin_sources, "PROJECT_SOURCES", tmp_path / "plugin_sources.yaml"
     )
-    # The list of the release has the published plugins, and a test counts its own.
-    no_plugins = tmp_path / "release_list.json"
-    no_plugins.write_text('{"updated": "", "plugins": []}', encoding="utf-8")
-    monkeypatch.setattr(plugin_store, "RELEASE_LIST", no_plugins)
+    sources = {}
+    for name in ("prod", "experimental"):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "plugins.json").write_text(
+            '{"updated": "", "plugins": []}', encoding="utf-8"
+        )
+        sources[name] = {"address": str(tmp_path / name)}
+    plugin_sources.PROJECT_SOURCES.write_text(json.dumps({"sources": sources}))
     runs, downloads, launches = [], TrackingDownloads(), PluginLaunches()
     monkeypatch.setattr(
         freemocap_application,
@@ -65,5 +72,6 @@ def window(monkeypatch, tmp_path):
         downloads=downloads,
         launches=launches,
         folder=tmp_path / "data" / "downloads",
+        plugin_source=lambda name: tmp_path / name,
     )
     launches.close()

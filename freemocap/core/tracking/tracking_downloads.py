@@ -127,7 +127,7 @@ class TrackingDownloads:
         """Let SkellyTracker get the small description files that it needs, and read the list again. Return why `wanted` is absent.
 
         `force` asks each online repository now, also one that answered today. Then the result says why one did not answer.
-        With no `wanted`, it also gets the list of plugins."""
+        With no `wanted`, it also gets the lists of plugins."""
         from skellytracker.core.pipelines import refresh_pipeline_offers
 
         with self._description_lock:
@@ -138,10 +138,10 @@ class TrackingDownloads:
                 absent = str(error) or type(error).__name__
             self.read_pipelines()
         if wanted is None:
-            from freemocap.core.plugins.plugin_store import refresh_store
+            from freemocap.core.plugins.plugin_store import refresh_lists
 
             absent = (
-                " ".join(filter(None, (absent, refresh_store(force=force)))) or None
+                " ".join(filter(None, (absent, refresh_lists(force=force)))) or None
             )
         return absent
 

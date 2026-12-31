@@ -5,6 +5,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+from freemocap.api.http.onnx.library_router import SourceChange
 from freemocap.api.http.onnx.pipeline_setup_router import (
     DownloadState,
     _state,
@@ -19,6 +20,14 @@ from freemocap.core.plugins.plugin_folder import (
     remove,
 )
 from freemocap.core.plugins.plugin_launch import PluginLaunch
+from freemocap.core.plugins.plugin_sources import (
+    PluginSource,
+    add_plugin_source,
+    list_plugin_sources,
+    remove_plugin_source,
+    skipped_plugin_sources,
+    update_plugin_source,
+)
 
 plugins_router = APIRouter(prefix="/plugins", tags=["Plugins"])
 
@@ -26,12 +35,23 @@ plugins_router = APIRouter(prefix="/plugins", tags=["Plugins"])
 class PluginList(BaseModel):
     plugins: list[Plugin]
     folder: str = Field(description="The user can copy a plugin here.")
+    sources: list[PluginSource] = Field(description="Those that the user added.")
+    skipped_sources: list[str] = Field(
+        description="Sources of the user with a name that FreeMoCap now uses itself."
+    )
     launch: PluginLaunch | None = Field(
         description="The running launch, or how the last one ended."
     )
     download: DownloadState | None = Field(
         description="The running install or other download, or how the last one ended."
     )
+
+
+class PluginSourceRequest(BaseModel):
+    address: str = Field(
+        description="The https address of a list of plugins, or a folder with the list plugins.json."
+    )
+    experimental: bool = False
 
 
 class PluginName(BaseModel):
@@ -48,7 +68,7 @@ class PluginRemoval(PluginName):
 class PluginStart(PluginName):
     allowed: bool = Field(
         default=False,
-        description="The user allowed a plugin that FreeMoCap did not download.",
+        description="The user allowed a plugin that is not from FreeMoCap.",
     )
 
 
@@ -85,14 +105,43 @@ def _not_running(name: str) -> None:
 
 @plugins_router.get("", operation_id="get_plugins")
 def get_plugins() -> PluginList:
-    """Each plugin on this computer and in the store list. It uses no network."""
+    """Each plugin on this computer and in the last list of each source. It uses no network."""
     plugins_folder().mkdir(parents=True, exist_ok=True)
     return PluginList(
         plugins=read_plugins(),
         folder=str(plugins_folder()),
+        sources=[source for source in list_plugin_sources() if not source.official],
+        skipped_sources=skipped_plugin_sources(),
         launch=_app().plugin_launches.launch,
         download=_state(_app().tracking_downloads.job),
     )
+
+
+@plugins_router.post("/sources", operation_id="add_plugin_source", status_code=204)
+def add_source(request: PluginSourceRequest) -> None:
+    """Add a source of plugins. `check_tracking_sources` then gets its list."""
+    _refusing(
+        lambda: add_plugin_source(request.address, experimental=request.experimental)
+    )
+
+
+@plugins_router.patch(
+    "/sources/{name}", operation_id="change_plugin_source", status_code=204
+)
+def change_source(name: str, change: SourceChange) -> None:
+    _refusing(
+        lambda: update_plugin_source(
+            name, experimental=change.experimental, enabled=change.enabled
+        )
+    )
+
+
+@plugins_router.delete(
+    "/sources/{name}", operation_id="remove_plugin_source", status_code=204
+)
+def remove_source(name: str) -> None:
+    """Forget a source of the user. The plugins that came from it stay until the user removes them."""
+    _refusing(lambda: remove_plugin_source(name))
 
 
 @plugins_router.post("/install", operation_id="install_plugin", status_code=202)

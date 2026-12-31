@@ -1,5 +1,8 @@
 # The plugin sources of FreeMoCap (decision C6WN). Written by hand. The package and the installers hold this file,
 # so an address must keep working for as long as people use a release that has it.
+# `prod` has the published plugins, and `experimental` those that are not tested enough yet.
 sources:
-  store:
+  prod:
     address: https://skelly.cam/freemocap/plugins.json
+  experimental:
+    address: https://skelly.cam/freemocap/plugins-experimental.json

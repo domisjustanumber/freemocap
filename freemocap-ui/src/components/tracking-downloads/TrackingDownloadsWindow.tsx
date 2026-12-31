@@ -82,7 +82,7 @@ function DownloadsWindow({target}: {target: DownloadsTarget}) {
             onYes={withData => {setPluginDialog(null); void runPlugin(() => removePlugin(pluginDialog.plugin.name, withData));}}/>}
         {shownLaunch && <PluginLaunchDialog launch={shownLaunch} error={pluginError} run={runPlugin} onClose={() => setPluginDialog(null)}
             onShow={newPipeline ? () => {setPluginDialog(null); imported(newPipeline);} : null}/>}
-        {dialog === 'sources' ? <OnlineSourcesDialog library={library} error={error} run={run} onClose={() => setDialog(null)}/>
+        {dialog === 'sources' ? <OnlineSourcesDialog library={library} plugins={plugins} error={error} run={run} onClose={() => setDialog(null)}/>
             : dialog === 'all' ? <DeleteAllDialog library={library} onYes={() => confirm(removeAll)} onClose={() => setDialog(null)}/>
                 : dialog && <RemovalDialog plan={dialog} onYes={() => confirm(() => remove(dialog.removal, dialog.trash))} onClose={() => setDialog(null)}/>}
     </TrackerSettingsDialog>;

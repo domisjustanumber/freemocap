@@ -14,13 +14,13 @@ const SCREEN: PluginScreen = {number: 3, errors: {name: 'Give another name.'}, v
         size: {type: 'integer', default: 256}, scale: {type: 'number'}, points: {type: 'array', items: {type: 'string'}},
     }}};
 const plugin = (more: Partial<Plugin> = {}): Plugin => ({
-    name: 'example', title: 'Example', summary: 'A test.', type: 'converter', version: '0.1.0', author: null, origin: 'by_hand', ready: true, update: null, problem: null,
+    name: 'example', title: 'Example', summary: 'A test.', type: 'converter', version: '0.1.0', author: null, origin: 'by_hand', source: null, experimental: false, ready: true, update: null, problem: null,
     ask_first: true, download_bytes: null, installed_bytes: null, has_data: false, folder: 'C:/data/plugins/example', ...more,
 });
 const launch = (more: Partial<PluginLaunch> = {}): PluginLaunch => ({
     name: 'example', title: 'Example', state: 'running', fraction: null, text: '', notices: [], pictures: [], address: null, screen: null, keys: [], message: '', log: '', ...more,
 });
-const tab = (plugins: Plugin[], running: PluginLaunch | null = null) => renderToStaticMarkup(<PluginsTab list={{plugins, folder: '', launch: running, download: null}}
+const tab = (plugins: Plugin[], running: PluginLaunch | null = null) => renderToStaticMarkup(<PluginsTab list={{plugins, folder: '', sources: [], skipped_sources: [], launch: running, download: null}}
     controls={{download: null, queue: [], failures: {}, start: () => {}, cancel: () => {}}} onLaunch={() => {}} onRemove={() => {}}/>);
 
 test('a screen starts with its values and defaults, and gives answers of the right type', () => {
@@ -51,6 +51,16 @@ test('a row offers one step, and the label of Launch stays while the plugin runs
     assert.match(old, /needs a newer FreeMoCap/);
     assert.doesNotMatch(old, /Install|Launch/);
     assert.match(tab([]), /copy its folder into the plugins folder/);
+});
+
+test('a row shows the experimental label and the source of the user, also before the install', () => {
+    const official = tab([plugin({origin: 'official'})]);
+    assert.match(official, />Official</);
+    assert.doesNotMatch(official, /Experimental|From your source/);
+    assert.match(tab([plugin({origin: 'official', experimental: true})]), />Experimental</);
+    const offer = tab([plugin({origin: null, ready: false, source: 'https://lab.example/plugins.json', experimental: true})]);
+    assert.match(offer, />From your source</);
+    assert.match(offer, />Experimental</);
 });
 
 test('a row tells what the plugin does now, and only its own install shows there', () => {

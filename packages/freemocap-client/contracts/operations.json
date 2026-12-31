@@ -1300,6 +1300,45 @@
     },
     {
       "method": "POST",
+      "path": "/freemocap/plugins/sources",
+      "operation_id": "add_plugin_source",
+      "handler": "add_source",
+      "source": "freemocap/api/http/plugins/plugins_router.py",
+      "owner": "Core integration",
+      "validation": [
+        "request path/body serialization matches declared optionality",
+        "no network: a check of the sources gets the list",
+        "network failure surfaced without blind mutation retry"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/freemocap/plugins/sources/{name}",
+      "operation_id": "change_plugin_source",
+      "handler": "change_source",
+      "source": "freemocap/api/http/plugins/plugins_router.py",
+      "owner": "Core integration",
+      "validation": [
+        "request path/body serialization matches declared optionality",
+        "only a source of the user; an absent field keeps its value",
+        "network failure surfaced without blind mutation retry"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/freemocap/plugins/sources/{name}",
+      "operation_id": "remove_plugin_source",
+      "handler": "remove_source",
+      "source": "freemocap/api/http/plugins/plugins_router.py",
+      "owner": "Core integration",
+      "validation": [
+        "request path/body serialization matches declared optionality",
+        "the plugins that came from it stay",
+        "network failure surfaced without blind mutation retry"
+      ]
+    },
+    {
+      "method": "POST",
       "path": "/freemocap/plugins/install",
       "operation_id": "install_plugin",
       "handler": "install_plugin",

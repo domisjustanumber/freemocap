@@ -197,12 +197,9 @@ def test_a_check_also_gets_the_list_of_plugins(window, monkeypatch):
         "skellytracker.core.pipelines.refresh_pipeline_offers", lambda **_: None
     )
     assert window.client.post("/onnx/library/check").json() == {"error": None}
-    assert (window.folder / "plugin_store.json").is_file()
-
-    def fail(address):
-        raise OSError("offline")
-
-    monkeypatch.setattr("freemocap.core.plugins.plugin_store._get", fail)
+    lists = window.folder / "plugin_lists"
+    assert {file.name for file in lists.iterdir()} == {"prod.json", "experimental.json"}
+    (window.plugin_source("prod") / "plugins.json").unlink()
     assert (
         "list of plugins" in window.client.post("/onnx/library/check").json()["error"]
     )

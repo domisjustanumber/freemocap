@@ -1686,7 +1686,7 @@ export interface paths {
         };
         /**
          * Get Plugins
-         * @description Each plugin on this computer and in the store list. It uses no network.
+         * @description Each plugin on this computer and in the last list of each source. It uses no network.
          */
         get: operations["get_plugins"];
         put?: never;
@@ -1695,6 +1695,47 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/freemocap/plugins/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Source
+         * @description Add a source of plugins. `check_tracking_sources` then gets its list.
+         */
+        post: operations["add_plugin_source"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/freemocap/plugins/sources/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove Source
+         * @description Forget a source of the user. The plugins that came from it stay until the user removes them.
+         */
+        delete: operations["remove_plugin_source"];
+        options?: never;
+        head?: never;
+        /** Change Source */
+        patch: operations["change_plugin_source"];
         trace?: never;
     };
     "/freemocap/plugins/install": {
@@ -6437,6 +6478,16 @@ export interface components {
              * @description The user can copy a plugin here.
              */
             folder: string;
+            /**
+             * Sources
+             * @description Those that the user added.
+             */
+            sources: components["schemas"]["PluginSource"][];
+            /**
+             * Skipped Sources
+             * @description Sources of the user with a name that FreeMoCap now uses itself.
+             */
+            skipped_sources: string[];
             /** @description The running launch, or how the last one ended. */
             launch: components["schemas"]["PluginLaunch"] | null;
             /** @description The running install or other download, or how the last one ended. */
@@ -6457,7 +6508,11 @@ export interface components {
             /** Author */
             author: string | null;
             /** Origin */
-            origin: ("official" | "official_by_hand" | "by_hand") | null;
+            origin: ("official" | "official_by_hand" | "source" | "by_hand") | null;
+            /** Source */
+            source: string | null;
+            /** Experimental */
+            experimental: boolean;
             /** Ready */
             ready: boolean;
             /** Update */
@@ -6494,7 +6549,7 @@ export interface components {
             name: string;
             /**
              * Allowed
-             * @description The user allowed a plugin that FreeMoCap did not download.
+             * @description The user allowed a plugin that is not from FreeMoCap.
              * @default false
              */
             allowed?: boolean;
@@ -6556,6 +6611,32 @@ export interface components {
             errors: {
                 [key: string]: string;
             };
+        };
+        /** PluginSource */
+        PluginSource: {
+            /** Name */
+            name: string;
+            /** Address */
+            address: string;
+            /** Experimental */
+            experimental: boolean;
+            /** Enabled */
+            enabled: boolean;
+            /** Official */
+            official: boolean;
+        };
+        /** PluginSourceRequest */
+        PluginSourceRequest: {
+            /**
+             * Address
+             * @description The https address of a list of plugins, or a folder with the list plugins.json.
+             */
+            address: string;
+            /**
+             * Experimental
+             * @default false
+             */
+            experimental?: boolean;
         };
     };
     responses: never;
@@ -9705,6 +9786,99 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PluginList"];
+                };
+            };
+        };
+    };
+    add_plugin_source: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PluginSourceRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_plugin_source: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_plugin_source: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SourceChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

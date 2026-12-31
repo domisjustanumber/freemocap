@@ -9,6 +9,10 @@ export type PluginLaunch = NonNullable<PluginList['launch']>;
 export type PluginScreen = NonNullable<PluginLaunch['screen']>;
 
 export const requestPlugins = (signal?: AbortSignal) => read<PluginList>(serverClient().responses.get_plugins({signal}));
+export const addPluginSource = (address: string, experimental: boolean) => read<void>(serverClient().responses.add_plugin_source({body: {address, experimental}}));
+export const changePluginSource = (name: string, change: {experimental?: boolean; enabled?: boolean}) => read<void>(
+    serverClient().responses.change_plugin_source({path: {name}, body: change}));
+export const removePluginSource = (name: string) => read<void>(serverClient().responses.remove_plugin_source({path: {name}}));
 export const installPlugin = (name: string) => read<PipelineDownload>(serverClient().responses.install_plugin({body: {name}}));
 export const removePlugin = (name: string, with_data: boolean) => read<void>(serverClient().responses.remove_plugin({body: {name, with_data}}));
 export const launchPlugin = (name: string, allowed: boolean) => read<PluginLaunch>(serverClient().responses.launch_plugin({body: {name, allowed}}));

@@ -6,7 +6,7 @@
 }
 
 .tracker-settings-modal.downloads-sources-dialog {
-  height: min(460px, calc(100dvh - 48px));
+  height: min(600px, calc(100dvh - 48px));
 }
 
 .downloads-window > .tracker-settings-body {

@@ -43,9 +43,13 @@ def copy_by_hand(window) -> Path:
     )
 
 
-def store(window, version="0.1.0") -> None:
-    """A store with the example, as a folder on the computer."""
-    folder = window.folder.parent / f"archive-{version}"
+def store(window, version="0.1.0", source="prod") -> None:
+    """A source with the example, as a folder on the computer."""
+    from freemocap.core.plugins.plugin_store import refresh_lists
+
+    place = window.plugin_source(source)
+    place.mkdir(exist_ok=True)
+    folder = window.folder.parent / f"{source}-{version}"
     shutil.copytree(EXAMPLE, folder, ignore=SOURCE)
     project = folder / "pyproject.toml"
     project.write_bytes(
@@ -58,7 +62,7 @@ def store(window, version="0.1.0") -> None:
         for path in folder.rglob("*")
         if path.is_file()
     }
-    archive = window.folder / f"example-{version}.zip"
+    archive = place / f"example-{version}.zip"
     with zipfile.ZipFile(archive, "w") as opened:
         for name, path in files.items():
             opened.write(path, name)
@@ -80,10 +84,9 @@ def store(window, version="0.1.0") -> None:
             for name, path in files.items()
         },
     }
-    (window.folder / "plugin_store.json").write_text(
-        json.dumps({"format": "2.1.0-alpha.1", "plugins": [entry, {"name": "../bad"}]}),
-        encoding="utf-8",
-    )
+    listed = {"updated": "", "plugins": [entry, {"name": "../bad"}]}
+    (place / "plugins.json").write_text(json.dumps(listed), encoding="utf-8")
+    assert refresh_lists() is None
 
 
 def example(window) -> dict:
@@ -158,7 +161,7 @@ def test_a_copied_plugin_installs_asks_once_and_brings_a_model_in(plugins):
     refused = launch(plugins)
     assert (refused.status_code, refused.json()["detail"]) == (
         409,
-        "FreeMoCap did not download Example. Allow it first.",
+        "Example is not from FreeMoCap. Allow it first.",
     )
 
     ended = import_model(plugins)
@@ -318,12 +321,112 @@ def test_a_copied_plugin_with_the_files_of_the_store_is_marked_but_never_calls_i
     assert example(plugins)["origin"] == "by_hand"
 
 
+def test_the_source_gives_the_label_and_a_published_plugin_wins(plugins):
+    store(plugins, "0.2.0", "experimental")
+    offer = example(plugins)
+    assert (offer["version"], offer["experimental"], offer["source"]) == (
+        "0.2.0",
+        True,
+        None,
+    )
+    install(plugins)
+    plugin = example(plugins)
+    assert (plugin["origin"], plugin["experimental"], plugin["ask_first"]) == (
+        "official",
+        True,
+        False,
+    )
+    # An experimental plugin keeps its own updates. The published one wins only when nothing is installed.
+    store(plugins)
+    assert example(plugins)["update"] is None
+    # It left the experimental list, so its updates come from the published one.
+    listed = plugins.plugin_source("experimental") / "plugins.json"
+    listed.write_text('{"updated": "", "plugins": []}', encoding="utf-8")
+    plugins.client.post("/onnx/library/check")
+    moved = example(plugins)
+    assert (moved["update"], moved["experimental"]) == ("0.1.0", False)
+    plugins.client.post("/plugins/remove", json={"name": "example"})
+    store_again = example(plugins)
+    assert (store_again["version"], store_again["experimental"]) == ("0.1.0", False)
+
+
+def test_a_plugin_of_a_source_of_the_user_asks_first_and_never_replaces_one_of_freemocap(
+    plugins,
+):
+    client, lab = plugins.client, plugins.plugin_source("lab")
+    lab.mkdir()
+    more = {"address": str(lab), "experimental": True}
+    assert client.post("/plugins/sources", json=more).status_code == 204
+    assert (
+        "in the list already"
+        in client.post("/plugins/sources", json=more).json()["detail"]
+    )
+    (source,) = client.get("/plugins").json()["sources"]
+    assert (source["address"], source["experimental"], source["enabled"]) == (
+        str(lab),
+        True,
+        True,
+    )
+    store(plugins, source="lab")
+    offer = example(plugins)
+    assert (offer["source"], offer["experimental"], offer["origin"]) == (
+        str(lab),
+        True,
+        None,
+    )
+    assert install(plugins)["state"] == "done"
+    plugin = example(plugins)
+    assert (plugin["origin"], plugin["source"], plugin["ask_first"]) == (
+        "source",
+        str(lab),
+        True,
+    )
+    assert launch(plugins).status_code == 409
+    assert import_model(plugins)["state"] == "imported"
+    plugin = example(plugins)
+    assert (plugin["origin"], plugin["ask_first"]) == ("source", False)
+
+    # A plugin of the project with the same name gives no update to it, and the other way round.
+    store(plugins, "0.3.0")
+    assert example(plugins)["update"] is None
+    store(plugins, "0.2.0", "lab")
+    assert example(plugins)["update"] == "0.2.0"
+    assert install(plugins)["state"] == "done"
+    plugin = example(plugins)
+    assert (plugin["version"], plugin["origin"], plugin["ask_first"]) == (
+        "0.2.0",
+        "source",
+        True,
+    )
+
+    address = f"/plugins/sources/{source['name']}"
+    assert client.patch(address, json={"experimental": False}).status_code == 204
+    assert not example(plugins)["experimental"]
+    assert client.delete(address).status_code == 204
+    assert client.delete(address).status_code == 409
+    listed = client.get("/plugins").json()
+    assert listed["sources"] == [] and listed["plugins"][0]["origin"] == "source"
+    client.post("/plugins/remove", json={"name": "example"})
+    assert example(plugins)["version"] == "0.3.0"
+
+
+def test_a_source_that_is_off_offers_nothing(plugins):
+    lab = plugins.plugin_source("lab")
+    lab.mkdir()
+    plugins.client.post("/plugins/sources", json={"address": str(lab)})
+    store(plugins, source="lab")
+    (source,) = plugins.client.get("/plugins").json()["sources"]
+    off = {"enabled": False}
+    plugins.client.patch(f"/plugins/sources/{source['name']}", json=off)
+    assert plugins.client.get("/plugins").json()["plugins"] == []
+
+
 def test_a_wrong_archive_is_refused(plugins):
     store(plugins)
-    (plugins.folder / "example-0.1.0.zip").write_bytes(b"another file")
+    (plugins.plugin_source("prod") / "example-0.1.0.zip").write_bytes(b"another file")
     assert (
         install(plugins)["error"]
-        == "The file of the plugin Example is not the file of the store."
+        == "The file of the plugin Example is not the file of its list."
     )
     assert (
         example(plugins)["origin"] is None

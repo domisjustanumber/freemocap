@@ -12,7 +12,7 @@ computer.
 | This page | Each plugin: the description, the folders, the launch, the messages |
 | [Screens](screens.md) | What a plugin can ask and show |
 | [Converter plugins](converter.md) | The first type: it brings a model of the user into FreeMoCap |
-| [The store and other sources](sources.md) | The list files, the install, and where a plugin came from |
+| [The plugin sources](sources.md) | The published list, the experimental list and those of the user, the list files, the install, and where a plugin came from |
 | [Author guide](author-guide.md) | The steps to write a plugin |
 
 The package [`freemocap-plugin-kit`](../../packages/freemocap-plugin-kit/README.md) implements both sides. Its tests run its

@@ -485,6 +485,21 @@ export const operationDefinitions = {
     "path": "/freemocap/plugins",
     "asset": false
   },
+  "add_plugin_source": {
+    "method": "POST",
+    "path": "/freemocap/plugins/sources",
+    "asset": false
+  },
+  "change_plugin_source": {
+    "method": "PATCH",
+    "path": "/freemocap/plugins/sources/{name}",
+    "asset": false
+  },
+  "remove_plugin_source": {
+    "method": "DELETE",
+    "path": "/freemocap/plugins/sources/{name}",
+    "asset": false
+  },
   "install_plugin": {
     "method": "POST",
     "path": "/freemocap/plugins/install",

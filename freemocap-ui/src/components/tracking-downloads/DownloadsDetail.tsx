@@ -3,6 +3,7 @@ import ButtonSm from '@/components/ui-components/ButtonSm';
 import IconButton from '@/components/ui-components/IconButton';
 import type {LibraryModel, LibraryPipeline, LibraryProvider, TrackingLibrary} from '@/services/server/tracking-library';
 import {megabytes} from '@/services/server/pipeline-setup';
+import {ExperimentalNote} from './ExperimentalMark';
 import DownloadButton from './DownloadButton';
 import {filesOf, licenseName, licenseNote, precisionName, SOURCES, usablePrecisions, type Kind, type Row} from './library-view';
 import type {RowCommands} from './DownloadsList';
@@ -126,7 +127,7 @@ export default function DownloadsDetail({library, row, commands, onClose}: Detai
         </div>
         {row.about && <p className="settings-note">{row.about}</p>}
         {row.problem && <p className="settings-note settings-note-error">{row.problem}</p>}
-        {row.experimental && <p className="settings-note text-warning">Experimental: for tests, not for recordings that matter.</p>}
+        {row.experimental && <ExperimentalNote/>}
         {pipeline && <PipelineDetail library={library} row={row} commands={commands} pipeline={pipeline}/>}
         {model && <ModelDetail key={model.id} library={library} row={row} commands={commands} model={model}/>}
         {provider && <ProviderDetail provider={provider}/>}

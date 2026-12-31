@@ -6,7 +6,7 @@ test.use({channel: process.env.PLAYWRIGHT_CHANNEL || process.env.FREEMOCAP_TEST_
 
 const PIPELINE = {key: 'my-mouse@example', name: 'My mouse', description: '3 points.', version: '1.0.0', source: 'user', channel: 'user', is_default: false, made_by_user: true,
     experimental: false, problem: null, files: [], models: [], ready: true, removes: [], shares: [], own_file: 'C:/data/my-mouse.yaml', commercial_use: 'permitted', training: 'unknown'};
-const PLUGIN = {name: 'example', title: 'Example', summary: 'Turns a text file into a model.', type: 'converter', version: '0.1.0', author: null, origin: 'by_hand', update: null, problem: null,
+const PLUGIN = {name: 'example', title: 'Example', summary: 'Turns a text file into a model.', type: 'converter', version: '0.1.0', author: null, origin: 'by_hand', source: null, experimental: true, update: null, problem: null,
     download_bytes: null, installed_bytes: null, has_data: true, folder: 'C:/data/downloads/plugins/example'};
 const SCREENS = [
     {title: 'Choose project', type: 'object', required: ['folder'], properties: {folder: {type: 'string', format: 'directory-path', title: 'Project folder'}}},
@@ -16,7 +16,7 @@ const SCREENS = [
 const PICTURE = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="700"><rect width="600" height="700" fill="teal"/></svg>')}`;
 
 async function open(page: Page) {
-    const server = {ready: false, allowed: false, removed: null as unknown, imported: false, polls: 0, answers: [] as Record<string, unknown>[],
+    const server = {ready: false, allowed: false, removed: null as unknown, sources: [] as Record<string, unknown>[], checks: 0, imported: false, polls: 0, answers: [] as Record<string, unknown>[],
         job: null as Record<string, unknown> | null, launch: null as Record<string, unknown> | null};
     const screen = (index: number, errors = {}) => ({number: server.answers.length + 1, form: SCREENS[index], values: {}, errors});
     page.on('pageerror', error => {throw error;});
@@ -30,7 +30,18 @@ async function open(page: Page) {
             return route.fulfill({json: server.job});
         }
         if (path.endsWith('/plugins')) return route.fulfill({json: {plugins: server.removed ? [] : [{...PLUGIN, ready: server.ready, ask_first: !server.allowed}],
-            folder: 'C:/data/downloads/plugins', launch: server.launch, download: server.job}});
+            folder: 'C:/data/downloads/plugins', sources: server.sources, skipped_sources: [], launch: server.launch, download: server.job}});
+        if (path.endsWith('/onnx/library/check')) {server.checks++; return route.fulfill({json: {error: null}});}
+        if (path.endsWith('/plugins/sources')) {
+            if (!given().address.startsWith('https://')) return route.fulfill({status: 409, json: {detail: 'This is not a list of plugins.'}});
+            server.sources.push({name: 'lab', enabled: true, official: false, ...given()});
+            return route.fulfill({status: 204});
+        }
+        if (path.endsWith('/plugins/sources/lab')) {
+            if (route.request().method() === 'DELETE') server.sources = [];
+            else Object.assign(server.sources[0], given());
+            return route.fulfill({status: 204});
+        }
         if (path.endsWith('/plugins/install')) return route.fulfill({status: 202, json: server.job =
             {kind: 'plugin', name: given().name, state: 'running', phase: 'install', bytes_done: 0, bytes_total: null, error: null, files: []}});
         if (path.endsWith('/plugins/launch')) {
@@ -140,6 +151,34 @@ test('after a stop, a failure or a new server, Launch starts the plugin again', 
     await expect(dialogOf(page)).toBeHidden();
     await launchOf(page).click();
     await expect(dialogOf(page).getByRole('button', {name: 'Next'})).toBeVisible();
+});
+
+test('the user adds, labels, stops and removes a source of plugins', async ({page}) => {
+    const server = await open(page);
+    await page.getByRole('button', {name: 'Online sources'}).click();
+    const table = page.getByRole('table', {name: 'Plugins'}), address = table.getByRole('textbox');
+    await address.fill('lab');
+    await table.getByRole('button', {name: 'Add'}).click();
+    await expect(page.getByRole('alert')).toHaveText('This is not a list of plugins.');
+    await expect(address).toHaveValue('lab');
+    await address.fill('https://lab.example/plugins.json');
+    await table.getByRole('switch', {name: 'The new source of plugins is experimental'}).click();
+    await address.press('Enter');
+    await expect(table.getByText('lab.example/plugins.json')).toBeVisible();
+    await expect(address).toHaveValue('');
+    expect(server.sources).toEqual([{name: 'lab', enabled: true, official: false, address: 'https://lab.example/plugins.json', experimental: true}]);
+    await expect.poll(() => server.checks).toBe(1); // its plugins show at once
+    if (process.env.SHOT) await page.screenshot({path: `${process.env.SHOT}/sources.png`});
+    await table.getByRole('switch', {name: 'lab.example/plugins.json is experimental'}).click();
+    await expect.poll(() => server.sources[0].experimental).toBe(false);
+    await table.getByRole('switch', {name: 'Look in lab.example/plugins.json'}).click();
+    await expect.poll(() => server.sources[0].enabled).toBe(false);
+    await table.getByRole('button', {name: 'Remove lab.example/plugins.json'}).click();
+    await expect(table.getByText('None added yet.')).toBeVisible();
+    await page.getByRole('dialog', {name: 'Online sources'}).getByRole('button', {name: 'Close', exact: true}).last().click();
+    await page.getByRole('button', {name: 'Details of Example'}).click();
+    await expect(page.getByText('Experimental: for tests, not for recordings that matter.')).toBeVisible();
+    if (process.env.SHOT) await page.screenshot({path: `${process.env.SHOT}/tab.png`});
 });
 
 test('a removal asks about what the plugin remembers', async ({page}) => {

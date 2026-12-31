@@ -110,9 +110,7 @@ class PluginLaunches:
         if plugin.problem or python is None:
             raise PluginError(plugin.problem or f"Install {plugin.title} first.")
         if plugin.ask_first and not allowed:
-            raise PluginError(
-                f"FreeMoCap did not download {plugin.title}. Allow it first."
-            )
+            raise PluginError(f"{plugin.title} is not from FreeMoCap. Allow it first.")
         with self._changed:
             if self.running is not None:
                 raise PluginError(

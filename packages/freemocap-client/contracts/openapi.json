@@ -4392,7 +4392,7 @@
           "Plugins"
         ],
         "summary": "Get Plugins",
-        "description": "Each plugin on this computer and in the store list. It uses no network.",
+        "description": "Each plugin on this computer and in the last list of each source. It uses no network.",
         "operationId": "get_plugins",
         "responses": {
           "200": {
@@ -4401,6 +4401,120 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PluginList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/freemocap/plugins/sources": {
+      "post": {
+        "tags": [
+          "Plugins"
+        ],
+        "summary": "Add Source",
+        "description": "Add a source of plugins. `check_tracking_sources` then gets its list.",
+        "operationId": "add_plugin_source",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PluginSourceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/freemocap/plugins/sources/{name}": {
+      "patch": {
+        "tags": [
+          "Plugins"
+        ],
+        "summary": "Change Source",
+        "operationId": "change_plugin_source",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SourceChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Plugins"
+        ],
+        "summary": "Remove Source",
+        "description": "Forget a source of the user. The plugins that came from it stay until the user removes them.",
+        "operationId": "remove_plugin_source",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -15075,6 +15189,22 @@
             "title": "Folder",
             "description": "The user can copy a plugin here."
           },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/PluginSource"
+            },
+            "type": "array",
+            "title": "Sources",
+            "description": "Those that the user added."
+          },
+          "skipped_sources": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Skipped Sources",
+            "description": "Sources of the user with a name that FreeMoCap now uses itself."
+          },
           "launch": {
             "anyOf": [
               {
@@ -15102,6 +15232,8 @@
         "required": [
           "plugins",
           "folder",
+          "sources",
+          "skipped_sources",
           "launch",
           "download"
         ],
@@ -15147,6 +15279,7 @@
                 "enum": [
                   "official",
                   "official_by_hand",
+                  "source",
                   "by_hand"
                 ]
               },
@@ -15155,6 +15288,21 @@
               }
             ],
             "title": "Origin"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "experimental": {
+            "type": "boolean",
+            "title": "Experimental"
           },
           "ready": {
             "type": "boolean",
@@ -15226,6 +15374,8 @@
           "version",
           "author",
           "origin",
+          "source",
+          "experimental",
           "ready",
           "update",
           "problem",
@@ -15273,7 +15423,7 @@
           "allowed": {
             "type": "boolean",
             "title": "Allowed",
-            "description": "The user allowed a plugin that FreeMoCap did not download.",
+            "description": "The user allowed a plugin that is not from FreeMoCap.",
             "default": false
           }
         },
@@ -15440,6 +15590,58 @@
           "errors"
         ],
         "title": "PluginScreen"
+      },
+      "PluginSource": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "experimental": {
+            "type": "boolean",
+            "title": "Experimental"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "official": {
+            "type": "boolean",
+            "title": "Official"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "address",
+          "experimental",
+          "enabled",
+          "official"
+        ],
+        "title": "PluginSource"
+      },
+      "PluginSourceRequest": {
+        "properties": {
+          "address": {
+            "type": "string",
+            "title": "Address",
+            "description": "The https address of a list of plugins, or a folder with the list plugins.json."
+          },
+          "experimental": {
+            "type": "boolean",
+            "title": "Experimental",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "address"
+        ],
+        "title": "PluginSourceRequest"
       }
     }
   },

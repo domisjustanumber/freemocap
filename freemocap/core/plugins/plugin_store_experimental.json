@@ -1,7 +1,38 @@
 {
   "format": "2.1.0-alpha.1",
-  "updated": "2026-12-31T04:54:40+00:00",
+  "updated": "2026-12-31T06:54:09+00:00",
   "plugins": [
+    {
+      "name": "openmmlab",
+      "title": "OpenMMLab",
+      "type": "converter",
+      "summary": "Brings in RTMPose, RTMW and YOLOX models that you trained with MMPose or MMDetection.",
+      "version": "0.1.1",
+      "interface": "2.1.0-alpha.1",
+      "systems": [
+        "windows-x86_64",
+        "linux-x86_64"
+      ],
+      "author": "FreeMoCap",
+      "download_bytes": 507000000,
+      "installed_bytes": 1571815424,
+      "archive": "https://github.com/domisjustanumber/OpenMMLab-Exporter/releases/download/plugin-v0.1.1/openmmlab-plugin-0.1.1.zip",
+      "sha256": "65868706dc24e8adef05ad756a550ca24073d2032f988213cd3cc3375f5dac75",
+      "files": {
+        "LICENSE": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef",
+        "freemocap_plugin_kit-0.1.0.dev3-py3-none-any.whl": "b0c1e6ad8f6a0c195e795c27ccd9972769035f743777a877b608c14094d213a9",
+        "openmmlab_plugin/__init__.py": "c663dde064832d9c2c6f851ab726a06ae1a6830583e2c9ac75802c6242f59ae1",
+        "openmmlab_plugin/__main__.py": "a29a1718d2c796525917eae6336a59601ce944ea015b0459481d0c82afad4345",
+        "openmmlab_plugin/checkpoint.py": "77d57b31bcfdd2c69f056059f6be52902d97963b52667a7dee6c992f72ae28dc",
+        "openmmlab_plugin/convert.py": "029c7d9651e4ccb1a98ecf010e34d64d0582081289218206f9f28f98c1821ef5",
+        "openmmlab_plugin/describe.py": "47a619e3c0543285073dc11bdd34f66d6fa36207a5c8743fc89b4f599162eab0",
+        "openmmlab_plugin/networks.py": "e3bf236bfc0bdcf1ac54aae314bd3e0f32eb5f68c77a9d7b1bc1b16c220cfd86",
+        "openmmlab_plugin/picture.py": "42c10e8704d649f66468d963e9aa24cfb7bdb2b6ff8a339d2ef8c24730ce6797",
+        "openmmlab_plugin/vendor.json": "e30fcf1d3f71e77d12ba94ff830fe1274e8c3b1536e8098360c8a57648153f51",
+        "pyproject.toml": "e9ff040394e883c687d2dfda75c590d47a12ff03eb8b35f4c8a5e25ea3dbf4fa",
+        "uv.lock": "4fd5f3be133aa5e2c0755e2929471c090d619940f3579f64d9eb21dc143bb101"
+      }
+    },
     {
       "name": "ultralytics",
       "title": "Ultralytics",

@@ -1,3 +1,4 @@
+import subprocess
 import zipfile
 
 import pytest
@@ -30,6 +31,13 @@ def test_point_names():
     for names, text in ((["a", " "], "no name"), (["a b", "a_b"], "name a_b")):
         with pytest.raises(ValueError, match=text):
             converter.point_names(names)
+
+
+def test_class_names():
+    assert converter.class_names([None, " a b ", ""]) == [None, "a b", None]
+    for names, text in ((["a", "a "], "name a"), (["", None], "No class")):
+        with pytest.raises(ValueError, match=text):
+            converter.class_names(names)
 
 
 PIPELINE = {
@@ -81,7 +89,7 @@ class Host:
 
 
 def test_a_detector_takes_the_place_of_the_old_one():
-    place = converter.ask_detector_place(Host("body@x", 1), ["ball", "player"])
+    place = converter.ask_detector_place(Host("body@x", 2), [None, "ball", "player"])
     ours = converter.detector_pipeline(place, "lab", "goal", "Goal", "640x640")
     assert ours["nodes"][0]["params"] == {
         "key": "goal@lab==1.0.0",
@@ -90,6 +98,7 @@ def test_a_detector_takes_the_place_of_the_old_one():
         "object_decode": {"keep_classes": ["player"]},
     }
     assert ours["nodes"][1] == PIPELINE["nodes"][1] and ours["pipeline_id"] == "goal"
+    assert ours["name"] == "Goal"
     assert PIPELINE["nodes"][0]["params"]["key"] == "yolox@x==1"  # not changed
 
 
@@ -198,6 +207,20 @@ def test_the_zip_has_only_what_an_install_needs(plugin, tmp_path):
         "shared/convert.py",
         "uv.lock",
     ]
+
+
+def test_a_file_that_is_not_in_git_does_not_go_out(plugin, tmp_path):
+    def git(*command):
+        subprocess.run(
+            ["git", "-C", tmp_path, *command], check=True, capture_output=True
+        )
+
+    git("init")
+    git("add", ".")
+    pack(plugin, tmp_path / "out")
+    (plugin / "lab_plugin/notes.py").write_text("", encoding="utf-8")
+    with pytest.raises(DescriptionError, match="lab_plugin/notes.py"):
+        pack(plugin, tmp_path / "out")
 
 
 def test_a_zip_that_cannot_install_is_refused(plugin, tmp_path):

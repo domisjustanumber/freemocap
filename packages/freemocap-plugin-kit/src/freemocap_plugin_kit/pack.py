@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import subprocess
 import tomllib
 import zipfile
 from pathlib import Path
@@ -39,11 +40,23 @@ def plugin_files(folder: Path) -> dict[str, Path]:
     for needed in ("uv.lock", "LICENSE", f"{module}/__init__.py"):
         if needed not in found:
             raise DescriptionError(f"The zip would have no {needed}.")
+    if strange := [name for name, path in found.items() if not _in_git(path)]:
+        raise DescriptionError(
+            f"git does not have {', '.join(strange)}. Add the files to git, or delete them."
+        )
     if "source = { git" in found["uv.lock"].read_text(encoding="utf-8"):
         raise DescriptionError(
             "uv.lock has a package from git. The computer of a user can have no git."
         )
     return dict(sorted(found.items()))
+
+
+def _in_git(path: Path) -> bool:
+    """False for a file that is only in the folder of the author. True also when the folder is no git repository."""
+    git = ["git", "-C", str(path.parent)]
+    inside = subprocess.run([*git, "rev-parse"], capture_output=True).returncode == 0
+    listed = [*git, "ls-files", "--error-unmatch", path.name]
+    return not inside or subprocess.run(listed, capture_output=True).returncode == 0
 
 
 def pack(folder: Path, out: Path) -> Path:

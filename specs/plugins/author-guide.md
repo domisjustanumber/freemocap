@@ -27,7 +27,7 @@ one of them accepted a name that FreeMoCap refuses after minutes of work. When y
 | You need | Use |
 |---|---|
 | The id of a model, its key in a pipeline, the name of its landmark schema | `converter.model_id`, `model_key`, `schema_name` |
-| Point names that a sidecar permits | `converter.point_names` |
+| Point names and class names that a sidecar permits, checked before the conversion | `converter.point_names`, `class_names` |
 | The last screen, again until the name is free | `host.ask_name` |
 | The list of licenses, and the license in the sidecar | `converter.LICENSES`, `license_block` |
 | `source` in a sidecar and a pipeline | `converter.source`. The version is always `1.0.0`, never the one of your plugin, because a new import replaces the old one. |
@@ -51,7 +51,8 @@ the Python of your plugin with `--python`.
 `convert.py` takes a project of the user and writes ONNX files. Keep it free of `freemocap_plugin_kit`: then a script that publishes
 models can use the same code, and each published model also tests your plugin.
 
-- Take the point names, the picture size and the class names from the files of the user, never from a constant.
+- Take the point names, the picture size and the class names from the files of the user, never from a constant. Try files of older versions of the library too:
+  the first class of an older file can have another number.
 - **A library can fill in a missing fact and not say so,** for example the 80 COCO names, or a model size from the file name. Read each fact from
   the file itself. Ask the user when it is not there.
 - **An ONNX file can hold private data.** Some exporters write the path of the user's dataset in its metadata. Remove each path before you
@@ -62,7 +63,7 @@ models can use the same code, and each published model also tests your plugin.
   opens and runs, for example `metainfo`, `init_cfg` or `pretrained`. So accept only the arguments on a list of your own too, and drop each other one. When you
   cannot do this, warn the user and ask before you open the file.
 - **A checkpoint can run code.** `torch.load` with `weights_only=False` runs what is in the file. Use the safe loader of the library for a
-  file of a user. When there is none, tell the user, and ask before you load it.
+  file of a user. When there is none, tell the user, and ask before you load it. A wrong file, for example a text file, also gives `IndexError`, `KeyError` or `EOFError`.
   An `Unpickler` of your own must give no real function of a library: a file can set attributes on it. Give a small object that calls the function and takes no
   state. Refuse a TorchScript file with the reader of torch, because `zipfile` can see another file than torch does.
 - **Test this with a prepared file** for each way to run code or to open a file, and check that nothing ran.

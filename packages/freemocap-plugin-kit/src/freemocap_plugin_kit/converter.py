@@ -56,6 +56,17 @@ def point_names(names: Iterable[Any]) -> list[str]:
     return clean
 
 
+def class_names(names: Iterable[Any]) -> list[Optional[str]]:
+    """The names of the classes of a detector. An empty one is a place that has no class. A ValueError has a sentence for the user."""
+    clean = [str(name).strip() if name is not None else "" for name in names]
+    double = sorted({name for name in clean if name and clean.count(name) > 1})
+    if double:
+        raise ValueError(f"More than one class has the name {double[0]}.")
+    if not any(clean):
+        raise ValueError("No class has a name.")
+    return [name or None for name in clean]
+
+
 # -- files -------------------------------------------------------------------------------------
 
 
@@ -137,7 +148,9 @@ class DetectorPlace(NamedTuple):
     """The one class to track, or None for each class."""
 
 
-def ask_detector_place(host: Any, classes: Sequence[str]) -> Optional[DetectorPlace]:
+def ask_detector_place(
+    host: Any, classes: Sequence[Optional[str]]
+) -> Optional[DetectorPlace]:
     """Ask which installed pipeline gets a model that finds only boxes. None: import only the model."""
     detectors = {
         model["key"].partition("==")[0]
@@ -171,11 +184,11 @@ def ask_detector_place(host: Any, classes: Sequence[str]) -> Optional[DetectorPl
     )
     if not key:
         return None
-    keep = None
-    if len(classes) > 1:
+    keep, named = None, {n: name for n, name in enumerate(classes) if name}
+    if len(named) > 1:
         number = host.choose(
             "What must the pipeline track?",
-            {**dict(enumerate(classes)), -1: "Each of these"},
+            {**named, -1: "Each of these"},
             "The model of the pipeline that finds the points must know it. The built-in pipelines find the points of a person.",
         )
         keep = classes[number] if number >= 0 else None
@@ -200,7 +213,7 @@ def detector_pipeline(
         old["params"]["object_decode"] = {"keep_classes": [place.keep]}
     ours.update(
         pipeline_id=model,
-        name=f"{place.pipeline['name']} with {name}",
+        name=name,  # with the old name in it, the names would pile up
         source=source(plugin),
         description=f"The pipeline {place.pipeline['name']}. The imported model {name} finds the subject.",
     )

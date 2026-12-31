@@ -28,8 +28,8 @@ test('a screen starts with its values and defaults, and gives answers of the rig
     const draft = draftOf(SCREEN);
     assert.deepEqual(draft, {folder: '', name: 'Mouse', key: '', use: '1', license: '', fast: true, size: '512', scale: '', points: ''});
     assert.deepEqual(answersOf(SCREEN, draft), {name: 'Mouse', use: 2, fast: true, size: 512, points: []}); // an empty control gives no answer
-    assert.deepEqual(answersOf(SCREEN, {...draft, points: ' nose \n\ntail', license: '0', scale: '0.5', fast: false}),
-        {name: 'Mouse', use: 2, license: 'MIT', fast: false, size: 512, scale: 0.5, points: ['nose', 'tail']});
+    assert.deepEqual(answersOf(SCREEN, {...draft, points: ' nose \n\ntail\n', license: '0', scale: '0.5', fast: false}),
+        {name: 'Mouse', use: 2, license: 'MIT', fast: false, size: 512, scale: 0.5, points: ['nose', '', 'tail']});
 });
 
 test('each kind of field has a control with its name, a hidden one hides its text, and an error is at its field', () => {

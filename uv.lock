@@ -469,7 +469,7 @@ source = { editable = "../freemocap_blender_addon" }
 
 [[package]]
 name = "freemocap-plugin-kit"
-version = "0.1.0.dev1"
+version = "0.1.0.dev2"
 source = { editable = "packages/freemocap-plugin-kit" }
 
 [package.optional-dependencies]

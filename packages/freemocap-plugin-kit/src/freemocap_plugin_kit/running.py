@@ -197,9 +197,8 @@ class _Connection:
                     }
                 }
             if "id" in message:
-                with contextlib.suppress(
-                    OSError
-                ):  # the plugin ended, or a cancel closed the pipe
+                # The plugin ended, or a cancel closed the pipe: a closed file gives a ValueError.
+                with contextlib.suppress(OSError, ValueError):
                     process.stdin.write(
                         json.dumps(
                             {"jsonrpc": "2.0", "id": message["id"], **reply}

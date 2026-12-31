@@ -241,3 +241,23 @@ with connect() as host:
     first, second = (what for _, what in launch.answers.shown)
     assert first == "['description', 'key', 'name']body"
     assert "no pipeline other" in second
+
+
+def test_an_answer_that_comes_after_a_cancel_is_no_fault(launch, monkeypatch):
+    cancel = threading.Event()
+
+    def ask(self, schema, values, errors):
+        cancel.set()
+        time.sleep(0.5)  # the cancel closes the pipe in this time
+        return {"name": "late"}
+
+    monkeypatch.setattr("freemocap_plugin_kit.test_host.ScriptedAnswers.ask", ask)
+    outcome = launch(
+        START
+        + """
+with connect() as host:
+    host.ask({"type": "object", "properties": {"name": {"type": "string"}}})
+""",
+        cancel=cancel,
+    )
+    assert outcome.kind == "cancelled"

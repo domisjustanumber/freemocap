@@ -40,7 +40,8 @@ export function answersOf(screen: PluginScreen, draft: Draft): Record<string, un
         const kind = kindOf(field), given = draft[name];
         if (typeof given === 'boolean') return [[name, given]];
         if (kind === 'names') {
-            const names = given.split('\n').map(line => line.trim()).filter(Boolean);
+            // An empty line between two names stays: a detector can have a place with no class, and the plugin decides if that is allowed.
+            const names = given.trimEnd() ? given.trimEnd().split('\n').map(line => line.trim()) : [];
             return names.length || isRequired(screen, name) ? [[name, names]] : [];
         }
         if (given === '') return [];

@@ -58,13 +58,18 @@ models can use the same code, and each published model also tests your plugin.
   calculate the SHA-256.
 - **A config file can be a program.** A `.py` config of OpenMMLab runs when the library opens it. Read it as text.
   That is not sufficient when the library then builds a model from it: mmengine imports and calls each dotted name that it finds in a `type`, so a config with
-  the type `subprocess.getoutput` runs a command. Accept only the model types on a list of your own, and remove each entry that loads another file, for example
-  `init_cfg`. When you cannot do this, warn the user and ask before you open the file.
+  the type `subprocess.getoutput` runs a command. Accept only the model types on a list of your own. That is also not sufficient: an argument can name a file that the library then
+  opens and runs, for example `metainfo`, `init_cfg` or `pretrained`. So accept only the arguments on a list of your own too, and drop each other one. When you
+  cannot do this, warn the user and ask before you open the file.
 - **A checkpoint can run code.** `torch.load` with `weights_only=False` runs what is in the file. Use the safe loader of the library for a
   file of a user. When there is none, tell the user, and ask before you load it.
+  An `Unpickler` of your own must give no real function of a library: a file can set attributes on it. Give a small object that calls the function and takes no
+  state. Refuse a TorchScript file with the reader of torch, because `zipfile` can see another file than torch does.
+- **Test this with a prepared file** for each way to run code or to open a file, and check that nothing ran.
 - **Compare each ONNX file with the original library** in ONNX Runtime, on a picture of the user when there is one. Write the test so that a NaN fails.
   When the fp32 file differs too much, stop the import. When only the fp16 file does, delete it, tell the user, and import the fp32 file.
-  The limit finds a damaged file, so set it well above the difference that a good model has, and write down that difference. When the outputs are boxes in no
+  The limit finds a damaged file, so set it well above the difference that a good model has, and write down that difference. A limit must not
+  accept an output that is all zeros. When the outputs are boxes in no
   fixed order, pair the boxes first.
 - **Write an fp16 file too** when the network permits it, with float32 inputs and outputs. ONNX Runtime calculates much of an fp16 file in float32 on the CPU, so a
   comparison there does not find a value that is too large for fp16. Measure the largest inner values in the fp32 file, or keep the layers that need it in float32.

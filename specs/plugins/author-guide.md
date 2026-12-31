@@ -69,7 +69,7 @@ models can use the same code, and each published model also tests your plugin.
   With `weights_only=True`, torch still builds each class that the library registered with `add_safe_globals`. Call `torch.serialization.clear_safe_globals()` first.
   An `Unpickler` of your own must give no real function of a library: a file can set attributes on it. Give a small object that calls the function and takes no
   state. Refuse a TorchScript file with the reader of torch, because `zipfile` can see another file than torch does.
-- **A library can download.** Some libraries get a dataset or weights from an address that the file of the user names. Remove the address, or turn the download off.
+- **A library can download.** Some libraries get a dataset or weights from an address that the file of the user names, also in the name of a model, for example `hf-hub:...` in timm. Remove the address, or turn the download off.
 - **Test this with a prepared file** for each way to run code or to open a file, and check that nothing ran.
 - **Compare each ONNX file with the original library** in ONNX Runtime, on a picture of the user when there is one. Write the test so that a NaN fails.
   When the fp32 file differs too much, stop the import. When only the fp16 file does, delete it, tell the user, and import the fp32 file.

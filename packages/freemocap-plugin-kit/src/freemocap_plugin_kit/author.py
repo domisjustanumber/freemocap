@@ -5,6 +5,7 @@ import _thread
 import json
 import os
 import queue
+import signal
 import sys
 import threading
 import traceback
@@ -32,6 +33,12 @@ def connect() -> Host:
 
     After it, `print` and the output of other programs go to the log, because the standard output carries the messages.
     """
+    # A shell that starts FreeMoCap with `&` makes each program below it ignore SIGINT, and then `interrupt_main` of a cancel does nothing.
+    if (
+        signal.getsignal(signal.SIGINT) is signal.SIG_IGN
+        and threading.current_thread() is threading.main_thread()
+    ):
+        signal.signal(signal.SIGINT, signal.default_int_handler)
     sys.stdout.flush()
     incoming, outgoing = os.dup(0), os.dup(1)
     nothing = os.open(os.devnull, os.O_RDONLY)

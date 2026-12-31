@@ -1,8 +1,10 @@
 import json
+import signal
 import subprocess
 import sys
 import threading
 import time
+from functools import partial
 
 import pytest
 from freemocap_plugin_kit import running
@@ -103,7 +105,16 @@ def test_text_that_is_no_message_ends_the_launch(launch):
     )
 
 
-def test_a_cancel_lets_the_plugin_clean_up(launch, tmp_path):
+@pytest.mark.parametrize(
+    "handler",
+    [signal.default_int_handler, signal.SIG_IGN],
+    ids=["normal", "started in the background"],
+)
+def test_a_cancel_lets_the_plugin_clean_up(launch, tmp_path, request, handler):
+    # On Linux and macOS the plugin inherits an ignored SIGINT, as it does below a shell that uses `&`.
+    request.addfinalizer(
+        partial(signal.signal, signal.SIGINT, signal.signal(signal.SIGINT, handler))
+    )
     cancel = threading.Event()
     threading.Timer(1.5, cancel.set).start()
     begin = time.monotonic()

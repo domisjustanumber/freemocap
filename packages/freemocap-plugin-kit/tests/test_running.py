@@ -5,11 +5,11 @@ import threading
 import time
 
 import pytest
-from freemocap_plugin import running
+from freemocap_plugin_kit import running
 
 from conftest import EXAMPLE
 
-START = "from freemocap_plugin import connect, PluginError, RefusedError\n"
+START = "from freemocap_plugin_kit import connect, PluginError, RefusedError\n"
 
 
 def test_print_and_other_programs_do_not_break_the_messages(launch):
@@ -159,7 +159,7 @@ def test_the_example_goes_from_start_to_hand_over():
         [
             sys.executable,
             "-m",
-            "freemocap_plugin.test_host",
+            "freemocap_plugin_kit.test_host",
             str(EXAMPLE),
             "--answers",
             str(EXAMPLE / "answers.json"),
@@ -185,7 +185,7 @@ def test_the_example_asks_for_another_name_when_one_is_taken(tmp_path):
         [
             sys.executable,
             "-m",
-            "freemocap_plugin.test_host",
+            "freemocap_plugin_kit.test_host",
             str(EXAMPLE),
             "--answers",
             str(tmp_path / "answers.json"),

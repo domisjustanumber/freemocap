@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 
 import pytest
-from freemocap_plugin import INTERFACE, running, screens
+from freemocap_plugin_kit import INTERFACE, running, screens
 
 SPEC = Path(__file__).parents[3] / "specs" / "plugins"
 

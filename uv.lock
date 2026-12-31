@@ -379,7 +379,7 @@ dependencies = [
     { name = "cbor2" },
     { name = "filelock" },
     { name = "freemocap-blender-addon" },
-    { name = "freemocap-plugin", extra = ["host"] },
+    { name = "freemocap-plugin-kit", extra = ["host"] },
     { name = "libsass" },
     { name = "msgspec" },
     { name = "numba" },
@@ -424,7 +424,7 @@ requires-dist = [
     { name = "cbor2", specifier = ">=5.6.0" },
     { name = "filelock", specifier = ">=3.0" },
     { name = "freemocap-blender-addon", editable = "../freemocap_blender_addon" },
-    { name = "freemocap-plugin", extras = ["host"], editable = "packages/freemocap-plugin" },
+    { name = "freemocap-plugin-kit", extras = ["host"], editable = "packages/freemocap-plugin-kit" },
     { name = "libsass", specifier = ">=0.23.0" },
     { name = "msgspec", specifier = ">=0.19" },
     { name = "numba", specifier = ">=0.65.1" },
@@ -468,9 +468,9 @@ name = "freemocap-blender-addon"
 source = { editable = "../freemocap_blender_addon" }
 
 [[package]]
-name = "freemocap-plugin"
+name = "freemocap-plugin-kit"
 version = "0.1.0.dev0"
-source = { editable = "packages/freemocap-plugin" }
+source = { editable = "packages/freemocap-plugin-kit" }
 
 [package.optional-dependencies]
 host = [

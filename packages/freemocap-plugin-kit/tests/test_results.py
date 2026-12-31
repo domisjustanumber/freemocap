@@ -2,7 +2,7 @@ import hashlib
 
 import pytest
 import yaml
-from freemocap_plugin.results import result_problems
+from freemocap_plugin_kit.results import result_problems
 
 MODEL, PIPELINE, SCHEMA = (
     "lab/mouse/mouse.yaml",

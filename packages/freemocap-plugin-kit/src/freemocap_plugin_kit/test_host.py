@@ -1,6 +1,6 @@
 """The test host: it starts a plugin, answers its screens from a file, and checks what the plugin hands back.
 
-    python -m freemocap_plugin.test_host <plugin folder> --answers answers.json
+    python -m freemocap_plugin_kit.test_host <plugin folder> --answers answers.json
 
 The file: {"answers": [{...}, ...], "models": [...], "pipelines": [...], "taken_names": [...]}. Each screen takes the next answer.
 An entry of `pipelines` has `key`, `name`, `description`, and in `pipeline` the content for `get_pipeline`.
@@ -16,10 +16,10 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from freemocap_plugin import INTERFACE
-from freemocap_plugin.description import DescriptionError, read_description, why_not
-from freemocap_plugin.running import Outcome, run_plugin
-from freemocap_plugin.screens import without_hidden
+from freemocap_plugin_kit import INTERFACE
+from freemocap_plugin_kit.description import DescriptionError, read_description, why_not
+from freemocap_plugin_kit.running import Outcome, run_plugin
+from freemocap_plugin_kit.screens import without_hidden
 
 
 class ScriptEndedError(RuntimeError):
@@ -187,7 +187,7 @@ def try_plugin(
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        prog="python -m freemocap_plugin.test_host",
+        prog="python -m freemocap_plugin_kit.test_host",
         description="Launch a plugin with the answers of a file.",
     )
     parser.add_argument("folder", type=Path)

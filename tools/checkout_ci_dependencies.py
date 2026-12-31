@@ -14,7 +14,7 @@ def main() -> None:
         target = (root / dependency["path"]).resolve()
         if target.is_relative_to(
             root
-        ):  # a package of this repository, for example packages/freemocap-plugin
+        ):  # a package of this repository, for example packages/freemocap-plugin-kit
             continue
         target.relative_to(root.parent)
         source = sources[name]

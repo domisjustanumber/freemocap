@@ -2,8 +2,8 @@ import sys
 from pathlib import Path
 
 import pytest
-from freemocap_plugin.running import run_plugin
-from freemocap_plugin.test_host import ScriptedAnswers
+from freemocap_plugin_kit.running import run_plugin
+from freemocap_plugin_kit.test_host import ScriptedAnswers
 
 EXAMPLE = Path(__file__).parents[1] / "examples" / "example-plugin"
 

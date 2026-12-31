@@ -15,8 +15,8 @@ from dataclasses import dataclass, field
 from typing import IO, Any, Protocol, TYPE_CHECKING
 from urllib.parse import urlsplit
 
-from freemocap_plugin import INTERFACE, screens
-from freemocap_plugin.results import result_problems
+from freemocap_plugin_kit import INTERFACE, screens
+from freemocap_plugin_kit.results import result_problems
 
 if TYPE_CHECKING:
     from collections.abc import Iterator

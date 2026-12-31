@@ -12,7 +12,7 @@ from freemocap.core.plugins import plugin_store
 from freemocap.core.plugins.plugin_store import read_store, refresh_store, store_file
 
 ROOT = Path(__file__).parents[2]
-EXAMPLE = ROOT / "packages/freemocap-plugin/examples/example-plugin"
+EXAMPLE = ROOT / "packages/freemocap-plugin-kit/examples/example-plugin"
 ADDRESS = "https://example.org/example-0.1.0.zip"
 
 

@@ -22,7 +22,7 @@ name = "freemocap-example-plugin"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
-    { name = "freemocap-plugin" },
+    { name = "freemocap-plugin-kit" },
     { name = "onnx" },
     { name = "pydantic" },
     { name = "pyyaml" },
@@ -30,14 +30,14 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "freemocap-plugin", directory = "../../" },
+    { name = "freemocap-plugin-kit", directory = "../../" },
     { name = "onnx", specifier = ">=1.17" },
     { name = "pydantic", specifier = ">=2.10" },
     { name = "pyyaml", specifier = ">=6" },
 ]
 
 [[package]]
-name = "freemocap-plugin"
+name = "freemocap-plugin-kit"
 version = "0.1.0.dev0"
 source = { directory = "../../" }
 

@@ -1,0 +1,21 @@
+# freemocap-plugin-kit
+
+Write a plugin for FreeMoCap, and test it without FreeMoCap. Start with the [author guide](../../specs/plugins/author-guide.md).
+The rules are in the [plugin spec](../../specs/plugins/README.md).
+
+| Module | Side | Content |
+|---|---|---|
+| `freemocap_plugin_kit` | plugin | `connect()` and `Host`: each call that a plugin can make. Standard library only, Python 3.8 or newer. |
+| `freemocap_plugin_kit.running` | FreeMoCap | `run_plugin()`: starts a plugin and answers its messages |
+| `freemocap_plugin_kit.description`, `.results`, `.screens` | FreeMoCap | The checks of a description, of the results and of a screen |
+| `freemocap_plugin_kit.test_host` | author | Launches a plugin with the answers of a file |
+
+The side of FreeMoCap needs Python 3.11 and the extra `host`.
+
+## Tests
+
+```sh
+uv run pytest
+```
+
+The tests of the example plugin also need `onnx`. With skellytracker in the environment, they run its checks too.

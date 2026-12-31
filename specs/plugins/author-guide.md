@@ -6,16 +6,16 @@ To publish converted models for others, with no plugin, use the model publishing
 
 ## 1. Copy the example
 
-Copy [`packages/freemocap-plugin/examples/example-plugin`](../../packages/freemocap-plugin/examples/example-plugin/) into a new repository. In `pyproject.toml`:
+Copy [`packages/freemocap-plugin-kit/examples/example-plugin`](../../packages/freemocap-plugin-kit/examples/example-plugin/) into a new repository. In `pyproject.toml`:
 
 - change `[project]` and `[tool.freemocap.plugin]` ([the keys](README.md#the-description));
-- build the wheel of `freemocap-plugin`, put it beside `pyproject.toml`, and give its path in `[tool.uv.sources]`.
+- build the wheel of `freemocap-plugin-kit`, put it beside `pyproject.toml`, and give its path in `[tool.uv.sources]`.
 
 ```sh
-uv build --wheel <freemocap>/packages/freemocap-plugin --out-dir .
+uv build --wheel <freemocap>/packages/freemocap-plugin-kit --out-dir .
 ```
 
-When you replace the wheel later, run `uv lock --upgrade-package freemocap-plugin`. A plain `uv lock` keeps the old hash when the version is the
+When you replace the wheel later, run `uv lock --upgrade-package freemocap-plugin-kit`. A plain `uv lock` keeps the old hash when the version is the
 same, and the install then stops because the hash is wrong.
 
 Keep the module folder beside `pyproject.toml`, and keep `package = false`: else the plugin does not start after its folder moves.
@@ -26,7 +26,7 @@ Change `PLUGIN` in `describe.py` to the name of your plugin. Rename the package.
 **Done when** the test host imports the demo project:
 
 ```sh
-uv run python -m freemocap_plugin.test_host . --answers answers.json
+uv run python -m freemocap_plugin_kit.test_host . --answers answers.json
 ```
 
 The test host needs Python 3.11 and `pyyaml`. When your library needs an older Python, run the test host from another environment and give
@@ -34,7 +34,7 @@ the Python of your plugin with `--python`.
 
 ## 2. Write the convert step
 
-`convert.py` takes a project of the user and writes ONNX files. Keep it free of `freemocap_plugin`: then a script that publishes
+`convert.py` takes a project of the user and writes ONNX files. Keep it free of `freemocap_plugin_kit`: then a script that publishes
 models can use the same code, and each published model also tests your plugin.
 
 - Take the point names, the picture size and the class names from the files of the user, never from a constant.
@@ -63,7 +63,7 @@ environment, so run it with the Python of skellytracker or FreeMoCap, and give y
 
 ## 4. Talk to the user
 
-`__main__.py` has the conversation. Use the calls of [`Host`](../../packages/freemocap-plugin/src/freemocap_plugin/author.py) and the [field kinds](screens.md).
+`__main__.py` has the conversation. Use the calls of [`Host`](../../packages/freemocap-plugin-kit/src/freemocap_plugin_kit/author.py) and the [field kinds](screens.md).
 
 - Call `connect()` before anything prints. Import heavy libraries after the first screen, so that it comes fast.
 - Ask everything first. Then call `claim_name`, and then do the long work with `progress`.

@@ -1,6 +1,6 @@
 """Write a plugin for FreeMoCap.
 
-    from freemocap_plugin import connect
+    from freemocap_plugin_kit import connect
 
     with connect() as host:
         answer = host.ask(MyScreen)
@@ -9,7 +9,7 @@
 
 The spec is in `specs/plugins/` of FreeMoCap.
 """
-from freemocap_plugin.author import Host, PluginError, RefusedError, connect
+from freemocap_plugin_kit.author import Host, PluginError, RefusedError, connect
 
 INTERFACE = "2.1.0-alpha.1"
 """The FreeMoCap release that last changed the plugin interface."""

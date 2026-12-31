@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from freemocap_plugin.description import NAME
+from freemocap_plugin_kit.description import NAME
 
 from freemocap.core.tracking.tracking_folders import tracking_downloads_folder
 

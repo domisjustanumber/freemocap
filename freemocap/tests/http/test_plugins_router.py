@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 EXAMPLE = (
-    Path(__file__).parents[3] / "packages/freemocap-plugin/examples/example-plugin"
+    Path(__file__).parents[3] / "packages/freemocap-plugin-kit/examples/example-plugin"
 )
 SOURCE = shutil.ignore_patterns("__pycache__", ".venv", "demo-project", "answers.json")
 

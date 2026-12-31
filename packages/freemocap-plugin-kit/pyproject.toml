@@ -1,5 +1,5 @@
 [project]
-name = "freemocap-plugin"
+name = "freemocap-plugin-kit"
 version = "0.1.0.dev0"
 description = "Write a plugin for FreeMoCap, and test it without FreeMoCap"
 readme = "README.md"
@@ -24,7 +24,7 @@ requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/freemocap_plugin"]
+packages = ["src/freemocap_plugin_kit"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

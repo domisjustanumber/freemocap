@@ -14,8 +14,8 @@ import zipfile
 from datetime import UTC, datetime
 from pathlib import Path
 
-from freemocap_plugin import INTERFACE
-from freemocap_plugin.description import read_description, why_not
+from freemocap_plugin_kit import INTERFACE
+from freemocap_plugin_kit.description import read_description, why_not
 
 from freemocap.core.plugins.plugin_folder import hashes_of
 from freemocap.core.plugins.plugin_store import RELEASE_LIST

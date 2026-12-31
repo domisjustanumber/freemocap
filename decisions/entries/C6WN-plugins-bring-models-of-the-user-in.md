@@ -11,7 +11,7 @@ points, stay.
    against the original library and other programs such as Docker are its business. This supersedes SkellyTracker's 5M3Z, where SkellyTracker wrote the sidecar.
 3. **One connection.** The messages are JSON-RPC 2.0 on the standard input and output of the plugin. FreeMoCap draws each screen from a JSON Schema.
 4. **The interface has a version of its own spec,** [`specs/plugins/`](../../specs/plugins/README.md): the FreeMoCap release that last changed it.
-5. **One package for both sides,** `packages/freemocap-plugin`. The launcher of FreeMoCap and the test host of an author run the same code.
+5. **One package for both sides,** `packages/freemocap-plugin-kit`. The launcher of FreeMoCap and the test host of an author run the same code.
 6. **A store.** Its list is one file in a repository. The user can add other sources, and can copy a plugin into the folder.
 7. **DeepLabCut is the first plugin,** then Roboflow, Ultralytics and OpenMMLab. They ship in the first release after 2.0.0.
 

@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "A small converter plugin for FreeMoCap. Copy it to start your own."
 requires-python = ">=3.11"
 dependencies = [
-    "freemocap-plugin",
+    "freemocap-plugin-kit",
     "onnx>=1.17",
     "pydantic>=2.10",
     "pyyaml>=6",
@@ -26,4 +26,4 @@ package = false
 
 [tool.uv.sources]
 # In your own repository: { path = "<the wheel file beside this file>" }. Not git: the computer of a user can have no git.
-freemocap-plugin = { path = "../.." }
+freemocap-plugin-kit = { path = "../.." }

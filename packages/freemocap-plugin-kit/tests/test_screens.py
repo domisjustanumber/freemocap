@@ -2,7 +2,7 @@ from enum import Enum
 from typing import Literal, Optional
 
 import pytest
-from freemocap_plugin.screens import (
+from freemocap_plugin_kit.screens import (
     answer_errors,
     flatten,
     kind_of,
@@ -113,7 +113,7 @@ def test_a_missing_answer_and_the_hidden_fields():
 
 
 def test_the_name_of_a_class_becomes_a_title_in_words():
-    from freemocap_plugin.screens import words
+    from freemocap_plugin_kit.screens import words
 
     assert [words(name) for name in ("ChooseModel", "Folder", "SignIn2Account")] == [
         "Choose model",

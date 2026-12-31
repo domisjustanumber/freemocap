@@ -11,7 +11,7 @@ import traceback
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
-from freemocap_plugin import screens
+from freemocap_plugin_kit import screens
 
 
 class PluginError(Exception):
@@ -54,7 +54,7 @@ class Host:
         self._last_id = 0
         self._ended = False
         threading.Thread(target=self._read, name="FreeMoCap", daemon=True).start()
-        from freemocap_plugin import INTERFACE
+        from freemocap_plugin_kit import INTERFACE
 
         facts = self._request("start", {"interface": INTERFACE})
         self.work_folder = Path(facts["work_folder"])

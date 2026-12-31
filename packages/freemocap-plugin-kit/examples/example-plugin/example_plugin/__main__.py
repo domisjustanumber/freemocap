@@ -1,7 +1,7 @@
 """The conversation with the user. FreeMoCap starts this module."""
 from typing import Literal
 
-from freemocap_plugin import PluginError, connect
+from freemocap_plugin_kit import PluginError, connect
 from pydantic import BaseModel, DirectoryPath, Field, field_validator
 
 from example_plugin.convert import convert, read_project

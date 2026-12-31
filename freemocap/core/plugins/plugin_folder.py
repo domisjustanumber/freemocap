@@ -19,8 +19,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
 
-from freemocap_plugin import INTERFACE
-from freemocap_plugin.description import (
+from freemocap_plugin_kit import INTERFACE
+from freemocap_plugin_kit.description import (
     Description,
     DescriptionError,
     read_description,

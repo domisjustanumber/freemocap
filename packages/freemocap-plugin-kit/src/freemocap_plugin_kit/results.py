@@ -11,7 +11,7 @@ from typing import Any
 
 import yaml
 
-from freemocap_plugin.description import WINDOWS_NAMES
+from freemocap_plugin_kit.description import WINDOWS_NAMES
 
 MODEL_ID = re.compile(r"[a-z][a-z0-9-]{0,49}")
 

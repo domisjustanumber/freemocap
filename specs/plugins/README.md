@@ -15,8 +15,8 @@ computer.
 | [The store and other sources](sources.md) | The list files, the install, and where a plugin came from |
 | [Author guide](author-guide.md) | The steps to write a plugin |
 
-The package [`freemocap-plugin`](../../packages/freemocap-plugin/README.md) implements both sides. Its tests run its
-[example plugin](../../packages/freemocap-plugin/examples/example-plugin/), and hold the tables of these pages equal to the code.
+The package [`freemocap-plugin-kit`](../../packages/freemocap-plugin-kit/README.md) implements both sides. Its tests run its
+[example plugin](../../packages/freemocap-plugin-kit/examples/example-plugin/), and hold the tables of these pages equal to the code.
 
 ## The description
 

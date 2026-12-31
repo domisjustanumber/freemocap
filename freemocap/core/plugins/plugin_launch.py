@@ -153,8 +153,8 @@ class PluginLaunches:
             return self.launch
 
     def _run(self, folder: Path, python: Path, log: Path, answers: "_Answers") -> None:
-        from freemocap_plugin.description import read_description
-        from freemocap_plugin.running import Outcome, run_plugin
+        from freemocap_plugin_kit.description import read_description
+        from freemocap_plugin_kit.running import Outcome, run_plugin
         from skellytracker.core.library import CancelledError
 
         name = answers.name
@@ -268,7 +268,7 @@ def _work_folder() -> tempfile.TemporaryDirectory:
 
 @dataclass
 class _Answers:
-    """What FreeMoCap does for each message of a plugin (`freemocap_plugin.running.Answers`)."""
+    """What FreeMoCap does for each message of a plugin (`freemocap_plugin_kit.running.Answers`)."""
 
     launches: PluginLaunches
     name: str

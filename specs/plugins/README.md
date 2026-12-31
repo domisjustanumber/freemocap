@@ -56,7 +56,8 @@ be installed in its environment (`package = false` for uv), because that writes 
 
 ## The launch
 
-1. FreeMoCap runs `<the Python of the plugin> -m <module>` in the install folder.
+1. FreeMoCap runs `<the Python of the plugin> -m <module>`. The current folder is the work folder, and Python loads no module from it, so a file that a
+   library writes there cannot run at the next launch. `PYTHONPATH` names the install folder.
 2. The plugin sends messages on its standard output. FreeMoCap answers on its standard input. This is the only connection.
 3. The standard error of the plugin is its log. FreeMoCap keeps it for the user.
 4. The launch ends with `done`, with `fail`, or when the plugin ends. A plugin that ends with the exit code 0 and no `done`

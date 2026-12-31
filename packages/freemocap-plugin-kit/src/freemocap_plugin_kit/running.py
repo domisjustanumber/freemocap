@@ -114,8 +114,11 @@ def run_plugin(
     with _system_dll_search():
         process = subprocess.Popen(
             command,
-            cwd=folder,
-            env=clean_environment(),
+            # Python loads modules from the current folder. A library can write there, so it is not the install folder,
+            # and with PYTHONSAFEPATH Python loads nothing from it.
+            cwd=work_folder,
+            env=clean_environment()
+            | {"PYTHONPATH": str(folder.resolve()), "PYTHONSAFEPATH": "1"},
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=log,

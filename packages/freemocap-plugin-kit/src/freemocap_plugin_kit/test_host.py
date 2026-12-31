@@ -3,6 +3,7 @@
     python -m freemocap_plugin_kit.test_host <plugin folder> --answers answers.json
 
 The file: {"answers": [{...}, ...], "models": [...], "pipelines": [...], "taken_names": [...]}. Each screen takes the next answer.
+A relative path of a file or a folder starts at the folder of the plugin.
 An entry of `pipelines` has `key`, `name`, `description`, and in `pipeline` the content for `get_pipeline`.
 A field with no answer takes its default. With skellytracker in the same environment, it also runs the checks of skellytracker.
 """
@@ -20,7 +21,7 @@ from freemocap_plugin_kit import INTERFACE
 from freemocap_plugin_kit.converter import MODEL_VERSION
 from freemocap_plugin_kit.description import DescriptionError, read_description, why_not
 from freemocap_plugin_kit.running import Outcome, run_plugin
-from freemocap_plugin_kit.screens import without_hidden
+from freemocap_plugin_kit.screens import kind_of, without_hidden
 
 
 class ScriptEndedError(RuntimeError):
@@ -34,6 +35,7 @@ class ScriptedAnswers:
         self.script = script or {}
         self.left = list(self.script.get("answers", []))
         self.shown: list[tuple[str, Any]] = []
+        self.folder = Path()
 
     def _show(self, kind: str, what: Any) -> None:
         self.shown.append((kind, what))
@@ -52,6 +54,9 @@ class ScriptedAnswers:
             if "default" in field
         }
         given = {**defaults, **self.left.pop(0)}
+        for name, field in schema["properties"].items():
+            if kind_of(field) in ("folder", "file") and given.get(name):
+                given[name] = str(self.folder / given[name])
         self._show(
             "screen",
             {
@@ -160,16 +165,11 @@ def skellytracker_problems(work_folder: Path) -> list[str] | None:
     if importlib.util.find_spec("skellytracker") is None:
         return None
     from skellytracker.core.detectors.catalog import discover_sidecars, list_detectors
-    from skellytracker.core.pipelines.catalog import (
-        scan_pipelines,
-        user_pipelines_folder,
-    )
+    from skellytracker.core.pipelines.catalog import scan_pipelines
     from skellytracker.core.pipelines.offers import list_pipeline_offers
 
-    root, pipelines = (
-        work_folder.resolve(),
-        user_pipelines_folder(work_folder).resolve(),
-    )
+    root = work_folder.resolve()
+    pipelines = root / "pipelines"
     models = [
         entry
         for entry in list_detectors(work_folder, full_hash=True)
@@ -215,6 +215,7 @@ def try_plugin(
     description = read_description(folder)
     if reason := why_not(description, INTERFACE):
         return Outcome("failed", message=reason)
+    answers.folder = folder.resolve()
     return run_plugin(
         [python, "-m", description.module],
         name=description.name,
@@ -250,7 +251,7 @@ def main() -> int:
         parser.error(
             f"{python} does not exist. Run `uv sync` in {folder}, or give --python."
         )
-    # The plugin runs in its own folder, so a relative path must become absolute here.
+    # The plugin runs in another folder, so a relative path must become absolute here.
     keep = options.keep and options.keep.resolve()
     answers = ScriptedAnswers(
         json.loads(options.answers.read_text(encoding="utf-8"))

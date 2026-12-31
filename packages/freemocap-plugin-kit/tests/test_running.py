@@ -122,7 +122,9 @@ with connect() as host:
 """,
         cancel=cancel,
     )
-    assert outcome.kind == "cancelled" and (tmp_path / "cleaned").exists(), launch.log
+    assert (
+        outcome.kind == "cancelled" and (tmp_path / "work/cleaned").exists()
+    ), launch.log
     assert time.monotonic() - begin < running.CANCEL_SECONDS
 
 
@@ -149,9 +151,9 @@ while True:
     )
     assert outcome.kind == "cancelled"
     time.sleep(0.5)
-    beat = (tmp_path / "beat").read_text()
+    beat = (tmp_path / "work/beat").read_text()
     time.sleep(1)
-    assert (tmp_path / "beat").read_text() == beat
+    assert (tmp_path / "work/beat").read_text() == beat
 
 
 def test_the_example_goes_from_start_to_hand_over():
@@ -261,3 +263,23 @@ with connect() as host:
         cancel=cancel,
     )
     assert outcome.kind == "cancelled"
+
+
+def test_a_file_that_a_library_writes_cannot_run_as_a_module(launch, tmp_path):
+    outcome = launch(
+        """
+from pathlib import Path
+Path("colorsys.py").write_text("raise SystemExit(3)", encoding="utf-8")
+Path("planted.py").write_text("", encoding="utf-8")
+import colorsys
+import importlib.util
+assert importlib.util.find_spec("small") is not None
+assert importlib.util.find_spec("planted") is None
+from freemocap_plugin_kit.author import connect
+with connect():
+    pass
+"""
+    )
+    assert outcome.kind == "nothing", launch.log
+    assert (tmp_path / "work/planted.py").exists()
+    assert not (tmp_path / "planted.py").exists()

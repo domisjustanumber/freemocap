@@ -64,6 +64,8 @@ models can use the same code, and each published model also tests your plugin.
   cannot do this, warn the user and ask before you open the file.
 - **A checkpoint can run code.** `torch.load` with `weights_only=False` runs what is in the file. Use the safe loader of the library for a
   file of a user. When there is none, tell the user, and ask before you load it. A wrong file, for example a text file, also gives `IndexError`, `KeyError` or `EOFError`.
+  A safe loader that builds objects of the library is not sufficient: such an object can carry a hook or a replaced `forward`, which runs with the model.
+  So take only the weights, the names and the list of layers from the file, and build the model new from the code of the library.
   An `Unpickler` of your own must give no real function of a library: a file can set attributes on it. Give a small object that calls the function and takes no
   state. Refuse a TorchScript file with the reader of torch, because `zipfile` can see another file than torch does.
 - **A library can download.** Some libraries get a dataset or weights from an address that the file of the user names. Remove the address, or turn the download off.

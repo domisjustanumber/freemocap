@@ -1,6 +1,6 @@
 {
   "format": "2.1.0-alpha.1",
-  "updated": "2026-12-31T07:17:34+00:00",
+  "updated": "2026-12-31T07:49:49+00:00",
   "plugins": [
     {
       "name": "deeplabcut",
@@ -61,6 +61,44 @@
         "openmmlab_plugin/vendor.json": "e30fcf1d3f71e77d12ba94ff830fe1274e8c3b1536e8098360c8a57648153f51",
         "pyproject.toml": "e9ff040394e883c687d2dfda75c590d47a12ff03eb8b35f4c8a5e25ea3dbf4fa",
         "uv.lock": "4fd5f3be133aa5e2c0755e2929471c090d619940f3579f64d9eb21dc143bb101"
+      }
+    },
+    {
+      "name": "roboflow",
+      "title": "Roboflow",
+      "type": "converter",
+      "summary": "Brings an RF-DETR object detector that you trained into FreeMoCap.",
+      "version": "0.1.0",
+      "interface": "2.1.0-alpha.1",
+      "systems": [
+        "windows-x86_64",
+        "linux-x86_64"
+      ],
+      "author": "FreeMoCap",
+      "download_bytes": 419000000,
+      "installed_bytes": 1349517312,
+      "archive": "https://github.com/domisjustanumber/Roboflow-Exporter/releases/download/plugin-v0.1.0/roboflow-plugin-0.1.0.zip",
+      "sha256": "f61a944bc0374dcecf4da0a480ab851b39cf6fdb5bf7d36f36ded51a663eb7e9",
+      "files": {
+        "LICENSE": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef",
+        "freemocap_plugin_kit-0.1.0.dev3-py3-none-any.whl": "b0c1e6ad8f6a0c195e795c27ccd9972769035f743777a877b608c14094d213a9",
+        "pyproject.toml": "d4cb544c8a0daf57a9328254ebdf76aa9b1cb154f5188c31155e18c5e2b4caf6",
+        "roboflow_exporter/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "roboflow_exporter/artifacts.py": "0f84e49129fb3d00acfbbcfd0e5bf4d8271ad5e9683a0058f99a3b27362fb1e1",
+        "roboflow_exporter/export/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "roboflow_exporter/export/chain.py": "c4979579ad969106c056be2f13754945fe6e3f38592fa6f1d87527ac8067048e",
+        "roboflow_exporter/families/__init__.py": "ae0af144f7496b4208dae0840b48093396083537b052a02e2fffecaaefed08da",
+        "roboflow_exporter/families/rfdetr/__init__.py": "2727ea7c69797881332491fdc3c655891edffd512a2a1a2aff72319b39fe503b",
+        "roboflow_exporter/families/rfdetr/upstream.py": "902198f52b379c0dd334a164f153bb72b96a5b18ff5735523f10ff4b8ac888e4",
+        "roboflow_exporter/plugin/__init__.py": "3e12e37dcd766f37965c9028cbb4865f083a969d88c50bc02b68dde2b3f5b01d",
+        "roboflow_exporter/plugin/__main__.py": "e601c0029a79cb1473999af28ec8a849f0e3594f50cd98d4bf2a77f5a4e96422",
+        "roboflow_exporter/plugin/account.py": "fd0cf4f2b80046c864b87c8355ae5b30f8a275fdef6685de3d8c4c3f1c6adc1c",
+        "roboflow_exporter/plugin/compare.py": "046d429529f80d6a7d90b1e58d1b2ff59f5dbc5bf70f5ea1c94c20643874d130",
+        "roboflow_exporter/plugin/describe.py": "8699939e1978df370afcbdc8443b1297927a0291bdd6a4d04e99fda7cd90808c",
+        "roboflow_exporter/sidecar/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "roboflow_exporter/sidecar/writer.py": "1f28015c3e6111d9a2b5bdcb85c91fd5805773206a4d8e5f35aa905cb48e96db",
+        "roboflow_exporter/sidecar/yaml_file.py": "8dfaefedeb4b084780c27b7d982ae53ed5aecf603faf0a21ad51ec3dd1c9115f",
+        "uv.lock": "7862e8db52f6dfa0e39704d2c8eb4f1d93784ad09a0d28065de276777eb50cc7"
       }
     },
     {

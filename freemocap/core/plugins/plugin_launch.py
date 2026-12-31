@@ -4,6 +4,9 @@ The status that a client reads is complete, so a window can close and open again
 """
 import base64
 import logging
+import os
+import shutil
+import sys
 import tempfile
 import threading
 import time
@@ -161,6 +164,7 @@ class PluginLaunches:
         logger.info("Plugin %s started", name)
         try:
             log.parent.mkdir(parents=True, exist_ok=True)
+            lend_cpp_runtime(python)
             with _work_folder() as work, log.open("wb") as errors:
                 outcome = run_plugin(
                     [str(python), "-m", read_description(folder).module],
@@ -249,6 +253,30 @@ class PluginLaunches:
         self._cancel.set()
         if self._thread is not None:
             self._thread.join(timeout=SHUTDOWN_GRACE_SECONDS)
+
+
+def lend_cpp_runtime(python: Path) -> None:
+    """Copy the C++ runtime of the installed FreeMoCap beside the base Python of a plugin, when this Windows has none.
+
+    PyTorch and ONNX Runtime need `msvcp140.dll`, which only an installer of Visual C++ brings, and `run_plugin` hides the DLL folder of FreeMoCap.
+    A copy there goes before the one of Windows, which can be newer, so a file that Windows has is not copied.
+    A FreeMoCap from source needs the same files itself.
+    """
+    if os.name != "nt" or not getattr(sys, "frozen", False):
+        return
+    settings = (python.parent.parent / "pyvenv.cfg").read_text(encoding="utf-8")
+    base = next(
+        Path(line.partition("=")[2].strip())
+        for line in settings.splitlines()
+        if line.partition("=")[0].strip() == "home"
+    )
+    windows = Path(os.environ["SYSTEMROOT"]) / "System32"
+    for library in Path(sys._MEIPASS).glob("msvcp140*.dll"):
+        if (
+            not (windows / library.name).is_file()
+            and not (base / library.name).is_file()
+        ):
+            shutil.copyfile(library, base / library.name)
 
 
 def _work_folder() -> tempfile.TemporaryDirectory:

@@ -17,7 +17,7 @@ function Control({label, field, value, onChange}: {label: string; field: FormFie
             const picked = await (kind === 'folder' ? electronIpc!.fileSystem.selectDirectory.mutate(start) : electronIpc!.fileSystem.selectFile.mutate(start));
             if (picked) onChange(picked);
         };
-        return <button type="button" className="setting-path-button" aria-label={label} title={text || undefined} onClick={() => void choose()}>{text || `Choose the ${kind}…`}</button>;
+        return <button type="button" className="setting-path-button" aria-label={label} title={text || undefined} onClick={() => void choose()}>{text || <span className="setting-path-placeholder">{`Choose the ${kind}…`}</span>}</button>;
     }
     if (kind === 'names') return <textarea className="setting-text-input" aria-label={label} rows={4} placeholder="One name on each line" value={text}
         onChange={event => onChange(event.target.value)}/>;

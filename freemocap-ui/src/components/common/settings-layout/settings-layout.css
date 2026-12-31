@@ -555,6 +555,7 @@
 
 .setting-path-placeholder {
   direction: ltr;
+  unicode-bidi: isolate;
   font-family: var(--font-sans);
   color: var(--color-text-help);
 }

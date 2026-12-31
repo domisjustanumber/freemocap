@@ -1,5 +1,45 @@
 {
   "format": "2.1.0-alpha.1",
-  "updated": "2026-12-31T03:30:33+00:00",
-  "plugins": []
+  "updated": "2026-12-31T04:54:40+00:00",
+  "plugins": [
+    {
+      "name": "ultralytics",
+      "title": "Ultralytics",
+      "type": "converter",
+      "summary": "Converts a YOLO26 or YOLOv10 detect or pose model that you trained, from this computer or from your Ultralytics account.",
+      "version": "0.1.0",
+      "interface": "2.1.0-alpha.1",
+      "systems": [
+        "windows-x86_64",
+        "linux-x86_64"
+      ],
+      "author": "FreeMoCap",
+      "download_bytes": 499000000,
+      "installed_bytes": 1635778560,
+      "archive": "https://github.com/domisjustanumber/Ultralytics-Exporter/releases/download/plugin-v0.1.0/ultralytics-plugin-0.1.0.zip",
+      "sha256": "be37752960f616b50956bfac6601ea87739128ac41f19ba633385193098833fb",
+      "files": {
+        "LICENSE": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+        "freemocap_plugin_kit-0.1.0.dev3-py3-none-any.whl": "b0c1e6ad8f6a0c195e795c27ccd9972769035f743777a877b608c14094d213a9",
+        "pyproject.toml": "a9b27306347819b8382f6e23702eec18cb955756d440b1a795f162276b85a9ff",
+        "ultralytics_exporter/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "ultralytics_exporter/export/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "ultralytics_exporter/export/checkpoint.py": "9ecb631950d970720314737b2a09ba6989d0277aac5c15d4ba862ee14f3126a9",
+        "ultralytics_exporter/export/compare.py": "03588697650b9a6f01aa7f1bc6d84e2e0d95dbf6beedc1eb1c7bb82459404271",
+        "ultralytics_exporter/export/convert.py": "4ea888917004d7166e744c2d4db643981db8b2165c5c1ec88035254b02a4c160",
+        "ultralytics_exporter/export/graph.py": "34c9bd2e1fda1798f6152aed27c27878dcf3b9c6938a51bde522a7e1fe98f5cb",
+        "ultralytics_exporter/export/node_order.py": "91c0a66a50d9290c95819731a0fa58c2f759ae80f2b372c5508c9168ec74fdc5",
+        "ultralytics_exporter/families/__init__.py": "bda96e3b215962b4f6d599f2d383e64ce47b0be576a09ef05684898d23fd788e",
+        "ultralytics_exporter/families/yolo26_detect/__init__.py": "93c782f8fa3a3708e785d6d4ee3a31cd7720f329ada69706627f17c922c2e099",
+        "ultralytics_exporter/families/yolo26_pose/__init__.py": "31a9b1e5e8b8705cc2ed6e112a2869e00918b0980dcdfc17c4f4d0095924211c",
+        "ultralytics_exporter/sidecar/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "ultralytics_exporter/sidecar/build.py": "d44b3abcf1764cf2be849262a4c333da7196e3fc21afc36601c3ce39f8437bc6",
+        "ultralytics_plugin/__init__.py": "66fd9cd438fa1ba43a913efaaaf31e1d7c8447e4df2628f7d88f637af46a98fc",
+        "ultralytics_plugin/__main__.py": "45600ecce994fbd991c9cce27adbeef178cdbe235508549299f12fb305a07e94",
+        "ultralytics_plugin/account.py": "f0d4028523f6ffd06a5c9850b667dcf9cab298dfb31bd21d8106c6a1f10d0e0c",
+        "ultralytics_plugin/describe.py": "be57d7d84293ca85ebd00a7d00664661b6ed8ab9aa2dfa9446e1561368d3b28b",
+        "uv.lock": "2594742b93f5cdb574a8de91d5ba194b39abcadc54b8467e60c1b06f22bd13ee"
+      }
+    }
+  ]
 }

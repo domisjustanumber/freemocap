@@ -1,36 +1,5 @@
 {
   "format": "2.1.0-alpha.1",
-  "updated": "2026-12-31T01:06:52+00:00",
-  "plugins": [
-    {
-      "name": "openmmlab",
-      "title": "OpenMMLab",
-      "type": "converter",
-      "summary": "Brings in RTMPose, RTMW and YOLOX models that you trained with MMPose or MMDetection.",
-      "version": "0.1.0",
-      "interface": "2.1.0-alpha.1",
-      "systems": [
-        "windows-x86_64"
-      ],
-      "author": "FreeMoCap",
-      "download_bytes": 380972595,
-      "installed_bytes": 1435269681,
-      "archive": "https://github.com/domisjustanumber/OpenMMLab-Exporter/releases/download/plugin-v0.1.0/openmmlab-plugin-0.1.0.zip",
-      "sha256": "18534589945795d74bc4d3b3585fef0b149a1ea5b035a69e36425509dc5c05bd",
-      "files": {
-        "LICENSE": "8486a10c4393cee1c25392769ddd3b2d6c242d6ec7928e1414efff7dfb2f07ef",
-        "freemocap_plugin_kit-0.1.0.dev0-py3-none-any.whl": "73dfae5145f2be8ca3cc684c64edeeddbf94382851ea0822923ed0a03c9c1a1e",
-        "openmmlab_plugin/__init__.py": "c663dde064832d9c2c6f851ab726a06ae1a6830583e2c9ac75802c6242f59ae1",
-        "openmmlab_plugin/__main__.py": "104366695da1f7f190a10bc1c48dc7a5b21407436383cb2f416cf5a521f45d55",
-        "openmmlab_plugin/checkpoint.py": "1a145b7e650d0a4b389292cfed8f61a9c8c4054e7f9353d7f2ccaab2252e5594",
-        "openmmlab_plugin/convert.py": "7bd87be89a0a98603d209b40c019e93a3683df29137361673259c4aef94ceb3b",
-        "openmmlab_plugin/describe.py": "46cdef3d8caee923489719b6bd614406496287e36b7a81938c639cfc7ba93c5e",
-        "openmmlab_plugin/networks.py": "e3bf236bfc0bdcf1ac54aae314bd3e0f32eb5f68c77a9d7b1bc1b16c220cfd86",
-        "openmmlab_plugin/picture.py": "71f75c567b6e71ce1ecc826ec545aa6503b08961b9bf0ce65761cbc6a5f78427",
-        "openmmlab_plugin/vendor.json": "e30fcf1d3f71e77d12ba94ff830fe1274e8c3b1536e8098360c8a57648153f51",
-        "pyproject.toml": "e5961320bf0c2a97cd81721cc6442ff2dda4ce76d3802f276e8bfc2e790d6b7f",
-        "uv.lock": "90c13f48fe1f2755b9eedaf01d2714068e8a0410baa22a498265c961bb89b5be"
-      }
-    }
-  ]
+  "updated": "2026-12-31T03:30:33+00:00",
+  "plugins": []
 }

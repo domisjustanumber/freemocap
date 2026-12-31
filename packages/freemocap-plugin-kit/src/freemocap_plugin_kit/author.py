@@ -9,9 +9,10 @@ import sys
 import threading
 import traceback
 from pathlib import Path
-from typing import Any, Iterable, Mapping, Sequence
+from typing import Any, Callable, Iterable, Mapping, Sequence
 
 from freemocap_plugin_kit import screens
+from freemocap_plugin_kit.converter import model_id
 
 
 class PluginError(Exception):
@@ -65,16 +66,18 @@ class Host:
 
     # -- screens -----------------------------------------------------------------------------
 
-    def ask(self, screen: Any) -> Any:
+    def ask(
+        self, screen: Any, refuse: Callable[[Any], Mapping[str, str]] | None = None
+    ) -> Any:
         """Show a screen and return the answer.
 
         `screen` is a Pydantic class, and the answer is an object of it. When Pydantic refuses an answer, the screen
         shows again with the reasons. `screen` can also be a JSON Schema, and the answer is then a dictionary.
+        `refuse` gets an answer that fits. It returns a sentence for each field that the user must change, or nothing.
         """
-        if isinstance(screen, Mapping):
-            return self._request("screen.ask", {"schema": dict(screen)})["answers"]
-        schema = screens.flatten(screen.model_json_schema())
-        if schema.get("title") == screen.__name__:
+        plain = isinstance(screen, Mapping)
+        schema = dict(screen) if plain else screens.flatten(screen.model_json_schema())
+        if not plain and schema.get("title") == screen.__name__:
             schema["title"] = screens.words(screen.__name__)
         values: dict[str, Any] = {}
         errors: dict[str, str] = {}
@@ -83,15 +86,33 @@ class Host:
                 "screen.ask", {"schema": schema, "values": values, "errors": errors}
             )["answers"]
             try:
-                return screen.model_validate(answers)
+                answer = answers if plain else screen.model_validate(answers)
+                errors = dict(refuse(answer) or {}) if refuse else {}
+                if not errors:
+                    return answer
             except ValueError as error:  # the validation error of Pydantic is a ValueError
                 if not hasattr(error, "errors"):
                     raise
-                values = screens.without_hidden(schema, answers)
                 errors = {
                     str(item["loc"][0]) if item["loc"] else "": _sentence(item)
                     for item in error.errors()
                 }
+            values = screens.without_hidden(schema, answers)
+
+    def ask_name(self, screen: Any, ends: Sequence[str] = ("",)) -> Any:
+        """Show the last screen, which has the field `name`, until the name is free. Return the answer.
+
+        The id of the model is `converter.model_id(name)`. An import with more models gives the end of each id, for example
+        `("", "-detector")`.
+        """
+
+        def taken(answer: Any) -> dict[str, str]:
+            name = answer["name"] if isinstance(screen, Mapping) else answer.name
+            if all(self.claim_name(model_id(name) + end) for end in ends):
+                return {}
+            return {"name": "Another model has this name. Give another name."}
+
+        return self.ask(screen, taken)
 
     def choose(
         self,

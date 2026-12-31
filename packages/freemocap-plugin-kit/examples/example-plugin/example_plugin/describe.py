@@ -2,24 +2,16 @@
 
 The rules of these files are in the specs of skellytracker.
 """
-import re
 from pathlib import Path
-from typing import Any
 
-import yaml
+from freemocap_plugin_kit import converter
 
 from example_plugin.convert import STRIDE, Project
 
 PLUGIN = "example"
-VERSION = "1.0.0"
 
 
-def model_id_for(name: str) -> str:
-    words = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:40]
-    return words if words[:1].isalpha() else f"model-{words}".rstrip("-")
-
-
-def write_files(
+def describe(
     work_folder: Path,
     project: Project,
     name: str,
@@ -28,25 +20,21 @@ def write_files(
     sha256: str,
     license_id: str,
 ) -> dict[str, list[Path]]:
-    model_id = model_id_for(name)
-    points = [re.sub(r"[\s/]+", "_", point) for point in project.points]
+    model = converter.model_id(name)
+    points = converter.point_names(project.points)
     schema = {
-        "name": f"{PLUGIN}_{model_id.replace('-', '_')}",
+        "name": converter.schema_name(PLUGIN, model),
         "source": f"The project of the user: {name}",
         "groups": [{"name": "points", "points": points}],
     }
     cells = size // STRIDE
     sidecar = {
         "schema_version": "2.0.0-alpha.2",
-        "source": {"name": PLUGIN, "version": VERSION},
-        "model_id": model_id,
+        "source": converter.source(PLUGIN),
+        "model_id": model,
         "display_name": name,
         "role": ["keypoint_detector"],
-        "license": {
-            "model": {"id": license_id},
-            "training_data": "unknown",
-            "training_data_unknown_reason": "The user did not name the training images.",
-        },
+        "license": converter.license_block(license_id),
         "input": {
             "name": "image",
             "dtype": {"fp32": "float32"},
@@ -94,41 +82,21 @@ def write_files(
     }
     pipeline = {
         "schema_version": "2.0.0-alpha.3",
-        "pipeline_id": model_id,
+        "pipeline_id": model,
         "name": name,
         "description": f"{len(points)} points of an example project.",
-        "source": {"name": PLUGIN, "version": VERSION},
+        "source": converter.source(PLUGIN),
         "nodes": [
             {
                 "id": "subject",
                 "type": "onnx_model",
                 "inputs": {"image": "frame.image"},
                 "params": {
-                    "key": f"{model_id}@{PLUGIN}=={VERSION}",
+                    "key": converter.model_key(PLUGIN, model),
                     "size": f"{size}x{size}",
                 },
             }
         ],
         "outputs": {"keypoints": "subject.keypoints"},
     }
-    return {
-        "landmark_schemas": [
-            _write(work_folder / "landmark_schemas" / f"{schema['name']}.yaml", schema)
-        ],
-        "models": [
-            _write(work_folder / PLUGIN / model_id / f"{model_id}.yaml", sidecar)
-        ],
-        "pipelines": [
-            _write(work_folder / "pipelines" / f"{model_id}.pipeline.yaml", pipeline)
-        ],
-    }
-
-
-def _write(path: Path, data: dict[str, Any]) -> Path:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(
-        yaml.safe_dump(data, sort_keys=False, allow_unicode=True),
-        encoding="utf-8",
-        newline="\n",
-    )
-    return path
+    return converter.write_files(work_folder, [sidecar], [pipeline], [schema])

@@ -21,6 +21,20 @@ same, and the install then stops because the hash is wrong.
 Keep the module folder beside `pyproject.toml`, and keep `package = false`: else the plugin does not start after its folder moves.
 Each install moves the folder one time. Start a Python program with `sys.executable` and `-m`: the other programs in the environment hold the old path.
 
+**Use the kit, and write no second version of what it has.** The plugins of FreeMoCap once had four versions of the rule that makes an id from a name, and
+one of them accepted a name that FreeMoCap refuses after minutes of work. When you need something that another plugin also needs, add it to the kit.
+
+| You need | Use |
+|---|---|
+| The id of a model, its key in a pipeline, the name of its landmark schema | `converter.model_id`, `model_key`, `schema_name` |
+| Point names that a sidecar permits | `converter.point_names` |
+| The last screen, again until the name is free | `host.ask_name` |
+| The list of licenses, and the license in the sidecar | `converter.LICENSES`, `license_block` |
+| `source` in a sidecar and a pipeline | `converter.source`. The version is always `1.0.0`, never the one of your plugin, because a new import replaces the old one. |
+| The folder of the ONNX files, and each YAML file in its place | `converter.model_folder`, `write_files` |
+| A model that finds only boxes, in an installed pipeline | `converter.ask_detector_place`, `detector_pipeline` |
+| The zip of a release | `python -m freemocap_plugin_kit.pack` |
+
 Change `PLUGIN` in `describe.py` to the name of your plugin. Rename the package. Run `uv sync`.
 
 **Done when** the test host imports the demo project:
@@ -48,14 +62,14 @@ models can use the same code, and each published model also tests your plugin.
   `init_cfg`. When you cannot do this, warn the user and ask before you open the file.
 - **A checkpoint can run code.** `torch.load` with `weights_only=False` runs what is in the file. Use the safe loader of the library for a
   file of a user. When there is none, tell the user, and ask before you load it.
-- Compare one picture in the original library and in ONNX Runtime.
+- **Compare each ONNX file with the original library** in ONNX Runtime, on a picture of the user when there is one. Write the test so that a NaN fails.
+  When the fp32 file differs too much, stop the import. When only the fp16 file does, delete it, tell the user, and import the fp32 file.
 
 **Done when** two real projects with different points convert, and the results of both libraries agree within a limit that you wrote down.
 
 ## 3. Describe the model
 
 `describe.py` writes the landmark schema, the sidecar and the pipeline. Read the [places and names](converter.md#the-files) and the specs of skellytracker.
-A point name has no space and no `/`: write `_`, and make sure that two points do not get the same name.
 When a property of your model has no field in the sidecar spec, stop and ask there. A field that almost fits gives wrong points.
 
 **Done when** the test host says `checked by skellytracker` and `imported`. It runs those checks only when skellytracker is in its
@@ -66,13 +80,17 @@ environment, so run it with the Python of skellytracker or FreeMoCap, and give y
 `__main__.py` has the conversation. Use the calls of [`Host`](../../packages/freemocap-plugin-kit/src/freemocap_plugin_kit/author.py) and the [field kinds](screens.md).
 
 - Call `connect()` before anything prints. Import heavy libraries after the first screen, so that it comes fast.
-- Ask everything first. Then call `claim_name`, and then do the long work with `progress`.
+- Ask everything first. The screen with the name comes last, with `host.ask_name`. Then do the long work with `progress`. No question comes after the name.
+- A reason to change an answer goes on the screen, in a validator or with `refuse`. It is not a notice: FreeMoCap shows each notice until the end.
+- Before `done`, tell the largest difference from the original library with `notice`, and show what the converted model finds with `show_picture`.
+- A model that finds only boxes does not track by itself. Offer a place for it in an installed pipeline.
 - Raise `PluginError` with one sentence that tells the user what to do. Each other error goes to the log.
 - A cancel raises `KeyboardInterrupt`. Put the clean-up in `finally`. It has 10 seconds.
 - Ask for a key with `SecretStr`. Keep it only when the user agrees, in the data folder or better in the key store of the system. Print no key: the log is a file.
-- Ask for the license, or write the one that your library demands.
+- Ask for the license, or write the one that your library demands. Do not write `unknown` without a question.
 
-**Done when** the test host passes with a file of answers for each of these: a good project, a folder with no project, a taken name, and each source that you offer.
+**Done when** the test host passes, with no line that starts with `advice`, with a file of answers for each of these: a good project, a folder with no project,
+a taken name, and each source that you offer. Keep these runs as tests in your repository. A stand-in for `Host` that you write yourself does not find a wrong message.
 
 ## 5. Try it on each system
 
@@ -82,7 +100,33 @@ Install from the lock file alone, in a new folder: `uv sync --frozen --no-dev`.
 
 ## 6. Publish
 
-Make a zip with only what `uv sync --frozen --no-dev` and the launch need: `pyproject.toml`, `uv.lock`, the wheel, the module folder, and the
-license. Leave out `.venv`, tests, tools and exports. Make it with a script, and run step 5 from the unpacked zip. Write a [list file](sources.md#a-list-file) and put both on a web server or in a release.
+Make the zip. It has only what an install and a launch need: `pyproject.toml`, `uv.lock`, the wheels, the module folder and the license.
+
+```sh
+uv run python -m freemocap_plugin_kit.pack . <output folder>
+```
+
+When a file is beside the plugin folder, for example the license or a package that you share with other scripts, name it in `pyproject.toml`:
+
+```toml
+[tool.freemocap.pack]
+include = ["../LICENSE", "../my_exporter/**/*.py"]
+exclude = ["../my_exporter/publish.py"]
+```
+
+Run step 5 from the unpacked zip. Write a [list file](sources.md#a-list-file) and put both on a web server or in a release.
 
 **Done when** the SHA-256 of the downloaded zip is the one in your list file.
+
+## Before a release: compare with the other plugins
+
+A user must not see which person wrote a plugin. Open one published plugin beside yours, and check that both:
+
+- use the kit for each row of the table in step 1, and have no version of their own;
+- ask in the same order: the project, the facts that are not in it, the license, the name;
+- compare each file, tell the difference and show a picture;
+- offer a place in a pipeline for a model that finds only boxes;
+- name in `systems` only a system on which the plugin passed, and lock the packages of all three systems when these exist;
+- have a `license` in `[project]`.
+
+**Done when** each difference that is left has its reason in your repository.

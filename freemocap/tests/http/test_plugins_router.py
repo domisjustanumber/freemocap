@@ -220,7 +220,12 @@ def test_a_replace_asks_first_and_waits_until_tracking_stops(plugins):
         and "my-mouse is on this computer already" in question["form"]["description"]
     )
     answer(plugins, {"replace": False})
-    until(plugins, lambda state: state["notices"] == ["Give the model another name."])
+    until(
+        plugins,
+        lambda state: state["screen"]
+        and state["screen"]["errors"]
+        == {"name": "Another model has this name. Give another name."},
+    )
     assert user_files(plugins) == before
 
     plugins.runs.append("a run")
@@ -260,7 +265,7 @@ def test_a_cancel_and_a_refused_import_change_no_file_of_the_user(plugins):
     describe = folder / "example_plugin/describe.py"
     describe.write_text(
         describe.read_text(encoding="utf-8")
-        + "\n_right = write_files\n\n\ndef write_files(work_folder, project, name, size, onnx_name, sha256, license):\n"
+        + "\n_right = describe\n\n\ndef describe(work_folder, project, name, size, onnx_name, sha256, license):\n"
         "    return _right(work_folder, project, name, size, onnx_name, '0' * 64, license)\n",
         encoding="utf-8",
     )

@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from freemocap_plugin_kit import INTERFACE
+from freemocap_plugin_kit.converter import MODEL_VERSION
 from freemocap_plugin_kit.description import DescriptionError, read_description, why_not
 from freemocap_plugin_kit.running import Outcome, run_plugin
 from freemocap_plugin_kit.screens import without_hidden
@@ -109,7 +110,49 @@ class ScriptedAnswers:
             if problems is None
             else "checked by skellytracker",
         )
-        return [f"{Path(path).stem}" for path in files["models"]], problems or []
+        for advice in self._advice(work_folder, files["models"]):
+            self._show("advice", advice)
+        return [f"{Path(path).stem}" for path in files["models"]], [
+            *(problems or []),
+            *private_paths(work_folder),
+        ]
+
+    def _advice(self, work_folder: Path, models: list[str]) -> list[str]:
+        """What the author guide asks of each converter plugin, and FreeMoCap does not demand."""
+        import yaml
+
+        found = []
+        for path in models:
+            data = yaml.safe_load((work_folder / path).read_text(encoding="utf-8"))
+            version = data["source"].get("version")
+            if version != MODEL_VERSION:
+                found.append(
+                    f"{path}: `source.version` is {version}. Use converter.source(), which gives {MODEL_VERSION}."
+                )
+        if not any(kind == "picture" for kind, _ in self.shown):
+            found.append(
+                "The plugin showed no picture of what the converted model finds."
+            )
+        if not any(kind == "notice" for kind, _ in self.shown):
+            found.append(
+                "The plugin did not tell how much the converted model differs from the original."
+            )
+        return found
+
+
+def private_paths(work_folder: Path) -> list[str]:
+    """A problem for each ONNX file that holds the path of a folder of this user."""
+    places = {str(place) for place in (Path.home(), work_folder)}
+    needles = {
+        form.encode()
+        for place in places
+        for form in (place, place.replace("\\", "/"), place.replace("\\", "\\\\"))
+    }
+    return [
+        f"{file.relative_to(work_folder).as_posix()}: holds the path of a folder of the user. Remove it before you calculate the SHA-256."
+        for file in work_folder.rglob("*.onnx")
+        if any(needle in file.read_bytes() for needle in needles)
+    ]
 
 
 def skellytracker_problems(work_folder: Path) -> list[str] | None:

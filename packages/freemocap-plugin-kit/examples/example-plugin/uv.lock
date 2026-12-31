@@ -38,7 +38,7 @@ requires-dist = [
 
 [[package]]
 name = "freemocap-plugin-kit"
-version = "0.1.0.dev0"
+version = "0.1.0.dev1"
 source = { directory = "../../" }
 
 [package.metadata]

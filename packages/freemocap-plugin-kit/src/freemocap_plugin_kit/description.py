@@ -8,6 +8,8 @@ import tomllib
 from dataclasses import dataclass
 from typing import Any, TYPE_CHECKING
 
+from freemocap_plugin_kit.converter import WINDOWS_NAMES
+
 if TYPE_CHECKING:
     from pathlib import Path
 
@@ -18,8 +20,6 @@ SYSTEMS = ("windows-x86_64", "macos-arm64", "linux-x86_64")
 KNOWN_TYPES = ("converter",)
 RESERVED_NAMES = ("user", "skellytracker", "freemocap")
 """Names that a source of models has already."""
-WINDOWS_NAMES = re.compile(r"con|prn|aux|nul|com[0-9]|lpt[0-9]")
-"""Older versions of Windows refuse a file or a folder with one of these names."""
 
 
 class DescriptionError(ValueError):

@@ -2,10 +2,11 @@
 from typing import Literal
 
 from freemocap_plugin_kit import PluginError, connect
+from freemocap_plugin_kit.converter import LICENSES, model_folder, model_id
 from pydantic import BaseModel, DirectoryPath, Field, field_validator
 
 from example_plugin.convert import convert, read_project
-from example_plugin.describe import PLUGIN, model_id_for, write_files
+from example_plugin.describe import PLUGIN, describe
 
 
 class ChooseProject(BaseModel):
@@ -26,9 +27,7 @@ class ChooseModel(BaseModel):
 
     name: str = Field(title="Name", min_length=1, max_length=40)
     size: int = Field(256, title="Picture size", ge=64, le=1024, multiple_of=32)
-    license: Literal["MIT", "Apache-2.0", "CC-BY-4.0"] = Field(
-        title="License of your model"
-    )
+    license: Literal[tuple(LICENSES)] = Field(title="License of your model")
 
 
 def main() -> None:
@@ -36,20 +35,17 @@ def main() -> None:
         project = read_project(host.ask(ChooseProject).folder)
         if not project.points:
             raise PluginError("The file points.txt has no point names.")
-        while True:
-            choice = host.ask(ChooseModel)
-            model_id = model_id_for(choice.name)
-            if host.claim_name(model_id):  # before the long work
-                break
-            host.notice("Give the model another name.")
+        choice = host.ask_name(ChooseModel)  # the last screen, before the long work
+        model = model_id(choice.name)
         host.progress(0.2, "Converting")
-        onnx_name = f"{model_id}-{choice.size}x{choice.size}_b3_fp32.onnx"
-        sha256 = convert(
-            project, choice.size, host.work_folder / PLUGIN / model_id / onnx_name
-        )
+        onnx_name = f"{model}-{choice.size}x{choice.size}_b3_fp32.onnx"
+        folder = model_folder(host.work_folder, PLUGIN, model)
+        sha256 = convert(project, choice.size, folder / onnx_name)
+        # A real plugin compares the file with the original library here, and shows the difference and a picture.
+        host.notice("The example has no original library, so nothing was compared.")
         host.progress(0.9, "Writing the pipeline")
         host.done(
-            **write_files(
+            **describe(
                 host.work_folder,
                 project,
                 choice.name,

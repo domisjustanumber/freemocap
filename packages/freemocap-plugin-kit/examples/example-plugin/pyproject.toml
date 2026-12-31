@@ -20,6 +20,10 @@ module = "example_plugin"
 systems = ["windows-x86_64", "macos-arm64", "linux-x86_64"]
 writes = { sidecar = "2.0.0-alpha.2", pipeline = "2.0.0-alpha.3" }
 
+[tool.freemocap.pack]
+# In your own repository, put LICENSE in this folder or change the path.
+include = ["../../../../LICENSE"]
+
 [tool.uv]
 # FreeMoCap starts the module from this folder. An installed project would hold the full path of the folder, and not start after a move.
 package = false

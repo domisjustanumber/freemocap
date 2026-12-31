@@ -40,6 +40,10 @@ def window(monkeypatch, tmp_path):
     monkeypatch.setattr(
         plugin_store, "_get", lambda address: b'{"updated": "", "plugins": []}'
     )
+    # The list of the release has the published plugins, and a test counts its own.
+    no_plugins = tmp_path / "release_list.json"
+    no_plugins.write_text('{"updated": "", "plugins": []}', encoding="utf-8")
+    monkeypatch.setattr(plugin_store, "RELEASE_LIST", no_plugins)
     runs, downloads, launches = [], TrackingDownloads(), PluginLaunches()
     monkeypatch.setattr(
         freemocap_application,
